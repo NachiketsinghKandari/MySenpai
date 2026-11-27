@@ -285,8 +285,8 @@ class VoiceRunner:
                 "session_id": self.session.id,
                 "chapter": chapter_summary(self.db, self.chapter).model_dump(mode="json"),
                 "language": self.session.language,
-                "voice_provider": self.settings.voice_provider,
-                "stt_provider": self.settings.stt_provider,
+                "voice_provider": "sarvam" if self.tts else "browser",
+                "stt_provider": "sarvam" if self.stt else "browser",
                 "total": len(self.questions),
             }
         )

@@ -54,7 +54,7 @@ class SarvamSTT:
             "encoding": "linear16",
             "sample_rate": 16000,
             "endpointing": "vad",
-            "silence_duration_ms": 800,
+            "silence_duration_ms": 1500,
             "threshold": 0.35,
             "min_speech_duration_ms": 250,
             "prefix_padding_ms": 200,

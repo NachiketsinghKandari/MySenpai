@@ -123,8 +123,8 @@ def create_session(
     return _created_payload(
         db,
         session,
-        voice_provider=settings.voice_provider,
-        stt_provider=settings.stt_provider,
+        voice_provider="sarvam" if settings.sarvam_ready else "browser",
+        stt_provider="sarvam" if settings.sarvam_stt_ready else "browser",
     )
 
 
