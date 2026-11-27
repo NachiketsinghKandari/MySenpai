@@ -118,11 +118,17 @@ export function SessionReportPage({ sessionId }: { sessionId: string }) {
             </span>
           </div>
         </div>
-        <div className="summary-badge">
+        <div
+          className="summary-badge"
+          aria-label={`${summary.completed_questions} of ${summary.total_questions} ideas complete`}
+        >
           <span className="summary-badge-ring" aria-hidden="true" />
-          <span className="summary-badge-emoji">{session.chapter.emoji}</span>
-          <strong>{summary.completed_questions}</strong>
-          <small>of {summary.total_questions} ideas</small>
+          <span className="summary-badge-emoji" aria-hidden="true">{session.chapter.emoji}</span>
+          <span className="summary-badge-score">
+            <strong>{summary.completed_questions}</strong>
+            <span>of {summary.total_questions}</span>
+          </span>
+          <small>ideas complete</small>
         </div>
       </section>
 

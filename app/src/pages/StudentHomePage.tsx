@@ -28,7 +28,7 @@ function friendlyDate(iso?: string | null): string {
 }
 
 export function StudentHomePage() {
-  const { user, signOut } = useAuth();
+  const { user } = useAuth();
   const [data, setData] = useState<ApiHome | null>(null);
   const [error, setError] = useState('');
 
@@ -110,9 +110,6 @@ export function StudentHomePage() {
               {activeSessionId ? 'Continue reciting' : 'Start reciting'}
               <ArrowRight size={18} />
             </Link>
-            <button type="button" className="button button-secondary button-large" onClick={signOut}>
-              Sign out
-            </button>
           </div>
           <div className="hero-proof">
             <span>

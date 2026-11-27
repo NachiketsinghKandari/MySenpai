@@ -1,4 +1,5 @@
-import { BookOpenCheck, Home, LogOut, Sparkles } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { BookOpenCheck, ChevronDown, Flame, Home, LogOut, Sparkles } from 'lucide-react';
 import { Link, useLocation } from '../lib/router';
 import { useAuth } from '../lib/auth';
 
@@ -6,6 +7,30 @@ export function AppHeader() {
   const { user, signOut } = useAuth();
   const { pathname } = useLocation();
   const isTeacher = pathname.startsWith('/teacher');
+  const [accountOpen, setAccountOpen] = useState(false);
+  const accountRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setAccountOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!accountOpen) return;
+    function handlePointer(event: MouseEvent) {
+      if (accountRef.current && !accountRef.current.contains(event.target as Node)) {
+        setAccountOpen(false);
+      }
+    }
+    function handleKey(event: KeyboardEvent) {
+      if (event.key === 'Escape') setAccountOpen(false);
+    }
+    document.addEventListener('pointerdown', handlePointer);
+    document.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointer);
+      document.removeEventListener('keydown', handleKey);
+    };
+  }, [accountOpen]);
 
   return (
     <header className="site-header">
@@ -21,30 +46,63 @@ export function AppHeader() {
           </span>
         </Link>
 
-        <nav className="main-nav" aria-label="Main navigation">
-          <Link to="/" className={`nav-link ${!isTeacher ? 'is-active' : ''}`}>
-            <Home size={17} aria-hidden="true" />
-            <span>Learn</span>
-          </Link>
-        </nav>
+        <div className="header-right">
+          <nav className="main-nav" aria-label="Main navigation">
+            <Link to="/" className={`nav-link ${!isTeacher ? 'is-active' : ''}`}>
+              <Home size={17} aria-hidden="true" />
+              <span>Learn</span>
+            </Link>
+          </nav>
 
-        <div className="header-account">
-          <span className="xp-chip" title="Experience points">
-            <Sparkles size={15} aria-hidden="true" />
-            {user?.xp ?? 0} XP
-          </span>
-          <span className="profile-button profile-button-static">
-            <span className={`avatar avatar-small avatar-${user?.avatar_tone ?? 'teal'}`}>
-              {user?.name.slice(0, 1) ?? 'M'}
-            </span>
-            <span className="profile-button-copy">
-              <strong>{user?.name ?? 'MySenpai'}</strong>
-              <small>{user?.role === 'teacher' ? 'Teacher' : 'Class 7'}</small>
-            </span>
-          </span>
-          <button type="button" className="icon-button header-signout" onClick={signOut} aria-label="Sign out">
-            <LogOut size={17} />
-          </button>
+          <div className="account-menu" ref={accountRef}>
+            <button
+              type="button"
+              className="profile-button"
+              aria-haspopup="menu"
+              aria-expanded={accountOpen}
+              aria-label={`Account menu for ${user?.name ?? 'MySenpai'}`}
+              onClick={() => setAccountOpen((open) => !open)}
+            >
+              <span className={`avatar avatar-small avatar-${user?.avatar_tone ?? 'teal'}`}>
+                {user?.name.slice(0, 1) ?? 'M'}
+              </span>
+              <span className="profile-button-copy">
+                <strong>{user?.name ?? 'MySenpai'}</strong>
+                <small>{user?.role === 'teacher' ? 'Teacher' : 'Class 7'}</small>
+              </span>
+              <ChevronDown size={15} className="profile-chevron" aria-hidden="true" />
+            </button>
+
+            {accountOpen && (
+              <div className="account-popover" role="menu" aria-label="Account">
+                <div className="account-popover-head">
+                  <span className={`avatar avatar-medium avatar-${user?.avatar_tone ?? 'teal'}`}>
+                    {user?.name.slice(0, 1) ?? 'M'}
+                  </span>
+                  <div className="account-popover-copy">
+                    <strong>{user?.name ?? 'MySenpai'}</strong>
+                    <small>{user?.email ?? ''}</small>
+                  </div>
+                </div>
+
+                <div className="account-popover-meta">
+                  <span>
+                    <Sparkles size={14} aria-hidden="true" /> {user?.xp ?? 0} XP
+                  </span>
+                  <span>
+                    <Flame size={14} aria-hidden="true" /> {user?.streak ?? 0} day streak
+                  </span>
+                  <span className="account-role">
+                    {user?.role === 'teacher' ? 'Teacher account' : 'Student account'}
+                  </span>
+                </div>
+
+                <button type="button" className="account-signout" role="menuitem" onClick={signOut}>
+                  <LogOut size={16} aria-hidden="true" /> Sign out
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </header>
