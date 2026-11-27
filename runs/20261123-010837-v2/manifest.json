@@ -1,0 +1,18 @@
+{
+  "label": "v2",
+  "model": "opencode-go/deepseek-v4.1-flash#max",
+  "startedAt": "2026-11-23T01:08:37.665Z",
+  "prompt": {
+    "file": "prompts\\v2.md",
+    "sha256": "a75eb4a321b294b8fdeaf8afd108aeac29af9e64a401085f3215b38eb8f277f5",
+    "chars": 15454
+  },
+  "harnessMessage": "Read the attached task specification and implement it completely in the current directory. Work only here. Do not ask questions: make reasonable decisions and finish the job.",
+  "runs": 1,
+  "concurrency": 1,
+  "timeoutMinutes": 60,
+  "seed": null,
+  "node": "v24.19.0",
+  "platform": "win32",
+  "attempts": []
+}

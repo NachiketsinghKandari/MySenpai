@@ -1,0 +1,47 @@
+# Node / Vite
+node_modules/
+dist/
+dist-ssr/
+.vite/
+*.local
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+htmlcov/
+.coverage
+
+# Environment and local databases
+.env
+.env.*
+!.env.example
+*.db
+*.db-shm
+*.db-wal
+api/data/
+
+# Prompt-lab artifacts that should not bloat the product repo
+runs/**/node_modules/
+runs/**/dist/
+runs/**/.vite/
+runs/**/attempt-*/
+runs/**/logs/
+.playwright-mcp/
+review/**/node_modules/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Build / runtime
+*.log
+tmp/
+uploads/
+recordings/

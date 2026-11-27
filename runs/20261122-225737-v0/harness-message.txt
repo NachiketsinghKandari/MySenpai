@@ -1,0 +1,1 @@
+Read the attached task specification and implement it completely in the current directory. Work only here. Do not ask questions: make reasonable decisions and finish the job.

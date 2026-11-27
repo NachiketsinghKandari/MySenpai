@@ -1,0 +1,135 @@
+[
+  {
+    "attempt": "attempt-01",
+    "dir": "runs\\20261122-235958-v1\\attempt-01",
+    "static": {
+      "fileCount": 96,
+      "textFileCount": 71,
+      "totalKB": 7183.3,
+      "topLevel": [
+        "d .playwright-mcp",
+        "d dist",
+        "d node_modules",
+        "d src",
+        "f exam-feedback.png",
+        "f exam-mic.png",
+        "f exam-mobile-1.png",
+        "f exam-resume.png",
+        "f exam-silence.png",
+        "f home-desktop.png",
+        "f home-full-2.png",
+        "f home-mobile-updated.png",
+        "f home-mobile.png",
+        "f home-top-2.png",
+        "f home-top.png",
+        "f index.html",
+        "f ocr-notes.png",
+        "f package-lock.json",
+        "f package.json",
+        "f practice-mobile.png",
+        "f report-desktop-top.png",
+        "f report-early-top.png",
+        "f report-mobile.png",
+        "f scanned-notes.pdf",
+        "f teacher-assignments.png",
+        "f teacher-class-updated.png",
+        "f teacher-class.png",
+        "f teacher-mobile.png",
+        "f teacher-overview.png",
+        "f teacher-reports.png",
+        "f test-notes.pdf",
+        "f tsconfig.json",
+        "f upload-preview.png",
+        "f vite.config.ts"
+      ],
+      "entryCandidates": [
+        "index.html",
+        "src/main.tsx",
+        "src/App.tsx"
+      ],
+      "packageManager": "npm",
+      "scripts": {
+        "dev": "vite",
+        "build": "tsc --noEmit && vite build",
+        "preview": "vite preview",
+        "typecheck": "tsc --noEmit",
+        "test:grader": "vitest run src/data/grader.test.ts --reporter=verbose"
+      },
+      "dependencies": [
+        "lucide-react",
+        "pdfjs-dist",
+        "react",
+        "react-dom",
+        "tesseract.js"
+      ],
+      "devDependencies": [
+        "@types/react",
+        "@types/react-dom",
+        "@vitejs/plugin-react",
+        "typescript",
+        "vite",
+        "vitest"
+      ],
+      "counts": {
+        "todo": 0,
+        "placeholder": 11,
+        "consoleLog": 0,
+        "anyType": 0,
+        "mock": 1
+      },
+      "hits": {
+        "placeholder": [
+          ".playwright-mcp\\page-2026-11-23T00-38-12-325Z.yml:62",
+          ".playwright-mcp\\page-2026-11-23T00-38-13-368Z.yml:62",
+          "src\\components\\FollowUpBox.tsx:79",
+          "src\\components\\TeacherModals.tsx:76",
+          "src\\pages\\Exam.tsx:1125",
+          "src\\pages\\Upload.tsx:609",
+          "src\\styles.css:1296"
+        ],
+        "mock": [
+          "src\\components\\ProfileModal.tsx:58"
+        ]
+      },
+      "secrets": []
+    },
+    "steps": [
+      {
+        "name": "install",
+        "cmd": "npm install --no-audit --no-fund",
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "durationMs": 3171,
+        "log": "install.log",
+        "tail": "\nup to date in 2s\nnpm warn allow-scripts 3 packages have install scripts not yet covered by allowScripts:\nnpm warn allow-scripts   canvas@3.2.3 (install: node-gyp rebuild)\nnpm warn allow-scripts   esbuild@0.21.5 (postinstall: node install.js)\nnpm warn allow-scripts   tesseract.js@5.1.1 (postinstall: opencollective-postinstall || true)\nnpm warn allow-scripts\nnpm warn allow-scripts Run `npm approve-scripts --allow-scripts-pending` to review, or `npm approve-scripts <pkg>` to allow.\n"
+      },
+      {
+        "name": "typecheck",
+        "cmd": "npm run typecheck",
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "durationMs": 6687,
+        "log": "typecheck.log",
+        "tail": "\n> oral-buddy@1.0.0 typecheck\n> tsc --noEmit\n\n"
+      },
+      {
+        "name": "build",
+        "cmd": "npm run build",
+        "exitCode": 0,
+        "signal": null,
+        "timedOut": false,
+        "durationMs": 12512,
+        "log": "build.log",
+        "tail": "\n> oral-buddy@1.0.0 build\n> tsc --noEmit && vite build\n\n\u001b[36mvite v5.4.11 \u001b[32mbuilding for production...\u001b[36m\u001b[39m\ntransforming...\n\u001b[32m✓\u001b[39m 1666 modules transformed.\nrendering chunks...\ncomputing gzip size...\n\u001b[2mdist/\u001b[22m\u001b[32mindex.html                                  \u001b[39m\u001b[1m\u001b[2m    1.03 kB\u001b[22m\u001b[1m\u001b[22m\u001b[2m │ gzip:   0.62 kB\u001b[22m\n\u001b[2mdist/\u001b[22m\u001b[32massets/pdf.worker.min-GB3t0DcA.mjs          \u001b[39m\u001b[1m\u001b[2m1,369.81 kB\u001b[22m\u001b[1m\u001b[22m\n\u001b[2mdist/\u001b[22m\u001b[35massets/index-C5Vn7_xq.css                   \u001b[39m\u001b[1m\u001b[2m  102.16 kB\u001b[22m\u001b[1m\u001b[22m\u001b[2m │ gzip:  19.52 kB\u001b[22m\n\u001b[2mdist/\u001b[22m\u001b[36massets/__vite-browser-external-BIHI7g3E.js  \u001b[39m\u001b[1m\u001b[2m    0.03 kB\u001b[22m\u001b[1m\u001b[22m\u001b[2m │ gzip:   0.05 kB\u001b[22m\n\u001b[2mdist/\u001b[22m\u001b[36massets/pdf.worker.min-zrFdO5NR.js           \u001b[39m\u001b[1m\u001b[2m    0.07 kB\u001b[22m\u001b[1m\u001b[22m\u001b[2m │ gzip:   0.09 kB\u001b[22m\n\u001b[2mdist/\u001b[22m\u001b[36massets/index-C0q5K_Wr.js                    \u001b[39m\u001b[1m\u001b[2m   16.39 kB\u001b[22m\u001b[1m\u001b[22m\u001b[2m │ gzip:   6.99 kB\u001b[22m\n\u001b[2mdist/\u001b[22m\u001b[36massets/pdf--y-409nZ.js                      \u001b[39m\u001b[1m\u001b[2m  349.30 kB\u001b[22m\u001b[1m\u001b[22m\u001b[2m │ gzip: 102.68 kB\u001b[22m\n\u001b[2mdist/\u001b[22m\u001b[36massets/index-DXapK9Ll.js                    \u001b[39m\u001b[1m\u001b[2m  368.09 kB\u001b[22m\u001b[1m\u001b[22m\u001b[2m │ gzip: 107.74 kB\u001b[22m\n\u001b[32m✓ built in 5.03s\u001b[39m\n"
+      }
+    ],
+    "stack": {
+      "framework": "vite",
+      "hasPackageJson": true
+    },
+    "ok": true,
+    "failedSteps": []
+  }
+]

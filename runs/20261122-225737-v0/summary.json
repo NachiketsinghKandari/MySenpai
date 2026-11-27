@@ -1,0 +1,43 @@
+{
+  "label": "v0",
+  "model": "opencode-go/deepseek-v4.1-flash#max",
+  "startedAt": "2026-11-22T22:57:37.717Z",
+  "prompt": {
+    "file": "prompts\\v0.md",
+    "sha256": "d41cae330e8900a4a22ef0d1a9a27ff767c6a977a749bb99ecd0424a9f2ccf69",
+    "chars": 3002
+  },
+  "harnessMessage": "Read the attached task specification and implement it completely in the current directory. Work only here. Do not ask questions: make reasonable decisions and finish the job.",
+  "runs": 1,
+  "concurrency": 1,
+  "timeoutMinutes": 45,
+  "seed": null,
+  "node": "v24.19.0",
+  "platform": "win32",
+  "attempts": [
+    {
+      "attempt": 1,
+      "dir": "runs\\20261122-225737-v0\\attempt-01",
+      "exitCode": 1,
+      "timedOut": true,
+      "durationMs": 2700278,
+      "costUSD": 0.355501,
+      "steps": 98,
+      "toolCounts": {
+        "shell": 16,
+        "write": 39,
+        "edit": 47,
+        "execute": 36,
+        "read": 15
+      },
+      "toolErrors": 0,
+      "errors": [],
+      "sessionIDs": [
+        "ses_dfa854938ffeCGEJpCpBowPxZK"
+      ],
+      "finalMessage": "Now let me inspect the teacher studio and verify the assignment results picked up the student submission."
+    }
+  ],
+  "finishedAt": "2026-11-22T23:42:38.035Z",
+  "totalCostUSD": 0.355501
+}
