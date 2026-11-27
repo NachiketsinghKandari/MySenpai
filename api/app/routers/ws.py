@@ -1,0 +1,453 @@
+from __future__ import annotations
+
+import asyncio
+import base64
+import contextlib
+import json
+from datetime import datetime, timezone
+
+from fastapi import APIRouter, Query, WebSocket, WebSocketDisconnect
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from ..config import Settings, get_settings
+from ..db import SessionLocal
+from ..deps import user_from_ws_token
+from ..models import (
+    Chapter,
+    LearningSession,
+    Observation,
+    Question,
+    QuestionProgress,
+    Turn,
+    User,
+)
+from ..serializers import chapter_summary, progress_out, question_out, session_state
+from ..services.dialogue import (
+    build_summary,
+    chunk_labels,
+    evaluate_answer,
+    is_question_covered,
+    question_text,
+    silence_message,
+)
+from ..services.sarvam import SarvamError, SarvamSTT, SarvamTTS
+
+router = APIRouter(tags=["voice"])
+
+
+class VoiceRunner:
+    def __init__(
+        self,
+        *,
+        websocket: WebSocket,
+        db: Session,
+        user: User,
+        session: LearningSession,
+        settings: Settings,
+    ) -> None:
+        self.websocket = websocket
+        self.db = db
+        self.user = user
+        self.session = session
+        self.settings = settings
+        self.chapter = db.get(Chapter, session.chapter_id)
+        if not self.chapter:
+            raise RuntimeError("Chapter missing")
+        self.questions = list(
+            db.scalars(
+                select(Question)
+                .where(Question.chapter_id == self.chapter.id)
+                .order_by(Question.number)
+            ).all()
+        )
+        self.progress: dict[str, QuestionProgress] = {
+            row.question_id: row
+            for row in db.scalars(
+                select(QuestionProgress).where(QuestionProgress.session_id == session.id)
+            ).all()
+        }
+        self.index = min(session.current_question_index, max(0, len(self.questions) - 1))
+        self.lock = asyncio.Lock()
+        self.generation = 0
+        self.stt: SarvamSTT | None = None
+        self.stt_task: asyncio.Task | None = None
+        self.tts: SarvamTTS | None = None
+        if settings.voice_provider == "sarvam" and settings.sarvam_api_key:
+            self.tts = SarvamTTS(settings)
+        if settings.stt_provider == "sarvam" and settings.sarvam_api_key:
+            # Saaras uses BCP-47 codes or "auto"; the app's short language keys
+            # are for UI/TTS selection, not STT connection parameters.
+            self.stt = SarvamSTT(settings)
+
+    async def send(self, payload: dict) -> None:
+        try:
+            await self.websocket.send_json(payload)
+        except (WebSocketDisconnect, RuntimeError):
+            raise
+
+    def _turn(self, speaker: str, text: str, kind: str = "final") -> None:
+        if not text.strip():
+            return
+        question_id = (
+            self.questions[self.index].id
+            if 0 <= self.index < len(self.questions)
+            else None
+        )
+        self.db.add(
+            Turn(
+                session_id=self.session.id,
+                question_id=question_id,
+                speaker=speaker,
+                kind=kind,
+                text=text.strip(),
+            )
+        )
+
+    def _current(self) -> tuple[Question, QuestionProgress] | None:
+        while self.index < len(self.questions):
+            question = self.questions[self.index]
+            progress = self.progress.get(question.id)
+            if progress and not progress.complete:
+                return question, progress
+            self.index += 1
+        return None
+
+    async def speak(self, text: str) -> None:
+        text = (text or "").strip()
+        if not text:
+            return
+        generation = self.generation
+        audio_b64: str | None = None
+        mime: str | None = None
+        tts_error: str | None = None
+        if self.tts:
+            try:
+                audio, mime = await self.tts.synthesize(text, self.session.language)
+                if generation != self.generation:
+                    return
+                audio_b64 = base64.b64encode(audio).decode("ascii")
+            except SarvamError as exc:
+                tts_error = str(exc)
+            except Exception as exc:  # pragma: no cover - provider/network dependent
+                tts_error = str(exc)
+        if generation != self.generation:
+            return
+        self._turn("assistant", text)
+        self.db.commit()
+        await self.send(
+            {
+                "type": "assistant",
+                "text": text,
+                "audio": audio_b64,
+                "mime": mime,
+                "tts_error": tts_error,
+            }
+        )
+
+    async def ask_current(self, intro: str = "") -> None:
+        current = self._current()
+        if not current:
+            await self.finalize()
+            return
+        question, progress = current
+        prompt = question_text(question, self.session.language)
+        progress.missing_labels = [
+            label for label in chunk_labels(question) if label not in (progress.landed_labels or [])
+        ]
+        self.session.current_question_index = self.index
+        self.db.commit()
+        await self.send(
+            {
+                "type": "question",
+                "question": question_out(question).model_dump(mode="json"),
+                "progress": progress_out(progress).model_dump(mode="json"),
+                "index": self.index,
+                "total": len(self.questions),
+            }
+        )
+        lead = intro.strip()
+        text = f"{lead} {prompt}".strip() if lead else prompt
+        await self.speak(text)
+
+    async def handle_student_text(self, text: str, source: str = "sarvam") -> None:
+        if self.session.status != "active":
+            return
+        text = (text or "").strip()
+        if not text:
+            return
+        async with self.lock:
+            current = self._current()
+            if not current:
+                await self.finalize()
+                return
+            question, progress = current
+
+            self._turn("student", text)
+            result = evaluate_answer(
+                question,
+                text,
+                landed=list(progress.landed_labels or []),
+                stage=progress.stage,
+                attempts=progress.attempts,
+            )
+            previous_landed = set(progress.landed_labels or [])
+            progress.stage = result.stage
+            progress.attempts = int(result.meta.get("attempts", progress.attempts + 1))
+            progress.landed_labels = result.landed
+            progress.missing_labels = result.missing
+
+            for label in result.landed:
+                if label in previous_landed:
+                    continue
+                self.db.add(
+                    Observation(
+                        session_id=self.session.id,
+                        question_id=question.id,
+                        kind="landed",
+                        label=label,
+                    )
+                )
+            if result.trap:
+                self.db.add(
+                    Observation(
+                        session_id=self.session.id,
+                        question_id=question.id,
+                        kind="misconception",
+                        label=result.trap.get("wrong_claim", "misconception"),
+                        note=result.trap.get("correction"),
+                    )
+                )
+            self.db.commit()
+
+            await self.send(
+                {
+                    "type": "transcript.final",
+                    "text": text,
+                    "source": source,
+                }
+            )
+            await self.send(
+                {
+                    "type": "progress",
+                    "progress": progress_out(progress).model_dump(mode="json"),
+                    "index": self.index,
+                    "total": len(self.questions),
+                }
+            )
+            if result.trap:
+                await self.send({"type": "trap", "trap": result.trap})
+            await self.send({"type": "thinking"})
+            await self.speak(result.assistant_text)
+
+            if result.complete:
+                progress.complete = True
+                progress.missing_labels = []
+                self.db.commit()
+                self.index += 1
+                self.session.current_question_index = self.index
+                self.db.commit()
+                if self.index < len(self.questions):
+                    await self.ask_current(intro="Next idea.")
+                else:
+                    await self.finalize()
+            else:
+                # Keep the student's current question, but push updated progress
+                # back to the UI. The next answer continues the same question.
+                pass
+
+    async def on_stt_event(self, event: dict) -> None:
+        kind = event.get("event")
+        if kind == "transcript.partial":
+            await self.send({"type": "transcript.partial", "text": event.get("text", "")})
+        elif kind == "transcript.final":
+            text = (event.get("text") or "").strip()
+            if text:
+                await self.handle_student_text(text, source="sarvam")
+        elif kind == "vad.speech_start":
+            self.generation += 1
+            await self.send({"type": "speech.start"})
+        elif kind == "vad.speech_end":
+            await self.send({"type": "speech.end"})
+        elif kind == "error":
+            await self.send(
+                {
+                    "type": "provider.error",
+                    "message": event.get("message", "Speech recognition error."),
+                    "fatal": bool(event.get("is_fatal")),
+                }
+            )
+
+    async def run(self) -> None:
+        await self.send(
+            {
+                "type": "ready",
+                "session_id": self.session.id,
+                "chapter": chapter_summary(self.db, self.chapter).model_dump(mode="json"),
+                "language": self.session.language,
+                "voice_provider": self.settings.voice_provider,
+                "stt_provider": self.settings.stt_provider,
+                "total": len(self.questions),
+            }
+        )
+
+        if self.stt:
+            self.stt_task = asyncio.create_task(self._run_stt())
+            # Give the provider socket a moment to connect before the browser
+            # starts streaming PCM frames.
+            await asyncio.sleep(0.2)
+
+        intro = (
+            f"Hi {self.user.name}. Let's recite {self.chapter.title}. "
+            "Take your time. I will help you build the answer."
+        )
+        await self.speak(intro)
+        await self.ask_current()
+
+        try:
+            while True:
+                raw = await self.websocket.receive_text()
+                try:
+                    message = json.loads(raw)
+                except json.JSONDecodeError:
+                    continue
+                kind = message.get("type")
+                if kind == "audio" and self.stt:
+                    data = message.get("data", "")
+                    try:
+                        await self.stt.send_audio(base64.b64decode(data))
+                    except Exception:
+                        pass
+                elif kind == "transcript":
+                    if message.get("final", True):
+                        await self.handle_student_text(
+                            str(message.get("text", "")),
+                            source=str(message.get("source", "browser")),
+                        )
+                elif kind == "silence":
+                    current = self._current()
+                    if current:
+                        question, progress = current
+                        await self.speak(
+                            silence_message(
+                                question,
+                                landed=list(progress.landed_labels or []),
+                                stage=progress.stage,
+                            )
+                        )
+                elif kind == "interrupt":
+                    self.generation += 1
+                    await self.send({"type": "speech.stop"})
+                elif kind == "end":
+                    await self.finalize()
+                    break
+        except WebSocketDisconnect:
+            pass
+        finally:
+            await self.cleanup()
+
+    async def _run_stt(self) -> None:
+        assert self.stt is not None
+        try:
+            await self.stt.run(self.on_stt_event)
+        except Exception as exc:  # pragma: no cover - provider dependent
+            with contextlib.suppress(Exception):
+                await self.send(
+                    {
+                        "type": "provider.error",
+                        "message": f"Speech recognition disconnected: {exc}",
+                        "fatal": True,
+                    }
+                )
+
+    async def finalize(self) -> None:
+        if self.session.status == "completed":
+            return
+        progress_rows = list(self.progress.values())
+        progress_map = {
+            row.question_id: {
+                "landed": list(row.landed_labels or []),
+                "missing": list(row.missing_labels or []),
+                "complete": bool(row.complete),
+            }
+            for row in progress_rows
+        }
+        summary = build_summary(self.questions, progress_map)
+        by_id = {question.id: question for question in self.questions}
+        covered = [
+            row
+            for row in progress_rows
+            if row.question_id in by_id
+            and is_question_covered(
+                by_id[row.question_id],
+                landed=list(row.landed_labels or []),
+                missing=list(row.missing_labels or []),
+                complete=bool(row.complete),
+            )
+        ]
+        self.session.summary = summary
+        self.session.status = "completed"
+        self.session.completed_at = datetime.now(timezone.utc)
+        self.session.xp_earned = 10 * len(covered)
+        self.user.xp += self.session.xp_earned
+        self.db.commit()
+        self._turn("system", "Session complete.", kind="summary")
+        self.db.commit()
+        await self.send(
+            {
+                "type": "summary",
+                "session_id": self.session.id,
+                "summary": summary,
+                "xp_earned": self.session.xp_earned,
+                "state": session_state(self.db, self.session).model_dump(mode="json"),
+            }
+        )
+
+    async def cleanup(self) -> None:
+        if self.stt:
+            await self.stt.close()
+        if self.stt_task:
+            self.stt_task.cancel()
+            with contextlib.suppress(asyncio.CancelledError, Exception):
+                await self.stt_task
+        self.db.close()
+
+
+@router.websocket("/ws/sessions/{session_id}")
+async def voice_session(
+    websocket: WebSocket,
+    session_id: str,
+    token: str | None = Query(default=None),
+) -> None:
+    settings = get_settings()
+    db = SessionLocal()
+    user = user_from_ws_token(db, token)
+    if not user:
+        await websocket.accept()
+        await websocket.send_json({"type": "error", "message": "Sign in first."})
+        await websocket.close(code=4401)
+        db.close()
+        return
+    session = db.get(LearningSession, session_id)
+    if not session or session.student_id != user.id:
+        await websocket.accept()
+        await websocket.send_json({"type": "error", "message": "Session not found."})
+        await websocket.close(code=4404)
+        db.close()
+        return
+
+    await websocket.accept()
+    try:
+        runner = VoiceRunner(
+            websocket=websocket,
+            db=db,
+            user=user,
+            session=session,
+            settings=settings,
+        )
+        await runner.run()
+    except Exception as exc:  # pragma: no cover - last-resort socket guard
+        with contextlib.suppress(Exception):
+            await websocket.send_json({"type": "error", "message": str(exc)})
+    finally:
+        db.close()

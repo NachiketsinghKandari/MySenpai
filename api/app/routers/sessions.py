@@ -1,0 +1,189 @@
+from __future__ import annotations
+
+from datetime import datetime, timezone
+
+from fastapi import APIRouter, HTTPException
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from ..deps import CurrentUser, DbSession
+from ..models import Chapter, LearningSession, Question, QuestionProgress
+from ..schemas import ProgressOut, QuestionOut, SessionCreateRequest, SessionCreated, SessionState
+from ..serializers import chapter_summary, question_out, session_state
+from ..services.dialogue import build_summary, chunk_labels, is_question_covered
+
+router = APIRouter(prefix="/api/sessions", tags=["sessions"])
+
+
+def _progress_for(session: LearningSession, question: Question) -> QuestionProgress:
+    labels = chunk_labels(question)
+    return QuestionProgress(
+        session_id=session.id,
+        question_id=question.id,
+        stage="ask",
+        attempts=0,
+        landed_labels=[],
+        missing_labels=labels,
+        complete=False,
+    )
+
+
+def _first_question(db: Session, session: LearningSession) -> tuple[Question, QuestionProgress]:
+    questions = db.scalars(
+        select(Question).where(Question.chapter_id == session.chapter_id).order_by(Question.number)
+    ).all()
+    if not questions:
+        raise HTTPException(status_code=409, detail="This chapter has no questions yet.")
+    index = min(session.current_question_index, len(questions) - 1)
+    question = questions[index]
+    progress = db.scalar(
+        select(QuestionProgress).where(
+            QuestionProgress.session_id == session.id,
+            QuestionProgress.question_id == question.id,
+        )
+    )
+    if not progress:
+        progress = _progress_for(session, question)
+        db.add(progress)
+        db.commit()
+        db.refresh(progress)
+    return question, progress
+
+
+def _created_payload(
+    db: Session,
+    session: LearningSession,
+    *,
+    voice_provider: str,
+    stt_provider: str,
+) -> SessionCreated:
+    chapter = db.get(Chapter, session.chapter_id)
+    if not chapter:
+        raise HTTPException(status_code=500, detail="Chapter missing.")
+    question, progress = _first_question(db, session)
+    return SessionCreated(
+        session_id=session.id,
+        chapter=chapter_summary(db, chapter),
+        question=question_out(question),
+        progress=ProgressOut(
+            question_id=progress.question_id,
+            stage=progress.stage,
+            attempts=progress.attempts,
+            landed=list(progress.landed_labels or []),
+            missing=list(progress.missing_labels or []),
+            complete=progress.complete,
+        ),
+        language=session.language,
+        voice_provider=voice_provider,
+        stt_provider=stt_provider,
+    )
+
+
+@router.post("", response_model=SessionCreated)
+def create_session(
+    payload: SessionCreateRequest,
+    user: CurrentUser,
+    db: DbSession,
+) -> SessionCreated:
+    from ..config import get_settings
+
+    settings = get_settings()
+    chapter = db.get(Chapter, payload.chapter_id)
+    if not chapter or not chapter.published:
+        raise HTTPException(status_code=404, detail="Chapter not found.")
+    existing = db.scalar(
+        select(LearningSession)
+        .where(
+            LearningSession.student_id == user.id,
+            LearningSession.chapter_id == chapter.id,
+            LearningSession.status == "active",
+        )
+        .order_by(LearningSession.started_at.desc())
+    )
+    if existing:
+        session = existing
+    else:
+        session = LearningSession(
+            student_id=user.id,
+            chapter_id=chapter.id,
+            language=payload.language or "en",
+            assignment_id=payload.assignment_id,
+            current_question_index=0,
+            status="active",
+        )
+        db.add(session)
+        db.flush()
+        questions = db.scalars(
+            select(Question).where(Question.chapter_id == chapter.id).order_by(Question.number)
+        ).all()
+        for question in questions:
+            db.add(_progress_for(session, question))
+        db.commit()
+        db.refresh(session)
+    return _created_payload(
+        db,
+        session,
+        voice_provider=settings.voice_provider,
+        stt_provider=settings.stt_provider,
+    )
+
+
+@router.get("", response_model=list[SessionState])
+def list_sessions(user: CurrentUser, db: DbSession) -> list[SessionState]:
+    sessions = db.scalars(
+        select(LearningSession)
+        .where(LearningSession.student_id == user.id)
+        .order_by(LearningSession.started_at.desc())
+        .limit(30)
+    ).all()
+    return [session_state(db, session) for session in sessions]
+
+
+@router.get("/{session_id}", response_model=SessionState)
+def get_session(session_id: str, user: CurrentUser, db: DbSession) -> SessionState:
+    session = db.get(LearningSession, session_id)
+    if not session or session.student_id != user.id:
+        raise HTTPException(status_code=404, detail="Session not found.")
+    return session_state(db, session)
+
+
+@router.post("/{session_id}/end", response_model=SessionState)
+def end_session(session_id: str, user: CurrentUser, db: DbSession) -> SessionState:
+    session = db.get(LearningSession, session_id)
+    if not session or session.student_id != user.id:
+        raise HTTPException(status_code=404, detail="Session not found.")
+    if session.status != "completed":
+        questions = db.scalars(
+            select(Question).where(Question.chapter_id == session.chapter_id).order_by(Question.number)
+        ).all()
+        progress_rows = db.scalars(
+            select(QuestionProgress).where(QuestionProgress.session_id == session.id)
+        ).all()
+        progress_map = {
+            row.question_id: {
+                "landed": list(row.landed_labels or []),
+                "missing": list(row.missing_labels or []),
+                "complete": bool(row.complete),
+            }
+            for row in progress_rows
+        }
+        session.summary = build_summary(list(questions), progress_map)
+        session.status = "completed"
+        session.completed_at = datetime.now(timezone.utc)
+        by_id = {question.id: question for question in questions}
+        covered = [
+            row
+            for row in progress_rows
+            if row.question_id in by_id
+            and is_question_covered(
+                by_id[row.question_id],
+                landed=list(row.landed_labels or []),
+                missing=list(row.missing_labels or []),
+                complete=bool(row.complete),
+            )
+        ]
+        session.xp_earned = 10 * len(covered)
+        user.xp += session.xp_earned
+        db.commit()
+        db.refresh(session)
+    return session_state(db, session)

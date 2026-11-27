@@ -1,0 +1,111 @@
+import { useEffect } from 'react';
+import { AppFooter, AppHeader } from './components/AppChrome';
+import { AuthProvider, useAuth } from './lib/auth';
+import { Link, navigate, useLocation } from './lib/router';
+import { primeVoices } from './lib/speech';
+import { LoginPage } from './pages/LoginPage';
+import { StudentHomePage } from './pages/StudentHomePage';
+import { RecitePage } from './pages/RecitePage';
+import { SessionReportPage } from './pages/SessionReportPage';
+import { TeacherComingSoonPage } from './pages/TeacherComingSoonPage';
+import { Home } from 'lucide-react';
+
+function LoadingScreen() {
+  return (
+    <div className="auth-page auth-loading">
+      <div className="auth-loading-mark">🌿</div>
+      <p className="eyebrow">MySenpai</p>
+      <h1>Opening your space…</h1>
+      <div className="skeleton skeleton-line" />
+    </div>
+  );
+}
+
+function NotFound() {
+  return (
+    <section className="page narrow-page centered-empty">
+      <span className="empty-illustration">🧭</span>
+      <h1>This path is not on our map</h1>
+      <p className="muted">Your tutor is walking you back home.</p>
+      <Link to="/" className="button button-primary">
+        <Home size={18} /> Go home
+      </Link>
+    </section>
+  );
+}
+
+function RedirectHome() {
+  useEffect(() => {
+    navigate('/', { replace: true });
+  }, []);
+  return <LoadingScreen />;
+}
+
+function AppRoutes() {
+  const { pathname } = useLocation();
+  const { user, loading } = useAuth();
+
+  useEffect(() => {
+    primeVoices();
+  }, []);
+
+  if (loading) return <LoadingScreen />;
+
+  if (pathname === '/login') {
+    return user ? <RedirectHome /> : <LoginPage />;
+  }
+
+  if (!user) {
+    return <LoginPage />;
+  }
+
+  if (user.role === 'teacher') {
+    return (
+      <div className="app-shell">
+        <a className="skip-link" href="#main-content">
+          Skip to content
+        </a>
+        <AppHeader />
+        <main id="main-content" className="page-main">
+          <TeacherComingSoonPage />
+        </main>
+        <AppFooter />
+      </div>
+    );
+  }
+
+  const reciteMatch = pathname.match(/^\/recite\/([^/]+)$/);
+  const summaryMatch = pathname.match(/^\/report\/session\/([^/]+)$/);
+
+  let page = <NotFound />;
+  if (pathname === '/') {
+    page = <StudentHomePage />;
+  } else if (reciteMatch) {
+    page = <RecitePage chapterId={decodeURIComponent(reciteMatch[1])} />;
+  } else if (summaryMatch) {
+    page = <SessionReportPage sessionId={decodeURIComponent(summaryMatch[1])} />;
+  }
+
+  const immersive = Boolean(reciteMatch);
+
+  return (
+    <div className={`app-shell ${immersive ? 'recite-shell' : ''}`}>
+      <a className="skip-link" href="#main-content">
+        Skip to content
+      </a>
+      {!immersive && <AppHeader />}
+      <main id="main-content" className={immersive ? 'recite-main-shell' : 'page-main'}>
+        {page}
+      </main>
+      {!immersive && <AppFooter />}
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <AppRoutes />
+    </AuthProvider>
+  );
+}

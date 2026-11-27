@@ -1,0 +1,372 @@
+from __future__ import annotations
+
+from datetime import datetime, timedelta, timezone
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from .db import SessionLocal
+from .models import Assignment, Chapter, Classroom, Enrollment, Question, Subject, User
+from .security import hash_password
+
+DEMO_PASSWORD = "mysenpai123"
+
+
+def _chunks(*items: tuple[str, list[str]]) -> list[dict]:
+    return [{"label": label, "accepts": accepts} for label, accepts in items]
+
+
+QUESTIONS: list[dict] = [
+    {
+        "id": "q-photosynthesis",
+        "number": 1,
+        "kind": "recall",
+        "prompt": "What is photosynthesis?",
+        "prompt_hi": "प्रकाश संश्लेषण क्या है?",
+        "prompt_hinglish": "Photosynthesis kya hota hai?",
+        "hint": "Think of a leaf as a kitchen. What goes in, and what comes out?",
+        "hint_hi": "पत्ती को एक रसोई की तरह सोचो। अंदर क्या जाता है और बाहर क्या निकलता है?",
+        "hint_hinglish": "Patte ko ek rasoi ki tarah socho. Andar kya jaata hai aur bahar kya nikalta hai?",
+        "expected_answer": (
+            "Photosynthesis is the process in which green plants use sunlight, carbon dioxide "
+            "and water to make food, and release oxygen."
+        ),
+        "recall_chunks": _chunks(
+            ("plants make their own food", ["plants make food", "make their own food", "khaana banate", "food banate"]),
+            ("uses sunlight", ["sunlight", "sun light", "suraj ki roshni", "dhoop", "roshni"]),
+            ("takes in carbon dioxide", ["carbon dioxide", "co2", "carbon di oxide", "carbon dioxide gas"]),
+            ("takes in water", ["water", "paani", "jal"]),
+            ("makes glucose or food", ["glucose", "food", "khaana", "starch", "sugar"]),
+            ("releases oxygen", ["oxygen", "o2", "oxygen gas"]),
+        ),
+        "key_points": ["food-making", "sunlight", "carbon dioxide", "water", "oxygen release"],
+        "traps": [
+            {
+                "wrong_claim": "Plants get their food from the soil.",
+                "accepts": ["plants get food from soil", "food from soil", "mitti se khaana"],
+                "correction": (
+                    "Plants make food in their leaves. The soil gives water and minerals, "
+                    "not ready-made food."
+                ),
+            }
+        ],
+        "follow_up": "Which gas does the plant release while making food?",
+    },
+    {
+        "id": "q-chlorophyll",
+        "number": 2,
+        "kind": "recall",
+        "prompt": "What is chlorophyll and why is it important?",
+        "prompt_hi": "क्लोरोफिल क्या है और यह क्यों ज़रूरी है?",
+        "prompt_hinglish": "Chlorophyll kya hai aur kyun zaroori hai?",
+        "hint": "It is the green colour inside the leaf. What does that green colour catch?",
+        "hint_hi": "यह पत्ती के अंदर की हरी रंगत है। वह हरी रंगत क्या पकड़ती है?",
+        "hint_hinglish": "Ye patte ke andar ki hari rangat hai. Wo hari rangat kya pakadti hai?",
+        "expected_answer": (
+            "Chlorophyll is the green pigment found in chloroplasts. It traps sunlight so the "
+            "plant can make food."
+        ),
+        "recall_chunks": _chunks(
+            ("green pigment", ["green pigment", "green colour", "green color", "hara rang", "hari rangat"]),
+            ("found in chloroplasts", ["chloroplast", "chloroplasts", "patte ke andar"]),
+            ("traps sunlight", ["traps sunlight", "absorbs sunlight", "catch sunlight", "suraj ki roshni pakadta"]),
+            ("helps make food", ["make food", "food banane", "photosynthesis"]),
+        ),
+        "key_points": ["green pigment", "chloroplasts", "traps sunlight", "food-making"],
+        "traps": [
+            {
+                "wrong_claim": "Chlorophyll is the plant's food.",
+                "accepts": ["chlorophyll is food", "chlorophyll plant ka khaana"],
+                "correction": (
+                    "Chlorophyll is not food. It is the green pigment that traps sunlight; "
+                    "the leaf uses that light to make food."
+                ),
+            }
+        ],
+        "follow_up": "Where inside the leaf is chlorophyll found?",
+    },
+    {
+        "id": "q-stomata",
+        "number": 3,
+        "kind": "recall",
+        "prompt": "What are stomata and why are they important?",
+        "prompt_hi": "रंध्र (स्टोमेटा) क्या हैं और ये क्यों ज़रूरी हैं?",
+        "prompt_hinglish": "Stomata kya hote hain aur kyun zaroori hain?",
+        "hint": "Think of tiny mouths on the surface of a leaf. What passes through them?",
+        "hint_hi": "पत्ती की सतह पर छोटे-छोटे मुँह सोचो। उनसे क्या आता-जाता है?",
+        "hint_hinglish": "Patte ki surface par chhote-chhote mooh socho. Unse kya aata-jaata hai?",
+        "expected_answer": (
+            "Stomata are tiny pores on leaves. They allow gas exchange: carbon dioxide goes in, "
+            "oxygen goes out, and water vapour is released."
+        ),
+        "recall_chunks": _chunks(
+            ("tiny pores on leaves", ["tiny pores", "pores", "chhote chhed", "stoma", "stomata"]),
+            ("gas exchange", ["gas exchange", "gases exchange", "gas"]),
+            ("carbon dioxide in", ["carbon dioxide in", "co2 in", "carbon dioxide enters"]),
+            ("oxygen out", ["oxygen out", "oxygen leaves", "oxygen release"]),
+            ("releases water vapour", ["water vapour", "water vapor", "transpiration"]),
+        ),
+        "key_points": ["tiny pores", "gas exchange", "carbon dioxide in", "oxygen out", "water vapour"],
+        "traps": [
+            {
+                "wrong_claim": "Stomata are roots that absorb water from the soil.",
+                "accepts": ["stomata are roots", "stomata roots absorb water", "stomata jad hain"],
+                "correction": (
+                    "Stomata are not roots. They are tiny pores on leaves. Roots absorb water; "
+                    "stomata handle gas exchange."
+                ),
+            }
+        ],
+        "follow_up": "Why might a plant close its stomata on a hot day?",
+    },
+    {
+        "id": "q-leaves-factory",
+        "number": 4,
+        "kind": "recall",
+        "prompt": "Why are leaves called the food factory of a plant?",
+        "prompt_hi": "पत्तियों को पौधे की रसोई क्यों कहा जाता है?",
+        "prompt_hinglish": "Patton ko plant ki rasoi kyun kehte hain?",
+        "hint": "Where is the food made, and where does it go after that?",
+        "hint_hi": "भोजन कहाँ बनता है और उसके बाद कहाँ जाता है?",
+        "hint_hinglish": "Khaana kahan banta hai aur uske baad kahan jaata hai?",
+        "expected_answer": (
+            "Leaves make food using sunlight, carbon dioxide and water. The food is sent to stems, "
+            "roots and other parts, and some is stored."
+        ),
+        "recall_chunks": _chunks(
+            ("leaves make food", ["leaves make food", "patte khaana banate", "food is made in leaves"]),
+            ("uses sunlight, carbon dioxide and water", ["sunlight", "carbon dioxide", "water"]),
+            ("food goes to stems and roots", ["stems", "roots", "other parts", "tana", "jadein"]),
+            ("some food is stored", ["stored", "store", "saved", "bhandar"]),
+        ),
+        "key_points": ["food-making", "sunlight + CO2 + water", "distribution", "storage"],
+        "traps": [
+            {
+                "wrong_claim": "Leaves only store food; the plant takes food from the soil.",
+                "accepts": ["leaves only store food", "plants take food from soil"],
+                "correction": (
+                    "Leaves make food, send it to other plant parts, and store only some of it."
+                ),
+            }
+        ],
+        "follow_up": "What happens to the food that the leaf does not use immediately?",
+    },
+    {
+        "id": "q-insectivorous",
+        "number": 5,
+        "kind": "recall",
+        "prompt": "How do insectivorous plants get nutrients? Give an example.",
+        "prompt_hi": "कीटभक्षी पौधे पोषण कैसे प्राप्त करते हैं? एक उदाहरण दीजिए।",
+        "prompt_hinglish": "Insectivorous plants nutrients kaise lete hain? Ek example do.",
+        "hint": "These plants still make food. The insects give them something else. What?",
+        "hint_hi": "ये पौधे भोजन बनाते हैं। कीड़े उन्हें कुछ और देते हैं। क्या?",
+        "hint_hinglish": "Ye paudhe khaana banate hain. Keede unhe kuch aur dete hain. Kya?",
+        "expected_answer": (
+            "Insectivorous plants trap insects, digest them and absorb nitrogen. They still make "
+            "their own food by photosynthesis. Examples are the pitcher plant and Venus flytrap."
+        ),
+        "recall_chunks": _chunks(
+            ("trap insects", ["trap insects", "catch insects", "keede pakadte", "keede phansate"]),
+            ("digest them", ["digest", "digest them", "pachate"]),
+            ("absorb nitrogen", ["nitrogen", "absorb nitrogen", "nitrogen lete"]),
+            ("still make food by photosynthesis", ["make their own food", "photosynthesis", "khaana banate"]),
+            ("example pitcher plant or Venus flytrap", ["pitcher plant", "venus flytrap", "ghatpatra"]),
+        ),
+        "key_points": ["trap insects", "digest", "nitrogen", "still photosynthesise", "example"],
+        "traps": [
+            {
+                "wrong_claim": "Insectivorous plants eat insects for energy instead of making food.",
+                "accepts": ["eat insects for energy", "insects for energy"],
+                "correction": (
+                    "They trap insects for nitrogen, not energy. They still make their own food "
+                    "by photosynthesis."
+                ),
+            }
+        ],
+        "follow_up": "Why does a pitcher plant still need leaves that can make food?",
+    },
+    {
+        "id": "q-symbiosis",
+        "number": 6,
+        "kind": "recall",
+        "prompt": "What is symbiosis? Give an example.",
+        "prompt_hi": "सहजीवन (सिम्बायोसिस) क्या है? एक उदाहरण दीजिए।",
+        "prompt_hinglish": "Symbiosis kya hai? Ek example do.",
+        "hint": "Two living things live together. Is only one helped, or both?",
+        "hint_hi": "दो जीव साथ रहते हैं। क्या सिर्फ एक को फायदा होता है या दोनों को?",
+        "hint_hinglish": "Do jeev saath rehte hain. Kya sirf ek ko fayda hota hai ya dono ko?",
+        "expected_answer": (
+            "Symbiosis is when two organisms live together and both benefit. Examples are lichen "
+            "(algae and fungus) and Rhizobium bacteria in legume roots."
+        ),
+        "recall_chunks": _chunks(
+            ("two organisms live together", ["two organisms", "live together", "saath rehte", "ek saath"]),
+            ("both benefit", ["both benefit", "both get benefit", "dono ko fayda", "help each other"]),
+            ("example lichen", ["lichen", "algae and fungus"]),
+            ("example Rhizobium in legume roots", ["rhizobium", "legume", "pulses", "dal"]),
+        ),
+        "key_points": ["two organisms", "both benefit", "lichen or Rhizobium example"],
+        "traps": [
+            {
+                "wrong_claim": "In symbiosis, one organism benefits and the other is harmed.",
+                "accepts": ["one benefits and the other is harmed", "one gets benefit other harmed"],
+                "correction": (
+                    "When one is harmed, that is parasitism. In symbiosis, both living things benefit."
+                ),
+            }
+        ],
+        "follow_up": "What does the fungus give the algae in a lichen?",
+    },
+]
+
+
+def _subject(session: Session, subject_id: str, name: str, code: str, *, is_language: bool, order: int) -> Subject:
+    subject = session.get(Subject, subject_id)
+    if subject:
+        return subject
+    subject = Subject(
+        id=subject_id,
+        name=name,
+        code=code,
+        class_level="Class 7",
+        is_language=is_language,
+        configurable=True,
+        sort_order=order,
+    )
+    session.add(subject)
+    return subject
+
+
+def seed_demo_data() -> None:
+    db = SessionLocal()
+    try:
+        teacher = db.get(User, "usr-meera")
+        if not teacher:
+            teacher = User(
+                id="usr-meera",
+                name="Meera Nair",
+                email="meera@mysenpai.app",
+                password_hash=hash_password(DEMO_PASSWORD),
+                role="teacher",
+                avatar_tone="amber",
+            )
+            db.add(teacher)
+
+        student = db.get(User, "usr-aryan")
+        if not student:
+            student = User(
+                id="usr-aryan",
+                name="Aryan",
+                email="aryan@mysenpai.app",
+                password_hash=hash_password(DEMO_PASSWORD),
+                role="student",
+                avatar_tone="teal",
+                class_level="Class 7",
+                streak=3,
+                xp=240,
+            )
+            db.add(student)
+        db.flush()
+
+        classroom = db.get(Classroom, "cls-7b")
+        if not classroom:
+            classroom = Classroom(
+                id="cls-7b",
+                name="7B Sunflowers",
+                class_level="Class 7",
+                subject="Science",
+                join_code="SUN-7B-24",
+                teacher_id=teacher.id,
+            )
+            db.add(classroom)
+        db.flush()
+
+        enrollment = db.scalar(
+            select(Enrollment).where(
+                Enrollment.classroom_id == classroom.id,
+                Enrollment.student_id == student.id,
+            )
+        )
+        if not enrollment:
+            db.add(Enrollment(id="enr-aryan-7b", classroom_id=classroom.id, student_id=student.id))
+
+        subjects = [
+            _subject(db, "sub-english-7", "English", "ENG", is_language=True, order=1),
+            _subject(db, "sub-hindi-7", "Hindi", "HIN", is_language=True, order=2),
+            _subject(db, "sub-marathi-7", "Third Language — Marathi", "MAR", is_language=True, order=3),
+            _subject(db, "sub-maths-7", "Mathematics", "MAT", is_language=False, order=4),
+            _subject(db, "sub-science-7", "Science", "SCI", is_language=False, order=5),
+            _subject(db, "sub-social-7", "Social Science", "SST", is_language=False, order=6),
+            _subject(db, "sub-computer-7", "Computer / IT", "CIT", is_language=False, order=7),
+        ]
+        db.flush()
+
+        chapter = db.get(Chapter, "chp-nutrition")
+        if not chapter:
+            chapter = Chapter(
+                id="chp-nutrition",
+                subject_id="sub-science-7",
+                class_level="Class 7",
+                title="Nutrition in Plants",
+                summary=(
+                    "How plants make their own food, breathe through tiny leaf pores, and "
+                    "sometimes team up with other living things."
+                ),
+                ncert_ref="Class 7 Science, Chapter 1",
+                emoji="🌱",
+                published=True,
+                sort_order=1,
+            )
+            db.add(chapter)
+            db.flush()
+        else:
+            chapter.subject_id = "sub-science-7"
+
+        for data in QUESTIONS:
+            if db.get(Question, data["id"]):
+                continue
+            db.add(
+                Question(
+                    id=data["id"],
+                    chapter_id=chapter.id,
+                    number=data["number"],
+                    kind=data["kind"],
+                    prompt=data["prompt"],
+                    prompt_hi=data.get("prompt_hi"),
+                    prompt_hinglish=data.get("prompt_hinglish"),
+                    hint=data["hint"],
+                    hint_hi=data.get("hint_hi"),
+                    hint_hinglish=data.get("hint_hinglish"),
+                    expected_answer=data["expected_answer"],
+                    recall_chunks=data["recall_chunks"],
+                    key_points=data["key_points"],
+                    traps=data["traps"],
+                    follow_up=data.get("follow_up"),
+                )
+            )
+
+        assignment = db.get(Assignment, "asg-nutrition-7b")
+        if not assignment:
+            db.add(
+                Assignment(
+                    id="asg-nutrition-7b",
+                    classroom_id=classroom.id,
+                    chapter_id=chapter.id,
+                    title="Nutrition in Plants · recitation",
+                    instructions=(
+                        "Explain each idea in your own words. Take your time; I will help you "
+                        "build the answer if you get stuck."
+                    ),
+                    active=True,
+                    due_at=datetime.now(timezone.utc) + timedelta(days=2),
+                )
+            )
+
+        db.commit()
+    finally:
+        db.close()
+
+
+if __name__ == "__main__":
+    seed_demo_data()
+    print("Seeded MySenpai demo data.")

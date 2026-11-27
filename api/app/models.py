@@ -1,0 +1,181 @@
+from __future__ import annotations
+
+from datetime import datetime, timezone
+from uuid import uuid4
+
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, JSON, String, Text, UniqueConstraint
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from .db import Base
+
+
+def new_id(prefix: str = "") -> str:
+    value = uuid4().hex
+    return f"{prefix}-{value}" if prefix else value
+
+
+def utcnow() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("usr"))
+    name: Mapped[str] = mapped_column(String(120))
+    email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
+    password_hash: Mapped[str] = mapped_column(String(255))
+    role: Mapped[str] = mapped_column(String(20), default="student")  # student | teacher
+    avatar_tone: Mapped[str] = mapped_column(String(20), default="teal")
+    class_level: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    streak: Mapped[int] = mapped_column(Integer, default=0)
+    xp: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class Classroom(Base):
+    __tablename__ = "classrooms"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("cls"))
+    name: Mapped[str] = mapped_column(String(120))
+    class_level: Mapped[str] = mapped_column(String(30))
+    subject: Mapped[str] = mapped_column(String(80))
+    join_code: Mapped[str] = mapped_column(String(20), unique=True, index=True)
+    teacher_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class Enrollment(Base):
+    __tablename__ = "enrollments"
+    __table_args__ = (UniqueConstraint("classroom_id", "student_id", name="uq_enrollment"),)
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("enr"))
+    classroom_id: Mapped[str] = mapped_column(ForeignKey("classrooms.id"), index=True)
+    student_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class Subject(Base):
+    __tablename__ = "subjects"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("sub"))
+    name: Mapped[str] = mapped_column(String(80))
+    code: Mapped[str] = mapped_column(String(20), unique=True)
+    class_level: Mapped[str] = mapped_column(String(30))
+    is_language: Mapped[bool] = mapped_column(Boolean, default=False)
+    configurable: Mapped[bool] = mapped_column(Boolean, default=True)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class Chapter(Base):
+    __tablename__ = "chapters"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("chp"))
+    subject_id: Mapped[str] = mapped_column(ForeignKey("subjects.id"), index=True)
+    class_level: Mapped[str] = mapped_column(String(30))
+    title: Mapped[str] = mapped_column(String(160))
+    summary: Mapped[str] = mapped_column(Text, default="")
+    ncert_ref: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    emoji: Mapped[str] = mapped_column(String(16), default="📘")
+    published: Mapped[bool] = mapped_column(Boolean, default=True)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)
+
+    subject: Mapped[Subject] = relationship()
+    questions: Mapped[list[Question]] = relationship(
+        back_populates="chapter",
+        cascade="all, delete-orphan",
+        order_by="Question.number",
+    )
+
+
+class Question(Base):
+    __tablename__ = "questions"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("q"))
+    chapter_id: Mapped[str] = mapped_column(ForeignKey("chapters.id"), index=True)
+    number: Mapped[int] = mapped_column(Integer)
+    kind: Mapped[str] = mapped_column(String(30), default="recall")
+    prompt: Mapped[str] = mapped_column(Text)
+    prompt_hi: Mapped[str | None] = mapped_column(Text, nullable=True)
+    prompt_hinglish: Mapped[str | None] = mapped_column(Text, nullable=True)
+    hint: Mapped[str] = mapped_column(Text)
+    hint_hi: Mapped[str | None] = mapped_column(Text, nullable=True)
+    hint_hinglish: Mapped[str | None] = mapped_column(Text, nullable=True)
+    expected_answer: Mapped[str] = mapped_column(Text)
+    recall_chunks: Mapped[list] = mapped_column(JSON, default=list)
+    key_points: Mapped[list] = mapped_column(JSON, default=list)
+    traps: Mapped[list] = mapped_column(JSON, default=list)
+    follow_up: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    chapter: Mapped[Chapter] = relationship(back_populates="questions")
+
+
+class Assignment(Base):
+    __tablename__ = "assignments"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("asg"))
+    classroom_id: Mapped[str] = mapped_column(ForeignKey("classrooms.id"), index=True)
+    chapter_id: Mapped[str] = mapped_column(ForeignKey("chapters.id"), index=True)
+    title: Mapped[str] = mapped_column(String(180))
+    instructions: Mapped[str] = mapped_column(Text, default="")
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class LearningSession(Base):
+    __tablename__ = "learning_sessions"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("ses"))
+    student_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    chapter_id: Mapped[str] = mapped_column(ForeignKey("chapters.id"), index=True)
+    classroom_id: Mapped[str | None] = mapped_column(ForeignKey("classrooms.id"), nullable=True)
+    assignment_id: Mapped[str | None] = mapped_column(ForeignKey("assignments.id"), nullable=True)
+    status: Mapped[str] = mapped_column(String(20), default="active")  # active | completed
+    language: Mapped[str] = mapped_column(String(20), default="en")
+    current_question_index: Mapped[int] = mapped_column(Integer, default=0)
+    summary: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    xp_earned: Mapped[int] = mapped_column(Integer, default=0)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class QuestionProgress(Base):
+    __tablename__ = "question_progress"
+    __table_args__ = (UniqueConstraint("session_id", "question_id", name="uq_session_question"),)
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("prg"))
+    session_id: Mapped[str] = mapped_column(ForeignKey("learning_sessions.id"), index=True)
+    question_id: Mapped[str] = mapped_column(ForeignKey("questions.id"), index=True)
+    stage: Mapped[str] = mapped_column(String(20), default="ask")  # ask | collect | retell | complete
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    landed_labels: Mapped[list] = mapped_column(JSON, default=list)
+    missing_labels: Mapped[list] = mapped_column(JSON, default=list)
+    complete: Mapped[bool] = mapped_column(Boolean, default=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow
+    )
+
+
+class Turn(Base):
+    __tablename__ = "turns"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("trn"))
+    session_id: Mapped[str] = mapped_column(ForeignKey("learning_sessions.id"), index=True)
+    question_id: Mapped[str | None] = mapped_column(ForeignKey("questions.id"), nullable=True)
+    speaker: Mapped[str] = mapped_column(String(20))  # student | assistant | system
+    kind: Mapped[str] = mapped_column(String(20), default="final")
+    text: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class Observation(Base):
+    __tablename__ = "observations"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("obs"))
+    session_id: Mapped[str] = mapped_column(ForeignKey("learning_sessions.id"), index=True)
+    question_id: Mapped[str | None] = mapped_column(ForeignKey("questions.id"), nullable=True)
+    kind: Mapped[str] = mapped_column(String(20))  # landed | missing | misconception
+    label: Mapped[str] = mapped_column(String(180))
+    note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

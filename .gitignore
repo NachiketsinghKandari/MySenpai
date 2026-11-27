@@ -45,3 +45,6 @@ Thumbs.db
 tmp/
 uploads/
 recordings/
+
+# Python build metadata
+*.egg-info/

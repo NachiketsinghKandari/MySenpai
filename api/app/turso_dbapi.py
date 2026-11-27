@@ -1,0 +1,70 @@
+"""SQLAlchemy dialect for Turso's serverless HTTP driver.
+
+Why this exists: the official `sqlalchemy-libsql` dialect depends on a native
+Rust extension that does not build on every Windows/Python combination. The
+`turso_serverless` package is a pure-Python DB-API 2.0 client over Turso's HTTP
+protocol, and it is close enough to sqlite3 for SQLAlchemy's SQLite dialect to
+drive it unchanged.
+
+The app uses this only when TURSO_DATABASE_URL is set. Local development uses
+the standard sqlite3 driver.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+import turso_serverless
+from sqlalchemy.dialects import registry
+from sqlalchemy.dialects.sqlite.pysqlite import SQLiteDialect_pysqlite
+
+from sqlalchemy.engine.url import URL
+
+
+class _TursoDBAPI:
+    """Module-like DB-API facade expected by SQLAlchemy's pysqlite dialect."""
+
+    paramstyle = turso_serverless.paramstyle
+    apilevel = turso_serverless.apilevel
+    threadsafety = turso_serverless.threadsafety
+    sqlite_version_info = (3, 45, 0)
+    sqlite_version = "3.45.0"
+
+    Error = turso_serverless.Error
+    InterfaceError = turso_serverless.InterfaceError
+    DatabaseError = turso_serverless.DatabaseError
+    DataError = turso_serverless.DataError
+    OperationalError = turso_serverless.OperationalError
+    IntegrityError = turso_serverless.IntegrityError
+    InternalError = turso_serverless.InternalError
+    ProgrammingError = turso_serverless.ProgrammingError
+    NotSupportedError = turso_serverless.NotSupportedError
+    Warning = turso_serverless.Warning
+
+    @staticmethod
+    def connect(*args: Any, **kwargs: Any):
+        return turso_serverless.connect(*args, **kwargs)
+
+
+class TursoDialect(SQLiteDialect_pysqlite):
+    driver = "turso_serverless"
+    supports_statement_cache = True
+    default_paramstyle = "qmark"
+
+    @classmethod
+    def import_dbapi(cls):
+        return _TursoDBAPI
+
+    @classmethod
+    def get_pool_class(cls, url: URL):
+        # Remote HTTP connections are cheap; a normal pool is enough.
+        from sqlalchemy.pool import QueuePool
+
+        return QueuePool
+
+    def create_connect_args(self, url: URL):
+        # The remote URL and token are passed through create_engine(connect_args=...).
+        return ([], {})
+
+
+registry.register("sqlite.turso_serverless", "app.turso_dbapi", "TursoDialect")

@@ -1,0 +1,59 @@
+from __future__ import annotations
+
+from fastapi import APIRouter, HTTPException
+from sqlalchemy import select
+
+from ..deps import CurrentUser, DbSession
+from ..models import Assignment, Chapter, Enrollment, Question, Subject
+from ..schemas import ChapterDetail, HomeOut, SubjectOut
+from ..serializers import (
+    active_assignment,
+    assignment_out,
+    chapter_summary,
+    current_classroom,
+    home_out,
+    question_out,
+    subject_out,
+)
+
+router = APIRouter(prefix="/api", tags=["catalog"])
+
+
+@router.get("/home", response_model=HomeOut)
+def home(user: CurrentUser, db: DbSession) -> HomeOut:
+    return home_out(db, user)
+
+
+@router.get("/subjects", response_model=list[SubjectOut])
+def subjects(user: CurrentUser, db: DbSession) -> list[SubjectOut]:
+    rows = db.scalars(select(Subject).order_by(Subject.sort_order, Subject.name)).all()
+    return [subject_out(row) for row in rows]
+
+
+@router.get("/chapters/{chapter_id}", response_model=ChapterDetail)
+def chapter_detail(chapter_id: str, user: CurrentUser, db: DbSession) -> ChapterDetail:
+    chapter = db.get(Chapter, chapter_id)
+    if not chapter or not chapter.published:
+        raise HTTPException(status_code=404, detail="Chapter not found.")
+    subject = db.get(Subject, chapter.subject_id)
+    if not subject:
+        raise HTTPException(status_code=500, detail="Chapter subject is missing.")
+    questions = db.scalars(
+        select(Question).where(Question.chapter_id == chapter.id).order_by(Question.number)
+    ).all()
+    classroom = current_classroom(db, user)
+    assignment = None
+    if classroom:
+        assignment = db.scalar(
+            select(Assignment).where(
+                Assignment.classroom_id == classroom.id,
+                Assignment.chapter_id == chapter.id,
+                Assignment.active.is_(True),
+            )
+        )
+    return ChapterDetail(
+        chapter=chapter_summary(db, chapter),
+        subject=subject_out(subject),
+        questions=[question_out(question) for question in questions],
+        assignment=assignment_out(assignment) if assignment else None,
+    )

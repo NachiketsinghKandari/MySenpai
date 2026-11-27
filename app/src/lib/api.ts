@@ -1,0 +1,224 @@
+export const API_BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? 'http://127.0.0.1:8010';
+
+const TOKEN_KEY = 'mysenpai:token';
+
+export interface ApiUser {
+  id: string;
+  name: string;
+  email: string;
+  role: 'student' | 'teacher';
+  avatar_tone: string;
+  class_level: string | null;
+  streak: number;
+  xp: number;
+}
+
+export interface ApiClassroom {
+  id: string;
+  name: string;
+  class_level: string;
+  subject: string;
+  join_code: string;
+  teacher_id: string;
+}
+
+export interface ApiSubject {
+  id: string;
+  name: string;
+  code: string;
+  class_level: string;
+  is_language: boolean;
+  configurable: boolean;
+}
+
+export interface ApiQuestion {
+  id: string;
+  number: number;
+  kind: string;
+  prompt: string;
+  prompt_hi: string | null;
+  prompt_hinglish: string | null;
+  hint: string;
+  hint_hi: string | null;
+  hint_hinglish: string | null;
+  follow_up: string | null;
+}
+
+export interface ApiChapter {
+  id: string;
+  title: string;
+  summary: string;
+  emoji: string;
+  class_level: string;
+  subject_id: string;
+  ncert_ref: string | null;
+  question_count: number;
+}
+
+export interface ApiAssignment {
+  id: string;
+  classroom_id: string;
+  chapter_id: string;
+  title: string;
+  instructions: string;
+  active: boolean;
+  due_at: string | null;
+}
+
+export interface ApiProgress {
+  question_id: string;
+  stage: 'ask' | 'collect' | 'retell' | 'followup' | 'complete';
+  attempts: number;
+  landed: string[];
+  missing: string[];
+  complete: boolean;
+}
+
+export interface ApiSession {
+  session_id: string;
+  status: 'active' | 'completed';
+  chapter: ApiChapter;
+  language: string;
+  current_question_index: number;
+  progress: ApiProgress[];
+  summary: RecitationSummary | null;
+  xp_earned: number;
+  started_at: string;
+  completed_at: string | null;
+}
+
+export interface RecitationSummary {
+  headline: string;
+  completed_questions: number;
+  total_questions: number;
+  strengths: string[];
+  grow: string[];
+  next_step: string;
+  questions: Array<{
+    question_id: string;
+    prompt: string;
+    landed: string[];
+    missing: string[];
+    complete: boolean;
+    follow_up: string | null;
+  }>;
+}
+
+export interface ApiHome {
+  user: ApiUser;
+  classroom: ApiClassroom | null;
+  subjects: ApiSubject[];
+  focus: {
+    chapter: ApiChapter;
+    subject: ApiSubject;
+    assignment: ApiAssignment | null;
+    active_session_id: string | null;
+  } | null;
+  recent_sessions: ApiSession[];
+}
+
+export interface ApiChapterDetail {
+  chapter: ApiChapter;
+  subject: ApiSubject;
+  questions: ApiQuestion[];
+  assignment: ApiAssignment | null;
+}
+
+export interface ApiSessionCreated {
+  session_id: string;
+  chapter: ApiChapter;
+  question: ApiQuestion;
+  progress: ApiProgress;
+  language: string;
+  voice_provider: 'sarvam' | 'browser';
+  stt_provider: 'sarvam' | 'browser';
+}
+
+export class ApiError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
+export function getToken(): string | null {
+  try {
+    return localStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setToken(token: string | null): void {
+  try {
+    if (token) localStorage.setItem(TOKEN_KEY, token);
+    else localStorage.removeItem(TOKEN_KEY);
+  } catch {
+    // The app still works for this page load if storage is blocked.
+  }
+}
+
+export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const token = getToken();
+  const headers = new Headers(options.headers);
+  if (options.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+  if (token) headers.set('Authorization', `Bearer ${token}`);
+  const response = await fetch(`${API_BASE}${path}`, { ...options, headers });
+  if (!response.ok) {
+    let message = `Request failed (${response.status})`;
+    try {
+      const body = await response.json();
+      if (typeof body.detail === 'string') message = body.detail;
+      else if (Array.isArray(body.detail)) message = body.detail[0]?.msg ?? message;
+    } catch {
+      // Keep the status message.
+    }
+    if (response.status === 401) setToken(null);
+    throw new ApiError(message, response.status);
+  }
+  return (await response.json()) as T;
+}
+
+export function loginRequest(email: string, password: string) {
+  return api<{ access_token: string; token_type: string; expires_in: number; user: ApiUser }>(
+    '/api/auth/login',
+    {
+      method: 'POST',
+      body: JSON.stringify({ email, password }),
+    },
+  );
+}
+
+export function meRequest() {
+  return api<ApiUser>('/api/auth/me');
+}
+
+export function homeRequest() {
+  return api<ApiHome>('/api/home');
+}
+
+export function chapterRequest(chapterId: string) {
+  return api<ApiChapterDetail>(`/api/chapters/${encodeURIComponent(chapterId)}`);
+}
+
+export function createSessionRequest(chapterId: string, language: string, assignmentId?: string | null) {
+  return api<ApiSessionCreated>('/api/sessions', {
+    method: 'POST',
+    body: JSON.stringify({ chapter_id: chapterId, language, assignment_id: assignmentId ?? null }),
+  });
+}
+
+export function sessionRequest(sessionId: string) {
+  return api<ApiSession>(`/api/sessions/${encodeURIComponent(sessionId)}`);
+}
+
+export function endSessionRequest(sessionId: string) {
+  return api<ApiSession>(`/api/sessions/${encodeURIComponent(sessionId)}/end`, { method: 'POST' });
+}
+
+export function recitationSocketUrl(sessionId: string): string {
+  const token = getToken() ?? '';
+  const base = API_BASE.replace(/^http/, 'ws');
+  return `${base}/ws/sessions/${encodeURIComponent(sessionId)}?token=${encodeURIComponent(token)}`;
+}
