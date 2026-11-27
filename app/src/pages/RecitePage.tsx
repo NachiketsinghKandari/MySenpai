@@ -444,6 +444,10 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   }
 
   function playServerAudio(base64: string, mime: string | null, fallbackText: string) {
+    // Never keep capturing while the tutor is speaking. The child can interrupt
+    // with the big mic, which stops playback and opens the microphone again.
+    stopRecognition();
+    stopCapture();
     if (!base64) {
       speakFallback(fallbackText);
       return;
@@ -480,6 +484,8 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   }
 
   function speakFallback(text: string) {
+    stopRecognition();
+    stopCapture();
     speakingRef.current = true;
     setIsSpeaking(true);
     setStatus('speaking');
