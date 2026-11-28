@@ -34,21 +34,6 @@ class Settings(BaseSettings):
     deepgram_stt_model: str = "nova-3-general"
     deepgram_stt_language: str = "en-IN"
     deepgram_turn_silence_s: float = 2.0
-    deepgram_flux_model: str = "flux-general-multi"
-    deepgram_flux_eot_threshold: float = 0.7
-    deepgram_flux_eager_eot_threshold: float | None = 0.5
-    deepgram_flux_eot_timeout_ms: int = 5000
-    deepgram_flux_vad_force_turn_endpoint: bool = False
-
-    # Semantic turn detection. "smart_turn" runs Smart Turn v3.2 locally on the
-    # VAD boundary; "off" leaves endpointing to the STT provider. Deepgram Flux
-    # owns the turn unless deepgram_flux_vad_force_turn_endpoint is true.
-    turn_detector: str = "smart_turn"
-    smart_turn_cpu_count: int = 1
-    smart_turn_stop_secs: float = 8.0
-    turn_stop_timeout_secs: float = 10.0
-    turn_stall_cue_secs: float = 3.0
-    turn_max_cues: int = 2
 
     sarvam_api_key: str | None = None
     sarvam_stt_model: str = "saaras:v4"
