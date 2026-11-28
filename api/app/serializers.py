@@ -11,11 +11,13 @@ from .models import (
     LearningSession,
     Question,
     QuestionProgress,
+    SessionAudio,
     Subject,
     User,
 )
 from .schemas import (
     AssignmentOut,
+    AudioOut,
     ChapterSummary,
     ClassroomOut,
     HomeChapter,
@@ -79,6 +81,23 @@ def session_state(db: Session, session: LearningSession) -> SessionState:
         .where(QuestionProgress.session_id == session.id)
         .order_by(Question.number)
     ).all()
+    audio_row = db.scalar(
+        select(SessionAudio)
+        .where(SessionAudio.session_id == session.id, SessionAudio.status == "stored")
+        .order_by(SessionAudio.created_at.desc())
+        .limit(1)
+    )
+    audio = (
+        AudioOut(
+            status=audio_row.status,
+            duration_ms=audio_row.duration_ms,
+            byte_size=audio_row.byte_size,
+            content_type=audio_row.content_type,
+            url=f"/api/sessions/{session.id}/audio",
+        )
+        if audio_row
+        else None
+    )
     return SessionState(
         session_id=session.id,
         status=session.status,
@@ -88,6 +107,7 @@ def session_state(db: Session, session: LearningSession) -> SessionState:
         progress=[progress_out(row) for row in progress_rows],
         summary=session.summary,
         xp_earned=session.xp_earned,
+        audio=audio,
         started_at=session.started_at,
         completed_at=session.completed_at,
     )

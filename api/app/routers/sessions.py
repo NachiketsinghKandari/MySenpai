@@ -3,14 +3,23 @@ from __future__ import annotations
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, HTTPException
+from fastapi.responses import FileResponse, RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..deps import CurrentUser, DbSession
-from ..models import Chapter, LearningSession, Question, QuestionProgress
-from ..schemas import ProgressOut, QuestionOut, SessionCreateRequest, SessionCreated, SessionState
-from ..serializers import chapter_summary, question_out, session_state
+from ..models import (
+    Chapter,
+    Classroom,
+    LearningSession,
+    Question,
+    QuestionProgress,
+    SessionAudio,
+)
+from ..schemas import ProgressOut, SessionCreated, SessionCreateRequest, SessionState
+from ..serializers import chapter_summary, current_classroom, question_out, session_state
 from ..services.dialogue import build_summary, chunk_labels, is_question_covered
+from ..services.object_storage import get_object_storage
 
 router = APIRouter(prefix="/api/sessions", tags=["sessions"])
 
@@ -103,9 +112,11 @@ def create_session(
     if existing:
         session = existing
     else:
+        classroom = current_classroom(db, user)
         session = LearningSession(
             student_id=user.id,
             chapter_id=chapter.id,
+            classroom_id=classroom.id if classroom else None,
             language=payload.language or "en",
             assignment_id=payload.assignment_id,
             current_question_index=0,
@@ -146,6 +157,45 @@ def get_session(session_id: str, user: CurrentUser, db: DbSession) -> SessionSta
     if not session or session.student_id != user.id:
         raise HTTPException(status_code=404, detail="Session not found.")
     return session_state(db, session)
+
+
+@router.get("/{session_id}/audio")
+def get_session_audio(session_id: str, user: CurrentUser, db: DbSession):
+    """Stream or redirect to the latest stored microphone recording."""
+    session = db.get(LearningSession, session_id)
+    if not session:
+        raise HTTPException(status_code=404, detail="Session not found.")
+
+    allowed = session.student_id == user.id
+    if not allowed and user.role == "teacher" and session.classroom_id:
+        classroom = db.get(Classroom, session.classroom_id)
+        allowed = bool(classroom and classroom.teacher_id == user.id)
+    if not allowed:
+        raise HTTPException(status_code=404, detail="Session not found.")
+
+    row = db.scalar(
+        select(SessionAudio)
+        .where(SessionAudio.session_id == session.id, SessionAudio.status == "stored")
+        .order_by(SessionAudio.created_at.desc())
+        .limit(1)
+    )
+    if not row:
+        raise HTTPException(status_code=404, detail="No audio for this session.")
+
+    storage = get_object_storage()
+    if not storage.enabled:
+        raise HTTPException(status_code=503, detail="Object storage is not configured.")
+
+    if storage.backend == "r2":
+        url = storage.presigned_get_url(row.object_key)
+        if not url:
+            raise HTTPException(status_code=503, detail="Could not sign the audio URL.")
+        return RedirectResponse(url, status_code=307)
+
+    path = storage.local_path(row.object_key)
+    if not path:
+        raise HTTPException(status_code=404, detail="Audio object is missing.")
+    return FileResponse(path, media_type=row.content_type, filename=f"{session_id}.wav")
 
 
 @router.post("/{session_id}/end", response_model=SessionState)

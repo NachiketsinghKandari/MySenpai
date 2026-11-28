@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -7,12 +8,15 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .config import get_settings
 from .db import init_db
-from .routers import auth, catalog, sessions, ws
-from .routers import pipecat_ws
+from .routers import auth, catalog, pipecat_ws, sessions, ws
 from .schemas import VoiceConfig
 from .seed import seed_demo_data
+from .services.audio_maintenance import maintain_audio_store
 
 settings = get_settings()
+
+logging.basicConfig(level=logging.WARNING)
+logging.getLogger("app").setLevel(logging.INFO)
 
 
 @asynccontextmanager
@@ -20,6 +24,7 @@ async def lifespan(app: FastAPI):
     init_db()
     if settings.seed_demo:
         seed_demo_data()
+    await maintain_audio_store()
     yield
 
 

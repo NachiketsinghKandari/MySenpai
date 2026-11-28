@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import shutil
 import sys
 from pathlib import Path
 
@@ -11,11 +12,20 @@ TEST_DB = ROOT / "data" / "test_mysenpai.db"
 if TEST_DB.exists():
     TEST_DB.unlink()
 
+TEST_STORAGE = ROOT / "data" / "test_storage"
+if TEST_STORAGE.exists():
+    shutil.rmtree(TEST_STORAGE)
+
 os.environ["DATABASE_URL"] = f"sqlite:///{TEST_DB.as_posix()}"
+os.environ["TURSO_DATABASE_URL"] = ""
+os.environ["TURSO_AUTH_TOKEN"] = ""
 os.environ["SEED_DEMO"] = "true"
 os.environ["VOICE_PROVIDER"] = "browser"
 os.environ["STT_PROVIDER"] = "browser"
 os.environ["JWT_SECRET"] = "test-secret-that-is-long-enough-for-hs256-signing"
+os.environ["OBJECT_STORAGE"] = "local"
+os.environ["STORAGE_LOCAL_DIR"] = TEST_STORAGE.as_posix()
+os.environ["AUDIO_RECORDING_ENABLED"] = "true"
 
 import pytest
 from fastapi.testclient import TestClient

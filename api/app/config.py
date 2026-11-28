@@ -51,7 +51,40 @@ class Settings(BaseSettings):
     opencode_api_key: str | None = None
     opencode_base_url: str | None = None
 
+    # Object storage. R2 is the system of record for session audio, notes and
+    # future uploads. "auto" uses R2 when credentials are present and falls
+    # back to local disk for development.
+    object_storage: str = "auto"  # auto | r2 | local | off
+    storage_local_dir: str = "./data/storage"
+    audio_recording_enabled: bool = True
+    audio_retention_days: int = 30
+    audio_upload_timeout_s: float = 20.0
+
+    r2_account_id: str | None = None
+    r2_access_key_id: str | None = None
+    r2_secret_access_key: str | None = None
+    r2_bucket: str = "mysenpai-audio"
+    r2_endpoint: str | None = None
+    r2_public_base_url: str | None = None
+
     seed_demo: bool = True
+
+    @property
+    def r2_endpoint_url(self) -> str | None:
+        if self.r2_endpoint:
+            return self.r2_endpoint.rstrip("/")
+        if self.r2_account_id:
+            return f"https://{self.r2_account_id}.r2.cloudflarestorage.com"
+        return None
+
+    @property
+    def r2_configured(self) -> bool:
+        return bool(
+            self.r2_endpoint_url
+            and self.r2_access_key_id
+            and self.r2_secret_access_key
+            and self.r2_bucket
+        )
 
     @property
     def cors_origins(self) -> list[str]:

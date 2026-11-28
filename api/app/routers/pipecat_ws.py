@@ -1,7 +1,8 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Query, WebSocket, WebSocketDisconnect
+from pathlib import Path
 
+from fastapi import APIRouter, Query, WebSocket, WebSocketDisconnect
 from pipecat.pipeline.pipeline import Pipeline
 from pipecat.pipeline.worker import (
     PipelineParams,
@@ -9,6 +10,7 @@ from pipecat.pipeline.worker import (
     ProcessorUnusablePolicy,
 )
 from pipecat.processors.audio.vad_processor import VADProcessor
+from pipecat.services.deepgram.stt import DeepgramSTTService
 from pipecat.services.sarvam.stt import SarvamRealtimeSTTService
 from pipecat.services.sarvam.tts import SarvamTTSService
 from pipecat.transcriptions.language import Language
@@ -22,10 +24,12 @@ from ..config import get_settings
 from ..db import SessionLocal
 from ..deps import user_from_ws_token
 from ..models import LearningSession
+from ..services.audio_maintenance import save_recorded_audio
+from ..services.object_storage import get_object_storage
 from ..services.pipecat_json import MySenpaiFrameSerializer
 from ..services.pipecat_tutor import TutorProcessor, WebSocketTTSSink
+from ..services.session_recorder import SessionAudioRecorder
 from ..services.vad import create_vad
-from pipecat.services.deepgram.stt import DeepgramSTTService
 
 router = APIRouter(tags=["voice"])
 
@@ -158,8 +162,15 @@ async def pipecat_voice_session(
         turn_silence_s=settings.deepgram_turn_silence_s,
     )
     sink = WebSocketTTSSink(send_json)
+    recorder = SessionAudioRecorder(
+        session_id=session.id,
+        storage=get_object_storage(),
+        spool_dir=Path(settings.storage_local_dir) / "spool",
+        upload_timeout_s=settings.audio_upload_timeout_s,
+        on_complete=save_recorded_audio,
+    )
 
-    processors = [transport.input()]
+    processors = [transport.input(), recorder]
     # Sarvam uses its server VAD for turn boundaries, but Pipecat still needs
     # local VAD frames for latency metrics. Deepgram owns endpointing itself;
     # feeding it local stop frames would finalize on the first comma-length
@@ -191,4 +202,7 @@ async def pipecat_voice_session(
         pass
     finally:
         await runner.cancel()
+        # Upload the mic recording while the handler is still alive; a failed
+        # upload is moved to pending/ and retried at the next startup.
+        await recorder.finalize()
         db.close()

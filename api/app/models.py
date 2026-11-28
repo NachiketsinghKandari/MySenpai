@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from uuid import uuid4
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, JSON, String, Text, UniqueConstraint
+from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .db import Base
@@ -155,6 +155,30 @@ class QuestionProgress(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, onupdate=utcnow
     )
+
+
+class SessionAudio(Base):
+    """One recorded segment of a student's microphone audio.
+
+    A session can reconnect, so each WebSocket run produces its own segment
+    instead of overwriting a single object.
+    """
+
+    __tablename__ = "session_audio"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("aud"))
+    session_id: Mapped[str] = mapped_column(ForeignKey("learning_sessions.id"), index=True)
+    object_key: Mapped[str] = mapped_column(String(512), unique=True)
+    storage_backend: Mapped[str] = mapped_column(String(20), default="r2")  # r2 | local
+    content_type: Mapped[str] = mapped_column(String(80), default="audio/wav")
+    byte_size: Mapped[int] = mapped_column(Integer, default=0)
+    duration_ms: Mapped[int] = mapped_column(Integer, default=0)
+    sample_rate: Mapped[int] = mapped_column(Integer, default=16000)
+    channels: Mapped[int] = mapped_column(Integer, default=1)
+    status: Mapped[str] = mapped_column(String(20), default="uploading")  # uploading | stored | pending | failed | deleted
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class Turn(Base):

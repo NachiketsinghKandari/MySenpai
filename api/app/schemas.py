@@ -117,6 +117,14 @@ class SessionCreated(BaseModel):
     stt_provider: str
 
 
+class AudioOut(BaseModel):
+    status: str
+    duration_ms: int | None = None
+    byte_size: int | None = None
+    content_type: str = "audio/wav"
+    url: str | None = None
+
+
 class SessionState(BaseModel):
     session_id: str
     status: str
@@ -126,6 +134,7 @@ class SessionState(BaseModel):
     progress: list[ProgressOut]
     summary: dict[str, Any] | None = None
     xp_earned: int
+    audio: AudioOut | None = None
     started_at: datetime
     completed_at: datetime | None = None
 

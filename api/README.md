@@ -87,6 +87,46 @@ not expose `create_function()`; MySenpai does not use SQLite's `regexp()` or
 schema creation, demo seeding, session writes, summaries, and a second login
 all persist.
 
+## Object storage (Cloudflare R2)
+
+R2 is the storage system for every artifact the product keeps: session audio,
+student notes, teacher exports and future attachments. The layer is generic;
+`object_storage.py` exposes `put_file`, `delete`, `presigned_get_url` and
+`local_path`, with a key prefix per feature:
+
+```text
+audio/sessions/2026/11/ses-.../aud-....wav
+notes/usr-.../note-....md
+exports/classrooms/cls-.../2026-11.pdf
+```
+
+Configuration:
+
+```env
+OBJECT_STORAGE=auto          # auto | r2 | local | off
+R2_ACCOUNT_ID=
+R2_ACCESS_KEY_ID=
+R2_SECRET_ACCESS_KEY=
+R2_BUCKET=mysenpai-storage
+# R2_ENDPOINT=https://<account>.r2.cloudflarestorage.com
+# R2_PUBLIC_BASE_URL=
+```
+
+`auto` uses R2 when all R2 values are present and falls back to
+`STORAGE_LOCAL_DIR` (default `./data/storage`) for development. `local` forces
+disk, `off` disables writes. The API logs the active backend at startup.
+
+Session microphone audio is written to `data/storage/spool/` while the child
+speaks, then uploaded when the pipeline stops. It is never buffered in memory.
+A failed upload stays in `data/storage/pending/` and is retried at the next
+startup. Metadata lives in the `session_audio` table; `GET
+/api/sessions/{id}/audio` redirects to a presigned R2 URL (or streams the local
+file in development). Recordings expire after `AUDIO_RETENTION_DAYS`.
+
+Before production: enable R2 in the Cloudflare dashboard, create a bucket and
+an S3 API token scoped to it, configure CORS for browser playback, and add a
+lifecycle rule as a backstop to the application-level retention job.
+
 ## Recitation WebSocket
 
 Pipecat path: `ws://localhost:8010/ws/pipecat/sessions/{session_id}?token={jwt}`
