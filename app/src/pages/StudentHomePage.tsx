@@ -79,7 +79,7 @@ export function StudentHomePage() {
       <section className="page narrow-page centered-empty">
         <span className="empty-illustration">📚</span>
         <h1>Your chapters are being prepared</h1>
-        <p className="muted">Meera has not assigned a chapter yet. Check back in a moment.</p>
+        <p className="muted">Meera ma&apos;am has not assigned a chapter yet. Check back in a moment.</p>
       </section>
     );
   }
@@ -172,6 +172,7 @@ export function StudentHomePage() {
           <div>
             <strong>You&apos;re in {data.classroom?.name ?? 'your class'}</strong>
             <p>
+              {data.classroom?.class_level ?? chapter.class_level} ·{' '}
               {data.classroom?.subject ?? subject.name} · progress saved across your devices
             </p>
           </div>
@@ -184,7 +185,7 @@ export function StudentHomePage() {
             <article className="assignment-card">
               <div className="assignment-ribbon">
                 <CalendarDays size={15} />
-                {assignment.due_at ? `Due ${friendlyDate(assignment.due_at)}` : 'From Meera'}
+                {assignment.due_at ? `Due ${friendlyDate(assignment.due_at)}` : "From Meera ma'am"}
               </div>
               <div className="assignment-content">
                 <div>
@@ -198,7 +199,7 @@ export function StudentHomePage() {
                     <span>
                       <Mic size={15} /> Voice-first
                     </span>
-                    <span>{data.classroom?.name ?? 'Class 7'}</span>
+                    <span>{data.classroom?.class_level ?? 'Class 7'}</span>
                   </div>
                 </div>
                 <Link to={startHref} className="button button-amber">
@@ -335,15 +336,6 @@ export function StudentHomePage() {
                 fix them before anything is recorded.
               </p>
             </div>
-          </article>
-
-          <article className="note-card">
-            <p className="eyebrow">For Meera</p>
-            <h3>The classroom is next</h3>
-            <p className="muted">
-              Teacher assignments, class rosters and session review are being wired to the same
-              database. Your practice already saves across devices.
-            </p>
           </article>
         </aside>
       </div>

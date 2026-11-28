@@ -687,7 +687,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         <section className="recite-setup-hero">
           <div>
             <p className="eyebrow">
-              <Sparkles size={15} /> {detail.assignment ? 'Assigned by Meera' : 'Practice chapter'}
+              <Sparkles size={15} /> {detail.assignment ? "Assigned by Meera ma'am" : 'Practice chapter'}
             </p>
             <h1>
               Let&apos;s recite <span className="highlighter">{detail.chapter.title}.</span>

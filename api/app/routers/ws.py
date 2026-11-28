@@ -407,7 +407,12 @@ class VoiceRunner:
         if self.stt:
             await self.stt.close()
         if self.stt_task:
-            self.stt_task.cancel()
+            try:
+                await asyncio.wait_for(self.stt_task, timeout=2.0)
+            except (asyncio.TimeoutError, Exception):
+                pass
+            if not self.stt_task.done():
+                self.stt_task.cancel()
             with contextlib.suppress(asyncio.CancelledError, Exception):
                 await self.stt_task
         self.db.close()

@@ -22,7 +22,7 @@ def test_home_and_chapter(client, headers):
     assert response.status_code == 200
     body = response.json()
     assert body["user"]["name"] == "Aryan"
-    assert body["classroom"]["name"] == "7B Sunflowers"
+    assert body["classroom"]["name"] == "Meera ma'am's class"
     assert body["focus"]["chapter"]["id"] == "chp-nutrition"
     assert body["focus"]["chapter"]["question_count"] == 6
 

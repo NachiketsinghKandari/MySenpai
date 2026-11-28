@@ -10,14 +10,14 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -e ".[dev]"
 copy .env.example .env
-uvicorn app.main:app --reload --port 8000
+uvicorn app.main:app --reload --port 8010
 ```
 
 The API creates `api/data/mysenpai.db` on first start and seeds:
 
 - Teacher: `meera@mysenpai.app` / `mysenpai123`
 - Student: `aryan@mysenpai.app` / `mysenpai123`
-- Class: 7B Sunflowers, join code `SUN-7B-24`
+- Class: Meera ma'am's class, join code `SUN-7B-24`
 - Chapter: Class 7 Science — Nutrition in Plants, 6 questions
 - Assignment: Nutrition in Plants · recitation
 
@@ -25,8 +25,9 @@ The API creates `api/data/mysenpai.db` on first start and seeds:
 
 The default is the honest browser fallback (`VOICE_PROVIDER=browser`,
 `STT_PROVIDER=browser`). Set both to `sarvam` and provide `SARVAM_API_KEY` to use
-Saaras v4 realtime STT and Bulbul v4 Flash TTS. The browser never receives the
-Sarvam key; the FastAPI WebSocket proxies audio.
+Saaras v4 realtime STT and Bulbul v4 Flash TTS through the official `sarvamai`
+Python SDK. The browser never receives the Sarvam key; the FastAPI WebSocket
+proxies audio.
 
 ## Turso
 
@@ -42,7 +43,7 @@ Local development still uses the standard SQLite driver.
 
 ## Recitation WebSocket
 
-`ws://localhost:8000/ws/sessions/{session_id}?token={jwt}`
+`ws://localhost:8010/ws/sessions/{session_id}?token={jwt}`
 
 Client sends:
 

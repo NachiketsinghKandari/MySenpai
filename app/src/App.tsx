@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { AppFooter, AppHeader } from './components/AppChrome';
+import { AppHeader } from './components/AppChrome';
 import { AuthProvider, useAuth } from './lib/auth';
 import { Link, navigate, useLocation } from './lib/router';
 import { primeVoices } from './lib/speech';
@@ -69,7 +69,6 @@ function AppRoutes() {
         <main id="main-content" className="page-main">
           <TeacherComingSoonPage />
         </main>
-        <AppFooter />
       </div>
     );
   }
@@ -97,7 +96,6 @@ function AppRoutes() {
       <main id="main-content" className={immersive ? 'recite-main-shell' : 'page-main'}>
         {page}
       </main>
-      {!immersive && <AppFooter />}
     </div>
   );
 }

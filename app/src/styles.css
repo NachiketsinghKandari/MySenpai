@@ -727,6 +727,11 @@ p {
   color: #6a4909;
 }
 
+.account-popover-meta .account-class {
+  background: var(--sage-soft);
+  color: #3f5b45;
+}
+
 .account-signout {
   display: flex;
   width: 100%;

@@ -272,13 +272,16 @@ def seed_demo_data() -> None:
         if not classroom:
             classroom = Classroom(
                 id="cls-7b",
-                name="7B Sunflowers",
+                name="Meera ma'am's class",
                 class_level="Class 7",
                 subject="Science",
                 join_code="SUN-7B-24",
                 teacher_id=teacher.id,
             )
             db.add(classroom)
+        elif classroom.name == "7B Sunflowers":
+            # Move the old school-style demo label to the tuition framing.
+            classroom.name = "Meera ma'am's class"
         db.flush()
 
         enrollment = db.scalar(

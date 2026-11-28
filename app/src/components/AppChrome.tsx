@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { BookOpenCheck, ChevronDown, Flame, Home, LogOut, Sparkles } from 'lucide-react';
+import { ChevronDown, Flame, Home, LogOut, Sparkles } from 'lucide-react';
 import { Link, useLocation } from '../lib/router';
 import { useAuth } from '../lib/auth';
 
@@ -68,7 +68,7 @@ export function AppHeader() {
               </span>
               <span className="profile-button-copy">
                 <strong>{user?.name ?? 'MySenpai'}</strong>
-                <small>{user?.role === 'teacher' ? 'Teacher' : 'Class 7'}</small>
+                <small>{user?.role === 'teacher' ? 'Teacher' : (user?.class_level ?? 'Student')}</small>
               </span>
               <ChevronDown size={15} className="profile-chevron" aria-hidden="true" />
             </button>
@@ -92,6 +92,9 @@ export function AppHeader() {
                   <span>
                     <Flame size={14} aria-hidden="true" /> {user?.streak ?? 0} day streak
                   </span>
+                  {user?.class_level && (
+                    <span className="account-class">{user.class_level}</span>
+                  )}
                   <span className="account-role">
                     {user?.role === 'teacher' ? 'Teacher account' : 'Student account'}
                   </span>
@@ -106,22 +109,5 @@ export function AppHeader() {
         </div>
       </div>
     </header>
-  );
-}
-
-export function AppFooter() {
-  return (
-    <footer className="site-footer">
-      <div className="footer-inner">
-        <div className="footer-brand">
-          <BookOpenCheck size={18} aria-hidden="true" />
-          <span>MySenpai is a voice-first learning prototype.</span>
-        </div>
-        <p>
-          Sessions are saved to your account so you can continue on another device. Teacher review
-          and classroom tools are next.
-        </p>
-      </div>
-    </footer>
   );
 }

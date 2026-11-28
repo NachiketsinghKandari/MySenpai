@@ -21,7 +21,7 @@ export function TeacherComingSoonPage() {
           <School size={21} />
         </span>
         <div>
-          <strong>7B Sunflowers</strong>
+          <strong>Meera ma&apos;am&apos;s class</strong>
           <p className="muted">Join code SUN-7B-24 · Nutrition in Plants</p>
         </div>
       </div>
