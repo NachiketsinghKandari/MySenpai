@@ -43,7 +43,7 @@ class Settings(BaseSettings):
     sarvam_tts_model: str = "bulbul:v4-flash"
     sarvam_tts_speaker: str = "aparna_en_edtech"
     sarvam_tts_language: str = "en-IN"
-    sarvam_tts_pace: float = 0.9
+    sarvam_tts_pace: float = 1.2
 
     llm_provider: str = "none"
     openrouter_api_key: str | None = None

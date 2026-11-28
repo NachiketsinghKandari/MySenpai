@@ -604,7 +604,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     speakingRef.current = true;
     setIsSpeaking(true);
     setStatus('speaking');
-    speakText(text, asAnswerLanguage(language), 0.92, () => {
+    speakText(text, asAnswerLanguage(language), 1.2, () => {
       speakingRef.current = false;
       setIsSpeaking(false);
       if (stageRef.current === 'live' && autoListenRef.current) void startListening();
