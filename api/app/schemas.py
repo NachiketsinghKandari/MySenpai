@@ -150,3 +150,4 @@ class VoiceConfig(BaseModel):
     stt_provider: str
     sarvam_ready: bool
     sarvam_stt_ready: bool
+    deepgram_ready: bool

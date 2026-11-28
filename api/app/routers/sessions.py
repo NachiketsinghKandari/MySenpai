@@ -120,11 +120,12 @@ def create_session(
             db.add(_progress_for(session, question))
         db.commit()
         db.refresh(session)
+    voice_provider, stt_provider = settings.resolve_voice_providers(payload.language)
     return _created_payload(
         db,
         session,
-        voice_provider="sarvam" if settings.sarvam_ready else "browser",
-        stt_provider="sarvam" if settings.sarvam_stt_ready else "browser",
+        voice_provider=voice_provider,
+        stt_provider=stt_provider,
     )
 
 

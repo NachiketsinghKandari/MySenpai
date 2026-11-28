@@ -30,6 +30,26 @@ class Settings(BaseSettings):
     vad_stop_secs: float = 0.3
     vad_min_volume: float = 0.3
     firered_vad_model_dir: str | None = None
+    deepgram_api_key: str | None = None
+    deepgram_stt_model: str = "nova-3-general"
+    deepgram_stt_language: str = "en-IN"
+    deepgram_turn_silence_s: float = 2.0
+    deepgram_flux_model: str = "flux-general-multi"
+    deepgram_flux_eot_threshold: float = 0.7
+    deepgram_flux_eager_eot_threshold: float | None = 0.5
+    deepgram_flux_eot_timeout_ms: int = 5000
+    deepgram_flux_vad_force_turn_endpoint: bool = False
+
+    # Semantic turn detection. "smart_turn" runs Smart Turn v3.2 locally on the
+    # VAD boundary; "off" leaves endpointing to the STT provider. Deepgram Flux
+    # owns the turn unless deepgram_flux_vad_force_turn_endpoint is true.
+    turn_detector: str = "smart_turn"
+    smart_turn_cpu_count: int = 1
+    smart_turn_stop_secs: float = 8.0
+    turn_stop_timeout_secs: float = 10.0
+    turn_stall_cue_secs: float = 3.0
+    turn_max_cues: int = 2
+
     sarvam_api_key: str | None = None
     sarvam_stt_model: str = "saaras:v4"
     sarvam_stt_language: str = "auto"
@@ -58,6 +78,31 @@ class Settings(BaseSettings):
     @property
     def sarvam_stt_ready(self) -> bool:
         return bool(self.sarvam_api_key and self.stt_provider == "sarvam")
+
+    @property
+    def deepgram_ready(self) -> bool:
+        return bool(self.deepgram_api_key and self.stt_provider == "deepgram")
+
+    def resolve_voice_providers(self, language: str) -> tuple[str, str]:
+        """Return (tts_provider, stt_provider) for a session language.
+
+        Deepgram is used for English STT; Sarvam handles Indic languages and
+        remains the TTS provider for every language in this build.
+        """
+        tts_provider = "sarvam" if self.sarvam_ready else "browser"
+
+        if (
+            self.stt_provider == "deepgram"
+            and self.deepgram_ready
+            and language == "en"
+        ):
+            stt_provider = "deepgram"
+        elif self.sarvam_api_key and self.stt_provider in {"sarvam", "deepgram"}:
+            stt_provider = "sarvam"
+        else:
+            stt_provider = "browser"
+
+        return tts_provider, stt_provider
 
 
 @lru_cache

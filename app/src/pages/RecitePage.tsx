@@ -62,7 +62,7 @@ interface RecitationEvent {
   index?: number;
   total?: number;
   voice_provider?: 'sarvam' | 'browser';
-  stt_provider?: 'sarvam' | 'browser';
+  stt_provider?: 'sarvam' | 'deepgram' | 'browser';
   language?: string;
   error?: string;
 }
@@ -145,7 +145,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [summary, setSummary] = useState<RecitationSummary | null>(null);
   const [voiceProvider, setVoiceProvider] = useState<'sarvam' | 'browser'>('browser');
-  const [sttProvider, setSttProvider] = useState<'sarvam' | 'browser'>('browser');
+  const [sttProvider, setSttProvider] = useState<'sarvam' | 'deepgram' | 'browser'>('browser');
 
   const socketRef = useRef<WebSocket | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -520,7 +520,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     setNotice('');
     if (force) setTypedOpen(false);
     try {
-      if (sttProvider === 'sarvam') {
+      if (sttProvider === 'sarvam' || sttProvider === 'deepgram') {
         const ready = await ensureMicrophone();
         if (!ready) {
           setStatus('ready');
@@ -723,7 +723,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     }
   }
 
-  function connect(sessionId: string, provider: 'sarvam' | 'browser' = 'sarvam') {
+  function connect(sessionId: string, provider: 'sarvam' | 'deepgram' | 'browser' = 'sarvam') {
     const socket = new WebSocket(recitationSocketUrl(sessionId, provider));
     socketRef.current = socket;
     socket.onopen = () => {
@@ -1167,9 +1167,13 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
               </div>
             </div>
             <p className="muted">
-              {voiceProvider === 'sarvam'
-                ? 'Sarvam voice is connected.'
-                : 'Browser voice is active for this session.'}
+              {sttProvider === 'deepgram'
+                ? 'Deepgram is listening. Sarvam is speaking.'
+                : sttProvider === 'sarvam'
+                  ? 'Sarvam is listening and speaking.'
+                  : voiceProvider === 'sarvam'
+                    ? 'Sarvam voice is connected.'
+                    : 'Browser voice is active for this session.'}
             </p>
           </section>
 

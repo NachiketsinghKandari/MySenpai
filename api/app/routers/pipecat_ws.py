@@ -25,6 +25,7 @@ from ..models import LearningSession
 from ..services.pipecat_json import MySenpaiFrameSerializer
 from ..services.pipecat_tutor import TutorProcessor, WebSocketTTSSink
 from ..services.vad import create_vad
+from pipecat.services.deepgram.stt import DeepgramSTTService
 
 router = APIRouter(tags=["voice"])
 
@@ -76,9 +77,12 @@ async def pipecat_voice_session(
         await _reject(websocket, "Session not found.", 4404)
         return
 
-    if not settings.sarvam_ready or not settings.sarvam_stt_ready:
+    language = session.language if session.language in STT_LANGUAGES else "en"
+    tts_provider, stt_provider = settings.resolve_voice_providers(language)
+
+    if tts_provider != "sarvam" or stt_provider not in {"sarvam", "deepgram"}:
         db.close()
-        await _reject(websocket, "Sarvam voice is not configured.", 4403)
+        await _reject(websocket, "The selected voice providers are not configured.", 4403)
         return
 
     await websocket.accept()
@@ -100,20 +104,34 @@ async def pipecat_voice_session(
         ),
     )
 
-    language = session.language if session.language in STT_LANGUAGES else "en"
     stt_mode = "codemix" if language == "hinglish" else "transcribe"
 
-    stt = SarvamRealtimeSTTService(
-        api_key=settings.sarvam_api_key or "",
-        endpointing="vad",
-        settings=SarvamRealtimeSTTService.Settings(
-            language=STT_LANGUAGES[language],
-            stream_type="fast",
-            mode=stt_mode,
-            silence_duration_ms=1500,
-            min_speech_duration_ms=250,
-        ),
-    )
+    if stt_provider == "deepgram":
+        stt = DeepgramSTTService(
+            api_key=settings.deepgram_api_key or "",
+            sample_rate=16000,
+            settings=DeepgramSTTService.Settings(
+                model=settings.deepgram_stt_model,
+                language=Language.EN_IN,
+                interim_results=True,
+                punctuate=True,
+                smart_format=True,
+                endpointing=1500,
+                utterance_end_ms=2000,
+            ),
+        )
+    else:
+        stt = SarvamRealtimeSTTService(
+            api_key=settings.sarvam_api_key or "",
+            endpointing="vad",
+            settings=SarvamRealtimeSTTService.Settings(
+                language=STT_LANGUAGES[language],
+                stream_type="fast",
+                mode=stt_mode,
+                silence_duration_ms=1500,
+                min_speech_duration_ms=250,
+            ),
+        )
 
     tts = SarvamTTSService(
         api_key=settings.sarvam_api_key or "",
@@ -135,10 +153,21 @@ async def pipecat_voice_session(
         user=user,
         session=session,
         send_json=send_json,
+        voice_provider=tts_provider,
+        stt_provider=stt_provider,
+        turn_silence_s=settings.deepgram_turn_silence_s,
     )
     sink = WebSocketTTSSink(send_json)
 
-    pipeline = Pipeline([transport.input(), vad, stt, tutor, tts, sink])
+    processors = [transport.input()]
+    # Sarvam uses its server VAD for turn boundaries, but Pipecat still needs
+    # local VAD frames for latency metrics. Deepgram owns endpointing itself;
+    # feeding it local stop frames would finalize on the first comma-length
+    # pause and truncate a child's answer.
+    if stt_provider == "sarvam":
+        processors.append(vad)
+    processors.extend([stt, tutor, tts, sink])
+    pipeline = Pipeline(processors)
     worker = PipelineWorker(
         pipeline,
         params=PipelineParams(enable_metrics=True),

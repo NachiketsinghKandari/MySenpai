@@ -25,6 +25,11 @@ htmlcov/
 *.db-wal
 api/data/
 
+# Research inputs and local benchmark artifacts
+research/vendor/
+research/results/
+research/.venv/
+
 # Prompt-lab artifacts that should not bloat the product repo
 runs/**/node_modules/
 runs/**/dist/
@@ -33,6 +38,9 @@ runs/**/attempt-*/
 runs/**/logs/
 .playwright-mcp/
 review/**/node_modules/
+
+# Local research experiments and clones
+/research/
 
 # OS / editor
 .DS_Store

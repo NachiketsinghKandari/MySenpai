@@ -24,17 +24,30 @@ The API creates `api/data/mysenpai.db` on first start and seeds:
 ## Voice providers
 
 The default is the honest browser fallback (`VOICE_PROVIDER=browser`,
-`STT_PROVIDER=browser`). Set both to `sarvam` and provide `SARVAM_API_KEY` to use
-Saaras v4 realtime STT and Bulbul v4 Flash TTS through Pipecat's Sarvam
-services. The browser never receives the Sarvam key; the FastAPI WebSocket
-proxies audio.
+`STT_PROVIDER=browser`).
+
+- `VOICE_PROVIDER=sarvam` uses Bulbul v4 Flash TTS for every language.
+- `STT_PROVIDER=deepgram` uses Deepgram Nova-3 for English and falls back to
+  Sarvam Saaras for Hindi, Hinglish and Marathi.
+- `STT_PROVIDER=sarvam` uses Saaras v4 for all languages.
+
+Required keys:
+
+- `SARVAM_API_KEY` — TTS, and STT for Indic languages.
+- `DEEPGRAM_API_KEY` — English STT when `STT_PROVIDER=deepgram`.
+
+The browser never receives provider keys; FastAPI proxies audio.
+
+Deepgram TTS (Aura) is intentionally not enabled yet: Aura has no Hindi or
+Marathi voices, and Sarvam already covers TTS for every mode.
 
 The app uses two WebSocket paths:
 
-- `/ws/pipecat/sessions/{session_id}` — Pipecat orchestration with Sarvam STT/TTS
+- `/ws/pipecat/sessions/{session_id}` — Pipecat orchestration
 - `/ws/sessions/{session_id}` — legacy direct-Sarvam/browser fallback
 
-When Sarvam is not configured, the frontend automatically uses the legacy path.
+The frontend automatically uses the legacy path when no realtime STT provider
+is configured.
 
 On Windows, Pipecat's Silero VAD needs a known-good ONNX Runtime build; the
 project pins `onnxruntime==1.20.1` for Windows. Linux deployments can use the
@@ -50,8 +63,8 @@ current ONNX Runtime.
 - `firered` — install `pip install -e ".[vad-firered]"`, download the model, and
   set `FIRERED_VAD_MODEL_DIR`; Apache-2.0, no API key, 16 kHz, needs torch.
 
-None of the VAD choices require an API key. Sarvam STT/TTS remains the only
-voice provider key in the current build.
+None of the VAD choices require an API key. Sarvam remains required for TTS,
+and Deepgram is optional for English STT.
 
 ## Turso
 
@@ -73,7 +86,7 @@ Legacy path: `ws://localhost:8010/ws/sessions/{session_id}?token={jwt}`
 
 The browser sends the same compact JSON on both paths:
 
-- `{"type":"audio","data":"<base64 PCM16 16k mono>"}` when using Sarvam STT
+- `{"type":"audio","data":"<base64 PCM16 16k mono>"}` when using Sarvam or Deepgram STT
 - `{"type":"transcript","text":"...","final":true}` for browser STT or typed fallback
 - `{"type":"silence"}` / `{"type":"interrupt"}` / `{"type":"end"}`
 

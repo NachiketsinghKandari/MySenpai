@@ -131,7 +131,7 @@ export interface ApiSessionCreated {
   progress: ApiProgress;
   language: string;
   voice_provider: 'sarvam' | 'browser';
-  stt_provider: 'sarvam' | 'browser';
+  stt_provider: 'sarvam' | 'deepgram' | 'browser';
 }
 
 export class ApiError extends Error {
@@ -219,10 +219,10 @@ export function endSessionRequest(sessionId: string) {
 
 export function recitationSocketUrl(
   sessionId: string,
-  provider: 'sarvam' | 'browser' = 'sarvam',
+  provider: 'sarvam' | 'deepgram' | 'browser' = 'sarvam',
 ): string {
   const token = getToken() ?? '';
   const base = API_BASE.replace(/^http/, 'ws');
-  const path = provider === 'sarvam' ? '/ws/pipecat/sessions' : '/ws/sessions';
+  const path = provider === 'browser' ? '/ws/sessions' : '/ws/pipecat/sessions';
   return `${base}${path}/${encodeURIComponent(sessionId)}?token=${encodeURIComponent(token)}`;
 }

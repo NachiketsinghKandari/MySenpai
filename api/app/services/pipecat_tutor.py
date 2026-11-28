@@ -91,6 +91,9 @@ class TutorProcessor(FrameProcessor):
         user: User,
         session: LearningSession,
         send_json: SendJson,
+        voice_provider: str = "sarvam",
+        stt_provider: str = "sarvam",
+        turn_silence_s: float = 2.0,
         **kwargs,
     ) -> None:
         super().__init__(**kwargs)
@@ -98,6 +101,9 @@ class TutorProcessor(FrameProcessor):
         self.user = user
         self.session = session
         self.send_json = send_json
+        self.voice_provider = voice_provider
+        self.stt_provider = stt_provider
+        self.turn_silence_s = turn_silence_s
         self.chapter = db.get(Chapter, session.chapter_id)
         if not self.chapter:
             raise RuntimeError("Chapter missing")
@@ -118,6 +124,8 @@ class TutorProcessor(FrameProcessor):
         self.lock = asyncio.Lock()
         self.started = False
         self.finished = False
+        self._pending_stt = ""
+        self._pending_timer: asyncio.Task | None = None
 
     async def send(self, payload: dict) -> None:
         try:
@@ -172,8 +180,8 @@ class TutorProcessor(FrameProcessor):
                 "session_id": self.session.id,
                 "chapter": chapter_summary(self.db, self.chapter).model_dump(mode="json"),
                 "language": self.session.language,
-                "voice_provider": "sarvam",
-                "stt_provider": "sarvam",
+                "voice_provider": self.voice_provider,
+                "stt_provider": self.stt_provider,
                 "total": len(self.questions),
             }
         )
@@ -296,7 +304,39 @@ class TutorProcessor(FrameProcessor):
                 else:
                     await self.finalize()
 
+    def _cancel_pending_timer(self) -> None:
+        if self._pending_timer:
+            self._pending_timer.cancel()
+            self._pending_timer = None
+
+    async def cleanup(self) -> None:
+        self._cancel_pending_timer()
+        await super().cleanup()
+
+    def _reset_pending_timer(self) -> None:
+        self._cancel_pending_timer()
+        if self.stt_provider == "deepgram" and self._pending_stt:
+            self._pending_timer = asyncio.create_task(self._flush_pending_stt())
+
+    async def _flush_pending_stt(self) -> None:
+        try:
+            await asyncio.sleep(self.turn_silence_s)
+        except asyncio.CancelledError:
+            return
+        text = self._pending_stt.strip()
+        self._pending_stt = ""
+        if text and not self.finished and self.session.status == "active":
+            await self.handle_student_text(text, source="deepgram")
+
+    async def _commit_pending_stt(self) -> None:
+        self._cancel_pending_timer()
+        text = self._pending_stt.strip()
+        self._pending_stt = ""
+        if text:
+            await self.handle_student_text(text, source="deepgram")
+
     async def finalize(self) -> None:
+        self._cancel_pending_timer()
         if self.finished or self.session.status == "completed":
             self.finished = True
             return
@@ -345,11 +385,35 @@ class TutorProcessor(FrameProcessor):
         await super().process_frame(frame, direction)
 
         if isinstance(frame, TranscriptionFrame):
-            source = frame.user_id if frame.user_id in {"typed", "browser"} else "sarvam"
-            await self.handle_student_text(frame.text, source=source)
+            text = frame.text.strip()
+            if not text:
+                return
+
+            # Deepgram emits a final segment at natural phrase boundaries, not
+            # only at the end of the child's turn. Accumulate segments until
+            # speech_final/from_finalize, otherwise the first comma-length pause
+            # truncates the answer.
+            if self.stt_provider == "deepgram" and frame.user_id not in {"typed", "browser"}:
+                result = frame.result
+                speech_final = bool(getattr(result, "speech_final", False)) if result else False
+                from_finalize = bool(getattr(result, "from_finalize", False)) if result else False
+                self._pending_stt = f"{self._pending_stt} {text}".strip()
+                if speech_final or from_finalize:
+                    await self._commit_pending_stt()
+                else:
+                    await self.send(
+                        {"type": "transcript.partial", "text": self._pending_stt}
+                    )
+                    self._reset_pending_timer()
+                return
+
+            source = frame.user_id if frame.user_id in {"typed", "browser"} else self.stt_provider
+            await self.handle_student_text(text, source=source)
             return
 
         if isinstance(frame, InterimTranscriptionFrame):
+            if self.stt_provider == "deepgram" and self._pending_stt:
+                self._reset_pending_timer()
             await self.send({"type": "transcript.partial", "text": frame.text})
             return
 

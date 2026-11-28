@@ -56,4 +56,5 @@ def config() -> VoiceConfig:
         stt_provider=settings.stt_provider,
         sarvam_ready=settings.sarvam_ready,
         sarvam_stt_ready=settings.sarvam_stt_ready,
+        deepgram_ready=settings.deepgram_ready,
     )
