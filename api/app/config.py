@@ -11,6 +11,7 @@ class Settings(BaseSettings):
     )
 
     app_name: str = "MySenpai API"
+    tutor_name: str = "Senpai"
     app_env: str = "dev"
     web_origin: str = "http://localhost:5173"
     allowed_origins: str = "http://localhost:5173,http://127.0.0.1:5173"

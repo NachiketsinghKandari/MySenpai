@@ -23,6 +23,7 @@ from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from ..config import get_settings
 from ..models import (
     Chapter,
     LearningSession,
@@ -104,6 +105,7 @@ class TutorProcessor(FrameProcessor):
         self.voice_provider = voice_provider
         self.stt_provider = stt_provider
         self.turn_silence_s = turn_silence_s
+        self.tutor_name = get_settings().tutor_name
         self.chapter = db.get(Chapter, session.chapter_id)
         if not self.chapter:
             raise RuntimeError("Chapter missing")
@@ -192,7 +194,8 @@ class TutorProcessor(FrameProcessor):
         self.started = True
         await self.send_ready()
         intro = (
-            f"Hi {self.user.name}. Let's recite {self.chapter.title}. "
+            f"Hi {self.user.name}. I am {self.tutor_name}. "
+            f"Let's recite {self.chapter.title}. "
             "Take your time. I will help you build the answer."
         )
         await self.ask_current(intro=intro)

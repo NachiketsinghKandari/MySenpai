@@ -20,6 +20,7 @@ import { Modal } from '../components/Modal';
 import { TaraAvatar } from '../components/TaraAvatar';
 import { Link, navigate, useLocation } from '../lib/router';
 import { useAuth } from '../lib/auth';
+import { TUTOR_NAME } from '../lib/tutor';
 import {
   chapterRequest,
   createSessionRequest,
@@ -643,7 +644,9 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
           playServerAudio(event.audio, event.mime ?? null, text);
         } else {
           if (event.tts_error) {
-            setNotice('The MySenpai voice is unavailable, so your browser voice is reading the question.');
+            setNotice(
+              `${TUTOR_NAME}'s voice is unavailable, so your browser voice is reading the question.`,
+            );
           }
           speakFallback(text);
         }
@@ -884,7 +887,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
             <p className="eyebrow">Ready when you are</p>
             <h2>{detail.chapter.question_count} ideas, one conversation.</h2>
             <p className="muted">
-              Your tutor will ask one idea at a time, listen, and help you complete the answer. If
+              {TUTOR_NAME} will ask one idea at a time, listen, and help you complete the answer. If
               you are stuck, you can ask for a hint or type instead.
             </p>
           </div>
@@ -970,7 +973,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
             <div className="question-speaker">
               <TaraAvatar size="medium" speaking={isSpeaking} />
               <div>
-                <span className="speaker-name">MySenpai</span>
+                <span className="speaker-name">{TUTOR_NAME}</span>
                 <span className="speaker-status">
                   {status === 'speaking'
                     ? 'Speaking'
@@ -978,7 +981,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
                       ? 'Listening'
                       : status === 'thinking'
                         ? 'Thinking'
-                        : 'Your tutor'}
+                        : 'Ready'}
                 </span>
               </div>
               <span className="soft-note">
@@ -1038,7 +1041,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
                 </strong>
                 <p>
                   {micStatus === 'listening'
-                    ? 'Tap the mic again when you are done. Your tutor will respond.'
+                    ? `Tap the mic again when you are done. ${TUTOR_NAME} will respond.`
                     : 'You can also type below if the mic is not available.'}
                 </p>
                 {liveTranscript && (
@@ -1108,7 +1111,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
               <ShieldCheck size={14} />
               {micStatus === 'unsupported'
                 ? 'This browser does not support live speech recognition. Typing is always available.'
-                : 'Your tutor never talks over you. Tap the mic to interrupt at any time.'}
+                : `${TUTOR_NAME} never talks over you. Tap the mic to interrupt at any time.`}
             </p>
           </article>
 
@@ -1118,11 +1121,11 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
               <span className="soft-note">{conversation.length ? 'Saved to this session' : 'Your first idea is waiting'}</span>
             </div>
             {conversation.length === 0 ? (
-              <p className="muted">Your tutor&apos;s greeting and your answers will appear here.</p>
+              <p className="muted">{TUTOR_NAME}&apos;s greeting and your answers will appear here.</p>
             ) : (
               conversation.map((turn, turnIndex) => (
                 <div key={`${turn.role}-${turnIndex}`} className={`recite-turn ${turn.role === 'student' ? 'is-student' : 'is-tutor'}`}>
-                  <span>{turn.role === 'student' ? user?.name ?? 'You' : 'MySenpai'}</span>
+                  <span>{turn.role === 'student' ? user?.name ?? 'You' : TUTOR_NAME}</span>
                   <p>{turn.text}</p>
                 </div>
               ))
@@ -1162,7 +1165,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
             <div className="recite-tutor-row">
               <TaraAvatar size="small" speaking={isSpeaking} />
               <div>
-                <strong>MySenpai</strong>
+                <strong>{TUTOR_NAME}</strong>
                 <p className="muted">Patient, curious, and on your side.</p>
               </div>
             </div>

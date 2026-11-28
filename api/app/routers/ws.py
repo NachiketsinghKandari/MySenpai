@@ -298,7 +298,8 @@ class VoiceRunner:
             await asyncio.sleep(0.2)
 
         intro = (
-            f"Hi {self.user.name}. Let's recite {self.chapter.title}. "
+            f"Hi {self.user.name}. I am {self.settings.tutor_name}. "
+            f"Let's recite {self.chapter.title}. "
             "Take your time. I will help you build the answer."
         )
         await self.speak(intro)

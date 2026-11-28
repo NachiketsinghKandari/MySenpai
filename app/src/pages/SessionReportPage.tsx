@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { Link } from '../lib/router';
 import { sessionRequest, type ApiSession } from '../lib/api';
+import { TUTOR_NAME } from '../lib/tutor';
 
 function friendlyDate(iso?: string | null): string {
   if (!iso) return '';
@@ -71,7 +72,7 @@ export function SessionReportPage({ sessionId }: { sessionId: string }) {
         <span className="empty-illustration">🎙️</span>
         <h1>This recitation is still open</h1>
         <p className="muted">
-          Finish the conversation with your tutor and the summary will appear here.
+          Finish the conversation with {TUTOR_NAME} and the summary will appear here.
         </p>
         <Link to={`/recite/${session.chapter.id}?session=${session.session_id}`} className="button button-primary">
           Continue reciting <ArrowRight size={17} />

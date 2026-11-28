@@ -14,6 +14,7 @@ import {
 import { Link } from '../lib/router';
 import { useAuth } from '../lib/auth';
 import { homeRequest, type ApiHome } from '../lib/api';
+import { TUTOR_NAME } from '../lib/tutor';
 import { TaraAvatar } from '../components/TaraAvatar';
 
 function greetingForHour(hour: number): string {
@@ -101,8 +102,8 @@ export function StudentHomePage() {
             Let&apos;s think <span className="highlighter">out loud.</span>
           </h1>
           <p className="hero-lead">
-            I&apos;m your MySenpai tutor. We&apos;ll take one idea at a time. Say what you remember,
-            and I&apos;ll help you build the rest.
+            I&apos;m {TUTOR_NAME}, your recitation tutor. We&apos;ll take one idea at a time. Say what
+            you remember, and I&apos;ll help you build the rest.
           </p>
           <div className="hero-actions">
             <Link to={startHref} className="button button-primary button-large">
@@ -124,13 +125,13 @@ export function StudentHomePage() {
           </div>
         </div>
 
-        <div className="hero-illustration" aria-label="Your MySenpai tutor">
+        <div className="hero-illustration" aria-label={`${TUTOR_NAME}, your recitation tutor`}>
           <span className="blob blob-amber" aria-hidden="true" />
           <span className="blob blob-teal" aria-hidden="true" />
           <div className="tara-stage">
             <TaraAvatar size="large" />
             <div className="tara-bubble">
-              <span className="bubble-speaker">MySenpai</span>
+              <span className="bubble-speaker">{TUTOR_NAME}</span>
               <p>“There is no rush. Say what you remember, and we&apos;ll build from there.”</p>
               <div className="waveform" aria-hidden="true">
                 <i />
@@ -261,7 +262,7 @@ export function StudentHomePage() {
               </span>
               <div>
                 <h3>Recite it again</h3>
-                <p>Repeat the chapter. Your tutor will help with the parts that feel shaky.</p>
+                <p>Repeat the chapter. {TUTOR_NAME} will help with the parts that feel shaky.</p>
               </div>
               <ArrowRight size={19} />
             </Link>
@@ -332,7 +333,7 @@ export function StudentHomePage() {
             <div>
               <h3>A safe place to try</h3>
               <p>
-                Your tutor listens to the idea, not your accent. If the words are misheard, you can
+                {TUTOR_NAME} listens to the idea, not your accent. If the words are misheard, you can
                 fix them before anything is recorded.
               </p>
             </div>

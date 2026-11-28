@@ -26,7 +26,7 @@ function NotFound() {
     <section className="page narrow-page centered-empty">
       <span className="empty-illustration">🧭</span>
       <h1>This path is not on our map</h1>
-      <p className="muted">Your tutor is walking you back home.</p>
+      <p className="muted">Senpai is walking you back home.</p>
       <Link to="/" className="button button-primary">
         <Home size={18} /> Go home
       </Link>
