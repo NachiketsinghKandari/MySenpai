@@ -77,6 +77,10 @@ class ObjectStorage(Protocol):
 
     def presigned_get_url(self, key: str, expires_s: int = 3600) -> str | None: ...
 
+    def presigned_put_url(
+        self, key: str, content_type: str, expires_s: int = 900
+    ) -> str | None: ...
+
 
 class R2ObjectStorage:
     """Cloudflare R2 through boto3's S3 client.
@@ -148,6 +152,20 @@ class R2ObjectStorage:
             ExpiresIn=expires_s,
         )
 
+    def presigned_put_url(
+        self, key: str, content_type: str, expires_s: int = 900
+    ) -> str | None:
+        """Short-lived URL for a direct browser-to-R2 upload (notes, images)."""
+        return self._get_client().generate_presigned_url(
+            "put_object",
+            Params={
+                "Bucket": self._settings.r2_bucket,
+                "Key": key,
+                "ContentType": content_type,
+            },
+            ExpiresIn=expires_s,
+        )
+
 
 class LocalObjectStorage:
     """Development adapter: files live under STORAGE_LOCAL_DIR/objects."""
@@ -184,6 +202,11 @@ class LocalObjectStorage:
     def presigned_get_url(self, key: str, expires_s: int = 3600) -> str | None:
         return None
 
+    def presigned_put_url(
+        self, key: str, content_type: str, expires_s: int = 900
+    ) -> str | None:
+        return None
+
 
 class NoopObjectStorage:
     backend = "off"
@@ -199,6 +222,11 @@ class NoopObjectStorage:
         return None
 
     def presigned_get_url(self, key: str, expires_s: int = 3600) -> str | None:
+        return None
+
+    def presigned_put_url(
+        self, key: str, content_type: str, expires_s: int = 900
+    ) -> str | None:
         return None
 
 

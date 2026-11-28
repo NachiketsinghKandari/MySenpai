@@ -115,6 +115,8 @@ R2_BUCKET=mysenpai-storage
 `auto` uses R2 when all R2 values are present and falls back to
 `STORAGE_LOCAL_DIR` (default `./data/storage`) for development. `local` forces
 disk, `off` disables writes. The API logs the active backend at startup.
+`presigned_put_url()` mints a short-lived URL so a browser can upload notes or
+attachments directly to R2 without proxying bytes through the API.
 
 Session microphone audio is written to `data/storage/spool/` while the child
 speaks, then uploaded when the pipeline stops. It is never buffered in memory.

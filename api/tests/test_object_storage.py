@@ -72,3 +72,24 @@ def test_r2_is_selected_when_configured(tmp_path):
     storage = build_object_storage(settings)
     assert storage.backend == "r2"
     assert settings.r2_endpoint_url == "https://account.r2.cloudflarestorage.com"
+
+
+def test_r2_presigned_urls_cover_notes(tmp_path):
+    settings = Settings(
+        _env_file=None,
+        object_storage="r2",
+        storage_local_dir=str(tmp_path),
+        r2_account_id="account",
+        r2_access_key_id="key",
+        r2_secret_access_key="secret",
+        r2_bucket="mysenpai-storage",
+    )
+    storage = build_object_storage(settings)
+
+    upload = storage.presigned_put_url("notes/usr-1/note-1.md", "text/markdown")
+    download = storage.presigned_get_url("notes/usr-1/note-1.md")
+
+    assert upload and "mysenpai-storage" in upload and "note-1.md" in upload
+    assert "X-Amz-Signature" in upload
+    assert download and "mysenpai-storage" in download
+
