@@ -40,6 +40,19 @@ On Windows, Pipecat's Silero VAD needs a known-good ONNX Runtime build; the
 project pins `onnxruntime==1.20.1` for Windows. Linux deployments can use the
 current ONNX Runtime.
 
+### VAD alternatives
+
+`VAD_PROVIDER` selects the frame-level detector:
+
+- `silero` (default) — MIT, no API key, 8/16 kHz.
+- `ten` — install `pip install ten-vad`; no API key, but Apache-2.0 with
+  additional Agora conditions. Review the licence before shipping.
+- `firered` — install `pip install -e ".[vad-firered]"`, download the model, and
+  set `FIRERED_VAD_MODEL_DIR`; Apache-2.0, no API key, 16 kHz, needs torch.
+
+None of the VAD choices require an API key. Sarvam STT/TTS remains the only
+voice provider key in the current build.
+
 ## Turso
 
 Set `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` in `.env`, and install the extra:

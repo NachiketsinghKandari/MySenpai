@@ -21,6 +21,8 @@ dependencies = [
 
 [project.optional-dependencies]
 turso = ["turso-serverless>=0.1.0"]
+vad-ten = ["ten-vad>=1.0.6"]
+vad-firered = ["fireredvad>=0.0.2", "torch>=2.0"]
 dev = [
   "pytest>=8.0",
   "pytest-asyncio>=0.24",

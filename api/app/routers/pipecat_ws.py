@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Query, WebSocket, WebSocketDisconnect
 
-from pipecat.audio.vad.silero import SileroVADAnalyzer
 from pipecat.pipeline.pipeline import Pipeline
 from pipecat.pipeline.worker import (
     PipelineParams,
@@ -25,6 +24,7 @@ from ..deps import user_from_ws_token
 from ..models import LearningSession
 from ..services.pipecat_json import MySenpaiFrameSerializer
 from ..services.pipecat_tutor import TutorProcessor, WebSocketTTSSink
+from ..services.vad import create_vad
 
 router = APIRouter(tags=["voice"])
 
@@ -129,7 +129,7 @@ async def pipecat_voice_session(
         ),
     )
 
-    vad = VADProcessor(vad_analyzer=SileroVADAnalyzer())
+    vad = VADProcessor(vad_analyzer=create_vad(settings))
     tutor = TutorProcessor(
         db=db,
         user=user,

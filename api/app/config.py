@@ -24,6 +24,12 @@ class Settings(BaseSettings):
 
     voice_provider: str = "browser"
     stt_provider: str = "browser"
+    vad_provider: str = "silero"
+    vad_confidence: float = 0.65
+    vad_start_secs: float = 0.2
+    vad_stop_secs: float = 0.3
+    vad_min_volume: float = 0.3
+    firered_vad_model_dir: str | None = None
     sarvam_api_key: str | None = None
     sarvam_stt_model: str = "saaras:v4"
     sarvam_stt_language: str = "auto"
