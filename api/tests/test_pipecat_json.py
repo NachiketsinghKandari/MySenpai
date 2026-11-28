@@ -1,0 +1,39 @@
+from __future__ import annotations
+
+import asyncio
+import base64
+import json
+
+from pipecat.frames.frames import InputAudioRawFrame, InterruptionFrame, TranscriptionFrame
+
+from app.services.pipecat_frames import TutorEndFrame, TutorSilenceFrame
+from app.services.pipecat_json import MySenpaiFrameSerializer
+
+
+def deserialize(payload: dict):
+    return asyncio.run(MySenpaiFrameSerializer().deserialize(json.dumps(payload)))
+
+
+def test_audio_frame_decode():
+    frame = deserialize({"type": "audio", "data": base64.b64encode(b"\x01\x02" * 1600).decode()})
+    assert isinstance(frame, InputAudioRawFrame)
+    assert frame.sample_rate == 16000
+    assert frame.num_channels == 1
+    assert len(frame.audio) == 3200
+
+
+def test_typed_transcript():
+    frame = deserialize({"type": "transcript", "text": "Plants make food.", "final": True})
+    assert isinstance(frame, TranscriptionFrame)
+    assert frame.text == "Plants make food."
+    assert frame.user_id == "typed"
+
+
+def test_control_frames():
+    assert isinstance(deserialize({"type": "interrupt"}), InterruptionFrame)
+    assert isinstance(deserialize({"type": "silence"}), TutorSilenceFrame)
+    assert isinstance(deserialize({"type": "end"}), TutorEndFrame)
+
+
+def test_unknown_message_is_ignored():
+    assert deserialize({"type": "unknown"}) is None

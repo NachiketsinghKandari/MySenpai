@@ -217,8 +217,12 @@ export function endSessionRequest(sessionId: string) {
   return api<ApiSession>(`/api/sessions/${encodeURIComponent(sessionId)}/end`, { method: 'POST' });
 }
 
-export function recitationSocketUrl(sessionId: string): string {
+export function recitationSocketUrl(
+  sessionId: string,
+  provider: 'sarvam' | 'browser' = 'sarvam',
+): string {
   const token = getToken() ?? '';
   const base = API_BASE.replace(/^http/, 'ws');
-  return `${base}/ws/sessions/${encodeURIComponent(sessionId)}?token=${encodeURIComponent(token)}`;
+  const path = provider === 'sarvam' ? '/ws/pipecat/sessions' : '/ws/sessions';
+  return `${base}${path}/${encodeURIComponent(sessionId)}?token=${encodeURIComponent(token)}`;
 }

@@ -48,6 +48,9 @@ interface RecitationEvent {
   text?: string;
   audio?: string | null;
   mime?: string | null;
+  streaming?: boolean;
+  data?: string;
+  sampleRate?: number;
   tts_error?: string | null;
   message?: string;
   fatal?: boolean;
@@ -108,6 +111,15 @@ function mergePcm(buffers: Int16Array[]): Int16Array {
   return merged;
 }
 
+function base64ToPcm16(encoded: string): Int16Array {
+  const binary = atob(encoded);
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) {
+    bytes[index] = binary.charCodeAt(index);
+  }
+  return new Int16Array(bytes.buffer, 0, Math.floor(bytes.length / 2));
+}
+
 export function RecitePage({ chapterId }: { chapterId: string }) {
   const { user } = useAuth();
   const { query } = useLocation();
@@ -138,6 +150,11 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   const socketRef = useRef<WebSocket | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioUrlRef = useRef<string | null>(null);
+  const playbackContextRef = useRef<AudioContext | null>(null);
+  const playbackSourceRef = useRef<AudioBufferSourceNode | null>(null);
+  const playbackChunksRef = useRef<Int16Array[]>([]);
+  const playbackSampleRateRef = useRef(24000);
+  const playbackTimerRef = useRef<number | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
   const workletRef = useRef<AudioWorkletNode | null>(null);
@@ -204,6 +221,8 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     streamRef.current = null;
     void audioContextRef.current?.close().catch(() => undefined);
     audioContextRef.current = null;
+    void playbackContextRef.current?.close().catch(() => undefined);
+    playbackContextRef.current = null;
   }
 
   function addConversation(role: 'assistant' | 'student', text: string) {
@@ -221,9 +240,97 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       URL.revokeObjectURL(audioUrlRef.current);
       audioUrlRef.current = null;
     }
+    if (playbackSourceRef.current) {
+      try {
+        playbackSourceRef.current.stop();
+      } catch {
+        // The source may have already ended.
+      }
+      playbackSourceRef.current = null;
+    }
+    if (playbackTimerRef.current) {
+      window.clearTimeout(playbackTimerRef.current);
+      playbackTimerRef.current = null;
+    }
+    playbackChunksRef.current = [];
     stopSpeaking();
     speakingRef.current = false;
     setIsSpeaking(false);
+  }
+
+  function primePlayback() {
+    try {
+      const context = playbackContextRef.current ?? new AudioContext({ sampleRate: 24000 });
+      playbackContextRef.current = context;
+      void context.resume().catch(() => undefined);
+    } catch {
+      // Audio will fall back to a fresh context when the first chunk arrives.
+    }
+  }
+
+  function queueAssistantAudio(encoded: string, sampleRate = 24000) {
+    if (!encoded) return;
+    try {
+      playbackChunksRef.current.push(base64ToPcm16(encoded));
+      playbackSampleRateRef.current = sampleRate || 24000;
+      speakingRef.current = true;
+      setIsSpeaking(true);
+      setStatus('speaking');
+    } catch {
+      // Ignore a malformed frame; the next one can still play.
+    }
+  }
+
+  function finishAssistantAudio() {
+    const chunks = playbackChunksRef.current;
+    playbackChunksRef.current = [];
+    if (!chunks.length) {
+      speakingRef.current = false;
+      setIsSpeaking(false);
+      if (stageRef.current === 'live' && autoListenRef.current) void startListening();
+      return;
+    }
+
+    const merged = mergePcm(chunks);
+    const sampleRate = playbackSampleRateRef.current;
+    try {
+      const context =
+        playbackContextRef.current ??
+        new AudioContext({ sampleRate });
+      playbackContextRef.current = context;
+      void context.resume().catch(() => undefined);
+      const buffer = context.createBuffer(1, merged.length, sampleRate);
+      const channel = buffer.getChannelData(0);
+      for (let index = 0; index < merged.length; index += 1) {
+        channel[index] = merged[index] / 32768;
+      }
+      const source = context.createBufferSource();
+      source.buffer = buffer;
+      source.connect(context.destination);
+      playbackSourceRef.current = source;
+      const complete = () => {
+        if (playbackTimerRef.current) {
+          window.clearTimeout(playbackTimerRef.current);
+          playbackTimerRef.current = null;
+        }
+        playbackSourceRef.current = null;
+        speakingRef.current = false;
+        setIsSpeaking(false);
+        if (stageRef.current === 'live' && autoListenRef.current) void startListening();
+      };
+      source.onended = complete;
+      // Some browsers throttle audio callbacks in background tabs. Keep the
+      // conversation moving even if onended never fires.
+      playbackTimerRef.current = window.setTimeout(
+        complete,
+        Math.ceil((merged.length / sampleRate) * 1000) + 600,
+      );
+      source.start();
+    } catch {
+      speakingRef.current = false;
+      setIsSpeaking(false);
+      if (stageRef.current === 'live' && autoListenRef.current) void startListening();
+    }
   }
 
   function stopRecognition() {
@@ -405,14 +512,20 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
 
   async function startListening(force = false) {
     if (stageRef.current !== 'live' || summary) return;
-    if (!force && (typedOpenRef.current || endOpenRef.current)) return;
+    if (!force && (typedOpenRef.current || endOpenRef.current)) {
+      setStatus('ready');
+      return;
+    }
     stopAllAudio();
     setNotice('');
     if (force) setTypedOpen(false);
     try {
       if (sttProvider === 'sarvam') {
         const ready = await ensureMicrophone();
-        if (!ready) return;
+        if (!ready) {
+          setStatus('ready');
+          return;
+        }
         await ensurePcmCapture();
         captureActiveRef.current = true;
         listeningRef.current = true;
@@ -426,6 +539,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       setNotice('The mic could not start. Type your answer instead.');
       setTypedOpen(true);
       setMicStatus('idle');
+      setStatus('ready');
     }
   }
 
@@ -517,6 +631,14 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         const text = event.text ?? '';
         setAssistantText(text);
         addConversation('assistant', text);
+        if (event.streaming) {
+          stopRecognition();
+          stopCapture();
+          speakingRef.current = true;
+          setIsSpeaking(true);
+          setStatus('speaking');
+          return;
+        }
         if (event.audio) {
           playServerAudio(event.audio, event.mime ?? null, text);
         } else {
@@ -527,6 +649,22 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         }
         return;
       }
+      case 'assistant.start':
+        stopRecognition();
+        stopCapture();
+        speakingRef.current = true;
+        setIsSpeaking(true);
+        setStatus('speaking');
+        return;
+      case 'assistant.audio':
+        queueAssistantAudio(event.data ?? '', event.sampleRate ?? 24000);
+        return;
+      case 'assistant.end':
+        finishAssistantAudio();
+        return;
+      case 'assistant.stop':
+        stopAllAudio();
+        return;
       case 'transcript.partial':
         setLiveTranscript(event.text ?? '');
         if (speakingRef.current) stopAllAudio();
@@ -585,8 +723,8 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     }
   }
 
-  function connect(sessionId: string) {
-    const socket = new WebSocket(recitationSocketUrl(sessionId));
+  function connect(sessionId: string, provider: 'sarvam' | 'browser' = 'sarvam') {
+    const socket = new WebSocket(recitationSocketUrl(sessionId, provider));
     socketRef.current = socket;
     socket.onopen = () => {
       setStatus('ready');
@@ -612,6 +750,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
 
   async function startSession() {
     if (!detail) return;
+    primePlayback();
     setStage('live');
     setStatus('connecting');
     setNotice('');
@@ -634,7 +773,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       );
       setVoiceProvider(created.voice_provider);
       setSttProvider(created.stt_provider);
-      connect(created.session_id);
+      connect(created.session_id, created.stt_provider);
     } catch (err) {
       setStage('setup');
       setLoadError(err instanceof Error ? err.message : 'Could not start the session.');

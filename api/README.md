@@ -25,9 +25,20 @@ The API creates `api/data/mysenpai.db` on first start and seeds:
 
 The default is the honest browser fallback (`VOICE_PROVIDER=browser`,
 `STT_PROVIDER=browser`). Set both to `sarvam` and provide `SARVAM_API_KEY` to use
-Saaras v4 realtime STT and Bulbul v4 Flash TTS through the official `sarvamai`
-Python SDK. The browser never receives the Sarvam key; the FastAPI WebSocket
+Saaras v4 realtime STT and Bulbul v4 Flash TTS through Pipecat's Sarvam
+services. The browser never receives the Sarvam key; the FastAPI WebSocket
 proxies audio.
+
+The app uses two WebSocket paths:
+
+- `/ws/pipecat/sessions/{session_id}` — Pipecat orchestration with Sarvam STT/TTS
+- `/ws/sessions/{session_id}` — legacy direct-Sarvam/browser fallback
+
+When Sarvam is not configured, the frontend automatically uses the legacy path.
+
+On Windows, Pipecat's Silero VAD needs a known-good ONNX Runtime build; the
+project pins `onnxruntime==1.20.1` for Windows. Linux deployments can use the
+current ONNX Runtime.
 
 ## Turso
 
@@ -43,16 +54,20 @@ Local development still uses the standard SQLite driver.
 
 ## Recitation WebSocket
 
-`ws://localhost:8010/ws/sessions/{session_id}?token={jwt}`
+Pipecat path: `ws://localhost:8010/ws/pipecat/sessions/{session_id}?token={jwt}`
 
-Client sends:
+Legacy path: `ws://localhost:8010/ws/sessions/{session_id}?token={jwt}`
+
+The browser sends the same compact JSON on both paths:
 
 - `{"type":"audio","data":"<base64 PCM16 16k mono>"}` when using Sarvam STT
 - `{"type":"transcript","text":"...","final":true}` for browser STT or typed fallback
 - `{"type":"silence"}` / `{"type":"interrupt"}` / `{"type":"end"}`
 
-Server sends `ready`, `question`, `assistant`, `transcript.partial`,
-`transcript.final`, `progress`, `speech.start`, `speech.stop`, `summary`.
+The Pipecat path emits `ready`, `question`, `assistant` (streaming text),
+`assistant.start`, `assistant.audio` (base64 PCM), `assistant.end`,
+`transcript.partial`, `transcript.final`, `progress`, `speech.start`,
+`speech.stop`, `trap` and `summary`.
 
 ## Tests
 

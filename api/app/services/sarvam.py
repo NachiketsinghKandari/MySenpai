@@ -2,36 +2,31 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import json
 from collections.abc import Awaitable, Callable
+from urllib.parse import urlencode
 
-from sarvamai import AsyncSarvamAI, RealtimeAudioInput, RealtimeEnd
-from sarvamai.speech_to_text_realtime_streaming.socket_client import (
-    AsyncSpeechToTextRealtimeStreamingSocketClient,
-)
+import httpx
+import websockets
 
 from ..config import Settings
 
 EventHandler = Callable[[dict], Awaitable[None]]
+
+STT_URL = "wss://api.sarvam.ai/speech-to-text-realtime/ws"
+TTS_URL = "https://api.sarvam.ai/text-to-speech"
 
 
 class SarvamError(RuntimeError):
     pass
 
 
-def _event_to_dict(event: object) -> dict:
-    if isinstance(event, dict):
-        return event
-    dump = getattr(event, "model_dump", None)
-    if callable(dump):
-        return dump()
-    return {"event": "unknown", "message": str(event)}
-
-
 class SarvamSTT:
-    """Server-side proxy for Sarvam realtime streaming via the official SDK.
+    """Legacy direct adapter used by the original WebSocket endpoint.
 
-    The browser sends raw PCM (16 kHz, mono, signed 16-bit little-endian) to
-    our WebSocket. The Sarvam key never leaves the server.
+    The Pipecat endpoint uses Pipecat's Sarvam services instead. This adapter
+    remains so the old voice path and its tests keep working independently of
+    the Pipecat SDK pin.
     """
 
     def __init__(
@@ -47,14 +42,38 @@ class SarvamSTT:
         self.language = language or settings.sarvam_stt_language
         self.mode = mode or settings.sarvam_stt_mode
         self._queue: asyncio.Queue[bytes | None] = asyncio.Queue(maxsize=64)
-        self._socket: AsyncSpeechToTextRealtimeStreamingSocketClient | None = None
+        self._ws: websockets.WebSocketClientProtocol | None = None
         self._closed = False
+
+    def _url(self) -> str:
+        params = {
+            "language_code": self.language,
+            "model": self.settings.sarvam_stt_model,
+            "stream_type": "fast",
+            "mode": self.mode,
+            "encoding": "linear16",
+            "sample_rate": 16000,
+            "endpointing": "vad",
+            "silence_duration_ms": 1500,
+            "threshold": 0.35,
+            "min_speech_duration_ms": 250,
+            "prefix_padding_ms": 200,
+        }
+        return f"{STT_URL}?{urlencode(params)}"
+
+    async def connect(self) -> None:
+        self._ws = await websockets.connect(
+            self._url(),
+            additional_headers={"api-subscription-key": self.settings.sarvam_api_key or ""},
+            max_size=8 * 1024 * 1024,
+            ping_interval=20,
+            ping_timeout=20,
+        )
 
     async def send_audio(self, audio: bytes) -> None:
         if self._closed:
             return
         if self._queue.full():
-            # Drop the oldest frame rather than blocking the browser socket.
             try:
                 self._queue.get_nowait()
             except asyncio.QueueEmpty:
@@ -65,77 +84,67 @@ class SarvamSTT:
         if self._closed:
             return
         self._closed = True
-        while self._queue.full():
-            try:
-                self._queue.get_nowait()
-            except asyncio.QueueEmpty:
-                break
         await self._queue.put(None)
 
     async def run(self, on_event: EventHandler) -> None:
-        client = AsyncSarvamAI(api_subscription_key=self.settings.sarvam_api_key)
-        try:
-            async with client.speech_to_text_realtime_streaming.connect(
-                language_code=self.language,
-                model=self.settings.sarvam_stt_model,
-                stream_type="fast",
-                mode=self.mode,
-                endpointing="vad",
-                encoding="linear16",
-                sample_rate="16000",
-                silence_duration_ms=str(1500),
-                threshold="0.35",
-                min_speech_duration_ms="250",
-                prefix_padding_ms="200",
-            ) as socket:
-                self._socket = socket
+        if self._ws is None:
+            await self.connect()
 
-                async def sender() -> None:
-                    while True:
-                        chunk = await self._queue.get()
-                        if chunk is None:
-                            await socket.send_realtime_end(RealtimeEnd())
-                            return
-                        await socket.send_realtime_audio_input(
-                            RealtimeAudioInput(
-                                audio=base64.b64encode(chunk).decode("ascii"),
-                            )
-                        )
-
-                async def receiver() -> None:
-                    async for event in socket:
-                        payload = _event_to_dict(event)
-                        await on_event(payload)
-                        if payload.get("event") == "session.end":
-                            return
-
-                await asyncio.gather(sender(), receiver())
-        except asyncio.CancelledError:
-            raise
-        except Exception as exc:  # pragma: no cover - provider/network dependent
-            if not self._closed:
-                await on_event(
-                    {
-                        "event": "error",
-                        "message": str(exc),
-                        "is_fatal": True,
-                    }
+        async def sender() -> None:
+            assert self._ws is not None
+            while True:
+                chunk = await self._queue.get()
+                if chunk is None:
+                    try:
+                        await self._ws.send(json.dumps({"event": "end"}))
+                    except Exception:
+                        pass
+                    return
+                await self._ws.send(
+                    json.dumps(
+                        {
+                            "event": "audio_input",
+                            "audio": base64.b64encode(chunk).decode("ascii"),
+                        }
+                    )
                 )
+
+        async def receiver() -> None:
+            assert self._ws is not None
+            try:
+                async for raw in self._ws:
+                    try:
+                        event = json.loads(raw)
+                    except json.JSONDecodeError:
+                        continue
+                    await on_event(event)
+            except websockets.ConnectionClosed:
+                await on_event({"event": "closed"})
+            except Exception as exc:  # pragma: no cover - provider dependent
+                await on_event({"event": "error", "message": str(exc)})
+
+        try:
+            await asyncio.gather(sender(), receiver())
         finally:
-            self._socket = None
+            await self.close()
 
     async def close(self) -> None:
-        await self.end()
+        self._closed = True
+        if self._ws is not None:
+            try:
+                await self._ws.close()
+            except Exception:
+                pass
+            self._ws = None
 
 
 class SarvamTTS:
-    """Bulbul v4 Flash text-to-speech through the official Sarvam SDK."""
+    """Legacy Bulbul REST adapter for the original WebSocket endpoint."""
 
     def __init__(self, settings: Settings) -> None:
         if not settings.sarvam_api_key:
             raise SarvamError("SARVAM_API_KEY is not configured.")
         self.settings = settings
-        self._client = AsyncSarvamAI(api_subscription_key=settings.sarvam_api_key)
 
     def speaker_for(self, language: str) -> str:
         return {
@@ -160,21 +169,26 @@ class SarvamTTS:
         if not text:
             return b"", "audio/mpeg"
 
-        try:
-            response = await self._client.text_to_speech.convert(
-                text=text[:2400],
-                model=self.settings.sarvam_tts_model,
-                speaker=self.speaker_for(language),
-                language_code=self.language_code_for(language),
-                pace=self.settings.sarvam_tts_pace,
-                output_audio_codec="mp3",
-                speech_sample_rate=22050,
-                enable_preprocessing=True,
+        payload = {
+            "text": text[:2400],
+            "model": self.settings.sarvam_tts_model,
+            "speaker": self.speaker_for(language),
+            "language_code": self.language_code_for(language),
+            "pace": self.settings.sarvam_tts_pace,
+            "output_audio_codec": "mp3",
+            "speech_sample_rate": 22050,
+            "enable_preprocessing": True,
+        }
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            response = await client.post(
+                TTS_URL,
+                headers={"api-subscription-key": self.settings.sarvam_api_key or ""},
+                json=payload,
             )
-        except Exception as exc:
-            raise SarvamError(f"Sarvam TTS failed: {exc}") from exc
-
-        audios = response.audios or []
+        if response.status_code >= 400:
+            raise SarvamError(f"Sarvam TTS failed ({response.status_code}): {response.text[:300]}")
+        body = response.json()
+        audios = body.get("audios") or []
         if not audios:
             raise SarvamError("Sarvam TTS returned no audio.")
         return base64.b64decode(audios[0]), "audio/mpeg"
