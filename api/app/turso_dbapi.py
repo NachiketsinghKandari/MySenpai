@@ -79,5 +79,28 @@ class TursoDialect(SQLiteDialect_pysqlite):
 
         return connect
 
+    def is_disconnect(self, e, connection, cursor):
+        """Treat an expired Turso HTTP stream as a dead connection.
+
+        Turso's serverless protocol keeps a per-connection stream. After an idle
+        period the server drops it and the next statement fails with
+        "HTTP status 404: stream not found". Without this hook SQLAlchemy's
+        pool would surface that as a 500 instead of recycling the connection.
+        """
+        message = str(e).lower()
+        return any(
+            marker in message
+            for marker in (
+                "stream not found",
+                "connection is closed",
+                "connection closed",
+                "connection reset",
+                "broken pipe",
+                "http status 502",
+                "http status 503",
+                "http status 504",
+            )
+        )
+
 
 registry.register("sqlite.turso_serverless", "app.turso_dbapi", "TursoDialect")

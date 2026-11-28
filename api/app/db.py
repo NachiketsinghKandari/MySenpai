@@ -44,7 +44,11 @@ def _database_url_and_args() -> tuple[str, dict]:
 
 
 database_url, connect_args = _database_url_and_args()
-engine = create_engine(database_url, connect_args=connect_args, pool_pre_ping=True)
+engine_args: dict = {"pool_pre_ping": True}
+if settings.turso_database_url:
+    # Remote HTTP streams expire while idle; recycle before that happens.
+    engine_args["pool_recycle"] = 60
+engine = create_engine(database_url, connect_args=connect_args, **engine_args)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False, expire_on_commit=False)
 
 
