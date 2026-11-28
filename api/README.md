@@ -68,7 +68,9 @@ and Deepgram is optional for English STT.
 
 ## Turso
 
-Set `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` in `.env`, and install the extra:
+Set `TURSO_DATABASE_URL` to the database's `libsql://` URL and
+`TURSO_AUTH_TOKEN` to a **database** auth token (not the platform API token),
+then install the extra:
 
 ```powershell
 pip install -e ".[dev,turso]"
@@ -76,7 +78,14 @@ pip install -e ".[dev,turso]"
 
 `db.py` switches to a small SQLAlchemy dialect backed by `turso_serverless`
 (pure-Python HTTP), so the native libsql extension is not required on Windows.
-Local development still uses the standard SQLite driver.
+Local development still uses the standard SQLite driver when
+`TURSO_DATABASE_URL` is absent.
+
+The dialect overrides pysqlite's connect hook because `turso_serverless` does
+not expose `create_function()`; MySenpai does not use SQLite's `regexp()` or
+`floor()` helpers. This has been verified against a live Turso database:
+schema creation, demo seeding, session writes, summaries, and a second login
+all persist.
 
 ## Recitation WebSocket
 

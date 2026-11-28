@@ -66,5 +66,18 @@ class TursoDialect(SQLiteDialect_pysqlite):
         # The remote URL and token are passed through create_engine(connect_args=...).
         return ([], {})
 
+    def on_connect(self):
+        """Skip pysqlite's create_function setup.
+
+        The Turso serverless DB-API does not expose create_function(). MySenpai
+        does not use SQLite's regexp()/floor() helpers, so the default connect
+        hook can be a no-op.
+        """
+
+        def connect(conn):
+            return None
+
+        return connect
+
 
 registry.register("sqlite.turso_serverless", "app.turso_dbapi", "TursoDialect")
