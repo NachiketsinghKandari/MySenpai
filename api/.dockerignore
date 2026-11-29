@@ -1,0 +1,19 @@
+# Secrets and local state never enter the image.
+.env
+.env.*
+!.env.example
+
+# Local Python environment and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Runtime data: audio spool, local object storage, SQLite files
+data/
+*.db
+*.db-shm
+*.db-wal

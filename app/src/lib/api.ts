@@ -222,7 +222,11 @@ export function recitationSocketUrl(
   provider: 'sarvam' | 'deepgram' | 'browser' = 'sarvam',
 ): string {
   const token = getToken() ?? '';
-  const base = API_BASE.replace(/^http/, 'ws');
+  // An empty API_BASE means "same origin": the web container proxies /api and
+  // /ws to the API, so the socket has to be built from the page's own host.
+  const base = API_BASE
+    ? API_BASE.replace(/^http/, 'ws')
+    : `${window.location.protocol === 'https:' ? 'wss' : 'ws'}://${window.location.host}`;
   const path = provider === 'browser' ? '/ws/sessions' : '/ws/pipecat/sessions';
   return `${base}${path}/${encodeURIComponent(sessionId)}?token=${encodeURIComponent(token)}`;
 }

@@ -1,0 +1,16 @@
+node_modules/
+dist/
+dist-ssr/
+.vite/
+*.local
+
+# Never ship a local environment file; the build takes VITE_API_BASE instead.
+.env
+.env.*
+!.env.example
+
+# Design prototype is source, not part of the production bundle.
+public/design/
+
+*.log
+.DS_Store

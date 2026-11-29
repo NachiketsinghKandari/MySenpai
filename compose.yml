@@ -1,0 +1,36 @@
+name: mysenpai
+
+services:
+  api:
+    build:
+      context: ./api
+    image: mysenpai-api:latest
+    # Keys and provider choices. Create it once from api/.env.example.
+    env_file:
+      - ./api/.env
+    environment:
+      # Keep the audio spool and local object storage on the named volume.
+      STORAGE_LOCAL_DIR: /app/data/storage
+    volumes:
+      - mysenpai-data:/app/data
+    ports:
+      - "8010:8010"
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ./app
+      args:
+        # Empty = same origin. nginx proxies /api and /ws to the api service,
+        # so no host name is baked into the bundle.
+        VITE_API_BASE: ""
+    image: mysenpai-web:latest
+    ports:
+      - "5173:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  mysenpai-data:
