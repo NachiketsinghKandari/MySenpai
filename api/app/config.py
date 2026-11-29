@@ -62,6 +62,9 @@ class Settings(BaseSettings):
     # Backstop only: measured from the VAD stop, so it must clear a normal
     # thinking pause. Deepgram's own endpointing can also end the turn.
     deepgram_turn_silence_s: float = 2.0
+    # Silence after Senpai stops speaking before the next coaching rung is
+    # offered. 0 disables the server-side nudge.
+    coach_idle_s: float = 6.0
 
     sarvam_api_key: str | None = None
     sarvam_stt_model: str = "saaras:v4"

@@ -1,43 +1,34 @@
 from __future__ import annotations
 
-import re
-import unicodedata
 from dataclasses import dataclass, field
 from typing import Any
 
 from ..models import Question
+from .coaching import (
+    copy_for,
+    decide,
+    find_repetition,
+    is_explicit_help,
+    is_too_short,
+    too_short_message,
+)
+from .text import STOPWORDS, natural_list, normalize
 
-STOPWORDS = {
-    "a",
-    "an",
-    "and",
-    "are",
-    "as",
-    "at",
-    "be",
-    "by",
-    "for",
-    "from",
-    "in",
-    "is",
-    "it",
-    "of",
-    "on",
-    "or",
-    "that",
-    "the",
-    "their",
-    "them",
-    "to",
-    "with",
-}
-
-
-def normalize(text: str) -> str:
-    text = unicodedata.normalize("NFKC", text or "").casefold()
-    text = text.replace("co 2", "co2").replace("o 2", "o2")
-    text = re.sub(r"[^\w\s]+", " ", text, flags=re.UNICODE)
-    return re.sub(r"\s+", " ", text).strip()
+__all__ = [
+    "DialogueResult",
+    "build_summary",
+    "chunk_labels",
+    "evaluate_answer",
+    "find_trap",
+    "hint_text",
+    "is_question_covered",
+    "matched_labels",
+    "natural_list",
+    "normalize",
+    "phrase_present",
+    "question_text",
+    "silence_message",
+]
 
 
 def phrase_present(text: str, phrase: str) -> bool:
@@ -89,17 +80,6 @@ def hint_text(question: Question, language: str = "en") -> str:
     return question.hint
 
 
-def natural_list(items: list[str]) -> str:
-    clean = [item.strip() for item in items if item and item.strip()]
-    if not clean:
-        return ""
-    if len(clean) == 1:
-        return clean[0]
-    if len(clean) == 2:
-        return f"{clean[0]} and {clean[1]}"
-    return f"{', '.join(clean[:-1])}, and {clean[-1]}"
-
-
 def chunk_labels(question: Question) -> list[str]:
     return [str(chunk.get("label", "")).strip() for chunk in question.recall_chunks]
 
@@ -112,7 +92,41 @@ class DialogueResult:
     missing: list[str]
     complete: bool
     trap: dict | None = None
+    # True when the question is finished even if points are still missing: the
+    # child heard the model answer and the echo did not cover everything.
+    advance: bool = False
     meta: dict[str, Any] = field(default_factory=dict)
+
+
+def _merge_labels(labels: list[str], *groups: list[str]) -> list[str]:
+    present = {label for group in groups for label in group}
+    return [label for label in labels if label in present]
+
+
+def _close_question(
+    question: Question,
+    merged: list[str],
+    attempts: int,
+    language: str,
+) -> DialogueResult:
+    completed = copy_for(language)["complete"]
+    if question.follow_up:
+        return DialogueResult(
+            assistant_text=f"{completed} One more thought: {question.follow_up}",
+            stage="followup",
+            landed=merged,
+            missing=[],
+            complete=False,
+            meta={"attempts": attempts, "coach_step": 0},
+        )
+    return DialogueResult(
+        assistant_text=completed,
+        stage="complete",
+        landed=merged,
+        missing=[],
+        complete=True,
+        meta={"attempts": attempts, "coach_step": 0},
+    )
 
 
 def evaluate_answer(
@@ -122,128 +136,189 @@ def evaluate_answer(
     landed: list[str],
     stage: str,
     attempts: int,
+    coach_step: int = 0,
+    previous_text: str = "",
+    awaiting_echo: bool = False,
+    language: str = "en",
 ) -> DialogueResult:
     labels = chunk_labels(question)
-    missing = [label for label in labels if label not in landed]
     trap = find_trap(question.traps or [], text)
 
     if trap:
         correction = str(trap.get("correction", "")).strip()
         return DialogueResult(
             assistant_text=(
-                f"{correction} Let's try that again. {hint_text(question)}"
+                f"{correction} Let's try that again. {hint_text(question, language)}"
                 if correction
-                else f"Let's try that again. {hint_text(question)}"
+                else f"Let's try that again. {hint_text(question, language)}"
             ),
             stage="collect" if stage != "retell" else "retell",
             landed=landed,
-            missing=missing,
+            missing=[label for label in labels if label not in landed],
             complete=False,
             trap=trap,
+            meta={"attempts": attempts, "coach_step": coach_step},
         )
 
     if stage == "followup":
-        text_out = "Thank you — that is a good thought. Let's move to the next question."
         return DialogueResult(
-            assistant_text=text_out,
+            assistant_text="Thank you — that is a good thought. Let's move to the next question.",
             stage="complete",
             landed=landed,
             missing=[],
             complete=True,
+            meta={"attempts": attempts, "coach_step": 0},
         )
 
-    newly_matched = [label for label in matched_labels(question.recall_chunks, text) if label not in landed]
-    merged = [label for label in labels if label in set(landed) | set(newly_matched)]
-    missing = [label for label in labels if label not in merged]
     attempts += 1
 
-    if not merged:
-        if attempts >= 2:
-            first = missing[0] if missing else ""
-            text_out = (
-                f"{hint_text(question)} Try starting with: {first}."
-                if first
-                else hint_text(question)
-            )
-        else:
-            first = missing[0] if missing else ""
-            text_out = (
-                f"Let's build it together. Start with: {first}. Take your time."
-                if first
-                else "Take your time. Say whatever you remember."
+    # The child heard the model answer and was asked to say it back. Whatever
+    # comes next closes the question: recitation pedagogy, not a loop.
+    if awaiting_echo:
+        merged = _merge_labels(labels, landed, matched_labels(question.recall_chunks, text))
+        gap = [label for label in labels if label not in merged]
+        if gap:
+            return DialogueResult(
+                assistant_text=decide(
+                    question,
+                    landed=merged,
+                    missing=gap,
+                    stage="echo",
+                    step=3,
+                    language=language,
+                ).text,
+                stage="complete",
+                landed=merged,
+                missing=gap,
+                complete=False,
+                advance=True,
+                meta={"attempts": attempts, "coach_step": 0, "coach_reason": "echo_capped"},
             )
         return DialogueResult(
-            assistant_text=text_out,
-            stage="collect" if stage != "retell" else "retell",
+            assistant_text=copy_for(language)["complete"],
+            stage="complete",
             landed=merged,
-            missing=missing,
-            complete=False,
-            meta={"attempts": attempts},
+            missing=[],
+            complete=True,
+            advance=True,
+            meta={"attempts": attempts, "coach_step": 0},
         )
 
-    if missing:
-        if stage == "retell":
-            text_out = (
-                f"Almost. You still need {natural_list(missing)}. "
-                "Try the whole answer once more, in your own words."
-            )
-        else:
-            text_out = (
-                f"Good. You have {natural_list(merged)}. "
-                f"Now add {missing[0]}."
-            )
+    # The independent run-through. It has to contain the points on its own,
+    # otherwise it is another attempt, not a retell.
+    if stage == "retell":
+        hits = matched_labels(question.recall_chunks, text)
+        gap = [label for label in labels if label not in hits]
+        if not gap:
+            return _close_question(question, _merge_labels(labels, landed), attempts, language)
+        decision = decide(
+            question,
+            landed=list(landed),
+            missing=gap,
+            stage="retell",
+            step=coach_step,
+            language=language,
+            default_cue=hint_text(question, language),
+            reason="retell",
+        )
         return DialogueResult(
-            assistant_text=text_out,
-            stage="retell" if stage == "retell" else "collect",
-            landed=merged,
-            missing=missing,
-            complete=False,
-            meta={"attempts": attempts},
+            assistant_text=decision.text,
+            stage="retell",
+            landed=list(landed),
+            missing=[label for label in labels if label not in landed],
+            complete=decision.complete,
+            advance=decision.advance,
+            meta={
+                "attempts": attempts,
+                "coach_step": decision.step,
+                "coach_reason": decision.reason,
+            },
         )
 
-    if stage != "retell":
+    newly = [
+        label
+        for label in matched_labels(question.recall_chunks, text)
+        if label not in landed
+    ]
+    merged = _merge_labels(labels, landed, newly)
+    missing = [label for label in labels if label not in merged]
+
+    if not missing:
         return DialogueResult(
-            assistant_text=(
-                f"You got {natural_list(merged)}. "
-                "Now say the whole answer in your own words, without my help."
-            ),
+            assistant_text=copy_for(language)["retell_ask"].format(count=len(labels)),
             stage="retell",
             landed=merged,
             missing=[],
             complete=False,
-            meta={"attempts": attempts},
+            meta={"attempts": attempts, "coach_step": 0},
         )
 
-    if question.follow_up:
+    # A cough, a single word, or a fragment is not a stall. Answer gently and
+    # leave the ladder where it was.
+    if not newly and is_too_short(text) and not is_explicit_help(text):
         return DialogueResult(
-            assistant_text=(
-                f"That's it — you explained it fully. One more thought: {question.follow_up}"
-            ),
-            stage="followup",
+            assistant_text=too_short_message(question, missing=missing, language=language),
+            stage="collect",
             landed=merged,
-            missing=[],
+            missing=missing,
             complete=False,
-            meta={"attempts": attempts},
+            meta={"attempts": attempts, "coach_step": coach_step},
         )
 
-    return DialogueResult(
-        assistant_text="That's it — you explained it fully.",
-        stage="complete",
+    helping = is_explicit_help(text)
+    repeated = None if (newly or helping) else find_repetition(text, previous_text)
+    # A new point resets the ladder: the child is making progress, not stuck.
+    effective_step = 0 if newly else coach_step
+    decision = decide(
+        question,
         landed=merged,
-        missing=[],
-        complete=True,
-        meta={"attempts": attempts},
+        missing=missing,
+        stage="collect",
+        step=effective_step,
+        repeated=repeated,
+        language=language,
+        default_cue=hint_text(question, language),
+        reason="explicit_help" if helping else "stalled",
+    )
+    return DialogueResult(
+        assistant_text=decision.text,
+        stage="collect",
+        landed=merged,
+        missing=missing,
+        complete=decision.complete,
+        advance=decision.advance,
+        meta={
+            "attempts": attempts,
+            "coach_step": decision.step,
+            "coach_reason": decision.reason,
+            "awaiting_echo": decision.awaiting_echo,
+        },
     )
 
 
-def silence_message(question: Question, *, landed: list[str], stage: str) -> str:
+def silence_message(
+    question: Question,
+    *,
+    landed: list[str],
+    stage: str,
+    step: int = 0,
+    language: str = "en",
+) -> str:
+    """What Senpai says when the child has said nothing at all."""
     labels = chunk_labels(question)
     missing = [label for label in labels if label not in landed]
-    if stage == "retell":
-        return "Take your time. Try the whole answer from the beginning, in your own words."
-    if landed and missing:
-        return f"You already have {natural_list(landed)}. Now add {missing[0]}. Take your time."
-    return f"No rush. {hint_text(question)}"
+    if not missing:
+        return copy_for(language)["retell_ask"].format(count=len(labels))
+    return decide(
+        question,
+        landed=landed,
+        missing=missing,
+        stage=stage,
+        step=step,
+        language=language,
+        default_cue=hint_text(question, language),
+        reason="silence",
+    ).text
 
 
 def is_question_covered(
@@ -307,11 +382,17 @@ def build_summary(
     else:
         headline = "You made a start — that counts."
 
-    next_step = (
-        f"Practise this point first: {grow[0]}."
-        if grow
-        else "Try one more round and explain each answer without a hint."
-    )
+    if grow:
+        # Name the point the way Senpai says it, not the internal label.
+        spoken = grow[0]
+        for question in questions:
+            for chunk in question.recall_chunks:
+                if str(chunk.get("label", "")).strip() == grow[0]:
+                    spoken = str(chunk.get("spoken") or grow[0])
+                    break
+        next_step = f"Practise this point first: {spoken}."
+    else:
+        next_step = "Try one more round and explain each answer without a hint."
 
     return {
         "headline": headline,

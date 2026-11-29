@@ -4,6 +4,7 @@ import asyncio
 import base64
 import contextlib
 import logging
+import time
 from collections.abc import Awaitable, Callable
 from datetime import datetime, timezone
 
@@ -35,6 +36,7 @@ from ..models import (
     User,
 )
 from ..serializers import chapter_summary, progress_out, question_out, session_state
+from ..services.coaching import decide
 from ..services.dialogue import (
     build_summary,
     chunk_labels,
@@ -42,8 +44,8 @@ from ..services.dialogue import (
     hint_text,
     is_question_covered,
     question_text,
-    silence_message,
 )
+from ..services.text import merge_transcript
 from ..services.pipecat_frames import TutorEndFrame, TutorHintFrame, TutorSilenceFrame
 
 SendJson = Callable[[dict], Awaitable[None]]
@@ -54,9 +56,18 @@ logger = logging.getLogger(__name__)
 class WebSocketTTSSink(FrameProcessor):
     """Forward Pipecat TTS frames to the existing React client as JSON."""
 
-    def __init__(self, send_json: SendJson, **kwargs) -> None:
+    def __init__(
+        self,
+        send_json: SendJson,
+        *,
+        on_speaking_started: Callable[[], None] | None = None,
+        on_speaking_finished: Callable[[], None] | None = None,
+        **kwargs,
+    ) -> None:
         super().__init__(**kwargs)
         self._send_json = send_json
+        self._on_speaking_started = on_speaking_started
+        self._on_speaking_finished = on_speaking_finished
 
     async def _send(self, payload: dict) -> None:
         try:
@@ -69,6 +80,8 @@ class WebSocketTTSSink(FrameProcessor):
         await super().process_frame(frame, direction)
 
         if isinstance(frame, TTSStartedFrame):
+            if self._on_speaking_started:
+                self._on_speaking_started()
             await self._send({"type": "assistant.start"})
         elif isinstance(frame, TTSAudioRawFrame):
             await self._send(
@@ -79,6 +92,8 @@ class WebSocketTTSSink(FrameProcessor):
                 }
             )
         elif isinstance(frame, TTSStoppedFrame):
+            if self._on_speaking_finished:
+                self._on_speaking_finished()
             await self._send({"type": "assistant.end"})
         elif isinstance(frame, InterruptionFrame):
             await self._send({"type": "assistant.stop"})
@@ -99,6 +114,7 @@ class TutorProcessor(FrameProcessor):
         voice_provider: str = "sarvam",
         stt_provider: str = "sarvam",
         turn_silence_s: float = 2.0,
+        idle_coach_s: float = 6.0,
         **kwargs,
     ) -> None:
         super().__init__(**kwargs)
@@ -109,6 +125,7 @@ class TutorProcessor(FrameProcessor):
         self.voice_provider = voice_provider
         self.stt_provider = stt_provider
         self.turn_silence_s = turn_silence_s
+        self.idle_coach_s = idle_coach_s
         self.tutor_name = get_settings().tutor_name
         self.chapter = db.get(Chapter, session.chapter_id)
         if not self.chapter:
@@ -131,8 +148,36 @@ class TutorProcessor(FrameProcessor):
         self.started = False
         self.finished = False
         self._pending_stt = ""
+        self._last_interim = ""
         self._pending_timer: asyncio.Task | None = None
         self._vad_speaking = False
+        self._assistant_speaking = False
+        self._idle_timer: asyncio.Task | None = None
+        self._last_spoken_at = 0.0
+        self._last_student_text = ""
+        self._awaiting_echo = False
+        # The ladder lives in observations, so a reconnect resumes where the
+        # child left off without a schema change.
+        self._coach_steps = self._load_coach_steps()
+
+    def _load_coach_steps(self) -> dict[str, int]:
+        steps: dict[str, int] = {}
+        rows = self.db.scalars(
+            select(Observation)
+            .where(Observation.session_id == self.session.id)
+            .order_by(Observation.created_at)
+        ).all()
+        for row in rows:
+            if row.question_id is None:
+                continue
+            if row.kind == "landed":
+                steps[row.question_id] = 0
+            elif row.kind == "coach":
+                steps[row.question_id] = steps.get(row.question_id, 0) + 1
+        return steps
+
+    def coach_step(self, question_id: str) -> int:
+        return int(self._coach_steps.get(question_id, 0))
 
     async def send(self, payload: dict) -> None:
         try:
@@ -235,6 +280,7 @@ class TutorProcessor(FrameProcessor):
         text = (text or "").strip()
         if not text:
             return
+        self._cancel_idle()
 
         async with self.lock:
             current = self._current()
@@ -244,13 +290,19 @@ class TutorProcessor(FrameProcessor):
             question, progress = current
 
             self._turn("student", text)
+            previous_text = self._last_student_text
             result = evaluate_answer(
                 question,
                 text,
                 landed=list(progress.landed_labels or []),
                 stage=progress.stage,
                 attempts=progress.attempts,
+                coach_step=self.coach_step(question.id),
+                previous_text=previous_text,
+                awaiting_echo=self._awaiting_echo,
+                language=self.session.language,
             )
+            self._last_student_text = text
             previous_landed = set(progress.landed_labels or [])
             progress.stage = result.stage
             progress.attempts = int(result.meta.get("attempts", progress.attempts + 1))
@@ -268,6 +320,8 @@ class TutorProcessor(FrameProcessor):
                         label=label,
                     )
                 )
+                # New understanding resets the stall ladder.
+                self._coach_steps[question.id] = 0
             if result.trap:
                 self.db.add(
                     Observation(
@@ -278,6 +332,28 @@ class TutorProcessor(FrameProcessor):
                         note=result.trap.get("correction"),
                     )
                 )
+            coach_reason = result.meta.get("coach_reason")
+            if coach_reason:
+                step = int(result.meta.get("coach_step", self.coach_step(question.id)))
+                self._coach_steps[question.id] = step
+                self.db.add(
+                    Observation(
+                        session_id=self.session.id,
+                        question_id=question.id,
+                        kind="coach",
+                        label=coach_reason,
+                        note=result.assistant_text,
+                    )
+                )
+                logger.info(
+                    "coach question=%s step=%d reason=%s missing=%d landed=%d",
+                    question.id,
+                    step,
+                    coach_reason,
+                    len(result.missing),
+                    len(result.landed),
+                )
+            self._awaiting_echo = bool(result.meta.get("awaiting_echo"))
             self.db.commit()
 
             logger.debug(
@@ -313,14 +389,120 @@ class TutorProcessor(FrameProcessor):
             if result.complete:
                 progress.complete = True
                 progress.missing_labels = []
+                self._awaiting_echo = False
+                self._coach_steps[question.id] = 0
                 self.db.commit()
-                self.index += 1
-                self.session.current_question_index = self.index
+                await self._advance("Next question.")
+            elif result.advance:
+                # The answer was modelled and the echo is spent. Move on with
+                # the gaps recorded, rather than asking a fourth time.
+                self._awaiting_echo = False
+                self._coach_steps[question.id] = 0
                 self.db.commit()
-                if self.index < len(self.questions):
-                    await self.ask_current(intro="Next question.")
-                else:
-                    await self.finalize()
+                await self._advance("Next question.")
+
+    async def _advance(self, intro: str) -> None:
+        self._cancel_idle()
+        self.index += 1
+        self.session.current_question_index = self.index
+        self.db.commit()
+        if self.index < len(self.questions):
+            await self.ask_current(intro=intro)
+        else:
+            await self.finalize()
+
+    def on_assistant_started(self) -> None:
+        """Senpai started speaking: the child is listening, not stalling."""
+        self._assistant_speaking = True
+        self._cancel_idle()
+
+    def on_assistant_finished(self) -> None:
+        """Senpai stopped speaking: start the silence countdown for this turn."""
+        self._assistant_speaking = False
+        self._last_spoken_at = time.monotonic()
+        self._arm_idle()
+
+    def _arm_idle(self) -> None:
+        self._cancel_idle()
+        if self.idle_coach_s <= 0 or self.finished or self.session.status != "active":
+            return
+        self._idle_timer = asyncio.create_task(self._idle_then_coach(self.idle_coach_s))
+
+    def _cancel_idle(self) -> None:
+        if self._idle_timer:
+            self._idle_timer.cancel()
+            self._idle_timer = None
+
+    async def _idle_then_coach(self, delay: float) -> None:
+        try:
+            await asyncio.sleep(delay)
+        except asyncio.CancelledError:
+            return
+        self._idle_timer = None
+        if self.finished or self._vad_speaking or self._assistant_speaking:
+            return
+        if self._pending_stt.strip():
+            return
+        if self._pending_timer and not self._pending_timer.done():
+            return
+        await self._coach_on_silence()
+
+    async def _coach_on_silence(self) -> None:
+        """The child has not spoken. Offer the next rung instead of waiting."""
+        async with self.lock:
+            current = self._current()
+            if not current:
+                return
+            question, progress = current
+            landed = list(progress.landed_labels or [])
+            missing = [label for label in chunk_labels(question) if label not in landed]
+            if not missing:
+                return
+            decision = decide(
+                question,
+                landed=landed,
+                missing=missing,
+                stage=progress.stage,
+                step=self.coach_step(question.id),
+                language=self.session.language,
+                default_cue=hint_text(question, self.session.language),
+                reason="silence",
+            )
+            if not decision.text:
+                return
+            self._coach_steps[question.id] = decision.step
+            self._awaiting_echo = decision.awaiting_echo
+            self.db.add(
+                Observation(
+                    session_id=self.session.id,
+                    question_id=question.id,
+                    kind="coach",
+                    label=decision.reason,
+                    note=decision.text,
+                )
+            )
+            self.db.commit()
+            logger.info(
+                "coach question=%s step=%d reason=%s missing=%d landed=%d (silence)",
+                question.id,
+                decision.step,
+                decision.reason,
+                len(missing),
+                len(landed),
+            )
+            await self.speak(decision.text)
+            if decision.complete:
+                progress.complete = True
+                progress.missing_labels = []
+                self._awaiting_echo = False
+                self._coach_steps[question.id] = 0
+                self.db.commit()
+                await self._advance("Next question.")
+            elif decision.advance:
+                self._awaiting_echo = False
+                self._coach_steps[question.id] = 0
+                self.db.commit()
+                await self._advance("Next question.")
 
     def _cancel_pending_timer(self) -> None:
         if self._pending_timer:
@@ -329,6 +511,7 @@ class TutorProcessor(FrameProcessor):
 
     async def cleanup(self) -> None:
         self._cancel_pending_timer()
+        self._cancel_idle()
         await super().cleanup()
 
     def _reset_pending_timer(self) -> None:
@@ -341,8 +524,11 @@ class TutorProcessor(FrameProcessor):
             await asyncio.sleep(self.turn_silence_s)
         except asyncio.CancelledError:
             return
-        text = self._pending_stt.strip()
+        # Deepgram's own final for the last segment can land after this window.
+        # The live partial is the only record of those words, so use it.
+        text = merge_transcript(self._pending_stt, self._last_interim)
         self._pending_stt = ""
+        self._last_interim = ""
         if text and not self.finished and self.session.status == "active":
             # Normal path on the English side: VAD said the child stopped and
             # no speech restarted within the confirmation window.
@@ -357,11 +543,13 @@ class TutorProcessor(FrameProcessor):
         self._cancel_pending_timer()
         text = self._pending_stt.strip()
         self._pending_stt = ""
+        self._last_interim = ""
         if text:
             await self.handle_student_text(text, source="deepgram")
 
     async def finalize(self) -> None:
         self._cancel_pending_timer()
+        self._cancel_idle()
         if self.finished or self.session.status == "completed":
             self.finished = True
             return
@@ -410,6 +598,7 @@ class TutorProcessor(FrameProcessor):
         await super().process_frame(frame, direction)
 
         if isinstance(frame, TranscriptionFrame):
+            self._cancel_idle()
             text = frame.text.strip()
             if not text:
                 return
@@ -451,6 +640,10 @@ class TutorProcessor(FrameProcessor):
             return
 
         if isinstance(frame, InterimTranscriptionFrame):
+            self._cancel_idle()
+            live = frame.text.strip()
+            if live:
+                self._last_interim = live
             if self.stt_provider == "deepgram" and self._pending_stt and not self._vad_speaking:
                 self._reset_pending_timer()
             await self.send({"type": "transcript.partial", "text": frame.text})
@@ -460,6 +653,7 @@ class TutorProcessor(FrameProcessor):
             # The child is talking again: a pending turn is not over.
             self._vad_speaking = True
             self._cancel_pending_timer()
+            self._cancel_idle()
             await self.send({"type": "speech.start"})
             await self.push_frame(frame, direction)
             return
@@ -468,6 +662,7 @@ class TutorProcessor(FrameProcessor):
             # VAD stop is the reliable turn boundary. Arm a short confirmation
             # window; if speech restarts, VADUserStartedSpeakingFrame cancels it.
             self._vad_speaking = False
+            self._cancel_idle()
             self._reset_pending_timer()
             await self.send({"type": "speech.end"})
             await self.push_frame(frame, direction)
@@ -477,20 +672,17 @@ class TutorProcessor(FrameProcessor):
             current = self._current()
             if current:
                 question, _ = current
+                self._cancel_idle()
                 await self.speak(hint_text(question, self.session.language))
             return
 
         if isinstance(frame, TutorSilenceFrame):
-            current = self._current()
-            if current:
-                question, progress = current
-                await self.speak(
-                    silence_message(
-                        question,
-                        landed=list(progress.landed_labels or []),
-                        stage=progress.stage,
-                    )
-                )
+            # Browser fallback nudge. The server already coaches silence on its
+            # own timer, so ignore this if Senpai spoke recently.
+            self._cancel_idle()
+            if time.monotonic() - self._last_spoken_at < self.idle_coach_s:
+                return
+            await self._coach_on_silence()
             return
 
         if isinstance(frame, TutorEndFrame):

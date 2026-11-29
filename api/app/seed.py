@@ -12,8 +12,22 @@ from .security import hash_password
 DEMO_PASSWORD = "mysenpai123"
 
 
-def _chunks(*items: tuple[str, list[str]]) -> list[dict]:
-    return [{"label": label, "accepts": accepts} for label, accepts in items]
+def _chunks(*items: tuple) -> list[dict]:
+    """Build recall chunks.
+
+    Each item is `(label, accepts)`, optionally `(label, accepts, spoken, cue)`.
+    `spoken` is the short noun phrase used in Senpai's sentences ("water"), and
+    `cue` is the one question that prompts the child towards that point.
+    """
+    chunks: list[dict] = []
+    for item in items:
+        chunk: dict = {"label": item[0], "accepts": item[1]}
+        if len(item) > 2 and item[2]:
+            chunk["spoken"] = item[2]
+        if len(item) > 3 and item[3]:
+            chunk["cue"] = item[3]
+        chunks.append(chunk)
+    return chunks
 
 
 QUESTIONS: list[dict] = [
@@ -32,12 +46,42 @@ QUESTIONS: list[dict] = [
             "and water to make food, and release oxygen."
         ),
         "recall_chunks": _chunks(
-            ("plants make their own food", ["plants make food", "make their own food", "khaana banate", "food banate"]),
-            ("uses sunlight", ["sunlight", "sun light", "suraj ki roshni", "dhoop", "roshni"]),
-            ("takes in carbon dioxide", ["carbon dioxide", "co2", "carbon di oxide", "carbon dioxide gas"]),
-            ("takes in water", ["water", "paani", "jal"]),
-            ("makes glucose or food", ["glucose", "food", "khaana", "starch", "sugar"]),
-            ("releases oxygen", ["oxygen", "o2", "oxygen gas"]),
+            (
+                "plants make their own food",
+                ["plants make food", "make their own food", "khaana banate", "food banate"],
+                "plants making their own food",
+                "What do plants make for themselves?",
+            ),
+            (
+                "uses sunlight",
+                ["sunlight", "sun light", "suraj ki roshni", "dhoop", "roshni"],
+                "sunlight",
+                "What do plants catch from the sun?",
+            ),
+            (
+                "takes in carbon dioxide",
+                ["carbon dioxide", "co2", "carbon di oxide", "carbon dioxide gas"],
+                "carbon dioxide",
+                "Which gas goes into the leaf?",
+            ),
+            (
+                "takes in water",
+                ["water", "paani", "jal"],
+                "water",
+                "What comes up from the roots?",
+            ),
+            (
+                "makes glucose or food",
+                ["glucose", "food", "khaana", "starch", "sugar"],
+                "glucose",
+                "What sugar do the leaves make?",
+            ),
+            (
+                "releases oxygen",
+                ["oxygen", "o2", "oxygen gas"],
+                "oxygen",
+                "Which gas comes out of the leaf?",
+            ),
         ),
         "key_points": ["food-making", "sunlight", "carbon dioxide", "water", "oxygen release"],
         "traps": [
@@ -67,10 +111,30 @@ QUESTIONS: list[dict] = [
             "plant can make food."
         ),
         "recall_chunks": _chunks(
-            ("green pigment", ["green pigment", "green colour", "green color", "hara rang", "hari rangat"]),
-            ("found in chloroplasts", ["chloroplast", "chloroplasts", "patte ke andar"]),
-            ("traps sunlight", ["traps sunlight", "absorbs sunlight", "catch sunlight", "suraj ki roshni pakadta"]),
-            ("helps make food", ["make food", "food banane", "photosynthesis"]),
+            (
+                "green pigment",
+                ["green pigment", "green colour", "green color", "hara rang", "hari rangat"],
+                "the green pigment",
+                "What colour is it inside the leaf?",
+            ),
+            (
+                "found in chloroplasts",
+                ["chloroplast", "chloroplasts", "patte ke andar"],
+                "chloroplasts",
+                "Where inside the leaf does it sit?",
+            ),
+            (
+                "traps sunlight",
+                ["traps sunlight", "absorbs sunlight", "catch sunlight", "suraj ki roshni pakadta"],
+                "sunlight",
+                "What does the green colour catch?",
+            ),
+            (
+                "helps make food",
+                ["make food", "food banane", "photosynthesis"],
+                "food",
+                "What does that trapped light make?",
+            ),
         ),
         "key_points": ["green pigment", "chloroplasts", "traps sunlight", "food-making"],
         "traps": [
@@ -100,11 +164,36 @@ QUESTIONS: list[dict] = [
             "oxygen goes out, and water vapour is released."
         ),
         "recall_chunks": _chunks(
-            ("tiny pores on leaves", ["tiny pores", "pores", "chhote chhed", "stoma", "stomata"]),
-            ("gas exchange", ["gas exchange", "gases exchange", "gas"]),
-            ("carbon dioxide in", ["carbon dioxide in", "co2 in", "carbon dioxide enters"]),
-            ("oxygen out", ["oxygen out", "oxygen leaves", "oxygen release"]),
-            ("releases water vapour", ["water vapour", "water vapor", "transpiration"]),
+            (
+                "tiny pores on leaves",
+                ["tiny pores", "pores", "chhote chhed", "stoma", "stomata"],
+                "the tiny pores",
+                "What are the small openings on the leaf?",
+            ),
+            (
+                "gas exchange",
+                ["gas exchange", "gases exchange", "gas"],
+                "gas exchange",
+                "What passes in and out of them?",
+            ),
+            (
+                "carbon dioxide in",
+                ["carbon dioxide in", "co2 in", "carbon dioxide enters"],
+                "carbon dioxide going in",
+                "Which gas goes in?",
+            ),
+            (
+                "oxygen out",
+                ["oxygen out", "oxygen leaves", "oxygen release"],
+                "oxygen going out",
+                "Which gas goes out?",
+            ),
+            (
+                "releases water vapour",
+                ["water vapour", "water vapor", "transpiration"],
+                "water vapour",
+                "What else leaves the leaf as vapour?",
+            ),
         ),
         "key_points": ["tiny pores", "gas exchange", "carbon dioxide in", "oxygen out", "water vapour"],
         "traps": [
@@ -134,10 +223,30 @@ QUESTIONS: list[dict] = [
             "roots and other parts, and some is stored."
         ),
         "recall_chunks": _chunks(
-            ("leaves make food", ["leaves make food", "patte khaana banate", "food is made in leaves"]),
-            ("uses sunlight, carbon dioxide and water", ["sunlight", "carbon dioxide", "water"]),
-            ("food goes to stems and roots", ["stems", "roots", "other parts", "tana", "jadein"]),
-            ("some food is stored", ["stored", "store", "saved", "bhandar"]),
+            (
+                "leaves make food",
+                ["leaves make food", "patte khaana banate", "food is made in leaves"],
+                "food made in the leaves",
+                "Where does the plant make its food?",
+            ),
+            (
+                "uses sunlight, carbon dioxide and water",
+                ["sunlight", "carbon dioxide", "water"],
+                "the three ingredients",
+                "What three things go into the leaf?",
+            ),
+            (
+                "food goes to stems and roots",
+                ["stems", "roots", "other parts", "tana", "jadein"],
+                "food moving to stems and roots",
+                "Where does the food travel next?",
+            ),
+            (
+                "some food is stored",
+                ["stored", "store", "saved", "bhandar"],
+                "stored food",
+                "What happens to food the leaf does not use?",
+            ),
         ),
         "key_points": ["food-making", "sunlight + CO2 + water", "distribution", "storage"],
         "traps": [
@@ -166,11 +275,36 @@ QUESTIONS: list[dict] = [
             "their own food by photosynthesis. Examples are the pitcher plant and Venus flytrap."
         ),
         "recall_chunks": _chunks(
-            ("trap insects", ["trap insects", "catch insects", "keede pakadte", "keede phansate"]),
-            ("digest them", ["digest", "digest them", "pachate"]),
-            ("absorb nitrogen", ["nitrogen", "absorb nitrogen", "nitrogen lete"]),
-            ("still make food by photosynthesis", ["make their own food", "photosynthesis", "khaana banate"]),
-            ("example pitcher plant or Venus flytrap", ["pitcher plant", "venus flytrap", "ghatpatra"]),
+            (
+                "trap insects",
+                ["trap insects", "catch insects", "keede pakadte", "keede phansate"],
+                "trapping insects",
+                "What do these plants catch?",
+            ),
+            (
+                "digest them",
+                ["digest", "digest them", "pachate"],
+                "digesting them",
+                "What do they do after catching?",
+            ),
+            (
+                "absorb nitrogen",
+                ["nitrogen", "absorb nitrogen", "nitrogen lete"],
+                "nitrogen",
+                "Which nutrient do the insects give?",
+            ),
+            (
+                "still make food by photosynthesis",
+                ["make their own food", "photosynthesis", "khaana banate"],
+                "making their own food",
+                "Do they still make food on their own?",
+            ),
+            (
+                "example pitcher plant or Venus flytrap",
+                ["pitcher plant", "venus flytrap", "ghatpatra"],
+                "an example",
+                "Name one such plant.",
+            ),
         ),
         "key_points": ["trap insects", "digest", "nitrogen", "still photosynthesise", "example"],
         "traps": [
@@ -200,10 +334,30 @@ QUESTIONS: list[dict] = [
             "(algae and fungus) and Rhizobium bacteria in legume roots."
         ),
         "recall_chunks": _chunks(
-            ("two organisms live together", ["two organisms", "live together", "saath rehte", "ek saath"]),
-            ("both benefit", ["both benefit", "both get benefit", "dono ko fayda", "help each other"]),
-            ("example lichen", ["lichen", "algae and fungus"]),
-            ("example Rhizobium in legume roots", ["rhizobium", "legume", "pulses", "dal"]),
+            (
+                "two organisms live together",
+                ["two organisms", "live together", "saath rehte", "ek saath"],
+                "living together",
+                "What are the two partners doing?",
+            ),
+            (
+                "both benefit",
+                ["both benefit", "both get benefit", "dono ko fayda", "help each other"],
+                "both getting a benefit",
+                "Do both partners gain?",
+            ),
+            (
+                "example lichen",
+                ["lichen", "algae and fungus"],
+                "an example like lichen",
+                "Name one pair that lives this way.",
+            ),
+            (
+                "example Rhizobium in legume roots",
+                ["rhizobium", "legume", "pulses", "dal"],
+                "Rhizobium in the roots",
+                "Which bacterium lives in dal roots?",
+            ),
         ),
         "key_points": ["two organisms", "both benefit", "lichen or Rhizobium example"],
         "traps": [
@@ -326,27 +480,27 @@ def seed_demo_data() -> None:
             chapter.subject_id = "sub-science-7"
 
         for data in QUESTIONS:
-            if db.get(Question, data["id"]):
-                continue
-            db.add(
-                Question(
-                    id=data["id"],
-                    chapter_id=chapter.id,
-                    number=data["number"],
-                    kind=data["kind"],
-                    prompt=data["prompt"],
-                    prompt_hi=data.get("prompt_hi"),
-                    prompt_hinglish=data.get("prompt_hinglish"),
-                    hint=data["hint"],
-                    hint_hi=data.get("hint_hi"),
-                    hint_hinglish=data.get("hint_hinglish"),
-                    expected_answer=data["expected_answer"],
-                    recall_chunks=data["recall_chunks"],
-                    key_points=data["key_points"],
-                    traps=data["traps"],
-                    follow_up=data.get("follow_up"),
-                )
-            )
+            # The seed is the source of truth for the demo chapter. Updating an
+            # existing row is what carries new cues and accepts into a database
+            # that was created before they were authored.
+            question = db.get(Question, data["id"])
+            if question is None:
+                question = Question(id=data["id"], chapter_id=chapter.id)
+                db.add(question)
+            question.chapter_id = chapter.id
+            question.number = data["number"]
+            question.kind = data["kind"]
+            question.prompt = data["prompt"]
+            question.prompt_hi = data.get("prompt_hi")
+            question.prompt_hinglish = data.get("prompt_hinglish")
+            question.hint = data["hint"]
+            question.hint_hi = data.get("hint_hi")
+            question.hint_hinglish = data.get("hint_hinglish")
+            question.expected_answer = data["expected_answer"]
+            question.recall_chunks = data["recall_chunks"]
+            question.key_points = data["key_points"]
+            question.traps = data["traps"]
+            question.follow_up = data.get("follow_up")
 
         assignment = db.get(Assignment, "asg-nutrition-7b")
         if not assignment:

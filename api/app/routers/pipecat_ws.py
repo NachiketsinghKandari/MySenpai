@@ -193,8 +193,13 @@ async def pipecat_voice_session(
         voice_provider=tts_provider,
         stt_provider=stt_provider,
         turn_silence_s=settings.deepgram_turn_silence_s,
+        idle_coach_s=settings.coach_idle_s,
     )
-    sink = WebSocketTTSSink(send_json)
+    sink = WebSocketTTSSink(
+        send_json,
+        on_speaking_started=tutor.on_assistant_started,
+        on_speaking_finished=tutor.on_assistant_finished,
+    )
     recorder = SessionAudioRecorder(
         session_id=session.id,
         storage=get_object_storage(),

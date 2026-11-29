@@ -446,12 +446,15 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   }
 
   function startSilenceTimer() {
+    // The server offers the next coaching rung after ~6 s of silence. This
+    // timer is only a net for a socket that stopped sending events, so it sits
+    // well beyond the server's own nudge.
     clearSilenceTimer();
     silenceTimerRef.current = window.setTimeout(() => {
       if (listeningRef.current) {
         sendSilence();
       }
-    }, 10000);
+    }, 20000);
   }
 
   async function ensureMicrophone(): Promise<boolean> {
