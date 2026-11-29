@@ -37,7 +37,7 @@ def pcm_chunks(path: Path) -> list[bytes]:
 
 async def main(path: Path) -> None:
     chunks = pcm_chunks(path)
-    async with httpx.AsyncClient(base_url=BASE, timeout=20) as client:
+    async with httpx.AsyncClient(base_url=BASE, timeout=60) as client:
         login = await client.post(
             "/api/auth/login",
             json={"email": "aryan@mysenpai.app", "password": "mysenpai123"},

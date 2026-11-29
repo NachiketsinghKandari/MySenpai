@@ -7,6 +7,7 @@ import logging
 import time
 from collections.abc import Awaitable, Callable
 from datetime import datetime, timezone
+from typing import Any
 
 from pipecat.frames.frames import (
     EndFrame,
@@ -36,7 +37,7 @@ from ..models import (
     User,
 )
 from ..serializers import chapter_summary, progress_out, question_out, session_state
-from ..services.coaching import decide
+from ..services.coaching import decide, silence_may_advance
 from ..services.dialogue import (
     build_summary,
     chunk_labels,
@@ -145,6 +146,10 @@ class TutorProcessor(FrameProcessor):
         }
         self.index = min(session.current_question_index, max(0, len(self.questions) - 1))
         self.lock = asyncio.Lock()
+        # Every session owns one SQLAlchemy Session. It is only ever touched by
+        # one thread at a time, so database work can be moved off the event
+        # loop without cross-session interference.
+        self._db_lock = asyncio.Lock()
         self.started = False
         self.finished = False
         self._pending_stt = ""
@@ -178,6 +183,17 @@ class TutorProcessor(FrameProcessor):
 
     def coach_step(self, question_id: str) -> int:
         return int(self._coach_steps.get(question_id, 0))
+
+    async def _run_db(self, work: Callable[[], Any]) -> Any:
+        """Run one synchronous database step on a worker thread.
+
+        The app talks to Turso over HTTP, so a commit is a network round trip.
+        Running it on the event loop would pause the audio pipeline of every
+        other child in the room. `_db_lock` keeps this session's Session
+        single-threaded, which is all SQLAlchemy requires.
+        """
+        async with self._db_lock:
+            return await asyncio.to_thread(work)
 
     async def send(self, payload: dict) -> None:
         try:
@@ -213,12 +229,15 @@ class TutorProcessor(FrameProcessor):
             self.index += 1
         return None
 
+    def _record_assistant_turn(self, text: str) -> None:
+        self._turn("assistant", text)
+        self.db.commit()
+
     async def speak(self, text: str) -> None:
         text = (text or "").strip()
         if not text:
             return
-        self._turn("assistant", text)
-        self.db.commit()
+        await self._run_db(lambda: self._record_assistant_turn(text))
         await self.send({"type": "assistant", "text": text, "streaming": True})
         await self.push_frame(
             TTSSpeakFrame(text=text, append_to_context=False),
@@ -226,11 +245,14 @@ class TutorProcessor(FrameProcessor):
         )
 
     async def send_ready(self) -> None:
+        chapter_payload = await self._run_db(
+            lambda: chapter_summary(self.db, self.chapter).model_dump(mode="json")
+        )
         await self.send(
             {
                 "type": "ready",
                 "session_id": self.session.id,
-                "chapter": chapter_summary(self.db, self.chapter).model_dump(mode="json"),
+                "chapter": chapter_payload,
                 "language": self.session.language,
                 "voice_provider": self.voice_provider,
                 "stt_provider": self.stt_provider,
@@ -250,22 +272,31 @@ class TutorProcessor(FrameProcessor):
         )
         await self.ask_current(intro=intro)
 
+    def _prepare_question(self, question: Question, progress: QuestionProgress) -> tuple[dict, dict]:
+        progress.missing_labels = [
+            label for label in chunk_labels(question) if label not in (progress.landed_labels or [])
+        ]
+        self.session.current_question_index = self.index
+        self.db.commit()
+        return (
+            question_out(question).model_dump(mode="json"),
+            progress_out(progress).model_dump(mode="json"),
+        )
+
     async def ask_current(self, intro: str = "") -> None:
         current = self._current()
         if not current:
             await self.finalize()
             return
         question, progress = current
-        progress.missing_labels = [
-            label for label in chunk_labels(question) if label not in (progress.landed_labels or [])
-        ]
-        self.session.current_question_index = self.index
-        self.db.commit()
+        question_payload, progress_payload = await self._run_db(
+            lambda: self._prepare_question(question, progress)
+        )
         await self.send(
             {
                 "type": "question",
-                "question": question_out(question).model_dump(mode="json"),
-                "progress": progress_out(progress).model_dump(mode="json"),
+                "question": question_payload,
+                "progress": progress_payload,
                 "index": self.index,
                 "total": len(self.questions),
             }
@@ -273,6 +304,74 @@ class TutorProcessor(FrameProcessor):
         prompt = question_text(question, self.session.language)
         text = f"{intro.strip()} {prompt}".strip() if intro.strip() else prompt
         await self.speak(text)
+
+    def _apply_student_turn(
+        self,
+        question: Question,
+        progress: QuestionProgress,
+        text: str,
+        source: str,
+    ) -> tuple[Any, dict]:
+        """Grade one turn and persist everything it changed. Runs in a thread."""
+        self._turn("student", text)
+        result = evaluate_answer(
+            question,
+            text,
+            landed=list(progress.landed_labels or []),
+            stage=progress.stage,
+            attempts=progress.attempts,
+            coach_step=self.coach_step(question.id),
+            previous_text=self._last_student_text,
+            awaiting_echo=self._awaiting_echo,
+            language=self.session.language,
+        )
+        self._last_student_text = text
+        previous_landed = set(progress.landed_labels or [])
+        progress.stage = result.stage
+        progress.attempts = int(result.meta.get("attempts", progress.attempts + 1))
+        progress.landed_labels = result.landed
+        progress.missing_labels = result.missing
+
+        for label in result.landed:
+            if label in previous_landed:
+                continue
+            self.db.add(
+                Observation(
+                    session_id=self.session.id,
+                    question_id=question.id,
+                    kind="landed",
+                    label=label,
+                )
+            )
+            # New understanding resets the stall ladder.
+            self._coach_steps[question.id] = 0
+        if result.trap:
+            self.db.add(
+                Observation(
+                    session_id=self.session.id,
+                    question_id=question.id,
+                    kind="misconception",
+                    label=result.trap.get("wrong_claim", "misconception"),
+                    note=result.trap.get("correction"),
+                )
+            )
+        coach_reason = result.meta.get("coach_reason")
+        if coach_reason:
+            self._coach_steps[question.id] = int(
+                result.meta.get("coach_step", self.coach_step(question.id))
+            )
+            self.db.add(
+                Observation(
+                    session_id=self.session.id,
+                    question_id=question.id,
+                    kind="coach",
+                    label=coach_reason,
+                    note=result.assistant_text,
+                )
+            )
+        self._awaiting_echo = bool(result.meta.get("awaiting_echo"))
+        self.db.commit()
+        return result, progress_out(progress).model_dump(mode="json")
 
     async def handle_student_text(self, text: str, source: str = "sarvam") -> None:
         if self.session.status != "active" or self.finished:
@@ -289,72 +388,20 @@ class TutorProcessor(FrameProcessor):
                 return
             question, progress = current
 
-            self._turn("student", text)
-            previous_text = self._last_student_text
-            result = evaluate_answer(
-                question,
-                text,
-                landed=list(progress.landed_labels or []),
-                stage=progress.stage,
-                attempts=progress.attempts,
-                coach_step=self.coach_step(question.id),
-                previous_text=previous_text,
-                awaiting_echo=self._awaiting_echo,
-                language=self.session.language,
+            result, progress_payload = await self._run_db(
+                lambda: self._apply_student_turn(question, progress, text, source)
             )
-            self._last_student_text = text
-            previous_landed = set(progress.landed_labels or [])
-            progress.stage = result.stage
-            progress.attempts = int(result.meta.get("attempts", progress.attempts + 1))
-            progress.landed_labels = result.landed
-            progress.missing_labels = result.missing
 
-            for label in result.landed:
-                if label in previous_landed:
-                    continue
-                self.db.add(
-                    Observation(
-                        session_id=self.session.id,
-                        question_id=question.id,
-                        kind="landed",
-                        label=label,
-                    )
-                )
-                # New understanding resets the stall ladder.
-                self._coach_steps[question.id] = 0
-            if result.trap:
-                self.db.add(
-                    Observation(
-                        session_id=self.session.id,
-                        question_id=question.id,
-                        kind="misconception",
-                        label=result.trap.get("wrong_claim", "misconception"),
-                        note=result.trap.get("correction"),
-                    )
-                )
             coach_reason = result.meta.get("coach_reason")
             if coach_reason:
-                step = int(result.meta.get("coach_step", self.coach_step(question.id)))
-                self._coach_steps[question.id] = step
-                self.db.add(
-                    Observation(
-                        session_id=self.session.id,
-                        question_id=question.id,
-                        kind="coach",
-                        label=coach_reason,
-                        note=result.assistant_text,
-                    )
-                )
                 logger.info(
                     "coach question=%s step=%d reason=%s missing=%d landed=%d",
                     question.id,
-                    step,
+                    int(result.meta.get("coach_step", 0)),
                     coach_reason,
                     len(result.missing),
                     len(result.landed),
                 )
-            self._awaiting_echo = bool(result.meta.get("awaiting_echo"))
-            self.db.commit()
 
             logger.debug(
                 "Graded %s: landed=%d missing=%d attempts=%d trap=%s source=%s",
@@ -376,7 +423,7 @@ class TutorProcessor(FrameProcessor):
             await self.send(
                 {
                     "type": "progress",
-                    "progress": progress_out(progress).model_dump(mode="json"),
+                    "progress": progress_payload,
                     "index": self.index,
                     "total": len(self.questions),
                 }
@@ -388,24 +435,24 @@ class TutorProcessor(FrameProcessor):
 
             if result.complete:
                 progress.complete = True
-                progress.missing_labels = []
                 self._awaiting_echo = False
-                self._coach_steps[question.id] = 0
-                self.db.commit()
+                await self._run_db(lambda: self._close_progress(question, progress))
                 await self._advance("Next question.")
             elif result.advance:
                 # The answer was modelled and the echo is spent. Move on with
                 # the gaps recorded, rather than asking a fourth time.
                 self._awaiting_echo = False
-                self._coach_steps[question.id] = 0
-                self.db.commit()
+                await self._run_db(lambda: self._close_progress(question, progress))
                 await self._advance("Next question.")
 
-    async def _advance(self, intro: str) -> None:
-        self._cancel_idle()
+    def _advance_index(self) -> None:
         self.index += 1
         self.session.current_question_index = self.index
         self.db.commit()
+
+    async def _advance(self, intro: str) -> None:
+        self._cancel_idle()
+        await self._run_db(self._advance_index)
         if self.index < len(self.questions):
             await self.ask_current(intro=intro)
         else:
@@ -447,6 +494,24 @@ class TutorProcessor(FrameProcessor):
             return
         await self._coach_on_silence()
 
+    def _record_coach(self, question: Question, decision: Any) -> None:
+        self.db.add(
+            Observation(
+                session_id=self.session.id,
+                question_id=question.id,
+                kind="coach",
+                label=decision.reason,
+                note=decision.text,
+            )
+        )
+        self.db.commit()
+
+    def _close_progress(self, question: Question, progress: QuestionProgress) -> None:
+        progress.missing_labels = []
+        self._awaiting_echo = False
+        self._coach_steps[question.id] = 0
+        self.db.commit()
+
     async def _coach_on_silence(self) -> None:
         """The child has not spoken. Offer the next rung instead of waiting."""
         async with self.lock:
@@ -457,6 +522,11 @@ class TutorProcessor(FrameProcessor):
             landed = list(progress.landed_labels or [])
             missing = [label for label in chunk_labels(question) if label not in landed]
             if not missing:
+                return
+            # A child who has not tried yet gets the cue, then the next part,
+            # then the model, and then quiet. Silence never advances a question:
+            # otherwise stepping away burns the whole chapter unattended.
+            if self.coach_step(question.id) >= 3 and not silence_may_advance(progress.attempts):
                 return
             decision = decide(
                 question,
@@ -472,16 +542,7 @@ class TutorProcessor(FrameProcessor):
                 return
             self._coach_steps[question.id] = decision.step
             self._awaiting_echo = decision.awaiting_echo
-            self.db.add(
-                Observation(
-                    session_id=self.session.id,
-                    question_id=question.id,
-                    kind="coach",
-                    label=decision.reason,
-                    note=decision.text,
-                )
-            )
-            self.db.commit()
+            await self._run_db(lambda: self._record_coach(question, decision))
             logger.info(
                 "coach question=%s step=%d reason=%s missing=%d landed=%d (silence)",
                 question.id,
@@ -493,15 +554,14 @@ class TutorProcessor(FrameProcessor):
             await self.speak(decision.text)
             if decision.complete:
                 progress.complete = True
-                progress.missing_labels = []
-                self._awaiting_echo = False
-                self._coach_steps[question.id] = 0
-                self.db.commit()
+                await self._run_db(lambda: self._close_progress(question, progress))
                 await self._advance("Next question.")
             elif decision.advance:
-                self._awaiting_echo = False
-                self._coach_steps[question.id] = 0
-                self.db.commit()
+                if not silence_may_advance(progress.attempts):
+                    # Nothing was attempted, so there is nothing to close.
+                    self._awaiting_echo = False
+                    return
+                await self._run_db(lambda: self._close_progress(question, progress))
                 await self._advance("Next question.")
 
     def _cancel_pending_timer(self) -> None:
@@ -547,12 +607,8 @@ class TutorProcessor(FrameProcessor):
         if text:
             await self.handle_student_text(text, source="deepgram")
 
-    async def finalize(self) -> None:
-        self._cancel_pending_timer()
-        self._cancel_idle()
-        if self.finished or self.session.status == "completed":
-            self.finished = True
-            return
+    def _finalize_state(self) -> dict:
+        """Close the session and build the summary payload. Runs in a thread."""
         progress_rows = list(self.progress.values())
         progress_map = {
             row.question_id: {
@@ -583,16 +639,24 @@ class TutorProcessor(FrameProcessor):
         self.db.commit()
         self._turn("system", "Session complete.", kind="summary")
         self.db.commit()
+        return {
+            "type": "summary",
+            "session_id": self.session.id,
+            "summary": summary,
+            "xp_earned": self.session.xp_earned,
+            "state": session_state(self.db, self.session).model_dump(mode="json"),
+        }
+
+    async def finalize(self) -> None:
+        self._cancel_pending_timer()
+        self._cancel_idle()
+        if self.finished or self.session.status == "completed":
+            self.finished = True
+            return
+        # Set the flag before the await so a racing EndFrame cannot close twice.
         self.finished = True
-        await self.send(
-            {
-                "type": "summary",
-                "session_id": self.session.id,
-                "summary": summary,
-                "xp_earned": self.session.xp_earned,
-                "state": session_state(self.db, self.session).model_dump(mode="json"),
-            }
-        )
+        payload = await self._run_db(self._finalize_state)
+        await self.send(payload)
 
     async def process_frame(self, frame: Frame, direction: FrameDirection) -> None:
         await super().process_frame(frame, direction)

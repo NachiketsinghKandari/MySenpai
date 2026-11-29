@@ -149,6 +149,16 @@ def is_explicit_help(text: str) -> bool:
     return any(pattern.search(normalized) for pattern in _HELP_PATTERNS)
 
 
+def silence_may_advance(attempts: int) -> bool:
+    """Silence alone never closes a question.
+
+    Advancing after the model answer is right when the child has tried and is
+    stuck. With no attempt at all they may have walked away, so the question is
+    held open rather than walking them through the whole chapter unattended.
+    """
+    return attempts > 0
+
+
 def find_repetition(text: str, previous_text: str = "") -> str | None:
     """Return the repeated term, `"that"` for a structural repeat, or None.
 
@@ -347,6 +357,7 @@ __all__ = [
     "find_repetition",
     "is_explicit_help",
     "is_too_short",
+    "silence_may_advance",
     "spoken_of",
     "too_short_message",
 ]

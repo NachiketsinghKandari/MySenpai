@@ -12,6 +12,7 @@ from app.services.coaching import (
     find_repetition,
     is_explicit_help,
     is_too_short,
+    silence_may_advance,
     too_short_message,
 )
 from app.services.dialogue import evaluate_answer, silence_message
@@ -310,3 +311,8 @@ def test_signals_are_cheap_and_explicit():
     assert is_explicit_help("I don't know") is True
     assert is_explicit_help("yaad nahi") is True
     assert is_explicit_help("plants use sunlight") is False
+
+
+def test_silence_alone_cannot_close_a_question():
+    assert silence_may_advance(0) is False
+    assert silence_may_advance(1) is True

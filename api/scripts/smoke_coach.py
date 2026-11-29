@@ -50,7 +50,7 @@ def check(label: str, condition: bool, text: str) -> None:
 
 
 async def main() -> None:
-    async with httpx.AsyncClient(base_url=BASE, timeout=20) as client:
+    async with httpx.AsyncClient(base_url=BASE, timeout=60) as client:
         login = await client.post(
             "/api/auth/login",
             json={"email": "aryan@mysenpai.app", "password": "mysenpai123"},
