@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import base64
 import contextlib
+import logging
 from collections.abc import Awaitable, Callable
 from datetime import datetime, timezone
 
@@ -46,6 +47,8 @@ from ..services.dialogue import (
 from ..services.pipecat_frames import TutorEndFrame, TutorHintFrame, TutorSilenceFrame
 
 SendJson = Callable[[dict], Awaitable[None]]
+
+logger = logging.getLogger(__name__)
 
 
 class WebSocketTTSSink(FrameProcessor):
@@ -129,6 +132,7 @@ class TutorProcessor(FrameProcessor):
         self.finished = False
         self._pending_stt = ""
         self._pending_timer: asyncio.Task | None = None
+        self._vad_speaking = False
 
     async def send(self, payload: dict) -> None:
         try:
@@ -276,6 +280,16 @@ class TutorProcessor(FrameProcessor):
                 )
             self.db.commit()
 
+            logger.debug(
+                "Graded %s: landed=%d missing=%d attempts=%d trap=%s source=%s",
+                question.id,
+                len(result.landed),
+                len(result.missing),
+                progress.attempts,
+                bool(result.trap),
+                source,
+            )
+
             await self.send(
                 {
                     "type": "transcript.final",
@@ -330,6 +344,13 @@ class TutorProcessor(FrameProcessor):
         text = self._pending_stt.strip()
         self._pending_stt = ""
         if text and not self.finished and self.session.status == "active":
+            # Normal path on the English side: VAD said the child stopped and
+            # no speech restarted within the confirmation window.
+            logger.info(
+                "Deepgram turn confirmed after %.1fs of silence (%d chars).",
+                self.turn_silence_s,
+                len(text),
+            )
             await self.handle_student_text(text, source="deepgram")
 
     async def _commit_pending_stt(self) -> None:
@@ -401,14 +422,28 @@ class TutorProcessor(FrameProcessor):
                 result = frame.result
                 speech_final = bool(getattr(result, "speech_final", False)) if result else False
                 from_finalize = bool(getattr(result, "from_finalize", False)) if result else False
+                logger.debug(
+                    "Deepgram final (speech_final=%s from_finalize=%s): %r",
+                    speech_final,
+                    from_finalize,
+                    text,
+                )
                 self._pending_stt = f"{self._pending_stt} {text}".strip()
                 if speech_final or from_finalize:
+                    logger.debug(
+                        "Committing Deepgram turn (%s) with %d chars.",
+                        "speech_final" if speech_final else "from_finalize",
+                        len(self._pending_stt),
+                    )
                     await self._commit_pending_stt()
                 else:
                     await self.send(
                         {"type": "transcript.partial", "text": self._pending_stt}
                     )
-                    self._reset_pending_timer()
+                    # Only arm the confirmation window while the child is not
+                    # speaking; VAD start cancels it otherwise.
+                    if not self._vad_speaking:
+                        self._reset_pending_timer()
                 return
 
             source = frame.user_id if frame.user_id in {"typed", "browser"} else self.stt_provider
@@ -416,17 +451,24 @@ class TutorProcessor(FrameProcessor):
             return
 
         if isinstance(frame, InterimTranscriptionFrame):
-            if self.stt_provider == "deepgram" and self._pending_stt:
+            if self.stt_provider == "deepgram" and self._pending_stt and not self._vad_speaking:
                 self._reset_pending_timer()
             await self.send({"type": "transcript.partial", "text": frame.text})
             return
 
         if isinstance(frame, VADUserStartedSpeakingFrame):
+            # The child is talking again: a pending turn is not over.
+            self._vad_speaking = True
+            self._cancel_pending_timer()
             await self.send({"type": "speech.start"})
             await self.push_frame(frame, direction)
             return
 
         if isinstance(frame, VADUserStoppedSpeakingFrame):
+            # VAD stop is the reliable turn boundary. Arm a short confirmation
+            # window; if speech restarts, VADUserStartedSpeakingFrame cancels it.
+            self._vad_speaking = False
+            self._reset_pending_timer()
             await self.send({"type": "speech.end"})
             await self.push_frame(frame, direction)
             return

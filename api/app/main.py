@@ -16,11 +16,38 @@ from .services.audio_maintenance import maintain_audio_store
 settings = get_settings()
 
 logging.basicConfig(level=logging.WARNING)
-logging.getLogger("app").setLevel(logging.INFO)
+logging.getLogger("app").setLevel(
+    getattr(logging, (settings.log_level or "INFO").upper(), logging.INFO)
+)
+
+logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    errors = settings.voice_config_errors()
+    if errors:
+        for error in errors:
+            logger.error("Voice configuration: %s", error)
+        # Fail fast. A forced provider without a key must never degrade to
+        # browser voice without the operator noticing.
+        raise RuntimeError("Invalid voice configuration: " + " | ".join(errors))
+
+    routing = settings.voice_routing()
+    logger.info(
+        "Voice routing: tts=%s stt=%s vad=%s",
+        routing["tts"],
+        routing["stt"],
+        routing["vad"],
+    )
+
+    if settings.deepgram_turn_silence_s < 1.0:
+        logger.warning(
+            "DEEPGRAM_TURN_SILENCE_S=%.1fs is very short; a child pausing to "
+            "think will have the turn split.",
+            settings.deepgram_turn_silence_s,
+        )
+
     init_db()
     if settings.seed_demo:
         seed_demo_data()
@@ -51,15 +78,24 @@ app.include_router(pipecat_ws.router)
 
 @app.get("/api/health")
 def health() -> dict:
-    return {"ok": True, "service": settings.app_name}
+    return {
+        "ok": True,
+        "service": settings.app_name,
+        "voice": settings.voice_routing(),
+    }
 
 
 @app.get("/api/config", response_model=VoiceConfig)
 def config() -> VoiceConfig:
+    routing = settings.voice_routing()
     return VoiceConfig(
-        voice_provider=settings.voice_provider,
-        stt_provider=settings.stt_provider,
+        voice_provider=routing["tts"],
+        stt_provider=routing["stt"].get("en", "browser"),
         sarvam_ready=settings.sarvam_ready,
         sarvam_stt_ready=settings.sarvam_stt_ready,
         deepgram_ready=settings.deepgram_ready,
+        tts_provider=routing["tts"],
+        stt_by_language=routing["stt"],
+        routing=routing,
+        errors=settings.voice_config_errors(),
     )

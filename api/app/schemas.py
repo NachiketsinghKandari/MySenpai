@@ -155,8 +155,15 @@ class HomeOut(BaseModel):
 
 
 class VoiceConfig(BaseModel):
+    # Legacy fields, now resolved rather than raw environment values.
     voice_provider: str
     stt_provider: str
     sarvam_ready: bool
     sarvam_stt_ready: bool
     deepgram_ready: bool
+    # Explicit view of what each language will actually use.
+    tts_provider: str
+    stt_by_language: dict[str, str]
+    routing: dict[str, Any]
+    errors: list[str] = Field(default_factory=list)
+

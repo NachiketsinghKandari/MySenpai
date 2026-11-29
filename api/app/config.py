@@ -2,6 +2,22 @@ from functools import lru_cache
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+VOICE_LANGUAGES = ("en", "hi", "hinglish", "mr")
+STT_CHOICES = ("auto", "deepgram", "sarvam", "browser")
+TTS_CHOICES = ("auto", "sarvam", "browser")
+
+
+class VoiceConfigError(RuntimeError):
+    """Raised when a forced voice provider cannot be honoured.
+
+    The app never silently downgrades a forced provider: a missing key is a
+    configuration error the operator must see.
+    """
+
+
+def _clean(value: str | None) -> str:
+    return (value or "").strip().lower()
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
@@ -23,8 +39,13 @@ class Settings(BaseSettings):
     jwt_secret: str = "dev-only-change-me-please-use-a-64-char-secret"
     jwt_expires_minutes: int = 60 * 24 * 7
 
-    voice_provider: str = "browser"
-    stt_provider: str = "browser"
+    voice_provider: str = "auto"
+    stt_provider: str = "auto"
+    tts_provider: str | None = None
+    stt_provider_en: str | None = None
+    stt_provider_hi: str | None = None
+    stt_provider_hinglish: str | None = None
+    stt_provider_mr: str | None = None
     vad_provider: str = "silero"
     vad_confidence: float = 0.65
     vad_start_secs: float = 0.2
@@ -34,6 +55,12 @@ class Settings(BaseSettings):
     deepgram_api_key: str | None = None
     deepgram_stt_model: str = "nova-3-general"
     deepgram_stt_language: str = "en-IN"
+    # endpointing is the real turn boundary on the English path. 2.5 s lets a
+    # child stop to think without being cut off.
+    deepgram_endpointing_ms: int = 2500
+    deepgram_utterance_end_ms: int = 3000
+    # Backstop only: measured from the VAD stop, so it must clear a normal
+    # thinking pause. Deepgram's own endpointing can also end the turn.
     deepgram_turn_silence_s: float = 2.0
 
     sarvam_api_key: str | None = None
@@ -44,6 +71,8 @@ class Settings(BaseSettings):
     sarvam_tts_speaker: str = "aparna_en_edtech"
     sarvam_tts_language: str = "en-IN"
     sarvam_tts_pace: float = 1.2
+
+    log_level: str = "INFO"
 
     llm_provider: str = "none"
     openrouter_api_key: str | None = None
@@ -92,36 +121,128 @@ class Settings(BaseSettings):
 
     @property
     def sarvam_ready(self) -> bool:
-        return bool(self.sarvam_api_key and self.voice_provider == "sarvam")
+        """True when Sarvam can be used at all (key present)."""
+        return bool(self.sarvam_api_key)
 
     @property
     def sarvam_stt_ready(self) -> bool:
-        return bool(self.sarvam_api_key and self.stt_provider == "sarvam")
+        return bool(self.sarvam_api_key)
 
     @property
     def deepgram_ready(self) -> bool:
-        return bool(self.deepgram_api_key and self.stt_provider == "deepgram")
+        return bool(self.deepgram_api_key)
+
+    @property
+    def tts_choice(self) -> str:
+        """The configured TTS choice, with TTS_PROVIDER winning over the alias."""
+        explicit = _clean(self.tts_provider)
+        if explicit and explicit != "auto":
+            return explicit
+        return _clean(self.voice_provider) or "auto"
+
+    @property
+    def stt_choice(self) -> str:
+        return _clean(self.stt_provider) or "auto"
+
+    def _language_override(self, language: str) -> str | None:
+        return _clean(getattr(self, f"stt_provider_{language}", None)) or None
+
+    def _require_key(self, provider: str, source: str) -> str:
+        if provider == "browser":
+            return "browser"
+        if provider == "sarvam":
+            if not self.sarvam_api_key:
+                raise VoiceConfigError(
+                    f"{source}=sarvam but SARVAM_API_KEY is empty. "
+                    "Set the key or choose another provider."
+                )
+            return "sarvam"
+        if provider == "deepgram":
+            if not self.deepgram_api_key:
+                raise VoiceConfigError(
+                    f"{source}=deepgram but DEEPGRAM_API_KEY is empty. "
+                    "Set the key or choose another provider."
+                )
+            return "deepgram"
+        raise VoiceConfigError(
+            f"Unknown {source}={provider!r}. Use auto, deepgram, sarvam, or browser."
+        )
+
+    def resolve_tts_provider(self) -> str:
+        choice = self.tts_choice
+        if choice == "auto":
+            return "sarvam" if self.sarvam_api_key else "browser"
+        return self._require_key(choice, "TTS_PROVIDER")
+
+    def resolve_stt_provider(self, language: str) -> str:
+        """Resolve the STT provider for a session language.
+
+        Precedence: a per-language override, then STT_PROVIDER, then auto.
+        "auto" keeps the original routing: English to Deepgram, Indic to Sarvam.
+        A forced provider is honoured for every language or raises.
+        """
+        lang = (language or "en").strip().lower()
+        if lang not in VOICE_LANGUAGES:
+            lang = "en"
+
+        override = self._language_override(lang)
+        if override and override != "auto":
+            return self._require_key(override, f"STT_PROVIDER_{lang.upper()}")
+
+        choice = self.stt_choice
+        if choice != "auto":
+            return self._require_key(choice, "STT_PROVIDER")
+
+        if lang == "en":
+            if self.deepgram_api_key:
+                return "deepgram"
+            if self.sarvam_api_key:
+                return "sarvam"
+            return "browser"
+        if self.sarvam_api_key:
+            return "sarvam"
+        if self.deepgram_api_key:
+            return "deepgram"
+        return "browser"
 
     def resolve_voice_providers(self, language: str) -> tuple[str, str]:
-        """Return (tts_provider, stt_provider) for a session language.
+        """Return (tts_provider, stt_provider) for a session language."""
+        return self.resolve_tts_provider(), self.resolve_stt_provider(language)
 
-        Deepgram is used for English STT; Sarvam handles Indic languages and
-        remains the TTS provider for every language in this build.
-        """
-        tts_provider = "sarvam" if self.sarvam_ready else "browser"
+    def voice_config_errors(self) -> list[str]:
+        """Every provider problem the operator needs to fix, deduplicated."""
+        errors: list[str] = []
+        try:
+            self.resolve_tts_provider()
+        except VoiceConfigError as exc:
+            errors.append(str(exc))
+        for language in VOICE_LANGUAGES:
+            try:
+                self.resolve_stt_provider(language)
+            except VoiceConfigError as exc:
+                message = str(exc)
+                if message not in errors:
+                    errors.append(message)
+        return errors
 
-        if (
-            self.stt_provider == "deepgram"
-            and self.deepgram_ready
-            and language == "en"
-        ):
-            stt_provider = "deepgram"
-        elif self.sarvam_api_key and self.stt_provider in {"sarvam", "deepgram"}:
-            stt_provider = "sarvam"
-        else:
-            stt_provider = "browser"
+    def voice_routing(self) -> dict:
+        """A serialisable snapshot of what will be used, for health and logs."""
 
-        return tts_provider, stt_provider
+        def safe(resolver, *args) -> str:
+            try:
+                return resolver(*args)
+            except VoiceConfigError:
+                return "unconfigured"
+
+        return {
+            "tts": safe(self.resolve_tts_provider),
+            "stt": {
+                language: safe(self.resolve_stt_provider, language)
+                for language in VOICE_LANGUAGES
+            },
+            "choice": {"tts": self.tts_choice, "stt": self.stt_choice},
+            "vad": _clean(self.vad_provider) or "silero",
+        }
 
 
 @lru_cache

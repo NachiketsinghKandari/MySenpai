@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 
 from fastapi import APIRouter, Query, WebSocket, WebSocketDisconnect
@@ -10,7 +11,6 @@ from pipecat.pipeline.worker import (
     ProcessorUnusablePolicy,
 )
 from pipecat.processors.audio.vad_processor import VADProcessor
-from pipecat.services.deepgram.stt import DeepgramSTTService
 from pipecat.services.sarvam.stt import SarvamRealtimeSTTService
 from pipecat.services.sarvam.tts import SarvamTTSService
 from pipecat.transcriptions.language import Language
@@ -20,11 +20,12 @@ from pipecat.transports.websocket.fastapi import (
 )
 from pipecat.workers.runner import WorkerRunner
 
-from ..config import get_settings
+from ..config import VoiceConfigError, get_settings
 from ..db import SessionLocal
 from ..deps import user_from_ws_token
 from ..models import LearningSession
 from ..services.audio_maintenance import save_recorded_audio
+from ..services.deepgram_stt import NonFinalizingDeepgramSTT
 from ..services.object_storage import get_object_storage
 from ..services.pipecat_json import MySenpaiFrameSerializer
 from ..services.pipecat_tutor import TutorProcessor, WebSocketTTSSink
@@ -33,10 +34,21 @@ from ..services.vad import create_vad
 
 router = APIRouter(tags=["voice"])
 
+logger = logging.getLogger(__name__)
+
 STT_LANGUAGES = {
     "en": Language.EN_IN,
     "hi": Language.HI_IN,
     "hinglish": Language.HI_IN,
+    "mr": Language.MR_IN,
+}
+
+# Deepgram needs an explicit language per session. Hinglish stays on en-IN:
+# the grader expects Roman-script tokens, and hi-IN would return Devanagari.
+DEEPGRAM_LANGUAGES = {
+    "en": Language.EN_IN,
+    "hi": Language.HI_IN,
+    "hinglish": Language.EN_IN,
     "mr": Language.MR_IN,
 }
 
@@ -82,12 +94,33 @@ async def pipecat_voice_session(
         return
 
     language = session.language if session.language in STT_LANGUAGES else "en"
-    tts_provider, stt_provider = settings.resolve_voice_providers(language)
+    try:
+        tts_provider, stt_provider = settings.resolve_voice_providers(language)
+    except VoiceConfigError as exc:
+        db.close()
+        logger.error("Rejected voice session %s: %s", session_id, exc)
+        await _reject(websocket, str(exc), 4403)
+        return
 
     if tts_provider != "sarvam" or stt_provider not in {"sarvam", "deepgram"}:
         db.close()
+        logger.error(
+            "Rejected voice session %s: resolved tts=%s stt=%s",
+            session_id,
+            tts_provider,
+            stt_provider,
+        )
         await _reject(websocket, "The selected voice providers are not configured.", 4403)
         return
+
+    logger.info(
+        "Voice session %s: language=%s stt=%s tts=%s vad=%s",
+        session_id,
+        language,
+        stt_provider,
+        tts_provider,
+        settings.vad_provider,
+    )
 
     await websocket.accept()
 
@@ -111,17 +144,17 @@ async def pipecat_voice_session(
     stt_mode = "codemix" if language == "hinglish" else "transcribe"
 
     if stt_provider == "deepgram":
-        stt = DeepgramSTTService(
+        stt = NonFinalizingDeepgramSTT(
             api_key=settings.deepgram_api_key or "",
             sample_rate=16000,
-            settings=DeepgramSTTService.Settings(
+            settings=NonFinalizingDeepgramSTT.Settings(
                 model=settings.deepgram_stt_model,
-                language=Language.EN_IN,
+                language=DEEPGRAM_LANGUAGES.get(language, Language.EN_IN),
                 interim_results=True,
                 punctuate=True,
                 smart_format=True,
-                endpointing=1500,
-                utterance_end_ms=2000,
+                endpointing=settings.deepgram_endpointing_ms,
+                utterance_end_ms=settings.deepgram_utterance_end_ms,
             ),
         )
     else:
@@ -170,13 +203,10 @@ async def pipecat_voice_session(
         on_complete=save_recorded_audio,
     )
 
-    processors = [transport.input(), recorder]
-    # Sarvam uses its server VAD for turn boundaries, but Pipecat still needs
-    # local VAD frames for latency metrics. Deepgram owns endpointing itself;
-    # feeding it local stop frames would finalize on the first comma-length
-    # pause and truncate a child's answer.
-    if stt_provider == "sarvam":
-        processors.append(vad)
+    processors = [transport.input(), recorder, vad]
+    # Local VAD runs on every provider. Deepgram gets NonFinalizingDeepgramSTT
+    # so a VAD stop cannot end the utterance early; Sarvam consumes the frames
+    # to place its own turn boundaries.
     processors.extend([stt, tutor, tts, sink])
     pipeline = Pipeline(processors)
     worker = PipelineWorker(

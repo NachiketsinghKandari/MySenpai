@@ -74,9 +74,11 @@ class VoiceRunner:
         self.stt: SarvamSTT | None = None
         self.stt_task: asyncio.Task | None = None
         self.tts: SarvamTTS | None = None
-        if settings.voice_provider == "sarvam" and settings.sarvam_api_key:
+        if settings.resolve_tts_provider() == "sarvam":
             self.tts = SarvamTTS(settings)
-        if settings.stt_provider == "sarvam" and settings.sarvam_api_key:
+        # Resolve for the session language: a forced Deepgram setting keeps
+        # this legacy path on Sarvam only when Sarvam is actually selected.
+        if settings.resolve_stt_provider(session.language) == "sarvam":
             # Saaras uses BCP-47 codes or "auto"; the app's short language keys
             # are for UI/TTS selection, not STT connection parameters.
             self.stt = SarvamSTT(settings)
