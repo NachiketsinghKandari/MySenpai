@@ -4,6 +4,7 @@ import asyncio
 import base64
 import contextlib
 import logging
+import threading
 import time
 from collections.abc import Awaitable, Callable
 from datetime import datetime, timezone
@@ -44,6 +45,7 @@ from ..services.dialogue import (
     evaluate_answer,
     hint_text,
     is_question_covered,
+    matched_labels,
     question_text,
 )
 from ..services.text import merge_transcript
@@ -62,13 +64,17 @@ class WebSocketTTSSink(FrameProcessor):
         send_json: SendJson,
         *,
         on_speaking_started: Callable[[], None] | None = None,
-        on_speaking_finished: Callable[[], None] | None = None,
+        on_speaking_finished: Callable[[float], None] | None = None,
+        on_speaking_interrupted: Callable[[], None] | None = None,
         **kwargs,
     ) -> None:
         super().__init__(**kwargs)
         self._send_json = send_json
         self._on_speaking_started = on_speaking_started
         self._on_speaking_finished = on_speaking_finished
+        self._on_speaking_interrupted = on_speaking_interrupted
+        self._clip_samples = 0
+        self._clip_rate = 24000
 
     async def _send(self, payload: dict) -> None:
         try:
@@ -81,10 +87,14 @@ class WebSocketTTSSink(FrameProcessor):
         await super().process_frame(frame, direction)
 
         if isinstance(frame, TTSStartedFrame):
+            self._clip_samples = 0
+            self._clip_rate = 24000
             if self._on_speaking_started:
                 self._on_speaking_started()
             await self._send({"type": "assistant.start"})
         elif isinstance(frame, TTSAudioRawFrame):
+            self._clip_samples += len(frame.audio) // 2
+            self._clip_rate = frame.sample_rate or self._clip_rate
             await self._send(
                 {
                     "type": "assistant.audio",
@@ -93,10 +103,17 @@ class WebSocketTTSSink(FrameProcessor):
                 }
             )
         elif isinstance(frame, TTSStoppedFrame):
+            # TTS finishes generating long before the browser finishes playing.
+            # Report the clip length so the tutor measures silence from the end
+            # of the audio, not from the end of the download.
+            duration_s = self._clip_samples / max(1, self._clip_rate)
             if self._on_speaking_finished:
-                self._on_speaking_finished()
+                self._on_speaking_finished(duration_s)
             await self._send({"type": "assistant.end"})
         elif isinstance(frame, InterruptionFrame):
+            self._clip_samples = 0
+            if self._on_speaking_interrupted:
+                self._on_speaking_interrupted()
             await self._send({"type": "assistant.stop"})
 
         await self.push_frame(frame, direction)
@@ -146,10 +163,11 @@ class TutorProcessor(FrameProcessor):
         }
         self.index = min(session.current_question_index, max(0, len(self.questions) - 1))
         self.lock = asyncio.Lock()
-        # Every session owns one SQLAlchemy Session. It is only ever touched by
-        # one thread at a time, so database work can be moved off the event
-        # loop without cross-session interference.
-        self._db_lock = asyncio.Lock()
+        # Every session owns one SQLAlchemy Session. A threading lock (not an
+        # asyncio one) is what keeps it single-threaded even if a worker thread
+        # outlives the coroutine that started it, which is exactly what happens
+        # when the socket closes mid-commit.
+        self._db_lock = threading.Lock()
         self.started = False
         self.finished = False
         self._pending_stt = ""
@@ -159,6 +177,7 @@ class TutorProcessor(FrameProcessor):
         self._assistant_speaking = False
         self._idle_timer: asyncio.Task | None = None
         self._last_spoken_at = 0.0
+        self._playback_ends_at = 0.0
         self._last_student_text = ""
         self._awaiting_echo = False
         # The ladder lives in observations, so a reconnect resumes where the
@@ -189,11 +208,29 @@ class TutorProcessor(FrameProcessor):
 
         The app talks to Turso over HTTP, so a commit is a network round trip.
         Running it on the event loop would pause the audio pipeline of every
-        other child in the room. `_db_lock` keeps this session's Session
-        single-threaded, which is all SQLAlchemy requires.
+        other child in the room. The threading lock keeps this session's
+        Session single-threaded, which is all SQLAlchemy requires.
         """
-        async with self._db_lock:
-            return await asyncio.to_thread(work)
+        return await asyncio.to_thread(self._run_db_locked, work)
+
+    def _run_db_locked(self, work: Callable[[], Any]) -> Any:
+        with self._db_lock:
+            return work()
+
+    async def close_db(self) -> None:
+        """Close this session's Session after any worker thread is finished."""
+        await asyncio.to_thread(self._close_db_locked)
+
+    def _close_db_locked(self) -> None:
+        with self._db_lock:
+            self.db.close()
+
+    def live_heard(self, text: str) -> list[str]:
+        """Which expected points the current partial already covers."""
+        current = self._current()
+        if not current or not text.strip():
+            return []
+        return matched_labels(current[0].recall_chunks, text)
 
     async def send(self, payload: dict) -> None:
         try:
@@ -463,17 +500,33 @@ class TutorProcessor(FrameProcessor):
         self._assistant_speaking = True
         self._cancel_idle()
 
-    def on_assistant_finished(self) -> None:
-        """Senpai stopped speaking: start the silence countdown for this turn."""
-        self._assistant_speaking = False
-        self._last_spoken_at = time.monotonic()
-        self._arm_idle()
+    def on_assistant_finished(self, duration_s: float = 0.0) -> None:
+        """Senpai stopped *generating*: schedule the end of real silence.
 
-    def _arm_idle(self) -> None:
+        The browser is still playing the clip, so the countdown starts after
+        `duration_s`. Clips queue in the browser, so a second clip is appended
+        to the projected end instead of replacing it.
+        """
+        self._assistant_speaking = False
+        clip = max(0.0, float(duration_s or 0.0))
+        now = time.monotonic()
+        self._playback_ends_at = max(now, self._playback_ends_at) + clip
+        self._last_spoken_at = self._playback_ends_at
+        self._arm_idle(self._playback_ends_at - now + self.idle_coach_s)
+
+    def on_assistant_interrupted(self) -> None:
+        """Playback was cut short: the child is talking now."""
+        self._assistant_speaking = False
+        self._playback_ends_at = time.monotonic()
+        self._last_spoken_at = self._playback_ends_at
+        self._arm_idle(self.idle_coach_s)
+
+    def _arm_idle(self, delay: float | None = None) -> None:
         self._cancel_idle()
         if self.idle_coach_s <= 0 or self.finished or self.session.status != "active":
             return
-        self._idle_timer = asyncio.create_task(self._idle_then_coach(self.idle_coach_s))
+        wait = self.idle_coach_s if delay is None else max(0.0, delay)
+        self._idle_timer = asyncio.create_task(self._idle_then_coach(wait))
 
     def _cancel_idle(self) -> None:
         if self._idle_timer:
@@ -691,7 +744,11 @@ class TutorProcessor(FrameProcessor):
                     await self._commit_pending_stt()
                 else:
                     await self.send(
-                        {"type": "transcript.partial", "text": self._pending_stt}
+                        {
+                            "type": "transcript.partial",
+                            "text": self._pending_stt,
+                            "heard": self.live_heard(self._pending_stt),
+                        }
                     )
                     # Only arm the confirmation window while the child is not
                     # speaking; VAD start cancels it otherwise.
@@ -710,7 +767,13 @@ class TutorProcessor(FrameProcessor):
                 self._last_interim = live
             if self.stt_provider == "deepgram" and self._pending_stt and not self._vad_speaking:
                 self._reset_pending_timer()
-            await self.send({"type": "transcript.partial", "text": frame.text})
+            await self.send(
+                {
+                    "type": "transcript.partial",
+                    "text": frame.text,
+                    "heard": self.live_heard(frame.text),
+                }
+            )
             return
 
         if isinstance(frame, VADUserStartedSpeakingFrame):

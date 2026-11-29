@@ -11,6 +11,7 @@ from __future__ import annotations
 import asyncio
 import base64
 import json
+import os
 import sys
 import wave
 from pathlib import Path
@@ -18,8 +19,8 @@ from pathlib import Path
 import httpx
 import websockets
 
-BASE = "http://127.0.0.1:8010"
-WS = "ws://127.0.0.1:8010"
+BASE = os.environ.get("MYSENPAI_API", "http://127.0.0.1:8010")
+WS = BASE.replace("http://", "ws://").replace("https://", "wss://")
 CHUNK_MS = 20
 SAMPLE_RATE = 16000
 
@@ -74,7 +75,9 @@ async def main(path: Path) -> None:
                 label = event.get("type")
                 if label in {"assistant", "transcript.final", "transcript.partial", "speech.start", "speech.end"}:
                     body = event.get("text") or ""
-                    print(f"<- {label}: {body[:140]}")
+                    heard = event.get("heard")
+                    suffix = f"  heard={heard}" if heard else ""
+                    print(f"<- {label}: {body[:120]}{suffix}")
 
         reader = asyncio.create_task(pump())
 
@@ -111,6 +114,8 @@ async def main(path: Path) -> None:
         raise SystemExit("no final transcript")
     if len([event for event in finals if event.get("source") in {"deepgram", "sarvam"}]) == 0:
         raise SystemExit("transcript did not come from the configured STT provider")
+    if not any(event.get("heard") for event in events if event.get("type") == "transcript.partial"):
+        raise SystemExit("no partial transcript carried live point coverage")
 
 
 if __name__ == "__main__":

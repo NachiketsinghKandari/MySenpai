@@ -199,6 +199,7 @@ async def pipecat_voice_session(
         send_json,
         on_speaking_started=tutor.on_assistant_started,
         on_speaking_finished=tutor.on_assistant_finished,
+        on_speaking_interrupted=tutor.on_assistant_interrupted,
     )
     recorder = SessionAudioRecorder(
         session_id=session.id,
@@ -240,4 +241,5 @@ async def pipecat_voice_session(
         # Upload the mic recording while the handler is still alive; a failed
         # upload is moved to pending/ and retried at the next startup.
         await recorder.finalize()
-        db.close()
+        # Never close the Session while a worker thread may still be committing.
+        await tutor.close_db()

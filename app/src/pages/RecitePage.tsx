@@ -162,6 +162,10 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   const playbackSourceRef = useRef<AudioBufferSourceNode | null>(null);
   const playbackChunksRef = useRef<Int16Array[]>([]);
   const playbackSampleRateRef = useRef(24000);
+  // Utterances arrive faster than real time, so they are played one after
+  // another. Starting a second source while the first is still audible is what
+  // made Senpai talk over himself.
+  const playbackQueueRef = useRef<{ samples: Int16Array; sampleRate: number }[]>([]);
   const playbackTimerRef = useRef<number | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
@@ -265,6 +269,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       playbackTimerRef.current = null;
     }
     playbackChunksRef.current = [];
+    playbackQueueRef.current = [];
     stopSpeaking();
     speakingRef.current = false;
     setIsSpeaking(false);
@@ -297,24 +302,42 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     const chunks = playbackChunksRef.current;
     playbackChunksRef.current = [];
     if (!chunks.length) {
-      speakingRef.current = false;
-      setIsSpeaking(false);
-      if (stageRef.current === 'live' && autoListenRef.current) void startListening();
+      finishPlaybackQueue();
       return;
     }
+    playbackQueueRef.current.push({
+      samples: mergePcm(chunks),
+      sampleRate: playbackSampleRateRef.current,
+    });
+    playNextAssistantAudio();
+  }
 
-    const merged = mergePcm(chunks);
-    const sampleRate = playbackSampleRateRef.current;
+  function finishPlaybackQueue() {
+    if (playbackSourceRef.current || playbackQueueRef.current.length) return;
+    speakingRef.current = false;
+    setIsSpeaking(false);
+    if (stageRef.current === 'live' && autoListenRef.current) void startListening();
+  }
+
+  function playNextAssistantAudio() {
+    // One source at a time: a queued sentence waits for the current one.
+    if (playbackSourceRef.current) return;
+    const next = playbackQueueRef.current.shift();
+    if (!next) {
+      finishPlaybackQueue();
+      return;
+    }
+    const { samples, sampleRate } = next;
     try {
       const context =
         playbackContextRef.current ??
         new AudioContext({ sampleRate });
       playbackContextRef.current = context;
       void context.resume().catch(() => undefined);
-      const buffer = context.createBuffer(1, merged.length, sampleRate);
+      const buffer = context.createBuffer(1, samples.length, sampleRate);
       const channel = buffer.getChannelData(0);
-      for (let index = 0; index < merged.length; index += 1) {
-        channel[index] = merged[index] / 32768;
+      for (let index = 0; index < samples.length; index += 1) {
+        channel[index] = samples[index] / 32768;
       }
       const source = context.createBufferSource();
       source.buffer = buffer;
@@ -325,23 +348,20 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
           window.clearTimeout(playbackTimerRef.current);
           playbackTimerRef.current = null;
         }
-        playbackSourceRef.current = null;
-        speakingRef.current = false;
-        setIsSpeaking(false);
-        if (stageRef.current === 'live' && autoListenRef.current) void startListening();
+        if (playbackSourceRef.current === source) playbackSourceRef.current = null;
+        playNextAssistantAudio();
       };
       source.onended = complete;
       // Some browsers throttle audio callbacks in background tabs. Keep the
       // conversation moving even if onended never fires.
       playbackTimerRef.current = window.setTimeout(
         complete,
-        Math.ceil((merged.length / sampleRate) * 1000) + 600,
+        Math.ceil((samples.length / sampleRate) * 1000) + 600,
       );
       source.start();
     } catch {
-      speakingRef.current = false;
-      setIsSpeaking(false);
-      if (stageRef.current === 'live' && autoListenRef.current) void startListening();
+      playbackSourceRef.current = null;
+      playNextAssistantAudio();
     }
   }
 
