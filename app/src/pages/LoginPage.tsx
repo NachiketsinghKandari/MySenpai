@@ -66,7 +66,7 @@ export function LoginPage() {
         </p>
         <div className="auth-proof">
           <span>
-            <Mic size={16} /> One idea at a time
+            <Mic size={16} /> One question at a time
           </span>
           <span>
             <Sprout size={16} /> Patient, progressive hints

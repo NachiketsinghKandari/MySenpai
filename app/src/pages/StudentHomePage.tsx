@@ -102,7 +102,7 @@ export function StudentHomePage() {
             Let&apos;s think <span className="highlighter">out loud.</span>
           </h1>
           <p className="hero-lead">
-            I&apos;m {TUTOR_NAME}, your recitation tutor. We&apos;ll take one idea at a time. Say what
+            I&apos;m {TUTOR_NAME}, your recitation tutor. We&apos;ll take one question at a time. Say what
             you remember, and I&apos;ll help you build the rest.
           </p>
           <div className="hero-actions">
@@ -195,7 +195,7 @@ export function StudentHomePage() {
                   <p className="muted">{assignment.instructions}</p>
                   <div className="meta-row">
                     <span>
-                      <Clock3 size={15} /> {chapter.question_count} ideas
+                      <Clock3 size={15} /> {chapter.question_count} questions
                     </span>
                     <span>
                       <Mic size={15} /> Voice-first
@@ -239,7 +239,7 @@ export function StudentHomePage() {
               <div className="chapter-footer">
                 <div className="meta-row">
                   <span>
-                    <BookOpen size={15} /> {chapter.question_count} ideas
+                    <BookOpen size={15} /> {chapter.question_count} questions
                   </span>
                   <span>
                     <Clock3 size={15} /> About 10 minutes
@@ -272,7 +272,7 @@ export function StudentHomePage() {
               </span>
               <div>
                 <h3>See what landed</h3>
-                <p>Your last session shows the ideas you explained and the ones to revisit.</p>
+                <p>Your last session shows the questions you answered and the ones to revisit.</p>
               </div>
               <ArrowRight size={19} />
             </Link>
@@ -333,7 +333,7 @@ export function StudentHomePage() {
             <div>
               <h3>A safe place to try</h3>
               <p>
-                {TUTOR_NAME} listens to the idea, not your accent. If the words are misheard, you can
+                {TUTOR_NAME} listens to your answer, not your accent. If the words are misheard, you can
                 fix them before anything is recorded.
               </p>
             </div>

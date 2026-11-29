@@ -78,6 +78,13 @@ function languageLabel(language: LanguageChoice): string {
   return LANGUAGES.find((item) => item.value === language)?.label ?? 'English';
 }
 
+function localizedHint(question: ApiQuestion | null | undefined, language: LanguageChoice): string {
+  if (!question) return '';
+  if (language === 'hi') return question.hint_hi ?? question.hint;
+  if (language === 'hinglish') return question.hint_hinglish ?? question.hint;
+  return question.hint;
+}
+
 function asAnswerLanguage(language: LanguageChoice): AnswerLanguage {
   return language;
 }
@@ -173,6 +180,8 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   const autoListenRef = useRef(true);
   const typedOpenRef = useRef(false);
   const endOpenRef = useRef(false);
+  const hintHandledRef = useRef(false);
+  const hintFallbackTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     stageRef.current = stage;
@@ -213,6 +222,8 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   function cleanup() {
     if (silenceTimerRef.current) window.clearTimeout(silenceTimerRef.current);
     silenceTimerRef.current = null;
+    if (hintFallbackTimerRef.current) window.clearTimeout(hintFallbackTimerRef.current);
+    hintFallbackTimerRef.current = null;
     stopRecognition();
     stopCapture();
     stopAllAudio();
@@ -386,6 +397,47 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     stopCapture();
     setStatus('thinking');
     send({ type: 'silence' });
+  }
+
+  function clearHintFallback() {
+    if (hintFallbackTimerRef.current) {
+      window.clearTimeout(hintFallbackTimerRef.current);
+      hintFallbackTimerRef.current = null;
+    }
+  }
+
+  function playHint() {
+    const hint = localizedHint(question ?? detail?.questions[0] ?? null, language);
+    if (!hint) return;
+    stopAllAudio();
+    stopRecognition();
+    stopCapture();
+    setHintOpen(true);
+    setStatus('ready');
+    hintHandledRef.current = false;
+    clearHintFallback();
+    if (socketRef.current?.readyState === WebSocket.OPEN) {
+      send({ type: 'hint' });
+      // The server answers with the tutor's own voice. If the socket is quiet
+      // (older server, provider failure), fall back to the browser voice so
+      // the hint is never only text.
+      hintFallbackTimerRef.current = window.setTimeout(() => {
+        if (!hintHandledRef.current) speakFallback(hint);
+      }, 1800);
+    } else {
+      speakFallback(hint);
+    }
+  }
+
+  function toggleHint() {
+    if (hintOpen) {
+      setHintOpen(false);
+      stopAllAudio();
+      if (speakingRef.current) send({ type: 'interrupt' });
+      clearHintFallback();
+      return;
+    }
+    playHint();
   }
 
   function startSilenceTimer() {
@@ -612,6 +664,12 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   }
 
   function handleEvent(event: RecitationEvent) {
+    if (event.type === 'assistant' || event.type === 'assistant.start' || event.type === 'assistant.end') {
+      if (hintFallbackTimerRef.current) {
+        hintHandledRef.current = true;
+        clearHintFallback();
+      }
+    }
     switch (event.type) {
       case 'ready':
         setVoiceProvider(event.voice_provider ?? 'browser');
@@ -693,7 +751,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         stopAllAudio();
         return;
       case 'trap':
-        setNotice('Let’s fix one idea. Read the correction and try again.');
+        setNotice('Let’s fix one answer. Read the correction and try again.');
         return;
       case 'summary':
         if (event.summary) setSummary(event.summary);
@@ -837,7 +895,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
             <p className="page-lead">{detail.chapter.summary}</p>
             <div className="meta-row">
               <span>
-                <Headphones size={15} /> {detail.chapter.question_count} ideas
+                <Headphones size={15} /> {detail.chapter.question_count} questions
               </span>
               <span>
                 <Mic size={15} /> Voice-first
@@ -885,9 +943,9 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         <section className="recite-start-card">
           <div>
             <p className="eyebrow">Ready when you are</p>
-            <h2>{detail.chapter.question_count} ideas, one conversation.</h2>
+            <h2>{detail.chapter.question_count} questions, one conversation.</h2>
             <p className="muted">
-              {TUTOR_NAME} will ask one idea at a time, listen, and help you complete the answer. If
+              {TUTOR_NAME} will ask one question at a time, listen, and help you complete the answer. If
               you are stuck, you can ask for a hint or type instead.
             </p>
           </div>
@@ -915,7 +973,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   const currentNumber = Math.min(index + 1, total || detail.chapter.question_count);
   const progressPercent = total ? Math.round(((index + (progress?.complete ? 1 : 0)) / total) * 100) : 0;
   const prompt = question?.prompt ?? detail.questions[0]?.prompt ?? '';
-  const hint = question?.hint ?? detail.questions[0]?.hint ?? '';
+  const hint = localizedHint(question ?? detail.questions[0], language);
   const landed = progress?.landed ?? [];
   const missing = progress?.missing ?? [];
 
@@ -950,12 +1008,12 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
           aria-valuemin={0}
           aria-valuemax={total || detail.chapter.question_count}
           aria-valuenow={currentNumber}
-          aria-label={`Idea ${currentNumber} of ${total || detail.chapter.question_count}`}
+          aria-label={`Question ${currentNumber} of ${total || detail.chapter.question_count}`}
         >
           <span style={{ width: `${progressPercent}%` }} />
         </div>
         <div className="exam-progress-meta">
-          <strong>Idea {currentNumber} of {total || detail.chapter.question_count}</strong>
+          <strong>Question {currentNumber} of {total || detail.chapter.question_count}</strong>
           <div className="progress-dots" aria-hidden="true">
             {Array.from({ length: total || detail.chapter.question_count }, (_, dot) => (
               <span key={dot} className={`progress-dot ${dot < index ? 'is-done' : ''} ${dot === index ? 'is-current' : ''}`}>
@@ -963,7 +1021,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
               </span>
             ))}
           </div>
-          <span className="exam-answered-count">{landed.length} ideas landed</span>
+          <span className="exam-answered-count">{landed.length} points landed</span>
         </div>
       </div>
 
@@ -1000,13 +1058,22 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
             </div>
 
             {hintOpen && (
-              <div className="hint-callout">
+              <div className={`hint-callout is-spoken ${isSpeaking ? 'is-speaking' : ''}`}>
                 <Lightbulb size={20} />
                 <div>
-                  <strong>A small nudge</strong>
-                  <p>{hint}</p>
+                  <strong>{isSpeaking ? `${TUTOR_NAME} is saying it…` : 'A small nudge'}</strong>
+                  <p className="hint-listen">
+                    {isSpeaking ? 'Listen once. You do not need to read.' : 'Listen once, then say it your way.'}
+                  </p>
+                  <details className="hint-words">
+                    <summary>Show the words</summary>
+                    <p>{hint}</p>
+                  </details>
+                  <button type="button" className="text-button" onClick={playHint}>
+                    <Volume2 size={14} /> Play again
+                  </button>
                 </div>
-                <button type="button" className="icon-button" onClick={() => setHintOpen(false)} aria-label="Hide hint">
+                <button type="button" className="icon-button" onClick={toggleHint} aria-label="Hide hint">
                   <X size={17} />
                 </button>
               </div>
@@ -1077,7 +1144,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
                 />
                 <div className="typing-actions">
                   <span className="soft-note">
-                    <ShieldCheck size={14} /> Ideas matter, not spelling or accent.
+                    <ShieldCheck size={14} /> The answer matters, not spelling or accent.
                   </span>
                   <button type="button" className="button button-primary" onClick={submitTyped}>
                     <Send size={16} /> Send answer
@@ -1099,7 +1166,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
               <button
                 type="button"
                 className={`button button-hint ${hintOpen ? 'is-on' : ''}`}
-                onClick={() => setHintOpen((open) => !open)}
+                onClick={toggleHint}
               >
                 <Lightbulb size={17} /> {hintOpen ? 'Hide hint' : 'Give me a hint'}
               </button>
@@ -1118,7 +1185,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
           <section className="recite-conversation" aria-label="Conversation">
             <div className="recite-conversation-head">
               <p className="eyebrow">The conversation so far</p>
-              <span className="soft-note">{conversation.length ? 'Saved to this session' : 'Your first idea is waiting'}</span>
+              <span className="soft-note">{conversation.length ? 'Saved to this session' : 'Your first question is waiting'}</span>
             </div>
             {conversation.length === 0 ? (
               <p className="muted">{TUTOR_NAME}&apos;s greeting and your answers will appear here.</p>
@@ -1136,7 +1203,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         <aside className="recite-side">
           <section className="recite-side-card">
             <p className="eyebrow">What is landing</p>
-            <h2>{landed.length ? `${landed.length} idea${landed.length === 1 ? '' : 's'} in this answer` : 'Start with what you know'}</h2>
+            <h2>{landed.length ? `${landed.length} point${landed.length === 1 ? '' : 's'} landed` : 'Start with what you know'}</h2>
             {landed.length > 0 ? (
               <div className="recite-chips">
                 {landed.map((label) => (
@@ -1146,7 +1213,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
                 ))}
               </div>
             ) : (
-              <p className="muted">No idea is marked wrong here. Say the part you remember and we will build from there.</p>
+              <p className="muted">No answer is marked wrong here. Say the part you remember and we will build from there.</p>
             )}
             {missing.length > 0 && (
               <>
@@ -1194,7 +1261,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
 
       <Modal open={endOpen} onClose={() => setEndOpen(false)} title="End this recitation?">
         <p className="muted">
-          We will save the ideas you explained and show you a short summary. You can continue the
+          We will save the answers you gave and show you a short summary. You can continue the
           chapter another time.
         </p>
         <div className="modal-actions">

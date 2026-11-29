@@ -357,7 +357,7 @@ def seed_demo_data() -> None:
                     chapter_id=chapter.id,
                     title="Nutrition in Plants · recitation",
                     instructions=(
-                        "Explain each idea in your own words. Take your time; I will help you "
+                        "Answer each question in your own words. Take your time; I will help you "
                         "build the answer if you get stuck."
                     ),
                     active=True,

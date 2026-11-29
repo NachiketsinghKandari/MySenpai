@@ -1,7 +1,7 @@
 # MySenpai
 
 A voice-first recitation tutor for Indian school students. Students talk through a
-chapter one idea at a time; the tutor listens, helps them complete the answer, corrects
+chapter one question at a time; the tutor listens, helps them complete the answer, corrects
 misconceptions, and saves a short learning summary.
 
 The working product is split into:
@@ -29,6 +29,19 @@ npm run dev
 ```
 
 Open http://localhost:5173 and use the Aryan demo account.
+
+### UI direction prototype
+
+The Lamp & Leaf UI direction, boot.dev teardown and mobile QA contract live in
+[`docs/research/ui-direction.md`](docs/research/ui-direction.md). The clickable prototype is a
+static, no-dependency page served by Vite:
+
+```text
+http://localhost:5173/design/index.html
+```
+
+It is intentionally separate from the React app so the live screens stay coherent while the
+direction is reviewed. See [`app/public/design/README.md`](app/public/design/README.md).
 
 The default voice mode is the browser fallback. Set `VOICE_PROVIDER=sarvam`,
 `STT_PROVIDER=sarvam` and `SARVAM_API_KEY` in `api/.env` for Saaras v4 streaming STT

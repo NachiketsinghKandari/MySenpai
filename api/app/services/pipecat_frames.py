@@ -13,3 +13,8 @@ class TutorEndFrame(Frame):
 @dataclass
 class TutorSilenceFrame(Frame):
     """The child has been silent or asked for help."""
+
+
+@dataclass
+class TutorHintFrame(Frame):
+    """The child asked for a spoken nudge."""

@@ -2401,6 +2401,72 @@ p {
   line-height: 1.47;
 }
 
+.hint-callout.is-spoken {
+  background: var(--teal-mist);
+  border: 1px solid rgba(13, 94, 86, 0.14);
+  color: var(--ink-soft);
+}
+
+.hint-callout.is-spoken > svg {
+  color: var(--teal);
+}
+
+.hint-callout.is-speaking {
+  box-shadow: 0 0 0 3px rgba(13, 94, 86, 0.08);
+}
+
+.hint-listen {
+  margin-bottom: 4px !important;
+  color: var(--ink-soft);
+}
+
+.hint-words {
+  margin-top: 4px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--line);
+}
+
+.hint-words summary {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--teal);
+  font-size: 0.75rem;
+  font-weight: 750;
+  list-style: none;
+}
+
+.hint-words summary::-webkit-details-marker {
+  display: none;
+}
+
+.hint-words summary::after {
+  content: " +";
+  color: var(--muted);
+}
+
+.hint-words[open] summary::after {
+  content: " −";
+}
+
+.hint-words p {
+  margin-top: 5px !important;
+  font-size: 0.78rem !important;
+}
+
+.hint-callout .text-button {
+  min-height: 44px;
+  margin-top: 2px;
+  padding: 8px 0;
+  font-size: 0.74rem;
+}
+
+.hint-callout .icon-button {
+  width: 44px;
+  height: 44px;
+}
+
 .voice-zone {
   display: flex;
   align-items: center;

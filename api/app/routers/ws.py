@@ -27,6 +27,7 @@ from ..services.dialogue import (
     build_summary,
     chunk_labels,
     evaluate_answer,
+    hint_text,
     is_question_covered,
     question_text,
     silence_message,
@@ -248,7 +249,7 @@ class VoiceRunner:
                 self.session.current_question_index = self.index
                 self.db.commit()
                 if self.index < len(self.questions):
-                    await self.ask_current(intro="Next idea.")
+                    await self.ask_current(intro="Next question.")
                 else:
                     await self.finalize()
             else:
@@ -336,6 +337,11 @@ class VoiceRunner:
                                 stage=progress.stage,
                             )
                         )
+                elif kind == "hint":
+                    current = self._current()
+                    if current:
+                        question, _ = current
+                        await self.speak(hint_text(question, self.session.language))
                 elif kind == "interrupt":
                     self.generation += 1
                     await self.send({"type": "speech.stop"})

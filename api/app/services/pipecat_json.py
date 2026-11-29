@@ -12,7 +12,7 @@ from pipecat.frames.frames import (
 )
 from pipecat.serializers.base_serializer import FrameSerializer
 
-from .pipecat_frames import TutorEndFrame, TutorSilenceFrame
+from .pipecat_frames import TutorEndFrame, TutorHintFrame, TutorSilenceFrame
 
 # The browser already sends 16 kHz mono PCM. Keep the wire format explicit so
 # Pipecat can resample if the pipeline changes later.
@@ -28,6 +28,7 @@ class MySenpaiFrameSerializer(FrameSerializer):
       {"type":"transcript","text":"...","final":true,"source":"typed"}
       {"type":"interrupt"}
       {"type":"silence"}
+      {"type":"hint"}
       {"type":"end"}
 
     Outgoing audio is sent directly by the WebSocket TTS sink, not through
@@ -89,6 +90,9 @@ class MySenpaiFrameSerializer(FrameSerializer):
 
         if kind == "silence":
             return TutorSilenceFrame()
+
+        if kind == "hint":
+            return TutorHintFrame()
 
         if kind == "end":
             return TutorEndFrame()

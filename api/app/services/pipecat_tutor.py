@@ -38,11 +38,12 @@ from ..services.dialogue import (
     build_summary,
     chunk_labels,
     evaluate_answer,
+    hint_text,
     is_question_covered,
     question_text,
     silence_message,
 )
-from ..services.pipecat_frames import TutorEndFrame, TutorSilenceFrame
+from ..services.pipecat_frames import TutorEndFrame, TutorHintFrame, TutorSilenceFrame
 
 SendJson = Callable[[dict], Awaitable[None]]
 
@@ -303,7 +304,7 @@ class TutorProcessor(FrameProcessor):
                 self.session.current_question_index = self.index
                 self.db.commit()
                 if self.index < len(self.questions):
-                    await self.ask_current(intro="Next idea.")
+                    await self.ask_current(intro="Next question.")
                 else:
                     await self.finalize()
 
@@ -428,6 +429,13 @@ class TutorProcessor(FrameProcessor):
         if isinstance(frame, VADUserStoppedSpeakingFrame):
             await self.send({"type": "speech.end"})
             await self.push_frame(frame, direction)
+            return
+
+        if isinstance(frame, TutorHintFrame):
+            current = self._current()
+            if current:
+                question, _ = current
+                await self.speak(hint_text(question, self.session.language))
             return
 
         if isinstance(frame, TutorSilenceFrame):

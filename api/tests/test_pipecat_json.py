@@ -6,7 +6,7 @@ import json
 
 from pipecat.frames.frames import InputAudioRawFrame, InterruptionFrame, TranscriptionFrame
 
-from app.services.pipecat_frames import TutorEndFrame, TutorSilenceFrame
+from app.services.pipecat_frames import TutorEndFrame, TutorHintFrame, TutorSilenceFrame
 from app.services.pipecat_json import MySenpaiFrameSerializer
 
 
@@ -32,6 +32,7 @@ def test_typed_transcript():
 def test_control_frames():
     assert isinstance(deserialize({"type": "interrupt"}), InterruptionFrame)
     assert isinstance(deserialize({"type": "silence"}), TutorSilenceFrame)
+    assert isinstance(deserialize({"type": "hint"}), TutorHintFrame)
     assert isinstance(deserialize({"type": "end"}), TutorEndFrame)
 
 

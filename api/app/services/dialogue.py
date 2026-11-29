@@ -143,7 +143,7 @@ def evaluate_answer(
         )
 
     if stage == "followup":
-        text_out = "Thank you — that is a good thought. Let's move to the next idea."
+        text_out = "Thank you — that is a good thought. Let's move to the next question."
         return DialogueResult(
             assistant_text=text_out,
             stage="complete",
@@ -308,9 +308,9 @@ def build_summary(
         headline = "You made a start — that counts."
 
     next_step = (
-        f"Practise this idea first: {grow[0]}."
+        f"Practise this point first: {grow[0]}."
         if grow
-        else "Try one more round and explain each idea without a hint."
+        else "Try one more round and explain each answer without a hint."
     )
 
     return {

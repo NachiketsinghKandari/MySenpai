@@ -109,7 +109,7 @@ export function SessionReportPage({ sessionId }: { sessionId: string }) {
           <p className="page-lead">{summary.headline} Here is what landed and what to try next.</p>
           <div className="summary-meta">
             <span>
-              <CheckCircle2 size={16} /> {summary.completed_questions} of {summary.total_questions} ideas complete
+              <CheckCircle2 size={16} /> {summary.completed_questions} of {summary.total_questions} questions answered
             </span>
             <span>
               <Clock3 size={16} /> {session.xp_earned} XP
@@ -121,7 +121,7 @@ export function SessionReportPage({ sessionId }: { sessionId: string }) {
         </div>
         <div
           className="summary-badge"
-          aria-label={`${summary.completed_questions} of ${summary.total_questions} ideas complete`}
+          aria-label={`${summary.completed_questions} of ${summary.total_questions} questions answered`}
         >
           <span className="summary-badge-ring" aria-hidden="true" />
           <span className="summary-badge-emoji" aria-hidden="true">{session.chapter.emoji}</span>
@@ -129,7 +129,7 @@ export function SessionReportPage({ sessionId }: { sessionId: string }) {
             <strong>{summary.completed_questions}</strong>
             <span>of {summary.total_questions}</span>
           </span>
-          <small>ideas complete</small>
+          <small>questions answered</small>
         </div>
       </section>
 
@@ -141,7 +141,7 @@ export function SessionReportPage({ sessionId }: { sessionId: string }) {
           <p className="eyebrow">Your one next step</p>
           <h2>{summary.next_step}</h2>
           <p className="muted">
-            Do not try to fix everything in one go. One idea, said out loud, is enough for today.
+            Do not try to fix everything in one go. One answer, said out loud, is enough for today.
           </p>
         </div>
         <Link to={`/recite/${session.chapter.id}`} className="button button-primary">
@@ -157,7 +157,7 @@ export function SessionReportPage({ sessionId }: { sessionId: string }) {
             </span>
             <div>
               <p className="eyebrow">What landed</p>
-              <h2>{summary.strengths.length} idea{summary.strengths.length === 1 ? '' : 's'} in your own words</h2>
+              <h2>{summary.strengths.length} point{summary.strengths.length === 1 ? '' : 's'} in your own words</h2>
             </div>
           </div>
           {summary.strengths.length ? (
@@ -192,7 +192,7 @@ export function SessionReportPage({ sessionId }: { sessionId: string }) {
               ))}
             </div>
           ) : (
-            <p className="muted">Try a full retell without hints. That is how the ideas become yours.</p>
+            <p className="muted">Try a full retell without hints. That is how the points become yours.</p>
           )}
         </section>
       </div>
@@ -200,10 +200,10 @@ export function SessionReportPage({ sessionId }: { sessionId: string }) {
       <section className="summary-question-list">
         <div className="summary-section-head">
           <div>
-            <p className="eyebrow">Idea by idea</p>
+            <p className="eyebrow">Question by question</p>
             <h2>What you explained</h2>
           </div>
-          <span className="soft-note">No marks. Just the ideas.</span>
+          <span className="soft-note">No marks. Just the answers.</span>
         </div>
         {summary.questions.map((question, index) => (
           <article key={question.question_id} className={`summary-question ${question.complete ? 'is-complete' : ''}`}>
@@ -236,7 +236,7 @@ export function SessionReportPage({ sessionId }: { sessionId: string }) {
                       ))}
                     </div>
                   ) : (
-                    <p className="muted small-copy">You covered this idea.</p>
+                    <p className="muted small-copy">You covered this question.</p>
                   )}
                 </div>
               </div>
