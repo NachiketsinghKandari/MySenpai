@@ -440,8 +440,13 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     playHint();
   }
 
-  function startSilenceTimer() {
+  function clearSilenceTimer() {
     if (silenceTimerRef.current) window.clearTimeout(silenceTimerRef.current);
+    silenceTimerRef.current = null;
+  }
+
+  function startSilenceTimer() {
+    clearSilenceTimer();
     silenceTimerRef.current = window.setTimeout(() => {
       if (listeningRef.current) {
         sendSilence();
@@ -727,6 +732,8 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         stopAllAudio();
         return;
       case 'transcript.partial':
+        // Speech is arriving, so this turn is not stalling.
+        clearSilenceTimer();
         setLiveTranscript(event.text ?? '');
         if (speakingRef.current) stopAllAudio();
         return;
@@ -745,9 +752,14 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         setStatus('thinking');
         return;
       case 'speech.start':
+        // The child is talking. Never let the silence nudge cut in mid-answer.
+        clearSilenceTimer();
         stopAllAudio();
         return;
+      case 'speech.end':
       case 'speech.stop':
+        // A pause, not necessarily the end. Start the nudge countdown again.
+        if (listeningRef.current) startSilenceTimer();
         stopAllAudio();
         return;
       case 'trap':
