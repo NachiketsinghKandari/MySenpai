@@ -45,6 +45,7 @@ import {
 } from '../lib/speech';
 import type { AnswerLanguage } from '../types';
 import { estimateWordStarts, wordStartsFromPcm } from '../lib/wordTiming';
+import { mergeHeard } from '../lib/readback';
 
 type ReciteStage = 'setup' | 'live' | 'ended';
 type VoiceStatus = 'connecting' | 'ready' | 'speaking' | 'listening' | 'thinking' | 'error';
@@ -488,7 +489,12 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     finalSentRef.current = false;
     clearReadbackFinishTimer();
     if (micStatus === 'unsupported' || micStatus === 'denied') setReadbackTyped(true);
-    if (micStatus !== 'listening') void startListening(true);
+    // Stay on the session's one STT: the server capture for Deepgram/Sarvam,
+    // or the browser recognizer only when that is the session provider.
+    const serverStt =
+      sttProviderRef.current === 'deepgram' || sttProviderRef.current === 'sarvam';
+    const sttReady = serverStt ? captureActiveRef.current : Boolean(recognitionRef.current);
+    if (!sttReady) void startListening(true);
   }
 
   function clearReadbackFinishTimer() {
@@ -510,7 +516,9 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     const current = revealRef.current;
     if (!current || current.mode !== 'say') return;
     clearReadbackFinishTimer();
-    const next = { ...current, heard: text, done: false };
+    // Each STT segment replaces the last one, so join them. Replacing here is
+    // what marked a correctly-read answer as "missed" after the first pause.
+    const next = { ...current, heard: mergeHeard(current.heard, text), done: false };
     revealRef.current = next;
     setReveal(next);
   }
@@ -1149,21 +1157,32 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     recognition.onresult = (event) => {
       if (!isCurrent()) return;
       const readback = revealRef.current?.mode === 'say' && revealRef.current.phase === 'say';
+      if (readback) {
+        // Rebuild the whole read-along from every result in this run. Using
+        // only the newest interim dropped everything said before it, so a
+        // correctly-read answer showed a cross on every earlier word.
+        let spoken = '';
+        let lastFinal = false;
+        for (let i = 0; i < event.results.length; i += 1) {
+          const result = event.results[i];
+          const transcript = result[0]?.transcript ?? '';
+          if (!transcript) continue;
+          spoken = `${spoken} ${transcript}`.trim();
+          lastFinal = result.isFinal;
+        }
+        if (spoken) {
+          updateReadbackHeard(spoken);
+          if (lastFinal) scheduleReadbackFinish(600);
+        }
+        setLiveTranscript('');
+        return;
+      }
       let interim = '';
       for (let i = event.resultIndex; i < event.results.length; i += 1) {
         const result = event.results[i];
         const transcript = result[0]?.transcript ?? '';
         if (result.isFinal) {
           if (finalSentRef.current) continue;
-          if (readback) {
-            // The read-along is display-only. The child confirms when they are
-            // done, so a final here must not become a graded answer turn.
-            finalSentRef.current = true;
-            setLiveTranscript('');
-            updateReadbackHeard(transcript);
-            scheduleReadbackFinish(600);
-            continue;
-          }
           if (speakingRef.current) {
             // Senpai's own voice came back through the speakers. Cut the
             // playback, but keep the recognizer alive so the child's next
@@ -1177,15 +1196,10 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
           send({ type: 'transcript', text: transcript, final: true, source: 'browser' });
         } else {
           interim += transcript;
-          if (speakingRef.current && !readback) {
+          if (speakingRef.current) {
             stopAllAudio();
           }
         }
-      }
-      if (readback) {
-        if (interim) updateReadbackHeard(interim);
-        setLiveTranscript('');
-        return;
       }
       setLiveTranscript(interim);
     };
@@ -1253,6 +1267,9 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     try {
       const provider = sttProviderRef.current;
       if (provider === 'sarvam' || provider === 'deepgram') {
+        // One STT at a time: the server pipeline owns the mic now, so any
+        // browser recognizer from an earlier run must be aborted.
+        stopRecognition();
         browserMicWantedRef.current = false;
         const ready = await ensureMicrophone();
         if (!ready) {
@@ -1272,6 +1289,9 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         startCaptureWatchdog();
         startSilenceTimer();
       } else {
+        // The browser recognizer owns the mic; drop the server capture flags
+        // so the worklet cannot also stream this audio.
+        stopCapture();
         browserMicWantedRef.current = true;
         setMicStatus('listening');
         setStatus('listening');
@@ -1620,6 +1640,23 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   }
 
   function connect(sessionId: string, provider: 'sarvam' | 'deepgram' | 'browser' = 'sarvam') {
+    // One session, one socket. A previous socket would keep its own STT
+    // pipeline alive and both would send turns for the same microphone.
+    const previous = socketRef.current;
+    socketRef.current = null;
+    if (previous) {
+      // Detach first: the old socket's close handler must not mark the new
+      // session as errored while its replacement is still connecting.
+      previous.onopen = null;
+      previous.onmessage = null;
+      previous.onerror = null;
+      previous.onclose = null;
+      try {
+        previous.close();
+      } catch {
+        // Already closed.
+      }
+    }
     const socket = new WebSocket(recitationSocketUrl(sessionId, provider));
     socketRef.current = socket;
     socket.onopen = () => {
@@ -1656,6 +1693,10 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
 
   async function startSession() {
     if (!detail) return;
+    // A new run starts from a clean STT slate: no leftover browser
+    // recognizer and no leftover capture from an earlier attempt.
+    stopRecognition();
+    stopCapture();
     // Everything that needs a user activation happens here, synchronously,
     // before the first await: unlock playback, unlock the 16 kHz capture
     // context, and ask for the mic while the click is still live. Without

@@ -29,6 +29,46 @@ function clean(word: string): string {
     .replace(/[^\p{L}\p{N}]/gu, '');
 }
 
+function heardWords(text: string): string[] {
+  return readbackWords(text).map(clean).filter(Boolean);
+}
+
+/**
+ * Join two read-along transcripts without dropping or duplicating words.
+ *
+ * Deepgram ends a segment at each pause and the browser can revise the word it
+ * is still hearing. Keep the fuller version when one contains the other, and
+ * join on the longest shared seam otherwise. Replacing instead of joining was
+ * what made a correctly-read answer look like only its final clause was said.
+ */
+export function mergeHeard(previous: string, next: string): string {
+  const a = (previous || '').trim();
+  const b = (next || '').trim();
+  if (!a) return b;
+  if (!b) return a;
+  const aWords = heardWords(a);
+  const bWords = heardWords(b);
+  if (!aWords.length) return b;
+  if (!bWords.length) return a;
+  if (bWords.length >= aWords.length && aWords.every((word, index) => word === bWords[index])) {
+    return b;
+  }
+  if (aWords.length >= bWords.length && bWords.every((word, index) => word === aWords[index])) {
+    return a;
+  }
+  const limit = Math.min(aWords.length, bWords.length);
+  for (let overlap = limit; overlap > 0; overlap -= 1) {
+    if (
+      aWords.slice(aWords.length - overlap).join(' ') ===
+      bWords.slice(0, overlap).join(' ')
+    ) {
+      const extra = readbackWords(b).slice(overlap).join(' ');
+      return extra ? `${a} ${extra}` : a;
+    }
+  }
+  return `${a} ${b}`;
+}
+
 /**
  * Align what was heard against the answer.
  *

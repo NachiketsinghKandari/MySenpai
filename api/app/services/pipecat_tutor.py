@@ -1097,10 +1097,17 @@ class TutorProcessor(FrameProcessor):
             await self.finalize()
             return
         if self._readback_mode:
-            # The child is reading the model answer back. Keep the text for the
-            # Next tap; do not grade or advance until the client says it is done.
-            self._readback_text = text
-            await self.send({"type": "readback.result", "text": text})
+            # The child is reading the model answer back. Deepgram commits a
+            # segment at each pause, so append instead of replacing; otherwise
+            # only the last clause survives and every earlier word is marked
+            # missed. Do not grade or advance until the client says it is done.
+            self._readback_text = merge_transcript(self._readback_text, text)
+            logger.debug(
+                "Readback heard (%s): %r", source, self._readback_text[-160:]
+            )
+            await self.send(
+                {"type": "readback.result", "text": self._readback_text}
+            )
             return
         # This turn is closing; the next decision starts a new turn shape.
         self._turn_started_at = None
@@ -1512,7 +1519,9 @@ class TutorProcessor(FrameProcessor):
             if text.strip():
                 await self.handle_student_text(text, source="readback")
             return
-        text = (text or self._readback_text or "").strip()
+        # The server has the whole read-along even when the client's last
+        # partial was only the final clause; prefer the fuller transcript.
+        text = merge_transcript(self._readback_text, text).strip()
         if not text:
             return
         self._readback_mode = False
@@ -1834,6 +1843,11 @@ class TutorProcessor(FrameProcessor):
 
     def _finalize_state(self) -> dict:
         """Close the session and build the summary payload. Runs in a thread."""
+        # If the child ended the session mid read-along, keep what Deepgram
+        # heard. It never reached handle_readback_done, so it is not recorded
+        # yet, and the teacher's transcript should still show it.
+        if self._readback_text.strip():
+            self._turn("student", self._readback_text.strip())
         self._flush_pending(commit=False)
         progress_rows = list(self.progress.values())
         progress_map = {
@@ -1963,11 +1977,16 @@ class TutorProcessor(FrameProcessor):
                         logger.debug(
                             "Holding Deepgram final: the child is still speaking."
                         )
+                    partial = (
+                        merge_transcript(self._readback_text, self._pending_stt)
+                        if self._readback_mode
+                        else self._pending_stt
+                    )
                     await self.send(
                         {
                             "type": "transcript.partial",
-                            "text": self._pending_stt,
-                            "heard": self.live_heard(self._pending_stt),
+                            "text": partial,
+                            "heard": self.live_heard(partial),
                         }
                     )
                     # Only arm the confirmation window while the child is not
@@ -1986,11 +2005,14 @@ class TutorProcessor(FrameProcessor):
             if not live:
                 return
             if self._readback_mode:
+                # Same rule for live partials: show the whole read-along so far,
+                # not just the segment Deepgram happens to be revising.
+                combined = merge_transcript(self._readback_text, frame.text)
                 await self.send(
                     {
                         "type": "transcript.partial",
-                        "text": frame.text,
-                        "heard": self.live_heard(frame.text),
+                        "text": combined,
+                        "heard": self.live_heard(combined),
                     }
                 )
                 return

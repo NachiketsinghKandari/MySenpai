@@ -12,6 +12,8 @@ def _tutor() -> TutorProcessor:
     tutor._readback_text = ""
     tutor._awaiting_echo = False
     tutor._echo_reference = "old line"
+    tutor.finished = False
+    tutor.session = SimpleNamespace(status="active", language="en")
     tutor.sent = []
     tutor.spoken = []
 
@@ -59,3 +61,47 @@ def test_readback_without_a_written_answer_falls_back():
     assert tutor._readback_mode is False
     assert tutor.sent == []
     assert tutor.spoken == []
+
+
+def test_readback_keeps_every_segment_the_child_says():
+    tutor = _tutor()
+    tutor._readback_mode = True
+
+    asyncio.run(
+        tutor.handle_student_text(
+            "Photosynthesis is the process", source="deepgram"
+        )
+    )
+    asyncio.run(
+        tutor.handle_student_text(
+            "in which green plants use sunlight", source="deepgram"
+        )
+    )
+
+    assert tutor._readback_text == (
+        "Photosynthesis is the process in which green plants use sunlight"
+    )
+    assert tutor.sent[-1] == {
+        "type": "readback.result",
+        "text": "Photosynthesis is the process in which green plants use sunlight",
+    }
+
+
+def test_stop_request_ends_the_session_instead_of_grading():
+    tutor = _tutor()
+    tutor.finalize_called = False
+
+    async def finalize() -> None:
+        tutor.finalize_called = True
+
+    tutor.finalize = finalize  # type: ignore[method-assign]
+
+    asyncio.run(tutor.handle_student_text("Can we stop?", source="deepgram"))
+
+    assert tutor.finalize_called is True
+    assert tutor.spoken == [("Okay. Let's stop here.", False)]
+    assert tutor.sent[0] == {
+        "type": "transcript.final",
+        "text": "Can we stop?",
+        "source": "deepgram",
+    }

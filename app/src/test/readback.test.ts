@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { alignReadback, readbackWords } from '../lib/readback';
+import { alignReadback, mergeHeard, readbackWords } from '../lib/readback';
 
 const words = (text: string) => readbackWords(text);
 
@@ -60,5 +60,41 @@ describe('readback alignment', () => {
     expect(result.total).toBe(0);
     expect(result.complete).toBe(false);
     expect(result.current).toBe(-1);
+  });
+});
+
+describe('read-along transcript joining', () => {
+  it('keeps the newer text when it repeats and continues the old one', () => {
+    expect(mergeHeard('Photosynthesis is', 'Photosynthesis is the process')).toBe(
+      'Photosynthesis is the process',
+    );
+  });
+
+  it('does not repeat the seam between two segments', () => {
+    expect(mergeHeard('Photosynthesis is the', 'the process in which')).toBe(
+      'Photosynthesis is the process in which',
+    );
+  });
+
+  it('appends a segment that does not overlap', () => {
+    expect(mergeHeard('Photosynthesis is', 'a process')).toBe(
+      'Photosynthesis is a process',
+    );
+  });
+
+  it('turns a correctly-read answer into zero misses', () => {
+    const answer =
+      'Photosynthesis is the process in which green plants use sunlight, carbon dioxide and water to make food, and release oxygen.';
+    // What Deepgram actually sends: one segment per pause.
+    const segments = [
+      'Photosynthesis is the process',
+      'in which green plants use sunlight',
+      'carbon dioxide and water',
+      'to make food and release oxygen',
+    ];
+    const heard = segments.reduce((current, segment) => mergeHeard(current, segment), '');
+    const result = alignReadback(words(answer), heard, true);
+    expect(result.missed).toBe(0);
+    expect(result.complete).toBe(true);
   });
 });
