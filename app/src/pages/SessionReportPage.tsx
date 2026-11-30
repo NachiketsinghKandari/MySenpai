@@ -258,83 +258,97 @@ export function SessionReportPage({ sessionId }: { sessionId: string }) {
             </span>
             <ChevronDown className="summary-listen-chevron" size={18} aria-hidden="true" />
           </summary>
-          <ul className="summary-listen-list">
-            {recordings.map((segment) => {
-              const isPlaying = playingId === segment.id;
-              return (
-                <li key={segment.id}>
-                  <span className="summary-listen-number">Question {segment.question_number}</span>
-                  <span className="summary-listen-duration">
-                    {recordingLength(segment.duration_ms)}
-                  </span>
-                  <button
-                    type="button"
-                    className={`summary-listen-play${isPlaying ? ' is-playing' : ''}`}
-                    onClick={() => toggleRecording(segment)}
-                    aria-label={`${isPlaying ? 'Pause' : 'Play'} question ${segment.question_number} recording`}
-                    aria-pressed={isPlaying}
-                  >
-                    {isPlaying ? <Pause size={16} /> : <Play size={16} />}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+          <div className="summary-listen-scroll">
+            <ul className="summary-listen-list">
+              {recordings.map((segment) => {
+                const isPlaying = playingId === segment.id;
+                return (
+                  <li key={segment.id}>
+                    <span className="summary-listen-number">Question {segment.question_number}</span>
+                    <span className="summary-listen-duration">
+                      {recordingLength(segment.duration_ms)}
+                    </span>
+                    <button
+                      type="button"
+                      className={`summary-listen-play${isPlaying ? ' is-playing' : ''}`}
+                      onClick={() => toggleRecording(segment)}
+                      aria-label={`${isPlaying ? 'Pause' : 'Play'} question ${segment.question_number} recording`}
+                      aria-pressed={isPlaying}
+                    >
+                      {isPlaying ? <Pause size={16} /> : <Play size={16} />}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
         </details>
       )}
 
-      <section className="summary-question-list">
-        <div className="summary-section-head">
+      <details className="summary-question-list">
+        <summary className="summary-section-head summary-question-head">
           <div>
             <p className="eyebrow">Question by question</p>
             <h2>What you explained</h2>
           </div>
-          <span className="soft-note">No marks. Just the answers.</span>
-        </div>
-        {summary.questions.map((question, index) => (
-          <article key={question.question_id} className={`summary-question ${question.complete ? 'is-complete' : ''}`}>
-            <span className="summary-question-number">{question.complete ? <CheckCircle2 size={18} /> : index + 1}</span>
-            <div className="summary-question-body">
-              <h3>{question.prompt}</h3>
-              <div className="summary-question-grid">
-                <div>
-                  <p className="eyebrow">Landed</p>
-                  {question.landed.length ? (
-                    <div className="summary-chips">
-                      {question.landed.map((item) => (
-                        <span key={item} className="summary-chip is-landed">
-                          {item}
-                        </span>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="muted small-copy">Nothing yet. That is okay.</p>
-                  )}
+          <span className="summary-section-toggle">
+            <span className="soft-note">
+              {summary.questions.length} question{summary.questions.length === 1 ? '' : 's'}
+            </span>
+            <ChevronDown size={18} aria-hidden="true" />
+          </span>
+        </summary>
+        <div
+          className="summary-question-scroll"
+          tabIndex={0}
+          role="region"
+          aria-label="Question by question answers"
+        >
+          {summary.questions.map((question, index) => (
+            <article key={question.question_id} className={`summary-question ${question.complete ? 'is-complete' : ''}`}>
+              <span className="summary-question-number">{question.complete ? <CheckCircle2 size={18} /> : index + 1}</span>
+              <div className="summary-question-body">
+                <h3>{question.prompt}</h3>
+                <div className="summary-question-grid">
+                  <div>
+                    <p className="eyebrow">Landed</p>
+                    {question.landed.length ? (
+                      <div className="summary-chips">
+                        {question.landed.map((item) => (
+                          <span key={item} className="summary-chip is-landed">
+                            {item}
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="muted small-copy">Nothing yet. That is okay.</p>
+                    )}
+                  </div>
+                  <div>
+                    <p className="eyebrow">Next time</p>
+                    {question.missing.length ? (
+                      <div className="summary-chips">
+                        {question.missing.map((item) => (
+                          <span key={item} className="summary-chip">
+                            {item}
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="muted small-copy">You covered this question.</p>
+                    )}
+                  </div>
                 </div>
-                <div>
-                  <p className="eyebrow">Next time</p>
-                  {question.missing.length ? (
-                    <div className="summary-chips">
-                      {question.missing.map((item) => (
-                        <span key={item} className="summary-chip">
-                          {item}
-                        </span>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="muted small-copy">You covered this question.</p>
-                  )}
-                </div>
+                {question.follow_up && (
+                  <p className="summary-followup">
+                    <CircleHelp size={15} /> Try this follow-up next time: {question.follow_up}
+                  </p>
+                )}
               </div>
-              {question.follow_up && (
-                <p className="summary-followup">
-                  <CircleHelp size={15} /> Try this follow-up next time: {question.follow_up}
-                </p>
-              )}
-            </div>
-          </article>
-        ))}
-      </section>
+            </article>
+          ))}
+        </div>
+      </details>
 
       <div className="summary-actions">
         <Link to={`/recite/${session.chapter.id}`} className="button button-primary button-large">
