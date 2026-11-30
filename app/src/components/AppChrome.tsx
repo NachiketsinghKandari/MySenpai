@@ -1,5 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, Flame, Home, LogOut, Star, Sprout } from 'lucide-react';
+import {
+  ChevronDown,
+  Flame,
+  GraduationCap,
+  Home,
+  LogOut,
+  Star,
+  Sprout,
+} from 'lucide-react';
 import { Link, useLocation } from '../lib/router';
 import { useAuth } from '../lib/auth';
 
@@ -47,10 +55,23 @@ export function AppHeader() {
 
         <div className="header-right">
           <nav className="main-nav" aria-label="Main navigation">
-            <Link to="/" className={`nav-link ${!isTeacher ? 'is-active' : ''}`}>
-              <Home size={17} aria-hidden="true" />
-              <span>Learn</span>
-            </Link>
+            {user?.role === 'teacher' ? (
+              <Link
+                to="/teacher"
+                className={`nav-link ${isTeacher ? 'is-active' : ''}`}
+              >
+                <GraduationCap size={17} aria-hidden="true" />
+                <span>Studio</span>
+              </Link>
+            ) : (
+              <Link
+                to="/"
+                className={`nav-link ${!isTeacher ? 'is-active' : ''}`}
+              >
+                <Home size={17} aria-hidden="true" />
+                <span>Learn</span>
+              </Link>
+            )}
           </nav>
 
           <div className="account-menu" ref={accountRef}>

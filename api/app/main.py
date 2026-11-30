@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .config import get_settings
 from .db import init_db
-from .routers import auth, catalog, materials, pipecat_ws, sessions, ws
+from .routers import auth, catalog, materials, pipecat_ws, sessions, teacher, ws
 from .schemas import VoiceConfig
 from .seed import seed_demo_data
 from .services.audio_maintenance import maintain_audio_store
@@ -84,6 +84,7 @@ app.add_middleware(
 app.include_router(auth.router)
 app.include_router(catalog.router)
 app.include_router(sessions.router)
+app.include_router(teacher.router)
 app.include_router(materials.router)
 app.include_router(ws.router)
 app.include_router(pipecat_ws.router)

@@ -1,0 +1,175 @@
+import { useEffect, useState } from 'react';
+import { ArrowRight, ClipboardCopy, Headphones, Users } from 'lucide-react';
+import {
+  teacherOverviewRequest,
+  type TeacherOverview,
+} from '../lib/api';
+import { Link } from '../lib/router';
+import { StudioError, StudioLoading, SessionList } from '../components/StudioBits';
+import { copyToClipboard } from '../lib/clipboard';
+import { useToast } from '../components/Toast';
+import { formatRelativeIST } from '../lib/time';
+
+export function TeacherStudioPage() {
+  const toast = useToast();
+  const [overview, setOverview] = useState<TeacherOverview | null>(null);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    teacherOverviewRequest()
+      .then((result) => {
+        if (!cancelled) setOverview(result);
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : 'Could not open the studio.');
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function copyCode(code: string) {
+    const copied = await copyToClipboard(code);
+    toast(
+      copied ? `Join code ${code} copied.` : `Join code: ${code}`,
+      copied ? 'success' : 'info',
+    );
+  }
+
+  if (error) {
+    return (
+      <StudioError
+        title="The studio did not open"
+        message={error}
+        backTo="/login"
+        backLabel="Sign in again"
+      />
+    );
+  }
+
+  if (!overview) return <StudioLoading label="Opening the teacher studio" />;
+
+  const latest =
+    overview.recent_sessions.find((session) => session.status === 'completed') ??
+    overview.recent_sessions[0];
+  const firstName = overview.teacher.name.split(' ')[0];
+
+  return (
+    <div className="page studio-page">
+      <header className="studio-hero">
+        <div className="studio-hero-copy">
+          <p className="eyebrow">Teacher studio</p>
+          <h1>
+            What the class actually <span className="highlighter">said.</span>
+          </h1>
+          <p className="page-lead">
+            Open a recitation to hear the recording, read the transcript, and see
+            which points landed. {firstName}&apos;s students save every session as
+            they finish.
+          </p>
+          <p className="studio-facts">
+            {overview.classes.length} class
+            {overview.classes.length === 1 ? '' : 'es'},{' '}
+            {overview.student_count} student
+            {overview.student_count === 1 ? '' : 's'},{' '}
+            {overview.sessions_this_week} recitation
+            {overview.sessions_this_week === 1 ? '' : 's'} this week
+          </p>
+        </div>
+        {latest && (
+          <Link
+            to={`/teacher/sessions/${latest.session_id}`}
+            className="button button-primary button-large studio-hero-action"
+          >
+            <Headphones size={19} aria-hidden="true" />
+            Open latest recitation
+            <ArrowRight size={18} aria-hidden="true" />
+          </Link>
+        )}
+      </header>
+
+      <section className="studio-section" aria-labelledby="classes-heading">
+        <div className="studio-section-head">
+          <h2 id="classes-heading">Classes</h2>
+          {overview.classes.length > 0 && (
+            <span className="soft-note">
+              {overview.classes[0].last_activity
+                ? `Last recitation ${formatRelativeIST(overview.classes[0].last_activity)}`
+                : 'No recitations yet'}
+            </span>
+          )}
+        </div>
+        {overview.classes.length === 0 ? (
+          <p className="studio-empty">
+            No class is linked to this account yet. Ask an admin to add you as the
+            teacher of a class.
+          </p>
+        ) : (
+          <div className="studio-class-list">
+            {overview.classes.map((classroom) => (
+              <article key={classroom.id} className="studio-class-sheet">
+                <div className="studio-class-head">
+                  <span className="studio-class-mark" aria-hidden="true">
+                    {classroom.name.slice(0, 1)}
+                  </span>
+                  <div className="studio-class-title">
+                    <h3>{classroom.name}</h3>
+                    <p>
+                      {classroom.class_level}, {classroom.subject}
+                    </p>
+                  </div>
+                </div>
+                <p className="studio-class-facts">
+                  <span>
+                    <Users size={15} aria-hidden="true" /> {classroom.student_count}{' '}
+                    student{classroom.student_count === 1 ? '' : 's'}
+                  </span>
+                  <span>
+                    {classroom.sessions_total} recitation
+                    {classroom.sessions_total === 1 ? '' : 's'}
+                  </span>
+                  <span>
+                    {classroom.active_assignments} active assignment
+                    {classroom.active_assignments === 1 ? '' : 's'}
+                  </span>
+                </p>
+                <div className="studio-class-foot">
+                  <button
+                    type="button"
+                    className="studio-join-code"
+                    onClick={() => void copyCode(classroom.join_code)}
+                  >
+                    <ClipboardCopy size={14} aria-hidden="true" />
+                    {classroom.join_code}
+                  </button>
+                  <Link
+                    to={`/teacher/classes/${classroom.id}`}
+                    className="studio-text-link"
+                  >
+                    Open class
+                  </Link>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="studio-section" aria-labelledby="recent-heading">
+        <div className="studio-section-head">
+          <h2 id="recent-heading">Recent recitations</h2>
+          <span className="soft-note">
+            {overview.recent_sessions.length} saved
+          </span>
+        </div>
+        <SessionList
+          sessions={overview.recent_sessions}
+          emptyCopy="No recitation has been saved yet. When a student finishes a chapter, it appears here with the recording and transcript."
+        />
+      </section>
+    </div>
+  );
+}

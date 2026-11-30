@@ -119,6 +119,149 @@ export interface RecitationSummary {
   }>;
 }
 
+export interface TeacherSessionSummary {
+  session_id: string;
+  student_id: string;
+  student_name: string;
+  student_avatar_tone: string;
+  classroom_id: string | null;
+  classroom_name: string | null;
+  chapter_id: string;
+  chapter_title: string;
+  status: 'active' | 'completed';
+  started_at: string;
+  completed_at: string | null;
+  completed_questions: number;
+  total_questions: number;
+  headline: string | null;
+  xp_earned: number;
+  turn_count: number;
+  audio_segments: number;
+  has_audio: boolean;
+  duration_ms: number;
+}
+
+export interface TeacherClassCard {
+  id: string;
+  name: string;
+  class_level: string;
+  subject: string;
+  join_code: string;
+  student_count: number;
+  active_assignments: number;
+  sessions_total: number;
+  last_activity: string | null;
+  latest_session_id: string | null;
+}
+
+export interface TeacherRosterStudent {
+  id: string;
+  name: string;
+  email: string;
+  avatar_tone: string;
+  class_level: string | null;
+  streak: number;
+  xp: number;
+  sessions_total: number;
+  last_session_at: string | null;
+  last_session_id: string | null;
+  last_session_status: 'active' | 'completed' | null;
+  completed_questions: number;
+  total_questions: number;
+  headline: string | null;
+  has_audio: boolean;
+}
+
+export interface TeacherAssignmentSummary {
+  id: string;
+  title: string;
+  chapter_id: string;
+  chapter_title: string;
+  active: boolean;
+  due_at: string | null;
+  submitted_students: number;
+  student_count: number;
+}
+
+export interface TeacherClassDetail {
+  classroom: TeacherClassCard;
+  students: TeacherRosterStudent[];
+  assignments: TeacherAssignmentSummary[];
+  recent_sessions: TeacherSessionSummary[];
+}
+
+export interface TeacherStudentChapter {
+  chapter_id: string;
+  chapter_title: string;
+  session_id: string;
+  question_count: number;
+  completed_questions: number;
+  started_at: string;
+  completed_at: string | null;
+  headline: string | null;
+  landed: string[];
+  grow: string[];
+}
+
+export interface TeacherStudentDetail {
+  student: ApiUser;
+  classroom: ApiClassroom | null;
+  sessions_total: number;
+  sessions_completed: number;
+  last_active: string | null;
+  latest_session_id: string | null;
+  chapters: TeacherStudentChapter[];
+  sessions: TeacherSessionSummary[];
+}
+
+export interface TeacherTurn {
+  id: string;
+  speaker: 'student' | 'assistant' | 'system';
+  kind: string;
+  text: string;
+  question_id: string | null;
+  question: string | null;
+  at: string | null;
+  elapsed_s: number | null;
+  pause_before_ms: number | null;
+}
+
+export interface TeacherQuestionState {
+  question_id: string;
+  number: number;
+  prompt: string;
+  complete: boolean;
+  attempts: number;
+  landed: string[];
+  missing: string[];
+}
+
+export interface TeacherAudio {
+  id: string;
+  duration_ms: number;
+  byte_size: number;
+  content_type: string;
+  created_at: string | null;
+  url: string;
+}
+
+export interface TeacherSessionDetail {
+  session: TeacherSessionSummary;
+  summary: RecitationSummary | null;
+  progress: TeacherQuestionState[];
+  turns: TeacherTurn[];
+  audio: TeacherAudio[];
+  transcript_available: boolean;
+}
+
+export interface TeacherOverview {
+  teacher: ApiUser;
+  classes: TeacherClassCard[];
+  student_count: number;
+  sessions_this_week: number;
+  recent_sessions: TeacherSessionSummary[];
+}
+
 export interface ApiHome {
   user: ApiUser;
   classroom: ApiClassroom | null;
@@ -299,6 +442,28 @@ export function sessionRequest(sessionId: string) {
 
 export function endSessionRequest(sessionId: string) {
   return api<ApiSession>(`/api/sessions/${encodeURIComponent(sessionId)}/end`, { method: 'POST' });
+}
+
+export function teacherOverviewRequest() {
+  return api<TeacherOverview>('/api/teacher/overview');
+}
+
+export function teacherClassRequest(classId: string) {
+  return api<TeacherClassDetail>(`/api/teacher/classes/${encodeURIComponent(classId)}`);
+}
+
+export function teacherStudentRequest(studentId: string) {
+  return api<TeacherStudentDetail>(`/api/teacher/students/${encodeURIComponent(studentId)}`);
+}
+
+export function teacherSessionRequest(sessionId: string) {
+  return api<TeacherSessionDetail>(`/api/teacher/sessions/${encodeURIComponent(sessionId)}`);
+}
+
+/** An <audio> element cannot carry the bearer header; the API accepts ?token. */
+export function teacherAudioUrl(path: string): string {
+  const token = getToken() ?? '';
+  return `${API_BASE}${path}?token=${encodeURIComponent(token)}`;
 }
 
 export function recitationSocketUrl(

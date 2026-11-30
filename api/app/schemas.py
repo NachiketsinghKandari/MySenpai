@@ -163,6 +163,155 @@ class HomeOut(BaseModel):
     recent_sessions: list[SessionState] = Field(default_factory=list)
 
 
+# -- Teacher studio -------------------------------------------------------
+# A teacher reads the same session a child finished: the recording, the
+# transcript, and which points landed. These shapes keep that view to one
+# request per screen instead of making the browser join the database.
+
+
+class TeacherSessionSummary(BaseModel):
+    session_id: str
+    student_id: str
+    student_name: str
+    student_avatar_tone: str
+    classroom_id: str | None = None
+    classroom_name: str | None = None
+    chapter_id: str
+    chapter_title: str
+    status: str
+    started_at: datetime
+    completed_at: datetime | None = None
+    completed_questions: int = 0
+    total_questions: int = 0
+    headline: str | None = None
+    xp_earned: int = 0
+    turn_count: int = 0
+    audio_segments: int = 0
+    has_audio: bool = False
+    duration_ms: int = 0
+
+
+class TeacherClassCard(BaseModel):
+    id: str
+    name: str
+    class_level: str
+    subject: str
+    join_code: str
+    student_count: int = 0
+    active_assignments: int = 0
+    sessions_total: int = 0
+    last_activity: datetime | None = None
+    latest_session_id: str | None = None
+
+
+class TeacherRosterStudent(BaseModel):
+    id: str
+    name: str
+    email: str
+    avatar_tone: str
+    class_level: str | None = None
+    streak: int = 0
+    xp: int = 0
+    sessions_total: int = 0
+    last_session_at: datetime | None = None
+    last_session_id: str | None = None
+    last_session_status: str | None = None
+    completed_questions: int = 0
+    total_questions: int = 0
+    headline: str | None = None
+    has_audio: bool = False
+
+
+class TeacherAssignmentSummary(BaseModel):
+    id: str
+    title: str
+    chapter_id: str
+    chapter_title: str
+    active: bool
+    due_at: datetime | None = None
+    submitted_students: int = 0
+    student_count: int = 0
+
+
+class TeacherClassDetail(BaseModel):
+    classroom: TeacherClassCard
+    students: list[TeacherRosterStudent] = Field(default_factory=list)
+    assignments: list[TeacherAssignmentSummary] = Field(default_factory=list)
+    recent_sessions: list[TeacherSessionSummary] = Field(default_factory=list)
+
+
+class TeacherStudentChapter(BaseModel):
+    chapter_id: str
+    chapter_title: str
+    session_id: str
+    question_count: int = 0
+    completed_questions: int = 0
+    started_at: datetime
+    completed_at: datetime | None = None
+    headline: str | None = None
+    landed: list[str] = Field(default_factory=list)
+    grow: list[str] = Field(default_factory=list)
+
+
+class TeacherStudentDetail(BaseModel):
+    student: UserOut
+    classroom: ClassroomOut | None = None
+    sessions_total: int = 0
+    sessions_completed: int = 0
+    last_active: datetime | None = None
+    latest_session_id: str | None = None
+    chapters: list[TeacherStudentChapter] = Field(default_factory=list)
+    sessions: list[TeacherSessionSummary] = Field(default_factory=list)
+
+
+class TeacherTurnOut(BaseModel):
+    id: str
+    speaker: str
+    kind: str
+    text: str
+    question_id: str | None = None
+    question: str | None = None
+    at: datetime | None = None
+    elapsed_s: int | None = None
+    pause_before_ms: int | None = None
+
+
+class TeacherQuestionState(BaseModel):
+    question_id: str
+    number: int
+    prompt: str
+    complete: bool = False
+    attempts: int = 0
+    landed: list[str] = Field(default_factory=list)
+    missing: list[str] = Field(default_factory=list)
+
+
+class TeacherAudioOut(BaseModel):
+    id: str
+    duration_ms: int = 0
+    byte_size: int = 0
+    content_type: str = "audio/wav"
+    created_at: datetime | None = None
+    url: str
+
+
+class TeacherSessionDetail(BaseModel):
+    session: TeacherSessionSummary
+    summary: dict[str, Any] | None = None
+    progress: list[TeacherQuestionState] = Field(default_factory=list)
+    turns: list[TeacherTurnOut] = Field(default_factory=list)
+    audio: list[TeacherAudioOut] = Field(default_factory=list)
+    transcript_available: bool = False
+
+
+class TeacherOverview(BaseModel):
+    teacher: UserOut
+    classes: list[TeacherClassCard] = Field(default_factory=list)
+    student_count: int = 0
+    sessions_this_week: int = 0
+    recent_sessions: list[TeacherSessionSummary] = Field(default_factory=list)
+
+
 class VoiceConfig(BaseModel):
     # Legacy fields, now resolved rather than raw environment values.
     voice_provider: str

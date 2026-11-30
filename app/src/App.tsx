@@ -7,7 +7,10 @@ import { LoginPage } from './pages/LoginPage';
 import { StudentHomePage } from './pages/StudentHomePage';
 import { RecitePage } from './pages/RecitePage';
 import { SessionReportPage } from './pages/SessionReportPage';
-import { TeacherComingSoonPage } from './pages/TeacherComingSoonPage';
+import { TeacherClassPage } from './pages/TeacherClassPage';
+import { TeacherSessionPage } from './pages/TeacherSessionPage';
+import { TeacherStudioPage } from './pages/TeacherStudioPage';
+import { TeacherStudentPage } from './pages/TeacherStudentPage';
 import { UploadPage } from './pages/UploadPage';
 import { Home, Sprout } from 'lucide-react';
 
@@ -46,6 +49,13 @@ function RedirectHome() {
   return <LoadingScreen />;
 }
 
+function RedirectTo({ to }: { to: string }) {
+  useEffect(() => {
+    navigate(to, { replace: true });
+  }, [to]);
+  return <LoadingScreen />;
+}
+
 function AppRoutes() {
   const { pathname } = useLocation();
   const { user, loading } = useAuth();
@@ -65,6 +75,39 @@ function AppRoutes() {
   }
 
   if (user.role === 'teacher') {
+    if (pathname === '/' || pathname === '') {
+      return <RedirectTo to="/teacher" />;
+    }
+
+    const teacherClassMatch = pathname.match(/^\/teacher\/classes\/([^/]+)$/);
+    const teacherStudentMatch = pathname.match(
+      /^\/teacher\/students\/([^/]+)$/,
+    );
+    const teacherSessionMatch = pathname.match(
+      /^\/teacher\/sessions\/([^/]+)$/,
+    );
+
+    let teacherPage = <NotFound />;
+    if (pathname === '/teacher') {
+      teacherPage = <TeacherStudioPage />;
+    } else if (teacherClassMatch) {
+      teacherPage = (
+        <TeacherClassPage classId={decodeURIComponent(teacherClassMatch[1])} />
+      );
+    } else if (teacherStudentMatch) {
+      teacherPage = (
+        <TeacherStudentPage
+          studentId={decodeURIComponent(teacherStudentMatch[1])}
+        />
+      );
+    } else if (teacherSessionMatch) {
+      teacherPage = (
+        <TeacherSessionPage
+          sessionId={decodeURIComponent(teacherSessionMatch[1])}
+        />
+      );
+    }
+
     return (
       <div className="app-shell">
         <a className="skip-link" href="#main-content">
@@ -72,7 +115,7 @@ function AppRoutes() {
         </a>
         <AppHeader />
         <main id="main-content" className="page-main">
-          <TeacherComingSoonPage />
+          {teacherPage}
         </main>
       </div>
     );
