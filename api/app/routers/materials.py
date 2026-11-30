@@ -18,10 +18,10 @@ from ..deps import CurrentUser, DbSession
 from ..models import Chapter, MaterialImage, Question, Subject
 from ..services.llm import LLMError
 from ..services.materials import (
-    MAX_IMAGES,
     ExtractedQuestion,
     ExtractionResult,
     extract_questions,
+    max_images,
     question_rows,
     store_images,
     transcribe_images,
@@ -68,6 +68,16 @@ class ImportOut(BaseModel):
     image_count: int = 0
 
 
+class MaterialLimitsOut(BaseModel):
+    max_pages: int
+
+
+@router.get("/limits", response_model=MaterialLimitsOut)
+def material_limits(user: CurrentUser) -> MaterialLimitsOut:
+    """One source of truth for the upload UI; the env sets the number."""
+    return MaterialLimitsOut(max_pages=max_images())
+
+
 @router.post("/extract", response_model=ExtractOut)
 async def extract_material(
     user: CurrentUser,
@@ -78,9 +88,10 @@ async def extract_material(
 ) -> ExtractOut:
     if not text.strip() and not files:
         raise HTTPException(status_code=400, detail="Paste the questions or add a photo.")
-    if len(files) > MAX_IMAGES:
+    limit = max_images()
+    if len(files) > limit:
         raise HTTPException(
-            status_code=400, detail=f"Add at most {MAX_IMAGES} photos at a time."
+            status_code=400, detail=f"Add at most {limit} photos at a time."
         )
 
     images: list[tuple[bytes, str]] = []

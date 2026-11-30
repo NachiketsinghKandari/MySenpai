@@ -12,10 +12,21 @@ from .coaching import (
     is_too_short,
     too_short_message,
 )
-from .text import STOPWORDS, natural_list, normalize
+from .text import STOPWORDS, content_words, count_words, natural_list, normalize
+
+# A whole answer said in one fluent turn is closed, not sent back for a retell.
+# Asking a child who just explained everything to "say it again" is what made a
+# correct answer feel unheard.
+FLUENT_ANSWER_WORDS = 8
+
+# A near-exact recital of the written answer is accepted even when one chunk's
+# wording differs. This is the LLM-free guarantee for "the exact answer": the
+# child should never be asked again for a point they just read back verbatim.
+EXPECTED_RECALL = 0.85
 
 __all__ = [
     "DialogueResult",
+    "answer_matches_expected",
     "build_summary",
     "chunk_labels",
     "evaluate_answer",
@@ -28,6 +39,7 @@ __all__ = [
     "phrase_present",
     "question_text",
     "silence_message",
+    "spoken_points",
 ]
 
 
@@ -103,6 +115,54 @@ def _merge_labels(labels: list[str], *groups: list[str]) -> list[str]:
     return [label for label in labels if label in present]
 
 
+def spoken_points(question: Any) -> list[str]:
+    """The child-facing key points, in the order the tutor says them."""
+    points: list[str] = []
+    for chunk in question.recall_chunks or []:
+        spoken = str(chunk.get("spoken") or chunk.get("label") or "").strip()
+        if spoken and spoken not in points:
+            points.append(spoken)
+    return points
+
+
+def answer_matches_expected(text: str, expected: str) -> bool:
+    """True when the answer contains almost every content word of the key.
+
+    Order-free and synonym-free on purpose: this is the deterministic backstop
+    for a child who recites the written answer. Paraphrases are the semantic
+    grader's job, not this one's.
+    """
+    expected_words = set(content_words(expected))
+    if len(expected_words) < 4:
+        return False
+    answer_words = set(content_words(text))
+    if len(answer_words) < 3:
+        return False
+    hits = len(expected_words & answer_words)
+    return hits / len(expected_words) >= EXPECTED_RECALL
+
+
+def _covered_labels(
+    question: Question,
+    text: str,
+    semantic_landed: list[str] | None,
+) -> list[str]:
+    """Key points covered by the words, plus the model's meaning check.
+
+    The two are unioned on purpose: the deterministic matcher is fast and keeps
+    working when the model is unavailable, and the semantic pass catches the
+    same idea said in different words. Neither can add a label that is not in
+    the question's own chunk list.
+    """
+    labels = chunk_labels(question)
+    if answer_matches_expected(text, getattr(question, "expected_answer", "")):
+        return labels
+    hits = set(matched_labels(question.recall_chunks, text))
+    for label in semantic_landed or []:
+        hits.add(label)
+    return [label for label in labels if label in hits]
+
+
 def _close_question(
     question: Question,
     merged: list[str],
@@ -117,7 +177,12 @@ def _close_question(
             landed=merged,
             missing=[],
             complete=False,
-            meta={"attempts": attempts, "coach_step": 0},
+            meta={
+                "attempts": attempts,
+                "coach_step": 0,
+                "reveal": True,
+                "follow_up": question.follow_up,
+            },
         )
     return DialogueResult(
         assistant_text=completed,
@@ -125,7 +190,7 @@ def _close_question(
         landed=merged,
         missing=[],
         complete=True,
-        meta={"attempts": attempts, "coach_step": 0},
+        meta={"attempts": attempts, "coach_step": 0, "reveal": True},
     )
 
 
@@ -140,6 +205,7 @@ def evaluate_answer(
     previous_text: str = "",
     awaiting_echo: bool = False,
     language: str = "en",
+    semantic_landed: list[str] | None = None,
 ) -> DialogueResult:
     labels = chunk_labels(question)
     trap = find_trap(question.traps or [], text)
@@ -175,7 +241,9 @@ def evaluate_answer(
     # The child heard the model answer and was asked to say it back. Whatever
     # comes next closes the question: recitation pedagogy, not a loop.
     if awaiting_echo:
-        merged = _merge_labels(labels, landed, matched_labels(question.recall_chunks, text))
+        merged = _merge_labels(
+            labels, landed, _covered_labels(question, text, semantic_landed)
+        )
         gap = [label for label in labels if label not in merged]
         if gap:
             return DialogueResult(
@@ -201,13 +269,13 @@ def evaluate_answer(
             missing=[],
             complete=True,
             advance=True,
-            meta={"attempts": attempts, "coach_step": 0},
+            meta={"attempts": attempts, "coach_step": 0, "reveal": True},
         )
 
     # The independent run-through. It has to contain the points on its own,
     # otherwise it is another attempt, not a retell.
     if stage == "retell":
-        hits = matched_labels(question.recall_chunks, text)
+        hits = _covered_labels(question, text, semantic_landed)
         gap = [label for label in labels if label not in hits]
         if not gap:
             return _close_question(question, _merge_labels(labels, landed), attempts, language)
@@ -237,13 +305,20 @@ def evaluate_answer(
 
     newly = [
         label
-        for label in matched_labels(question.recall_chunks, text)
+        for label in _covered_labels(question, text, semantic_landed)
         if label not in landed
     ]
     merged = _merge_labels(labels, landed, newly)
     missing = [label for label in labels if label not in merged]
 
     if not missing:
+        # A whole answer in one fluent turn is closed, not sent back for a
+        # retell. When the points were built up across turns, the independent
+        # run-through is still the useful next step.
+        if count_words(text) >= FLUENT_ANSWER_WORDS and (
+            not labels or len(newly) == len(labels)
+        ):
+            return _close_question(question, merged, attempts, language)
         return DialogueResult(
             assistant_text=copy_for(language)["retell_ask"].format(count=len(labels)),
             stage="retell",

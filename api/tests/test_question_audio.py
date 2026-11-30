@@ -116,9 +116,11 @@ def test_each_question_is_its_own_file_with_both_voices(tmp_path):
 
     samples, rate = _read_wav(storage.files[first_key], tmp_path / "first.wav")
     assert rate == 16000
-    # Mic tone starts near 0.0 s, the tutor reply is placed at 1.2 s.
+    # Mic tone starts near 0.0 s; the tutor reply is placed where playback
+    # starts now that the browser streams the clip from its first chunk (0.9 s),
+    # not where generation finished (1.2 s).
     assert _peak(samples, rate, 0.02) >= 900
-    assert _peak(samples, rate, 1.22) >= 1500
+    assert _peak(samples, rate, 0.92) >= 1500
     # The gap between the two turns is silence, not a compressed track.
     assert _peak(samples, rate, 0.5) == 0
 

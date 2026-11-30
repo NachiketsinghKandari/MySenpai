@@ -25,6 +25,7 @@ from .schemas import (
     ProgressOut,
     QuestionOut,
     SessionState,
+    StudyQuestionOut,
     SubjectOut,
     UserOut,
 )
@@ -35,12 +36,30 @@ def question_out(question: Question) -> QuestionOut:
     return QuestionOut.model_validate(question)
 
 
+def study_question_out(question: Question) -> StudyQuestionOut:
+    points: list[str] = []
+    for chunk in question.recall_chunks or []:
+        spoken = str(chunk.get("spoken") or chunk.get("label") or "").strip()
+        if spoken and spoken not in points:
+            points.append(spoken)
+    return StudyQuestionOut(
+        id=question.id,
+        number=question.number,
+        prompt=question.prompt,
+        prompt_hi=question.prompt_hi,
+        prompt_hinglish=question.prompt_hinglish,
+        answer=question.expected_answer or "",
+        points=points,
+    )
+
+
 def chapter_summary(db: Session, chapter: Chapter) -> ChapterSummary:
     count = db.scalar(select(func.count(Question.id)).where(Question.chapter_id == chapter.id)) or 0
     return ChapterSummary(
         id=chapter.id,
         title=chapter.title,
         summary=chapter.summary,
+        language=chapter.language or "en",
         emoji=chapter.emoji,
         class_level=chapter.class_level,
         subject_id=chapter.subject_id,

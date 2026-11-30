@@ -75,6 +75,7 @@ class Chapter(Base):
     class_level: Mapped[str] = mapped_column(String(30))
     title: Mapped[str] = mapped_column(String(160))
     summary: Mapped[str] = mapped_column(Text, default="")
+    language: Mapped[str] = mapped_column(String(20), default="en")
     ncert_ref: Mapped[str | None] = mapped_column(String(160), nullable=True)
     emoji: Mapped[str] = mapped_column(String(16), default="")
     published: Mapped[bool] = mapped_column(Boolean, default=True)

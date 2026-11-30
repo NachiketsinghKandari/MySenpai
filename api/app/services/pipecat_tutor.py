@@ -42,12 +42,14 @@ from ..models import (
 from ..serializers import chapter_summary, progress_out, question_out, session_state
 from ..services.coaching import (
     advance_message,
-    copy_for,
     decide,
     remaining_message,
     silence_may_advance,
 )
+from ..services.coverage import check_coverage
 from ..services.dialogue import (
+    FLUENT_ANSWER_WORDS,
+    answer_matches_expected,
     build_summary,
     chunk_labels,
     evaluate_answer,
@@ -55,6 +57,7 @@ from ..services.dialogue import (
     is_question_covered,
     matched_labels,
     question_text,
+    spoken_points,
 )
 from ..services.live_coach import LiveCoach
 from ..services.decisions import DecisionGate
@@ -72,6 +75,97 @@ SendJson = Callable[[dict], Awaitable[None]]
 
 logger = logging.getLogger(__name__)
 
+# Words a child rarely ends a finished thought on. If a transcript stops here,
+# the confirmation window stays long: the thought is visibly unfinished.
+_TRAILING_OPEN_WORDS = {
+    "a",
+    "an",
+    "and",
+    "are",
+    "as",
+    "at",
+    "because",
+    "but",
+    "by",
+    "for",
+    "from",
+    "if",
+    "in",
+    "into",
+    "is",
+    "it",
+    "its",
+    "like",
+    "of",
+    "on",
+    "or",
+    "so",
+    "than",
+    "that",
+    "the",
+    "then",
+    "to",
+    "uh",
+    "um",
+    "was",
+    "were",
+    "which",
+    "while",
+    "with",
+}
+
+
+def transcript_looks_complete(text: str) -> bool:
+    """True when a partial reads like a finished thought, not a mid-clause.
+
+    Deepgram's interims often carry no punctuation, so this uses the only
+    signal available: enough words, ending on something other than a
+    conjunction, preposition or filler. It is a latency hint, never a grade.
+    """
+    raw = (text or "").strip()
+    words = normalize(text).split()
+    if len(words) < 5:
+        return False
+    if raw.endswith((".", "?", "!", "।")):
+        return True
+    # A connector anywhere in the last few words means a clause is still open
+    # ("a process in which plants", "the pigment is present in the").
+    return not any(word in _TRAILING_OPEN_WORDS for word in words[-3:])
+
+
+def same_turn_text(candidate: str, graded: str) -> bool:
+    """True when ``candidate`` is the same child turn as ``graded``.
+
+    Deepgram emits a cheap interim final and then the polished final for one
+    utterance. Grading both double-counts the turn and, worse, the second one
+    can barge in on the reply the first one already produced. Punctuation and
+    a filler word or two are the usual differences, so compare on normalised
+    tokens with a tolerant overlap.
+    """
+    left = normalize(candidate)
+    right = normalize(graded)
+    if not left or not right:
+        return False
+    if left == right:
+        return True
+    left_words = left.split()
+    right_words = right.split()
+    if not left_words or not right_words:
+        return False
+    # A single word is a real answer on its own ("oxygen"). Only the exact
+    # match above may drop it.
+    if len(left_words) < 2 or len(right_words) < 2:
+        return False
+    short, long = (
+        (left_words, right_words)
+        if len(left_words) <= len(right_words)
+        else (right_words, left_words)
+    )
+    if f" {' '.join(short)} " in f" {' '.join(long)} ":
+        return True
+    left_set, right_set = set(left_words), set(right_words)
+    return len(left_set & right_set) / max(len(left_set), len(right_set)) >= 0.85
+
 
 class WebSocketTTSSink(FrameProcessor):
     """Forward Pipecat TTS frames to the existing React client as JSON."""
@@ -81,7 +175,7 @@ class WebSocketTTSSink(FrameProcessor):
         send_json: SendJson,
         *,
         on_speaking_started: Callable[[], None] | None = None,
-        on_speaking_finished: Callable[[float], None] | None = None,
+        on_speaking_finished: Callable[[float, float], None] | None = None,
         on_speaking_interrupted: Callable[[], None] | None = None,
         **kwargs,
     ) -> None:
@@ -92,6 +186,7 @@ class WebSocketTTSSink(FrameProcessor):
         self._on_speaking_interrupted = on_speaking_interrupted
         self._clip_samples = 0
         self._clip_rate = 24000
+        self._clip_started_at = 0.0
 
     async def _send(self, payload: dict) -> None:
         try:
@@ -106,6 +201,7 @@ class WebSocketTTSSink(FrameProcessor):
         if isinstance(frame, TTSStartedFrame):
             self._clip_samples = 0
             self._clip_rate = 24000
+            self._clip_started_at = time.monotonic()
             if self._on_speaking_started:
                 self._on_speaking_started()
             await self._send({"type": "assistant.start"})
@@ -121,11 +217,18 @@ class WebSocketTTSSink(FrameProcessor):
             )
         elif isinstance(frame, TTSStoppedFrame):
             # TTS finishes generating long before the browser finishes playing.
-            # Report the clip length so the tutor measures silence from the end
-            # of the audio, not from the end of the download.
+            # The browser now plays from the first chunk, so playback began
+            # ``lead_s`` ago; the remaining audio is what the tutor should wait
+            # for. The lead also tells it when the mic is clear again, instead
+            # of keeping the echo guard on after the clip is over.
             duration_s = self._clip_samples / max(1, self._clip_rate)
+            lead_s = (
+                max(0.0, time.monotonic() - self._clip_started_at)
+                if self._clip_started_at
+                else 0.0
+            )
             if self._on_speaking_finished:
-                self._on_speaking_finished(duration_s)
+                self._on_speaking_finished(duration_s, lead_s)
             await self._send({"type": "assistant.end"})
         elif isinstance(frame, InterruptionFrame):
             self._clip_samples = 0
@@ -193,15 +296,24 @@ class TutorProcessor(FrameProcessor):
         self._last_interim = ""
         self._last_interim_at = 0.0
         self._pending_timer: asyncio.Task | None = None
+        # One id per turned-over transcript. A grade bumps the epoch; a
+        # confirmation armed before that grade is stale and must not fire.
+        self._grade_epoch = 0
+        self._pending_epoch = 0
         self._vad_speaking = False
+        # Last time the child started speaking. Deliberately survives VAD stop:
+        # a transcript that arrives after the child finished must not interrupt
+        # a reply that started later.
+        self._vad_started_at = 0.0
         self._assistant_speaking = False
+        self._assistant_started_at = 0.0
         self._idle_timer: asyncio.Task | None = None
         self._last_spoken_at = 0.0
         self._playback_ends_at = 0.0
         self._last_student_text = ""
         self._awaiting_echo = False
-        # Exact-duplicate guard for a Deepgram final that lands just after the
-        # confirmation flush already graded the same turn.
+        # Duplicate guard for Deepgram's interim final plus polished final for
+        # the same child turn.
         self._graded_turn_text = ""
         self._graded_turn_at = 0.0
         # Duplex audio: the mic keeps streaming while Senpai speaks, so the
@@ -233,6 +345,16 @@ class TutorProcessor(FrameProcessor):
         self._last_coach_line = ""
         self._last_coach_at = 0.0
         self._pause_nudge_at = 0.0
+        # The pause nudge and the silence ladder used to name the same missing
+        # point twice in different words (a long line, then "Next: X."). This
+        # key identifies one ask: the missing point plus how much has landed.
+        self._nudge_key: tuple[str, int] | None = None
+        self._nudge_at = 0.0
+        # A correct answer gets its model answer revealed and read before the
+        # next question. The advance waits for that clip to finish.
+        self._advance_after_reveal: str | None = None
+        self._follow_up_after_reveal: str = ""
+        self._reveal_task: asyncio.Task | None = None
         # Every coaching line said about the current question. `_last_coach_line`
         # alone lets an A -> B -> A pattern repeat A.
         self._said_lines: set[str] = set()
@@ -489,6 +611,7 @@ class TutorProcessor(FrameProcessor):
         progress: QuestionProgress,
         text: str,
         source: str,
+        semantic_landed: list[str] | None = None,
     ) -> tuple[Any, dict]:
         """Grade one turn and persist everything it changed. Runs in a thread."""
         self._turn("student", text)
@@ -502,6 +625,7 @@ class TutorProcessor(FrameProcessor):
             previous_text=self._last_student_text,
             awaiting_echo=self._awaiting_echo,
             language=self.session.language,
+            semantic_landed=semantic_landed,
         )
         self._last_student_text = text
         previous_landed = set(progress.landed_labels or [])
@@ -600,6 +724,30 @@ class TutorProcessor(FrameProcessor):
             return True
         return False
 
+    def _belongs_to_graded_turn(self) -> bool:
+        """True when the current speech began before the last grade.
+
+        Deepgram's polished final for a turn can arrive after that turn was
+        already graded, sometimes before Tara has started her reply. Its text
+        is the answer we just handled, so accumulating it glues two turns
+        together. The speech onset is the reliable discriminator: a genuinely
+        new answer begins after the previous grade.
+        """
+        if not self._vad_started_at or not self._graded_turn_at:
+            return False
+        return self._vad_started_at < self._graded_turn_at
+
+    def _barge_in_is_live(self) -> bool:
+        """True when the child started speaking while (or after) Tara did.
+
+        A final that arrives after the child finished is a transcript of an
+        earlier turn. It must never interrupt the reply that started later:
+        that is how a stale "photosynthesis." cut off a fresh sentence.
+        """
+        if not self._vad_started_at or not self._assistant_started_at:
+            return False
+        return self._vad_started_at >= self._assistant_started_at - 0.15
+
     async def _maybe_barge_in(self, text: str, min_words: int = 1) -> bool:
         """Cut Senpai off once the child's words are actually transcribed."""
         if not self._assistant_speaking or not text.strip() or self._is_echo(text):
@@ -608,7 +756,11 @@ class TutorProcessor(FrameProcessor):
         # second word so the tutor is not cut off by his own first syllable.
         if len(text.split()) < min_words:
             return False
-        logger.info("Barge-in after %r", text[:60])
+        if not self._barge_in_is_live():
+            logger.info("Ignored late transcript during playout: %r", text[:60])
+            return False
+        waited = max(0.0, time.monotonic() - self._vad_started_at)
+        logger.info("Barge-in after %.2fs: %r", waited, text[:60])
         self._cancel_playback_end()
         self._assistant_speaking = False
         self._assistant_stopped_at = time.monotonic()
@@ -628,7 +780,15 @@ class TutorProcessor(FrameProcessor):
         self._coach_question_id = question_id
         self._last_coach_line = ""
         self._last_coach_at = 0.0
+        self._nudge_key = None
+        self._nudge_at = 0.0
         self._said_lines.clear()
+        # Question boundary. Turn text and the duplicate guard belong to the
+        # question that just closed; carrying them into the next one made the
+        # repetition check compare a fresh answer with the previous question.
+        self._last_student_text = ""
+        self._graded_turn_text = ""
+        self._graded_turn_at = 0.0
 
     def _schedule_live_coach(self, partial: str) -> None:
         # No words, no nudge. Silence is the idle coach's job; a pause nudge
@@ -771,19 +931,36 @@ class TutorProcessor(FrameProcessor):
             if label not in landed:
                 landed.append(label)
         missing = [label for label in chunk_labels(question) if label not in landed]
-        if missing:
-            line = remaining_message(
+        # A long partial is likely a whole answer that the pause interrupted.
+        # Read its meaning before naming a point the child already made, but
+        # only when the words alone left a gap.
+        if missing and count_words(partial) >= FLUENT_ANSWER_WORDS:
+            semantic_landed = await check_coverage(
                 question,
-                landed=landed,
-                missing=missing,
+                partial,
                 language=self.session.language,
+                timeout_s=min(0.9, get_settings().semantic_grader_timeout_s),
             )
-        elif progress.stage != "retell":
-            line = copy_for(self.session.language)["retell_ask"].format(
-                count=len(chunk_labels(question))
-            )
-        else:
+            for label in semantic_landed or []:
+                if label not in landed:
+                    landed.append(label)
+            missing = [label for label in chunk_labels(question) if label not in landed]
+        if not missing:
+            # Every point is already said. Stay quiet and let the final turn
+            # close it; a retell ask over a pause is a nag.
             return
+        first_key = (missing[0], len(landed))
+        now = time.monotonic()
+        if self._nudge_key == first_key and now - self._nudge_at < 20:
+            # This exact gap was named moments ago. A shorter wording of the
+            # same ask is still the same ask.
+            return
+        line = remaining_message(
+            question,
+            landed=landed,
+            missing=missing,
+            language=self.session.language,
+        )
         if not line:
             return
         if normalize(line) in self._said_lines:
@@ -827,6 +1004,8 @@ class TutorProcessor(FrameProcessor):
         self._last_coach_at = time.monotonic()
         self._last_coach_line = line
         self._pause_nudge_at = time.monotonic()
+        self._nudge_key = first_key
+        self._nudge_at = self._pause_nudge_at
         # The nudge is answering this pause, so the delayed Deepgram commit
         # must not grade it as the child's turn.
         self._cancel_pending_timer()
@@ -853,17 +1032,27 @@ class TutorProcessor(FrameProcessor):
             return
         normalized = normalize(text)
         if source not in {"typed", "browser"}:
-            # Deepgram's final can land just after our confirmation flush. If
-            # it repeats the turn we already graded, do not count it twice.
+            # Deepgram emits a cheap final and then the polished final for the
+            # same utterance. Grading both double-counts the turn, and the
+            # second grade interrupts the reply the first one produced.
             if (
                 normalized
-                and normalized == self._graded_turn_text
-                and time.monotonic() - self._graded_turn_at < 6.0
+                and time.monotonic() - self._graded_turn_at < 8.0
+                and same_turn_text(text, self._graded_turn_text)
             ):
                 logger.info("Dropped duplicate turn: %r", text[:60])
+                # Drop the leftover too. A polished final that lands after the
+                # interim was graded must not merge into the next answer.
+                self._pending_stt = ""
+                self._last_interim = ""
                 return
             self._graded_turn_text = normalized
             self._graded_turn_at = time.monotonic()
+        # Anything that reaches the grader invalidates a confirmation that was
+        # armed for an earlier fragment of this turn.
+        self._grade_epoch += 1
+        started_at = time.monotonic()
+        coverage_ms = 0.0
         self._cancel_idle()
 
         async with self.lock:
@@ -872,9 +1061,46 @@ class TutorProcessor(FrameProcessor):
                 await self.finalize()
                 return
             question, progress = current
+            # Deterministic first. The exact-answer and per-point checks are
+            # free; the model is asked to map meaning only when they leave a
+            # gap. A follow-up closes the question on any answer, so there is
+            # nothing to map there either.
+            semantic_landed = None
+            if progress.stage != "followup":
+                labels = chunk_labels(question)
+                covered = set(matched_labels(question.recall_chunks, text))
+                if answer_matches_expected(
+                    text, getattr(question, "expected_answer", "")
+                ):
+                    covered = set(labels)
+                if any(label not in covered for label in labels):
+                    coverage_started = time.monotonic()
+                    semantic_landed = await check_coverage(
+                        question,
+                        text,
+                        language=self.session.language,
+                        # Best-effort mapping, not a required step: a slow
+                        # model must not hold the reply. 3 s here was audible.
+                        timeout_s=min(0.6, get_settings().semantic_grader_timeout_s),
+                    )
+                    coverage_ms = (time.monotonic() - coverage_started) * 1000
 
+            grade_started = time.monotonic()
             result, progress_payload = await self._run_db(
-                lambda: self._apply_student_turn(question, progress, text, source)
+                lambda: self._apply_student_turn(
+                    question,
+                    progress,
+                    text,
+                    source,
+                    semantic_landed=semantic_landed,
+                )
+            )
+            logger.info(
+                "Turn graded in %.0fms (coverage=%.0fms grade=%.0fms source=%s)",
+                (time.monotonic() - started_at) * 1000,
+                coverage_ms,
+                (time.monotonic() - grade_started) * 1000,
+                source,
             )
 
             coach_reason = result.meta.get("coach_reason")
@@ -921,7 +1147,31 @@ class TutorProcessor(FrameProcessor):
             # forced advances still get their own line.
             recent_nudge = time.monotonic() - self._pause_nudge_at < 2.5
             same_as_last = normalize(result.assistant_text) in self._said_lines
-            if same_as_last:
+            reveal_answer = ""
+            reveal_follow_up = ""
+            if result.meta.get("reveal"):
+                reveal_answer = str(question.expected_answer or "").strip()
+                reveal_follow_up = str(result.meta.get("follow_up") or "").strip()
+            if reveal_answer:
+                # The answer itself is the line. Speaking it with the echo
+                # reference on lets the mic drop a child who repeats it while
+                # it plays; the client shows the same words as they are read.
+                self._advance_after_reveal = (
+                    "followup" if reveal_follow_up else "Next question."
+                )
+                self._follow_up_after_reveal = reveal_follow_up
+                self._pending_stt = ""
+                self._last_interim = ""
+                await self.send(
+                    {
+                        "type": "answer.reveal",
+                        "question_id": question.id,
+                        "answer": reveal_answer,
+                        "points": spoken_points(question),
+                    }
+                )
+                await self.speak(reveal_answer, echo_reference=True)
+            elif same_as_last:
                 logger.info("Skipped repeated line: %r", result.assistant_text[:60])
             elif result.trap or result.complete or result.advance or not recent_nudge:
                 await self.speak(result.assistant_text, echo_reference=False)
@@ -935,7 +1185,16 @@ class TutorProcessor(FrameProcessor):
                         question, progress, complete=result.complete
                     )
                 )
-                await self._advance("Next question.", advanced=True)
+                if reveal_answer:
+                    # The exact clip length arrives with TTSStoppedFrame; this
+                    # estimate is the fallback if that event never comes.
+                    self._schedule_reveal_fallback(reveal_answer)
+                else:
+                    await self._advance("Next question.", advanced=True)
+            elif reveal_follow_up:
+                # The main answer is revealed now; the follow-up is asked after
+                # the clip, so the child sees the answer they just earned.
+                self._schedule_reveal_fallback(reveal_answer)
 
     def _advance_index(self, *, commit: bool = True) -> None:
         self.index += 1
@@ -945,6 +1204,10 @@ class TutorProcessor(FrameProcessor):
 
     async def _advance(self, intro: str, *, advanced: bool = False) -> None:
         self._cancel_idle()
+        self._cancel_pending_timer()
+        self._advance_after_reveal = None
+        self._follow_up_after_reveal = ""
+        self._cancel_reveal_advance()
         self._turn_started_at = None
         self._segment_count = 0
         if not advanced:
@@ -957,24 +1220,36 @@ class TutorProcessor(FrameProcessor):
     def on_assistant_started(self) -> None:
         """Senpai started speaking: the child is listening, not stalling."""
         self._assistant_speaking = True
+        self._assistant_started_at = time.monotonic()
         self._cancel_playback_end()
         self._cancel_live_coach()
         self._cancel_idle()
 
-    def on_assistant_finished(self, duration_s: float = 0.0) -> None:
+    def on_assistant_finished(self, duration_s: float = 0.0, lead_s: float = 0.0) -> None:
         """TTS stopped *generating*; the browser is still playing the clip.
 
         The mic is open the whole time, so `_assistant_speaking` must stay true
         until playback actually ends. Otherwise the last words of the clip are
-        transcribed and graded as the child's answer.
+        transcribed and graded as the child's answer. A normal line streams
+        from its first chunk, so ``lead_s`` of it has already played; the
+        reveal is buffered by the client and starts only now.
         """
         clip = max(0.0, float(duration_s or 0.0))
         now = time.monotonic()
-        self._playback_ends_at = max(now, self._playback_ends_at) + clip
+        if self._advance_after_reveal:
+            playback_s = clip
+        else:
+            playback_s = max(0.0, clip - max(0.0, float(lead_s or 0.0)))
+        self._playback_ends_at = max(now, self._playback_ends_at) + playback_s
         self._last_spoken_at = self._playback_ends_at
         self._assistant_speaking = True
         self._schedule_playback_end(self._playback_ends_at - now)
-        self._arm_idle(self._playback_ends_at - now + self.idle_coach_s)
+        if self._advance_after_reveal:
+            # The next question waits for the answer clip, not for the idle
+            # coach. The exact clip length is better than the fallback estimate.
+            self._schedule_reveal_advance(clip)
+        else:
+            self._arm_idle(self._playback_ends_at - now + self.idle_coach_s)
 
     def _schedule_playback_end(self, delay: float) -> None:
         self._cancel_playback_end()
@@ -998,6 +1273,50 @@ class TutorProcessor(FrameProcessor):
         if self._pending_stt and not self._vad_speaking:
             self._reset_pending_timer()
 
+    def _cancel_reveal_advance(self) -> None:
+        if self._reveal_task:
+            self._reveal_task.cancel()
+            self._reveal_task = None
+
+    def _schedule_reveal_advance(self, clip_s: float) -> None:
+        """Wait for the answer clip, then ask the next question."""
+        self._cancel_reveal_advance()
+        self._reveal_task = asyncio.create_task(
+            self._advance_after_reveal_delay(max(0.25, clip_s) + 0.25)
+        )
+
+    def _schedule_reveal_fallback(self, text: str) -> None:
+        """Advance by estimate when TTSStoppedFrame never arrives."""
+        if self._reveal_task and not self._reveal_task.done():
+            return
+        words = max(1, len((text or "").split()))
+        self._cancel_reveal_advance()
+        self._reveal_task = asyncio.create_task(
+            self._advance_after_reveal_delay(words / 2.2 + 1.5)
+        )
+
+    async def _advance_after_reveal_delay(self, delay: float) -> None:
+        try:
+            await asyncio.sleep(max(0.0, delay))
+        except asyncio.CancelledError:
+            return
+        self._reveal_task = None
+        action = self._advance_after_reveal
+        follow_up = self._follow_up_after_reveal
+        self._advance_after_reveal = None
+        self._follow_up_after_reveal = ""
+        if not action or self.finished or self.session.status != "active":
+            return
+        await self.send({"type": "answer.reveal.end"})
+        # Give the client its exit beat: the answer words fade and the mic
+        # travels back before the next prompt arrives.
+        await asyncio.sleep(0.28)
+        if action == "followup":
+            if follow_up:
+                await self.speak(follow_up, echo_reference=True)
+            return
+        await self._advance(action, advanced=True)
+
     def on_assistant_interrupted(self) -> None:
         """Playback was cut short: the child is talking now."""
         self._cancel_playback_end()
@@ -1005,11 +1324,24 @@ class TutorProcessor(FrameProcessor):
         self._assistant_stopped_at = time.monotonic()
         self._playback_ends_at = time.monotonic()
         self._last_spoken_at = self._playback_ends_at
+        if self._advance_after_reveal:
+            # The question is already closed. Do not leave the child looking at
+            # a stopped reveal; move on a beat after the interruption.
+            self._cancel_reveal_advance()
+            self._reveal_task = asyncio.create_task(
+                self._advance_after_reveal_delay(0.4)
+            )
+            return
         self._arm_idle(self.idle_coach_s)
 
     def _arm_idle(self, delay: float | None = None) -> None:
         self._cancel_idle()
-        if self.idle_coach_s <= 0 or self.finished or self.session.status != "active":
+        if (
+            self.idle_coach_s <= 0
+            or self.finished
+            or self.session.status != "active"
+            or self._advance_after_reveal
+        ):
             return
         wait = self.idle_coach_s if delay is None else max(0.0, delay)
         self._idle_timer = asyncio.create_task(self._idle_then_coach(wait))
@@ -1025,7 +1357,12 @@ class TutorProcessor(FrameProcessor):
         except asyncio.CancelledError:
             return
         self._idle_timer = None
-        if self.finished or self._vad_speaking or self._assistant_speaking:
+        if (
+            self.finished
+            or self._vad_speaking
+            or self._assistant_speaking
+            or self._advance_after_reveal
+        ):
             return
         if self._pending_stt.strip():
             return
@@ -1122,12 +1459,21 @@ class TutorProcessor(FrameProcessor):
                 )
                 await self._advance("Next question.", advanced=True)
                 return
+            step = self.coach_step(question.id)
+            first_key = (missing[0], len(landed))
+            if (
+                self._nudge_key == first_key
+                and time.monotonic() - self._nudge_at < 30
+            ):
+                # The pause nudge already named this point in a longer line.
+                # Escalate instead of saying the same ask in fewer words.
+                step = max(step, 2)
             decision = decide(
                 question,
                 landed=landed,
                 missing=missing,
                 stage=progress.stage,
-                step=self.coach_step(question.id),
+                step=step,
                 language=self.session.language,
                 default_cue=hint_text(question, self.session.language),
                 reason="silence",
@@ -1136,6 +1482,8 @@ class TutorProcessor(FrameProcessor):
                 return
             if normalize(decision.text) in self._said_lines:
                 return
+            self._nudge_key = first_key
+            self._nudge_at = time.monotonic()
             self._coach_steps[question.id] = decision.step
             self._awaiting_echo = decision.awaiting_echo
             self._last_coach_line = decision.text
@@ -1182,6 +1530,7 @@ class TutorProcessor(FrameProcessor):
                 self._coach_task,
                 self._playback_task,
                 self._decision_task,
+                self._reveal_task,
             )
             if task is not None
         ]
@@ -1192,21 +1541,63 @@ class TutorProcessor(FrameProcessor):
         self._coach_task = None
         self._playback_task = None
         self._decision_task = None
+        self._reveal_task = None
+        self._advance_after_reveal = None
+        self._follow_up_after_reveal = ""
         if pending:
             # Let them unwind before the decision client and Session go away.
             await asyncio.gather(*pending, return_exceptions=True)
         await self.decision.close()
         await super().cleanup()
 
+    def _confirm_window_s(self) -> float:
+        """How long to wait after the child stops before grading the interim.
+
+        One deadline per turn, armed at the VAD stop. A late Deepgram segment
+        used to restart it, which added the whole window again to every
+        answer. A partial that already reads as a finished thought gets the
+        shorter window; a mid-clause stop keeps the patient one.
+        """
+        text = merge_transcript(self._pending_stt, self._last_interim)
+        fast = min(get_settings().turn_confirm_fast_s, self.turn_silence_s)
+        return fast if transcript_looks_complete(text) else self.turn_silence_s
+
     def _reset_pending_timer(self) -> None:
+        if self._pending_timer and not self._pending_timer.done():
+            # Already waiting on this turn. Re-arming here is what turned a
+            # 2.4 s deadline into 4.1 s plus another segment.
+            return
         self._cancel_pending_timer()
-        if self.stt_provider == "deepgram" and self._pending_stt:
-            self._pending_timer = asyncio.create_task(self._flush_pending_stt())
+        if self.stt_provider != "deepgram":
+            return
+        if not merge_transcript(self._pending_stt, self._last_interim):
+            return
+        self._pending_epoch = self._grade_epoch
+        self._pending_timer = asyncio.create_task(self._flush_pending_stt())
 
     async def _flush_pending_stt(self) -> None:
+        window = self._confirm_window_s()
         try:
-            await asyncio.sleep(self.turn_silence_s)
+            await asyncio.sleep(window)
         except asyncio.CancelledError:
+            return
+        self._pending_timer = None
+        if self._grade_epoch != self._pending_epoch:
+            # A Deepgram final (or the decision gate) already graded this turn.
+            # Grading the leftover fragment again is what re-asked a question
+            # and cut off the answer it had just started.
+            leftover = merge_transcript(self._pending_stt, self._last_interim)
+            if same_turn_text(leftover, self._graded_turn_text):
+                logger.info(
+                    "Skipped stale confirmation duplicate: %r", leftover[:60]
+                )
+                self._pending_stt = ""
+                self._last_interim = ""
+                return
+            # New words said after the grade: they belong to the next turn.
+            logger.info("Confirmation restarted for words after the last grade.")
+            self._pending_epoch = self._grade_epoch
+            self._pending_timer = asyncio.create_task(self._flush_pending_stt())
             return
         # Deepgram's own final for the last segment can land after this window.
         # The live partial is the only record of those words, so use it.
@@ -1215,11 +1606,13 @@ class TutorProcessor(FrameProcessor):
             self._pending_stt = ""
             self._last_interim = ""
             return
+        if self._assistant_speaking:
+            return
         # Normal path on the English side: VAD said the child stopped and no
         # speech restarted within the confirmation window.
         logger.info(
             "Deepgram turn confirmed after %.1fs of silence (%d chars).",
-            self.turn_silence_s,
+            window,
             len(text),
         )
         try:
@@ -1287,6 +1680,9 @@ class TutorProcessor(FrameProcessor):
         self._cancel_idle()
         self._cancel_live_coach()
         self._cancel_playback_end()
+        self._cancel_reveal_advance()
+        self._advance_after_reveal = None
+        self._follow_up_after_reveal = ""
         if self.finished or self.session.status == "completed":
             self.finished = True
             return
@@ -1317,6 +1713,18 @@ class TutorProcessor(FrameProcessor):
                     # echo. A real barge-in clears _assistant_speaking above.
                     logger.info("Dropped Tara's own audio from the turn: %r", text[:60])
                     return
+                if self._assistant_speaking and not self._vad_speaking:
+                    # Tara is replying and the child is quiet: this is a late
+                    # segment for the turn already graded. Keeping it glued
+                    # this answer onto the next one.
+                    logger.info("Ignored late final during playout: %r", text[:60])
+                    return
+                if self._belongs_to_graded_turn():
+                    # Same rule, but it also covers the gap before Tara starts.
+                    logger.info("Ignored final from the graded turn: %r", text[:60])
+                    self._pending_stt = ""
+                    self._last_interim = ""
+                    return
 
             # Deepgram emits a final segment at natural phrase boundaries, not
             # only at the end of the child's turn. Accumulate segments until
@@ -1334,7 +1742,10 @@ class TutorProcessor(FrameProcessor):
                 )
                 self._pending_stt = f"{self._pending_stt} {text}".strip()
                 self._segment_count += 1
-                if speech_final or from_finalize:
+                # A final only ends the turn when the local VAD agrees the
+                # child is quiet. Deepgram's endpointing can fire inside a
+                # thinking pause; committing there grades half an answer.
+                if (speech_final or from_finalize) and not self._vad_speaking:
                     logger.debug(
                         "Committing Deepgram turn (%s) with %d chars.",
                         "speech_final" if speech_final else "from_finalize",
@@ -1342,6 +1753,10 @@ class TutorProcessor(FrameProcessor):
                     )
                     await self._commit_pending_stt()
                 else:
+                    if self._vad_speaking:
+                        logger.debug(
+                            "Holding Deepgram final: the child is still speaking."
+                        )
                     await self.send(
                         {
                             "type": "transcript.partial",
@@ -1370,6 +1785,12 @@ class TutorProcessor(FrameProcessor):
                 # Still Tara's audio. Barge-in above had its chance; do not let
                 # the nudge leak into the child's answer.
                 return
+            if self._assistant_speaking and not self._vad_speaking:
+                # A partial for the turn that was just graded. It must not be
+                # merged into the next answer once Tara has started replying.
+                return
+            if self._belongs_to_graded_turn():
+                return
             self._last_interim = live
             if self._turn_started_at is None:
                 self._turn_started_at = time.monotonic()
@@ -1389,6 +1810,7 @@ class TutorProcessor(FrameProcessor):
         if isinstance(frame, VADUserStartedSpeakingFrame):
             # The child is talking again: a pending turn is not over.
             self._vad_speaking = True
+            self._vad_started_at = time.monotonic()
             self._vad_was_echo = self._assistant_speaking
             if not self._assistant_speaking:
                 # Only real child speech cancels the pending Deepgram commit.
@@ -1405,6 +1827,8 @@ class TutorProcessor(FrameProcessor):
         if isinstance(frame, VADUserStoppedSpeakingFrame):
             # VAD stop is the reliable turn boundary. Arm a short confirmation
             # window; if speech restarts, VADUserStartedSpeakingFrame cancels it.
+            # _vad_started_at is kept: the barge-in guard needs to know when
+            # this turn's speech began, even after it ends.
             self._vad_speaking = False
             self._cancel_idle()
             self._reset_pending_timer()

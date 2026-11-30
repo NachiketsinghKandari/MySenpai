@@ -31,6 +31,7 @@ from ..services.dialogue import (
     is_question_covered,
     question_text,
     silence_message,
+    spoken_points,
 )
 from ..services.sarvam import SarvamError, SarvamSTT, SarvamTTS
 
@@ -241,7 +242,32 @@ class VoiceRunner:
             if result.trap:
                 await self.send({"type": "trap", "trap": result.trap})
             await self.send({"type": "thinking"})
-            await self.speak(result.assistant_text)
+            reveal_answer = ""
+            reveal_follow_up = ""
+            if result.meta.get("reveal"):
+                reveal_answer = str(question.expected_answer or "").strip()
+                reveal_follow_up = str(result.meta.get("follow_up") or "").strip()
+            if reveal_answer:
+                await self.send(
+                    {
+                        "type": "answer.reveal",
+                        "question_id": question.id,
+                        "answer": reveal_answer,
+                        "points": spoken_points(question),
+                    }
+                )
+                await self.speak(reveal_answer)
+                # This path sends the audio in one clip after synthesis; the
+                # browser needs the reading time before the next prompt.
+                await asyncio.sleep(max(2.0, len(reveal_answer.split()) / 2.2 + 1.0))
+                await self.send({"type": "answer.reveal.end"})
+                # The client fades the answer and brings the mic back in 220ms.
+                await asyncio.sleep(0.28)
+                if reveal_follow_up:
+                    await self.speak(reveal_follow_up)
+                    return
+            else:
+                await self.speak(result.assistant_text)
 
             if result.complete:
                 progress.complete = True

@@ -276,10 +276,7 @@ async def pipecat_voice_session(
         send_json=send_json,
         voice_provider=tts_provider,
         stt_provider=stt_provider,
-        turn_silence_s=max(
-            settings.deepgram_turn_silence_s,
-            settings.deepgram_endpointing_ms / 1000 + 0.6,
-        ),
+        turn_silence_s=settings.deepgram_turn_silence_s,
         idle_coach_s=settings.coach_idle_s,
         on_question_start=mixer.start_question if mixer is not None else None,
     )

@@ -469,6 +469,7 @@ def seed_demo_data() -> None:
                     "How plants make their own food, breathe through tiny leaf pores, and "
                     "sometimes team up with other living things."
                 ),
+                language="en",
                 ncert_ref="Class 7 Science, Chapter 1",
                 emoji="",
                 published=True,
@@ -478,6 +479,7 @@ def seed_demo_data() -> None:
             db.flush()
         else:
             chapter.subject_id = "sub-science-7"
+            chapter.language = chapter.language or "en"
 
         for data in QUESTIONS:
             # The seed is the source of truth for the demo chapter. Updating an

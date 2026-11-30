@@ -95,12 +95,18 @@ def create_session(
     user: CurrentUser,
     db: DbSession,
 ) -> SessionCreated:
-    from ..config import get_settings
+    from ..config import VOICE_LANGUAGES, get_settings
 
     settings = get_settings()
     chapter = db.get(Chapter, payload.chapter_id)
     if not chapter or not chapter.published:
         raise HTTPException(status_code=404, detail="Chapter not found.")
+    # The chapter decides the recitation language. The request field stays for
+    # older clients, but it is intentionally ignored: an English chapter is
+    # recited in English, a Hindi chapter in Hindi.
+    chapter_language = (chapter.language or "en").strip().lower()
+    if chapter_language not in VOICE_LANGUAGES:
+        chapter_language = "en"
     existing = db.scalar(
         select(LearningSession)
         .where(
@@ -112,13 +118,16 @@ def create_session(
     )
     if existing:
         session = existing
+        if session.language != chapter_language:
+            session.language = chapter_language
+            db.commit()
     else:
         classroom = current_classroom(db, user)
         session = LearningSession(
             student_id=user.id,
             chapter_id=chapter.id,
             classroom_id=classroom.id if classroom else None,
-            language=payload.language or "en",
+            language=chapter_language,
             assignment_id=payload.assignment_id,
             current_question_index=0,
             status="active",
@@ -132,7 +141,7 @@ def create_session(
             db.add(_progress_for(session, question))
         db.commit()
         db.refresh(session)
-    voice_provider, stt_provider = settings.resolve_voice_providers(payload.language)
+    voice_provider, stt_provider = settings.resolve_voice_providers(chapter_language)
     return _created_payload(
         db,
         session,

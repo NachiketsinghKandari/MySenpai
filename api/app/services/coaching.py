@@ -89,7 +89,7 @@ _COPY: dict[str, dict[str, str]] = {
         "too_short": "Next: {term}.",
         "remaining": "You have {items}. Next: {term}.",
         "remaining_bare": "Next: {term}.",
-        "complete": "That's it — you explained it fully.",
+        "complete": "That's right — you explained it fully.",
     },
     "hinglish": {
         "rung1": "Aapne {items} kaha. Ab: {term}. {cue}",
@@ -105,7 +105,7 @@ _COPY: dict[str, dict[str, str]] = {
         "too_short": "Ab: {term}.",
         "remaining": "Aapne {items} kaha. Ab: {term}.",
         "remaining_bare": "Ab: {term}.",
-        "complete": "Aapne poora samjhaya.",
+        "complete": "Sahi hai — aapne poora samjhaya.",
     },
     "hi": {
         "rung1": "आपके पास {items} है। अब: {term}। {cue}",
@@ -121,7 +121,7 @@ _COPY: dict[str, dict[str, str]] = {
         "too_short": "अब: {term}।",
         "remaining": "आपके पास {items} है। अब: {term}।",
         "remaining_bare": "अब: {term}।",
-        "complete": "आपने पूरा समझाया।",
+        "complete": "सही है — आपने पूरा समझाया।",
     },
 }
 

@@ -59,11 +59,12 @@ class Settings(BaseSettings):
     deepgram_api_key: str | None = None
     deepgram_stt_model: str = "nova-3-general"
     # Endpointing is the real turn boundary on the English path. Deepgram sets
-    # speech_final when it fires. Children pause for several seconds even when
-    # they know the answer, so 3.5 s is the floor; short values split one
-    # answer into two worse-graded turns. The tutor's silence backstop is
-    # max(DEEPGRAM_TURN_SILENCE_S, endpointing + 0.6).
-    deepgram_endpointing_ms: int = 3500
+    # speech_final when it fires. A real Class 7 turn measured on 2026-11-30
+    # paused for at most 1.35 s mid-answer, so 2.0 s ends the turn at the last
+    # thought rather than several seconds after it. The tutor only accepts a
+    # speech_final once the local VAD agrees the child has stopped, so a final
+    # that lands mid-answer is accumulated instead of graded.
+    deepgram_endpointing_ms: int = 2000
     # Keep "um", "uh", "er" in the transcript. Without this Deepgram removes
     # them, so the saved answer no longer matches what the child actually said.
     deepgram_filler_words: bool = True
@@ -72,9 +73,14 @@ class Settings(BaseSettings):
     deepgram_keyterm: bool = True
     # Extra comma-separated terms on top of the chapter's key points.
     deepgram_keyterm_extra: str = ""
-    # Backstop only: measured from the VAD stop, so it must clear a normal
-    # thinking pause. Deepgram's own endpointing can also end the turn.
-    deepgram_turn_silence_s: float = 3.1
+    # Backstop only: one deadline per turn, armed at the VAD stop and never
+    # restarted by a late segment (restarting it added 4.1 s to every answer).
+    # Deepgram's own endpointing normally ends the turn first.
+    deepgram_turn_silence_s: float = 2.4
+    # When the interim already looks like a finished thought, confirm sooner.
+    # Kept above the longest mid-answer pause a child actually takes (~1.35 s)
+    # so a thinking pause is not graded as the end of the turn.
+    turn_confirm_fast_s: float = 1.4
     # A mid-answer pause longer than this gets one short "what is still
     # missing" line. It must not commit the turn or advance the question.
     pause_nudge_s: float = 1.5
@@ -122,6 +128,14 @@ class Settings(BaseSettings):
     live_coach_timeout_s: float = 3.0
     live_coach_max_say_words: int = 8
 
+    # Semantic coverage. The deterministic matcher compares words; this asks the
+    # small model which *existing* key points the answer covers, so a child who
+    # says "glow and produce light" is not asked again for "give out light".
+    # It never invents a point or writes a line, and the deterministic result is
+    # the fallback when the model is off or slow.
+    semantic_grader_enabled: bool = True
+    semantic_grader_timeout_s: float = 1.2
+
     # System-1 decisions (Jev). Answer "should the tutor speak now?" with typed
     # probabilities; never text. "none" keeps the deterministic ladder.
     # normal = the deterministic ladder we already had; shadow = Jev logs only;
@@ -150,6 +164,10 @@ class Settings(BaseSettings):
     # Object storage. R2 is the system of record for session audio, notes and
     # future uploads. "auto" uses R2 when credentials are present and falls
     # back to local disk for development.
+    # How many photographed pages one chapter may include. Vision calls dominate
+    # ingestion cost, so this is the env knob. The API caps it at 50.
+    chapter_max_pages: int = 10
+
     object_storage: str = "auto"  # auto | r2 | local | off
     storage_local_dir: str = "./data/storage"
     audio_recording_enabled: bool = True

@@ -1,0 +1,129 @@
+"""Semantic coverage for one spoken answer.
+
+The deterministic matcher in :func:`dialogue.phrase_present` compares words. A
+child who says "objects which glow and produce light" has explained "objects
+that give out light", but the two phrases share only half their content words,
+so the point was marked missing and the tutor asked for it again.
+
+This service asks the small model one narrow question: which of the *existing*
+key points did the child state? It never invents a point, never grades the whole
+answer, and never writes a spoken line. The recitation ledger stays authoritative;
+this only maps meaning onto the same labels. If the model is slow or unavailable
+the caller keeps the deterministic result.
+
+Keeping the call here, in one place, is deliberate. When the tutor gets a single
+turn writer, it should consume this same coverage decision rather than grow a
+second grader.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from ..config import Settings, get_settings
+from .llm import chat_json
+from .text import count_words, normalize
+
+_SYSTEM = """You decide which key points a student's answer already covers.
+The key points are fixed. You may not add, rename, or reword them.
+
+Rules:
+- The student may answer in English, Hindi, or Hinglish. Match the meaning, not the script.
+- Return a point only when the student's words state that idea. Different words are fine: "glow and produce light" covers "give out light".
+- A concrete example covers an example point: "candles, bulbs, the sun" covers "examples are candles, bulbs and the sun".
+- Do not credit a point because the question mentions it, because one keyword appears, or because the topic is related.
+- If the student is wrong, vague, or only repeats the question, leave the point out.
+- Return every covered point, in the order given.
+- Return only JSON: {"covered": ["<exact point>", ...]}. Use an empty list when nothing is covered.
+"""
+
+
+def _labels(question: Any) -> list[str]:
+    labels: list[str] = []
+    for chunk in question.recall_chunks or []:
+        label = str(chunk.get("label", "")).strip()
+        if label and label not in labels:
+            labels.append(label)
+    return labels
+
+
+def _points_block(question: Any, labels: list[str]) -> str:
+    by_label = {
+        str(chunk.get("label", "")).strip(): chunk
+        for chunk in (question.recall_chunks or [])
+        if str(chunk.get("label", "")).strip()
+    }
+    lines: list[str] = []
+    for number, label in enumerate(labels, start=1):
+        chunk = by_label.get(label) or {}
+        accepts = [str(item).strip() for item in chunk.get("accepts", []) if str(item).strip()]
+        line = f"{number}. {label}"
+        if accepts:
+            line += f" | also accepted: {'; '.join(accepts[:6])}"
+        lines.append(line)
+    return "\n".join(lines)
+
+
+def _parse(data: dict[str, Any], labels: list[str]) -> list[str]:
+    """Keep only labels that were actually offered, in their original order."""
+    covered = data.get("covered")
+    if isinstance(covered, str):
+        covered = [covered]
+    if not isinstance(covered, list):
+        return []
+    wanted = {normalize(label): label for label in labels}
+    hits: set[str] = set()
+    for item in covered:
+        if not isinstance(item, str):
+            continue
+        label = wanted.get(normalize(item))
+        if label:
+            hits.add(label)
+    return [label for label in labels if label in hits]
+
+
+async def check_coverage(
+    question: Any,
+    text: str,
+    *,
+    language: str = "en",
+    timeout_s: float | None = None,
+    settings: Settings | None = None,
+) -> list[str] | None:
+    """Return the key points the answer covers, or None when no check ran.
+
+    ``None`` means "keep the deterministic result"; ``[]`` means the model read
+    the answer and found no point covered.
+    """
+    settings = settings or get_settings()
+    if not settings.semantic_grader_enabled or not settings.llm_ready:
+        return None
+    text = (text or "").strip()
+    if count_words(text) < 3:
+        return None
+    labels = _labels(question)
+    if not labels:
+        return None
+
+    expected = str(getattr(question, "expected_answer", "") or "").strip()
+    user = (
+        f"Language: {language}\n"
+        f"Question: {getattr(question, 'prompt', '')}\n"
+        f"Expected answer: {expected or '(not supplied)'}\n"
+        f"Key points:\n{_points_block(question, labels)}\n"
+        f"Student answer: \"{text[:2000]}\"\n"
+    )
+    data = await chat_json(
+        _SYSTEM,
+        user,
+        max_tokens=180,
+        temperature=0.0,
+        timeout_s=timeout_s or settings.semantic_grader_timeout_s,
+        settings=settings,
+    )
+    if not data:
+        return None
+    return _parse(data, labels)
+
+
+__all__ = ["check_coverage"]

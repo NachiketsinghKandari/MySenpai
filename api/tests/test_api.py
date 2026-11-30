@@ -35,6 +35,26 @@ def test_home_and_chapter(client, headers):
     assert "recall_chunks" not in detail["questions"][0]
 
 
+def test_material_limits_are_exposed_to_the_upload_ui(client, headers):
+    response = client.get("/api/materials/limits", headers=headers)
+    assert response.status_code == 200, response.text
+    assert response.json()["max_pages"] == 10
+
+
+def test_chapter_study_exposes_answers_but_detail_does_not(client, headers):
+    study = client.get("/api/chapters/chp-nutrition/study", headers=headers)
+    assert study.status_code == 200, study.text
+    body = study.json()
+    assert len(body["questions"]) == 6
+    first = body["questions"][0]
+    assert first["answer"].startswith("Photosynthesis")
+    assert "sunlight" in first["points"]
+
+    detail = client.get("/api/chapters/chp-nutrition", headers=headers).json()
+    assert "expected_answer" not in detail["questions"][0]
+    assert "recall_chunks" not in detail["questions"][0]
+
+
 def test_create_and_end_session(client, headers):
     created = client.post(
         "/api/sessions",
@@ -56,6 +76,22 @@ def test_create_and_end_session(client, headers):
     body = ended.json()
     assert body["status"] == "completed"
     assert body["summary"]["total_questions"] == 6
+
+
+def test_session_language_comes_from_chapter(client, headers):
+    detail = client.get("/api/chapters/chp-nutrition", headers=headers).json()
+    assert detail["chapter"]["language"] == "en"
+
+    created = client.post(
+        "/api/sessions",
+        headers=headers,
+        json={"chapter_id": "chp-nutrition", "language": "hi"},
+    )
+    assert created.status_code == 200, created.text
+    data = created.json()
+    assert data["language"] == "en"
+
+    client.post(f"/api/sessions/{data['session_id']}/end", headers=headers)
 
 
 def test_websocket_typed_recitation(client, auth):

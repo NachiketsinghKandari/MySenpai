@@ -64,10 +64,23 @@ class QuestionOut(ORMModel):
     follow_up: str | None = None
 
 
+class StudyQuestionOut(BaseModel):
+    """The reading view. Answers are exposed here on purpose, and only here."""
+
+    id: str
+    number: int
+    prompt: str
+    prompt_hi: str | None = None
+    prompt_hinglish: str | None = None
+    answer: str
+    points: list[str]
+
+
 class ChapterSummary(ORMModel):
     id: str
     title: str
     summary: str
+    language: str = "en"
     emoji: str
     class_level: str
     subject_id: str
@@ -89,6 +102,13 @@ class ChapterDetail(BaseModel):
     chapter: ChapterSummary
     subject: SubjectOut
     questions: list[QuestionOut]
+    assignment: AssignmentOut | None = None
+
+
+class ChapterStudy(BaseModel):
+    chapter: ChapterSummary
+    subject: SubjectOut
+    questions: list[StudyQuestionOut]
     assignment: AssignmentOut | None = None
 
 

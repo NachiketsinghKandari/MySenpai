@@ -220,6 +220,7 @@ class _MixSegment:
     started_at: float
     pcm: array = field(default_factory=lambda: array("h"))
     tts_pcm: array | None = None
+    tts_started_at: int | None = None
     tts_rate: int = 24000
 
 
@@ -309,6 +310,7 @@ class QuestionAudioMixer:
     def tts_started(self) -> None:
         if self._segment is not None:
             self._segment.tts_pcm = array("h")
+            self._segment.tts_started_at = self._offset(self._segment)
 
     def tts_audio(self, audio: bytes, sample_rate: int | None) -> None:
         segment = self._segment
@@ -322,19 +324,27 @@ class QuestionAudioMixer:
         if segment is None:
             return
         samples = segment.tts_pcm
+        started_at = segment.tts_started_at
         segment.tts_pcm = None
+        segment.tts_started_at = None
         if not samples:
             return
         if segment.tts_rate != self.sample_rate:
             samples = _resample(samples, segment.tts_rate, self.sample_rate)
-        # The client plays an utterance after ``assistant.end`` arrives, which
-        # is this frame's moment. Place the clip here, not at generation start.
-        self._mix(segment, self._offset(segment), samples)
+        # The browser plays the clip from its first chunk, so the clip belongs
+        # at the TTS start, not at the moment generation finished. Placing it
+        # at the end made every recording look ~1 s slower than the child heard.
+        self._mix(
+            segment,
+            started_at if started_at is not None else self._offset(segment),
+            samples,
+        )
 
     def interrupt(self) -> None:
         """Speech was cut before the browser could play it."""
         if self._segment is not None:
             self._segment.tts_pcm = None
+            self._segment.tts_started_at = None
 
     def _offset(self, segment: _MixSegment) -> int:
         elapsed = max(0.0, self._clock() - segment.started_at)

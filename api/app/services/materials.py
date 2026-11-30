@@ -26,10 +26,15 @@ from .object_storage import get_object_storage, material_image_key
 logger = logging.getLogger(__name__)
 
 MAX_TEXT_CHARS = 40_000
-# A chapter's worth of notebook pages. The old cap of six forced a child with a
-# longer chapter to upload in batches and lose the order.
-MAX_IMAGES = 20
+# A chapter's worth of notebook pages. Ten by default; an operator can raise it
+# with CHAPTER_MAX_PAGES. The hard ceiling keeps one upload from becoming an
+# unbounded vision bill.
+MAX_IMAGES_CEILING = 50
 MAX_IMAGE_BYTES = 8 * 1024 * 1024
+
+
+def max_images() -> int:
+    return max(1, min(MAX_IMAGES_CEILING, get_settings().chapter_max_pages))
 
 EXTRACT_SYSTEM = """You convert a student's study material into recitation questions.
 The input comes from notes, a textbook page, or an answer key. It may be messy.
@@ -92,7 +97,7 @@ async def store_images(
     if not storage.enabled:
         return upload_id, []
     stored: list[StoredImage] = []
-    for index, (data, mime, name) in enumerate(files[:MAX_IMAGES], start=1):
+    for index, (data, mime, name) in enumerate(files[: max_images()], start=1):
         if len(data) > MAX_IMAGE_BYTES:
             raise LLMError(f"Page {index} is larger than {MAX_IMAGE_BYTES // (1024 * 1024)} MB.")
         key = material_image_key(user_id, upload_id, index, mime)
@@ -189,13 +194,14 @@ async def transcribe_images(images: list[tuple[bytes, str]]) -> str:
                 return f"--- Page {index} (unreadable) ---"
             return f"--- Page {index} ---\n{text}"
 
-    for index, (data, mime) in enumerate(images[:MAX_IMAGES], start=1):
+    limit = max_images()
+    for index, (data, mime) in enumerate(images[:limit], start=1):
         if len(data) > MAX_IMAGE_BYTES:
             raise LLMError(f"Page {index} is larger than {MAX_IMAGE_BYTES // (1024 * 1024)} MB.")
     pages = await asyncio.gather(
         *(
             read_page(index, data, mime)
-            for index, (data, mime) in enumerate(images[:MAX_IMAGES], start=1)
+            for index, (data, mime) in enumerate(images[:limit], start=1)
         )
     )
     return "\n\n".join(pages)
@@ -252,12 +258,13 @@ def settings_ready() -> bool:
 
 
 __all__ = [
-    "MAX_IMAGES",
+    "MAX_IMAGES_CEILING",
     "ExtractedQuestion",
     "ExtractionResult",
     "StoredImage",
     "chunk_for",
     "extract_questions",
+    "max_images",
     "parse_extraction",
     "question_rows",
     "settings_ready",

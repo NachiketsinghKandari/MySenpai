@@ -69,6 +69,28 @@ def init_db() -> None:
 
     Base.metadata.create_all(bind=engine)
     _ensure_session_audio_columns()
+    _ensure_chapter_language_column()
+
+
+def _ensure_chapter_language_column() -> None:
+    """Add the chapter language to databases created before it.
+
+    The language belongs to the chapter, not to the session: an English
+    chapter is recited in English, a Hindi chapter in Hindi. Sessions keep the
+    column for the tutor/TTS, but creation copies it from the chapter.
+    """
+    with engine.begin() as connection:
+        existing = {
+            row[1]
+            for row in connection.execute(text("PRAGMA table_info('chapters')")).all()
+        }
+        if "language" not in existing:
+            connection.execute(
+                text("ALTER TABLE chapters ADD COLUMN language VARCHAR(20) DEFAULT 'en'")
+            )
+        connection.execute(
+            text("UPDATE chapters SET language = 'en' WHERE language IS NULL OR language = ''")
+        )
 
 
 def _ensure_session_audio_columns() -> None:
