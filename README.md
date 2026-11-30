@@ -77,6 +77,22 @@ still runs.
 The test creates one session and ends it, so run it before you record a demo,
 not during one. `--keep` leaves the session open for inspection.
 
+For the part typed transcripts cannot test, speak a real answer into the voice
+socket at talking pace:
+
+```bash
+python3 scripts/stream_answer.py --text "plants use sunlight and water to make food"
+python3 scripts/stream_answer.py --text "..." --wpm 60 --pause-at 3.0 --pause-ms 2000
+python3 scripts/stream_answer.py --text "..." --barge-text "wait i have a question"
+```
+
+On macOS it synthesizes with `say` and streams 20 ms PCM frames in real time, so
+VAD, endpointing, the confirmation window and barge-in all run as they would in
+a lesson. It prints a timestamped timeline, the last speech end → final → reply
+latencies, how many spoken words were recognised, and whether the same final was
+graded twice. `--base` targets a deployed API; `--audio` takes a WAV (mono,
+16-bit, 16 kHz) instead of synthesizing.
+
 ## Bring your own model
 
 The reasoning layer is a plain OpenAI-compatible client, so any
