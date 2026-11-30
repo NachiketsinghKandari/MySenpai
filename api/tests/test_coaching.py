@@ -56,7 +56,7 @@ def test_two_landed_points_name_the_first_missing_term_and_its_cue():
     )
     assert "sunlight" in decision.text
     assert "carbon dioxide" in decision.text
-    assert "What about Water" in decision.text
+    assert "Next: Water" in decision.text
     assert "What comes up from the roots?" in decision.text
     assert decision.step == 1
     assert not decision.awaiting_echo
@@ -65,7 +65,8 @@ def test_two_landed_points_name_the_first_missing_term_and_its_cue():
 def test_nothing_landed_uses_the_cue_form_without_a_you_have_clause():
     q = question()
     decision = decide(q, landed=[], missing=labels(), stage="collect", step=0)
-    assert decision.text == "What do plants make for themselves?"
+    assert decision.text.startswith("Next:")
+    assert "What do plants make for themselves?" in decision.text
     assert "You have" not in decision.text
 
 
@@ -79,7 +80,7 @@ def test_ladder_is_one_rung_per_stalled_turn_then_the_model():
 
     assert first.step == 1
     assert second.step == 2
-    assert second.text.startswith("What about")
+    assert second.text.startswith("Next:")
     assert third.step == 3
     assert third.awaiting_echo is True
     assert third.advance is False
@@ -187,7 +188,7 @@ def test_a_repeat_gets_one_line_then_the_next_rung():
         coach_step=repeat.meta["coach_step"],
         previous_text=sentence,
     )
-    assert again.assistant_text.startswith("What about")
+    assert again.assistant_text.startswith("Next:")
 
 
 # --- echo ------------------------------------------------------------------
@@ -265,8 +266,8 @@ def test_silence_offers_the_same_ladder():
     q = question()
     first = silence_message(q, landed=[], stage="ask", step=0)
     second = silence_message(q, landed=[], stage="ask", step=1)
-    assert first == "What do plants make for themselves?"
-    assert second.startswith("What about")
+    assert first.startswith("Next:")
+    assert second.startswith("Next:")
 
 
 # --- copy ------------------------------------------------------------------
@@ -304,7 +305,7 @@ def test_pause_nudge_names_only_the_next_missing_part():
     q = question()
     line = remaining_message(q, landed=[labels()[0]], missing=labels()[1:])
     assert line.startswith("You have")
-    assert "What about" in line
+    assert "Next:" in line
     assert "build it" not in line.lower()
     assert count_words(line) <= MAX_LINE_WORDS
 
@@ -374,7 +375,7 @@ def test_uploaded_chapter_without_a_cue_does_not_repeat_the_term():
     line = decision.text.lower()
 
     assert line.count("do not produce light") == 1
-    assert line == "you have non-luminous objects. what about do not produce light?"
+    assert line == "you have non-luminous objects. next: do not produce light."
 
 
 def test_the_hint_is_not_attached_to_a_later_missing_point():
@@ -405,5 +406,5 @@ def test_the_hint_is_not_attached_to_a_later_missing_point():
     )
     assert decision.text.lower().count("do not produce light") == 1
     assert decision.text == (
-        "You have do not produce light. What about No light of their own?"
+        "You have do not produce light. Next: No light of their own."
     )

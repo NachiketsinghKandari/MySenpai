@@ -944,7 +944,10 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
           // feeding Senpai's own voice back. Keep it on, but never infer that
           // the mic is gone from a quiet or muted-looking track.
           echoCancellation: true,
-          noiseSuppression: true,
+          // Noise suppression treats a breathy "um"/"uh" as noise and removes
+          // it before Deepgram ever sees it, so filler_words cannot bring it
+          // back. Keep the raw speech for a verbatim transcript.
+          noiseSuppression: false,
           autoGainControl: true,
         },
       })
