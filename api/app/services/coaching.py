@@ -76,52 +76,55 @@ _HELP_PATTERNS = tuple(
 
 _COPY: dict[str, dict[str, str]] = {
     "en": {
-        "rung1": "You have {items}. Next: {term}. {cue}",
-        "cue_only": "Next: {cue}",
-        "rung2": "Next: {term}.",
-        "rung3": "Say: {model}.",
-        "repeat": "You said {term}. Next: {cue}",
+        "rung1": "You have {items}. What about {term}? {cue}",
+        "cue_only": "{cue}",
+        "rung2": "What about {term}?",
+        "rung3": "Say it with me: {model}.",
+        "repeat": "You said {term}. {cue}",
         "retell_ask": "You have all {count} parts. Now say the whole answer in your own words.",
         "retell": "You have all {count} parts. Say the whole answer in one go.",
         "retell_done": "That's enough for this one. Let's move on.",
         "advance": "Let's move on. Practise {items} next time.",
         "advance_generic": "Let's move on. We will practise this one again.",
-        "too_short": "Next: {term}.",
-        "remaining": "You have {items}. Next: {term}.",
-        "remaining_bare": "Next: {term}.",
+        "too_short": "What about {term}?",
+        "remaining": "You have {items}. What about {term}?",
+        "remaining_bare": "What about {term}?",
         "complete": "That's right — you explained it fully.",
+        "stop": "Okay. Let's stop here.",
     },
     "hinglish": {
-        "rung1": "Aapne {items} kaha. Ab: {term}. {cue}",
-        "cue_only": "Ab: {cue}",
-        "rung2": "Ab: {term}.",
-        "rung3": "Kaho: {model}.",
-        "repeat": "Aapne {term} kaha. Ab: {cue}",
+        "rung1": "Aapne {items} kaha. {term} bhi bolo. {cue}",
+        "cue_only": "{cue}",
+        "rung2": "{term}?",
+        "rung3": "Mere saath kaho: {model}.",
+        "repeat": "Aapne {term} kaha. {cue}",
         "retell_ask": "Aapke paas sab {count} hisse hain. Ab poora jawab apne shabdon mein kaho.",
         "retell": "Aapke paas sab {count} hisse hain. Poora jawab ek saath kaho.",
         "retell_done": "Itna kaafi hai. Aage badhte hain.",
         "advance": "Aage badhte hain. Agli baar {items} ka abhyas karna.",
         "advance_generic": "Aage badhte hain. Ise agli baar phir karenge.",
-        "too_short": "Ab: {term}.",
-        "remaining": "Aapne {items} kaha. Ab: {term}.",
-        "remaining_bare": "Ab: {term}.",
+        "too_short": "{term}?",
+        "remaining": "Aapne {items} kaha. {term}?",
+        "remaining_bare": "{term}?",
         "complete": "Sahi hai — aapne poora samjhaya.",
+        "stop": "Theek hai. Yahan rukte hain.",
     },
     "hi": {
-        "rung1": "आपके पास {items} है। अब: {term}। {cue}",
-        "cue_only": "अब: {cue}",
-        "rung2": "अब: {term}।",
-        "rung3": "कहो: {model}।",
-        "repeat": "आपने {term} कहा। अब: {cue}",
+        "rung1": "आपके पास {items} है। {term}? {cue}",
+        "cue_only": "{cue}",
+        "rung2": "{term}?",
+        "rung3": "मेरे साथ कहो: {model}।",
+        "repeat": "आपने {term} कहा। {cue}",
         "retell_ask": "आपके पास सभी {count} हिस्से हैं। अब पूरा जवाब अपने शब्दों में कहो।",
         "retell": "आपके पास सभी {count} हिस्से हैं। पूरा जवाब एक साथ कहो।",
         "retell_done": "इतना काफ़ी है। आगे बढ़ते हैं।",
         "advance": "आगे बढ़ते हैं। अगली बार {items} का अभ्यास करना।",
         "advance_generic": "आगे बढ़ते हैं। इसे अगली बार फिर करेंगे।",
-        "too_short": "अब: {term}।",
-        "remaining": "आपके पास {items} है। अब: {term}।",
-        "remaining_bare": "अब: {term}।",
+        "too_short": "{term}?",
+        "remaining": "आपके पास {items} है। {term}?",
+        "remaining_bare": "{term}?",
         "complete": "सही है — आपने पूरा समझाया।",
+        "stop": "ठीक है। यहीं रुकते हैं।",
     },
 }
 
@@ -155,6 +158,70 @@ def is_explicit_help(text: str) -> bool:
     if not normalized:
         return False
     return any(pattern.search(normalized) for pattern in _HELP_PATTERNS)
+
+
+# "Can we stop?" is a request to leave, not a short answer. Keep the vocabulary
+# tight so a science sentence ("plants stop growing") is never mistaken for it.
+_STOP_VERBS = frozenset(
+    {
+        "stop",
+        "end",
+        "finish",
+        "quit",
+        "exit",
+        "bye",
+        "goodbye",
+        "band",
+        "rok",
+        "ruko",
+        "bas",
+        "रोको",
+        "बंद",
+        "बस",
+    }
+)
+_STOP_FILLER = frozenset(
+    {
+        "a",
+        "be",
+        "can",
+        "could",
+        "do",
+        "done",
+        "for",
+        "here",
+        "i",
+        "it",
+        "kar",
+        "karo",
+        "kro",
+        "let",
+        "lets",
+        "now",
+        "ok",
+        "okay",
+        "please",
+        "s",
+        "session",
+        "should",
+        "the",
+        "this",
+        "to",
+        "want",
+        "we",
+        "will",
+        "would",
+        "you",
+    }
+)
+
+
+def is_stop_request(text: str) -> bool:
+    """True when the child is asking to end the session."""
+    words = normalize(text).split()
+    if not words or not (_STOP_VERBS & set(words)):
+        return False
+    return set(words) <= (_STOP_VERBS | _STOP_FILLER)
 
 
 def silence_may_advance(attempts: int) -> bool:
@@ -312,12 +379,16 @@ def decide(
             complete=True,
         )
 
-    # Asking a child to find a word they just said they do not know is unkind.
-    if reason == "explicit_help" and step < 2:
+    # A child asking for help should hear the answer, not another question.
+    # Go straight to the model rung and hand over to the read-along; making a
+    # stuck child guess one more time is what produced the loop in the first
+    # place.
+    if reason == "explicit_help":
         return CoachDecision(
-            text=copy["rung2"].format(term=first),
-            step=2,
+            text=copy["rung3"].format(model=_first_words(first, MAX_STEM_WORDS)),
+            step=3,
             reason="explicit_help",
+            awaiting_echo=True,
         )
 
     if step == 2:
@@ -423,6 +494,7 @@ __all__ = [
     "decide",
     "find_repetition",
     "is_explicit_help",
+    "is_stop_request",
     "is_too_short",
     "remaining_message",
     "silence_may_advance",

@@ -6,7 +6,13 @@ import json
 
 from pipecat.frames.frames import InputAudioRawFrame, InterruptionFrame, TranscriptionFrame
 
-from app.services.pipecat_frames import TutorEndFrame, TutorHintFrame, TutorSilenceFrame
+from app.services.pipecat_frames import (
+    TutorEndFrame,
+    TutorHintFrame,
+    TutorReadbackFrame,
+    TutorRepeatFrame,
+    TutorSilenceFrame,
+)
 from app.services.pipecat_json import MySenpaiFrameSerializer
 
 
@@ -34,6 +40,13 @@ def test_control_frames():
     assert isinstance(deserialize({"type": "silence"}), TutorSilenceFrame)
     assert isinstance(deserialize({"type": "hint"}), TutorHintFrame)
     assert isinstance(deserialize({"type": "end"}), TutorEndFrame)
+    assert isinstance(deserialize({"type": "repeat"}), TutorRepeatFrame)
+
+
+def test_readback_frame_carries_the_transcript():
+    frame = deserialize({"type": "readback", "text": "Plants make food."})
+    assert isinstance(frame, TutorReadbackFrame)
+    assert frame.text == "Plants make food."
 
 
 def test_unknown_message_is_ignored():

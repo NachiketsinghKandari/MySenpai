@@ -18,3 +18,15 @@ class TutorSilenceFrame(Frame):
 @dataclass
 class TutorHintFrame(Frame):
     """The child asked for a spoken nudge."""
+
+
+@dataclass
+class TutorReadbackFrame(Frame):
+    """The child finished reading the model answer back."""
+
+    text: str = ""
+
+
+@dataclass
+class TutorRepeatFrame(Frame):
+    """The child asked Tara to read the current question again."""

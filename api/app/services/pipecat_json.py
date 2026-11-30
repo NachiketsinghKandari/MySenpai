@@ -12,7 +12,13 @@ from pipecat.frames.frames import (
 )
 from pipecat.serializers.base_serializer import FrameSerializer
 
-from .pipecat_frames import TutorEndFrame, TutorHintFrame, TutorSilenceFrame
+from .pipecat_frames import (
+    TutorEndFrame,
+    TutorHintFrame,
+    TutorReadbackFrame,
+    TutorRepeatFrame,
+    TutorSilenceFrame,
+)
 
 # The browser already sends 16 kHz mono PCM. Keep the wire format explicit so
 # Pipecat can resample if the pipeline changes later.
@@ -26,6 +32,8 @@ class MySenpaiFrameSerializer(FrameSerializer):
     Incoming:
       {"type":"audio","data":"<base64 PCM16>"}
       {"type":"transcript","text":"...","final":true,"source":"typed"}
+      {"type":"readback","text":"..."}
+      {"type":"repeat"}
       {"type":"interrupt"}
       {"type":"silence"}
       {"type":"hint"}
@@ -84,6 +92,13 @@ class MySenpaiFrameSerializer(FrameSerializer):
                 user_id=source,
                 timestamp=datetime.now(timezone.utc).isoformat(),
             )
+
+        if kind == "readback":
+            text = str(payload.get("text") or "").strip()
+            return TutorReadbackFrame(text=text)
+
+        if kind == "repeat":
+            return TutorRepeatFrame()
 
         if kind == "interrupt":
             return InterruptionFrame()

@@ -1,0 +1,61 @@
+from __future__ import annotations
+
+import asyncio
+from types import SimpleNamespace
+
+from app.services.pipecat_tutor import TutorProcessor
+
+
+def _tutor() -> TutorProcessor:
+    tutor = object.__new__(TutorProcessor)
+    tutor._readback_mode = False
+    tutor._readback_text = ""
+    tutor._awaiting_echo = False
+    tutor._echo_reference = "old line"
+    tutor.sent = []
+    tutor.spoken = []
+
+    async def send(payload: dict) -> None:
+        tutor.sent.append(payload)
+
+    async def speak(text: str, *, echo_reference: bool = True) -> None:
+        tutor.spoken.append((text, echo_reference))
+
+    tutor.send = send  # type: ignore[method-assign]
+    tutor.speak = speak  # type: ignore[method-assign]
+    return tutor
+
+
+def _question(answer: str = "Plants make food."):
+    return SimpleNamespace(
+        id="q1",
+        expected_answer=answer,
+        recall_chunks=[{"label": "plants make food", "spoken": "plants make food"}],
+    )
+
+
+def test_readback_models_the_whole_answer_and_waits():
+    tutor = _tutor()
+    started = asyncio.run(tutor._start_readback(_question(), SimpleNamespace()))
+
+    assert started is True
+    assert tutor._readback_mode is True
+    assert tutor._awaiting_echo is True
+    assert tutor.spoken == [("Plants make food.", False)]
+    reveal = tutor.sent[0]
+    assert reveal["type"] == "answer.reveal"
+    assert reveal["mode"] == "say"
+    assert reveal["answer"] == "Plants make food."
+    # The answer is the thing the child repeats, so it must not stay armed as
+    # the echo guard that drops their voice.
+    assert tutor._echo_reference == ""
+
+
+def test_readback_without_a_written_answer_falls_back():
+    tutor = _tutor()
+    started = asyncio.run(tutor._start_readback(_question(""), SimpleNamespace()))
+
+    assert started is False
+    assert tutor._readback_mode is False
+    assert tutor.sent == []
+    assert tutor.spoken == []

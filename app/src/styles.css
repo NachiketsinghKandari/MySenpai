@@ -2157,8 +2157,9 @@ p {
   width: 35px;
   height: 35px;
   border-radius: 11px;
-  background: var(--teal);
-  font-size: 1.1rem;
+  background: var(--paper);
+  border: 1px solid var(--line-strong);
+  color: var(--teal);
 }
 
 .exam-brand > span:last-child {
@@ -2724,6 +2725,70 @@ p {
 
 .inline-notice.low-confidence svg {
   color: var(--amber-deep);
+}
+
+/* A voice failure is not a dead end: the question is still on screen. This
+   banner stays outside the card so it is visible while Tara is meant to speak. */
+.voice-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 10px 130px 0;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--coral) 35%, transparent);
+  border-radius: 11px;
+  background: var(--coral-soft);
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.voice-notice svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+  color: var(--coral);
+}
+
+.voice-notice-action {
+  flex: 0 0 auto;
+  min-height: 36px;
+  margin: -6px 2px -6px auto;
+  padding: 0 10px;
+  border: 1px solid color-mix(in srgb, var(--coral) 35%, transparent);
+  border-radius: 9px;
+  background: transparent;
+  color: var(--coral);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.voice-notice-action:hover {
+  background: color-mix(in srgb, var(--coral) 12%, transparent);
+}
+
+.voice-notice-close {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -12px -10px -12px auto;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--coral);
+  cursor: pointer;
+}
+
+.voice-notice-close:hover {
+  background: color-mix(in srgb, var(--coral) 12%, transparent);
+}
+
+@media (max-width: 900px) {
+  .voice-notice {
+    margin: 10px 16px 0;
+  }
 }
 
 .typing-fallback {

@@ -114,8 +114,11 @@ export function speakText(
   language: AnswerLanguage,
   rate: number,
   onEnd?: () => void,
+  onError?: (error: string) => void,
+  onStart?: () => void,
 ): number {
   if (!isTtsSupported()) {
+    onError?.('unsupported');
     onEnd?.();
     return 0;
   }
@@ -127,14 +130,19 @@ export function speakText(
   if (voice) utterance.voice = voice;
   utterance.rate = Math.min(1.15, Math.max(0.7, rate || 0.95));
   utterance.pitch = 1.02;
+  utterance.onstart = () => {
+    if (sequence !== speechSequence) return;
+    onStart?.();
+  };
   utterance.onend = () => {
     if (sequence !== speechSequence) return;
     activeUtterance = null;
     onEnd?.();
   };
-  utterance.onerror = () => {
+  utterance.onerror = (event) => {
     if (sequence !== speechSequence) return;
     activeUtterance = null;
+    onError?.(event.error || 'speech-error');
     onEnd?.();
   };
   activeUtterance = utterance;

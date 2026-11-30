@@ -11,6 +11,7 @@ from app.services.coaching import (
     decide,
     find_repetition,
     is_explicit_help,
+    is_stop_request,
     is_too_short,
     remaining_message,
     silence_may_advance,
@@ -55,7 +56,7 @@ def test_two_landed_points_name_the_first_missing_term_and_its_cue():
     )
     assert "sunlight" in decision.text
     assert "carbon dioxide" in decision.text
-    assert "Next: Water" in decision.text
+    assert "What about Water" in decision.text
     assert "What comes up from the roots?" in decision.text
     assert decision.step == 1
     assert not decision.awaiting_echo
@@ -64,8 +65,7 @@ def test_two_landed_points_name_the_first_missing_term_and_its_cue():
 def test_nothing_landed_uses_the_cue_form_without_a_you_have_clause():
     q = question()
     decision = decide(q, landed=[], missing=labels(), stage="collect", step=0)
-    assert decision.text.startswith("Next:")
-    assert "What do plants make for themselves?" in decision.text
+    assert decision.text == "What do plants make for themselves?"
     assert "You have" not in decision.text
 
 
@@ -79,7 +79,7 @@ def test_ladder_is_one_rung_per_stalled_turn_then_the_model():
 
     assert first.step == 1
     assert second.step == 2
-    assert second.text.startswith("Next:")
+    assert second.text.startswith("What about")
     assert third.step == 3
     assert third.awaiting_echo is True
     assert third.advance is False
@@ -87,7 +87,7 @@ def test_ladder_is_one_rung_per_stalled_turn_then_the_model():
     assert q.expected_answer not in third.text
 
 
-def test_explicit_help_skips_the_first_rung():
+def test_explicit_help_goes_straight_to_the_model_and_readback():
     q = question()
     result = evaluate_answer(
         q,
@@ -98,9 +98,9 @@ def test_explicit_help_skips_the_first_rung():
         coach_step=0,
     )
     assert result.meta["coach_reason"] == "explicit_help"
-    assert result.meta["coach_step"] == 2
-    assert result.assistant_text.startswith("Next:")
-    assert result.assistant_text != ""
+    assert result.meta["coach_step"] == 3
+    assert result.meta["awaiting_echo"] is True
+    assert result.assistant_text.startswith("Say it with me")
 
 
 def test_capped_ladder_stays_and_repeats_instead_of_moving_on():
@@ -108,7 +108,7 @@ def test_capped_ladder_stays_and_repeats_instead_of_moving_on():
     decision = decide(q, landed=[], missing=labels(), stage="collect", step=3)
     assert decision.advance is False
     assert decision.awaiting_echo is True
-    assert decision.text.startswith("Say:")
+    assert decision.text.startswith("Say it with me")
     assert "plants making their own food" in decision.text
     assert q.expected_answer not in decision.text
 
@@ -187,7 +187,7 @@ def test_a_repeat_gets_one_line_then_the_next_rung():
         coach_step=repeat.meta["coach_step"],
         previous_text=sentence,
     )
-    assert again.assistant_text.startswith("Next:")
+    assert again.assistant_text.startswith("What about")
 
 
 # --- echo ------------------------------------------------------------------
@@ -222,7 +222,7 @@ def test_echo_with_a_gap_advances_and_records_what_is_missing():
     assert result.complete is False
     assert result.advance is True
     assert "carbon dioxide" in result.assistant_text
-    assert "Say:" in result.assistant_text
+    assert "Say it with me:" in result.assistant_text
 
 
 # --- retell ----------------------------------------------------------------
@@ -265,8 +265,8 @@ def test_silence_offers_the_same_ladder():
     q = question()
     first = silence_message(q, landed=[], stage="ask", step=0)
     second = silence_message(q, landed=[], stage="ask", step=1)
-    assert first.startswith("Next:")
-    assert second.startswith("Next:")
+    assert first == "What do plants make for themselves?"
+    assert second.startswith("What about")
 
 
 # --- copy ------------------------------------------------------------------
@@ -304,7 +304,7 @@ def test_pause_nudge_names_only_the_next_missing_part():
     q = question()
     line = remaining_message(q, landed=[labels()[0]], missing=labels()[1:])
     assert line.startswith("You have")
-    assert "Next:" in line
+    assert "What about" in line
     assert "build it" not in line.lower()
     assert count_words(line) <= MAX_LINE_WORDS
 
@@ -326,6 +326,15 @@ def test_signals_are_cheap_and_explicit():
     assert is_explicit_help("I don't know") is True
     assert is_explicit_help("yaad nahi") is True
     assert is_explicit_help("plants use sunlight") is False
+
+
+def test_stop_request_is_not_confused_with_content():
+    assert is_stop_request("Can we stop?") is True
+    assert is_stop_request("stop") is True
+    assert is_stop_request("I want to end the session") is True
+    assert is_stop_request("okay, let's finish now") is True
+    assert is_stop_request("plants stop growing") is False
+    assert is_stop_request("the leaf has stopped making food") is False
 
 
 def test_silence_alone_cannot_close_a_question():
@@ -365,7 +374,7 @@ def test_uploaded_chapter_without_a_cue_does_not_repeat_the_term():
     line = decision.text.lower()
 
     assert line.count("do not produce light") == 1
-    assert line == "you have non-luminous objects. next: do not produce light."
+    assert line == "you have non-luminous objects. what about do not produce light?"
 
 
 def test_the_hint_is_not_attached_to_a_later_missing_point():
@@ -394,5 +403,7 @@ def test_the_hint_is_not_attached_to_a_later_missing_point():
         reason="silence",
         default_cue=q.hint,
     )
-    assert "do not produce light" not in decision.text.lower().split("next:")[-1]
-    assert decision.text == "You have do not produce light. Next: No light of their own."
+    assert decision.text.lower().count("do not produce light") == 1
+    assert decision.text == (
+        "You have do not produce light. What about No light of their own?"
+    )

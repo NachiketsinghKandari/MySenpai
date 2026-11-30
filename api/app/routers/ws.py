@@ -4,6 +4,7 @@ import asyncio
 import base64
 import contextlib
 import json
+import logging
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, Query, WebSocket, WebSocketDisconnect
@@ -24,11 +25,13 @@ from ..models import (
 )
 from ..serializers import chapter_summary, progress_out, question_out, session_state
 from ..services.dialogue import (
+    answer_matches_expected,
     build_summary,
     chunk_labels,
     evaluate_answer,
     hint_text,
     is_question_covered,
+    matched_labels,
     question_text,
     silence_message,
     spoken_points,
@@ -36,6 +39,7 @@ from ..services.dialogue import (
 from ..services.sarvam import SarvamError, SarvamSTT, SarvamTTS
 
 router = APIRouter(tags=["voice"])
+logger = logging.getLogger(__name__)
 
 
 class VoiceRunner:
@@ -83,6 +87,10 @@ class VoiceRunner:
             # Saaras uses BCP-47 codes or "auto"; the app's short language keys
             # are for UI/TTS selection, not STT connection parameters.
             self.stt = SarvamSTT(settings)
+        self._readback_mode = False
+        self._readback_text = ""
+        self._coach_steps: dict[str, int] = {}
+        self._last_student_text = ""
 
     async def send(self, payload: dict) -> None:
         try:
@@ -174,11 +182,97 @@ class VoiceRunner:
         text = f"{lead} {prompt}".strip() if lead else prompt
         await self.speak(text)
 
+    async def _start_readback(self, question: Question, progress: QuestionProgress) -> bool:
+        answer = str(getattr(question, "expected_answer", "") or "").strip()
+        if not answer:
+            return False
+        self._readback_mode = True
+        self._readback_text = ""
+        await self.send(
+            {
+                "type": "answer.reveal",
+                "question_id": question.id,
+                "answer": answer,
+                "points": spoken_points(question),
+                "mode": "say",
+            }
+        )
+        await self.speak(answer)
+        return True
+
+    async def handle_readback_done(self, text: str) -> None:
+        logger.info("readback.done mode=%s text=%r", self._readback_mode, text[:80])
+        if not self._readback_mode:
+            if text.strip():
+                await self.handle_student_text(text, source="readback")
+            return
+        text = (text or self._readback_text or "").strip()
+        if not text:
+            return
+        self._readback_mode = False
+        self._readback_text = ""
+        async with self.lock:
+            current = self._current()
+            if not current:
+                return
+            question, progress = current
+            labels = chunk_labels(question)
+            covered = set(matched_labels(question.recall_chunks, text))
+            if answer_matches_expected(
+                text, getattr(question, "expected_answer", "")
+            ):
+                covered = set(labels)
+            previous = set(progress.landed_labels or [])
+            merged = previous | covered
+            progress.landed_labels = [label for label in labels if label in merged]
+            progress.missing_labels = [
+                label for label in labels if label not in progress.landed_labels
+            ]
+            progress.complete = not progress.missing_labels
+            self._turn("student", text)
+            for label in progress.landed_labels:
+                if label in previous:
+                    continue
+                self.db.add(
+                    Observation(
+                        session_id=self.session.id,
+                        question_id=question.id,
+                        kind="landed",
+                        label=label,
+                    )
+                )
+            progress_payload = progress_out(progress).model_dump(mode="json")
+            closed_index = self.index
+            progress.missing_labels = []
+            self._coach_steps[question.id] = 0
+            self._last_student_text = ""
+            self._commit()
+            self.index += 1
+            self.session.current_question_index = self.index
+            self._commit()
+        await self.send({"type": "transcript.final", "text": text, "source": "readback"})
+        await self.send(
+            {
+                "type": "progress",
+                "progress": progress_payload,
+                "index": closed_index,
+                "total": len(self.questions),
+            }
+        )
+        if self.index < len(self.questions):
+            await self.ask_current(intro="Next question.")
+        else:
+            await self.finalize()
+
     async def handle_student_text(self, text: str, source: str = "sarvam") -> None:
         if self.session.status != "active":
             return
         text = (text or "").strip()
         if not text:
+            return
+        if self._readback_mode:
+            self._readback_text = text
+            await self.send({"type": "readback.result", "text": text})
             return
         async with self.lock:
             current = self._current()
@@ -194,12 +288,22 @@ class VoiceRunner:
                 landed=list(progress.landed_labels or []),
                 stage=progress.stage,
                 attempts=progress.attempts,
+                coach_step=self._coach_steps.get(question.id, 0),
+                previous_text=self._last_student_text,
+                language=self.session.language,
             )
             previous_landed = set(progress.landed_labels or [])
             progress.stage = result.stage
             progress.attempts = int(result.meta.get("attempts", progress.attempts + 1))
             progress.landed_labels = result.landed
             progress.missing_labels = result.missing
+            self._last_student_text = text
+            if any(label not in previous_landed for label in result.landed):
+                self._coach_steps[question.id] = 0
+            if result.meta.get("coach_reason"):
+                self._coach_steps[question.id] = int(
+                    result.meta.get("coach_step", self._coach_steps.get(question.id, 0))
+                )
 
             for label in result.landed:
                 if label in previous_landed:
@@ -247,6 +351,12 @@ class VoiceRunner:
             if result.meta.get("reveal"):
                 reveal_answer = str(question.expected_answer or "").strip()
                 reveal_follow_up = str(result.meta.get("follow_up") or "").strip()
+            if (
+                result.meta.get("awaiting_echo")
+                and not reveal_answer
+                and await self._start_readback(question, progress)
+            ):
+                return
             if reveal_answer:
                 await self.send(
                     {
@@ -354,6 +464,13 @@ class VoiceRunner:
                             str(message.get("text", "")),
                             source=str(message.get("source", "browser")),
                         )
+                elif kind == "readback":
+                    await self.handle_readback_done(str(message.get("text", "")))
+                elif kind == "repeat":
+                    current = self._current()
+                    if current:
+                        question, _ = current
+                        await self.speak(question_text(question, self.session.language))
                 elif kind == "silence":
                     current = self._current()
                     if current:
