@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { ArrowRight, Flame, GraduationCap, Loader2, Mic, Sprout } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { navigate } from '../lib/router';
-import { TUTOR_NAME } from '../lib/tutor';
 
 const DEMO_ACCOUNTS = [
   {
@@ -57,10 +56,6 @@ export function LoginPage() {
         <h1>
           The best way to know it is to <span className="highlighter">say it.</span>
         </h1>
-        <p className="auth-lead">
-          Pick a chapter, talk it through with {TUTOR_NAME}, and find the gaps while they are still
-          easy to fix. No marks-first exam. No typing required.
-        </p>
         <div className="auth-proof">
           <span>
             <Mic size={16} /> One question at a time

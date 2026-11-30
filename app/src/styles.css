@@ -7612,13 +7612,6 @@ textarea {
   margin-bottom: 1.2rem;
 }
 
-.auth-lead {
-  max-width: 540px;
-  color: var(--ink-soft);
-  font-size: 1.04rem;
-  line-height: 1.65;
-}
-
 .auth-proof {
   display: flex;
   flex-wrap: wrap;
@@ -8642,7 +8635,6 @@ textarea {
 
   .auth-story .eyebrow,
   .auth-story h1,
-  .auth-story .auth-lead,
   .auth-story .auth-proof {
     display: none;
   }
