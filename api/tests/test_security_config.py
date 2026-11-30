@@ -51,3 +51,17 @@ def test_a_short_secret_is_refused_on_a_public_origin():
     errors = settings.security_config_errors()
     assert len(errors) == 1
     assert "shorter than" in errors[0]
+
+
+def test_websocket_origin_must_match_the_configured_pages():
+    from app.routers.pipecat_ws import _origin_allowed
+
+    settings = make(
+        allowed_origins="https://mysenpai-tutor.vercel.app",
+        allowed_origin_regex=r"^https://mysenpai-[a-z0-9-]+\.vercel\.app$",
+    )
+    assert _origin_allowed("https://mysenpai-tutor.vercel.app", settings)
+    assert _origin_allowed("https://mysenpai-git-main.vercel.app", settings)
+    assert not _origin_allowed("https://evil.example.com", settings)
+    # Scripts and smoke tests do not send an Origin; auth still gates them.
+    assert _origin_allowed(None, settings)

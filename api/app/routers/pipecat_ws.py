@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import re
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, Query, WebSocket, WebSocketDisconnect
@@ -104,6 +105,22 @@ def _deepgram_keyterms(
     )
 
 
+def _origin_allowed(origin: str | None, settings) -> bool:
+    """Reject a browser page that is not configured to use this API.
+
+    Pipecat's transport is constructed with an empty allowed-origins list,
+    which disables its own check. Browsers always send Origin on a WebSocket
+    handshake, so checking it here closes cross-site socket use while leaving
+    script clients (no Origin) and the friendly close message intact.
+    """
+    if not origin:
+        return True
+    if origin in settings.cors_origins:
+        return True
+    regex = settings.allowed_origin_regex
+    return bool(regex and re.fullmatch(regex, origin))
+
+
 async def _reject(websocket: WebSocket, message: str, code: int) -> None:
     await websocket.accept()
     await websocket.send_json({"type": "error", "message": message})
@@ -128,6 +145,17 @@ async def pipecat_voice_session(
     if not session or session.student_id != user.id:
         db.close()
         await _reject(websocket, "Session not found.", 4404)
+        return
+
+    origin = websocket.headers.get("origin")
+    if not _origin_allowed(origin, settings):
+        db.close()
+        logger.warning("Rejected voice session %s from origin %s", session_id, origin)
+        await _reject(
+            websocket,
+            "This page is not allowed to open a voice session.",
+            4403,
+        )
         return
 
     language = session.language if session.language in STT_LANGUAGES else "en"
