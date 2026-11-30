@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   CheckCircle2,
+  ChevronDown,
   Clock3,
   FileText,
   Headphones,
@@ -40,6 +41,17 @@ export function TeacherSessionPage({ sessionId }: { sessionId: string }) {
   const [speed, setSpeed] = useState(1);
   const [segment, setSegment] = useState(0);
   const audioRef = useRef<HTMLAudioElement>(null);
+
+  const turnsByQuestion = useMemo(() => {
+    const map = new Map<string, TeacherTurn[]>();
+    for (const turn of detail?.turns ?? []) {
+      if (!turn.question_id) continue;
+      const list = map.get(turn.question_id);
+      if (list) list.push(turn);
+      else map.set(turn.question_id, [turn]);
+    }
+    return map;
+  }, [detail]);
 
   useEffect(() => {
     let cancelled = false;
@@ -223,47 +235,6 @@ export function TeacherSessionPage({ sessionId }: { sessionId: string }) {
         </section>
       )}
 
-      <section className="studio-section" aria-labelledby="transcript-heading">
-        <div className="studio-section-head">
-          <h2 id="transcript-heading">
-            <FileText size={19} aria-hidden="true" /> Transcript
-          </h2>
-          <span className="soft-note">
-            {turns.length} line{turns.length === 1 ? '' : 's'}
-          </span>
-        </div>
-        {turns.length === 0 ? (
-          <p className="studio-empty">
-            No transcript was saved for this session.
-          </p>
-        ) : (
-          <ol className="studio-transcript">
-            {turns.map((turn) => {
-              const pause = pauseLabel(turn.pause_before_ms);
-              return (
-                <li
-                  key={turn.id}
-                  className={`studio-turn is-${turn.speaker}`}
-                >
-                  <div className="studio-turn-meta">
-                    <strong>{speakerName(turn, session.student_name)}</strong>
-                    <span>
-                      <Clock3 size={13} aria-hidden="true" />
-                      {formatClockIST(turn.at)}
-                    </span>
-                    {pause && <span className="studio-turn-pause">{pause}</span>}
-                  </div>
-                  {turn.question && (
-                    <p className="studio-turn-question">{turn.question}</p>
-                  )}
-                  <p className="studio-turn-text">{turn.text}</p>
-                </li>
-              );
-            })}
-          </ol>
-        )}
-      </section>
-
       {progress.length > 0 && (
         <section className="studio-section" aria-labelledby="questions-heading">
           <div className="studio-section-head">
@@ -276,68 +247,151 @@ export function TeacherSessionPage({ sessionId }: { sessionId: string }) {
             </span>
           </div>
           <div className="studio-question-list">
-            {progress.map((item) => (
-              <details
-                key={item.question_id}
-                className={`studio-question ${item.complete ? 'is-done' : ''}`}
-              >
-                <summary>
-                  <span className="studio-question-number">
-                    {item.complete ? (
-                      <CheckCircle2 size={17} aria-hidden="true" />
-                    ) : (
-                      item.number
+            {progress.map((item) => {
+              const questionTurns =
+                turnsByQuestion.get(item.question_id) ?? [];
+              return (
+                <details
+                  key={item.question_id}
+                  className={`studio-question ${item.complete ? 'is-done' : ''}`}
+                >
+                  <summary>
+                    <span className="studio-question-number">
+                      {item.complete ? (
+                        <CheckCircle2 size={17} aria-hidden="true" />
+                      ) : (
+                        item.number
+                      )}
+                    </span>
+                    <span className="studio-question-prompt">{item.prompt}</span>
+                    <span className="studio-question-status">
+                      {item.complete
+                        ? 'Complete'
+                        : `${item.landed.length} point${
+                            item.landed.length === 1 ? '' : 's'
+                          }`}
+                    </span>
+                  </summary>
+                  <div className="studio-question-body">
+                    <div>
+                      <p className="studio-mini-heading">Landed</p>
+                      {item.landed.length ? (
+                        <div className="studio-chip-row">
+                          {item.landed.map((label) => (
+                            <span key={label} className="studio-chip is-landed">
+                              {label}
+                            </span>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="muted">
+                          Nothing landed for this question.
+                        </p>
+                      )}
+                    </div>
+                    <div>
+                      <p className="studio-mini-heading">Still missing</p>
+                      {item.missing.length ? (
+                        <div className="studio-chip-row">
+                          {item.missing.map((label) => (
+                            <span key={label} className="studio-chip">
+                              {label}
+                            </span>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="muted">No missing point.</p>
+                      )}
+                    </div>
+                    {item.attempts > 0 && (
+                      <p className="studio-question-attempts">
+                        {item.attempts} attempt{item.attempts === 1 ? '' : 's'}
+                      </p>
                     )}
-                  </span>
-                  <span className="studio-question-prompt">{item.prompt}</span>
-                  <span className="studio-question-status">
-                    {item.complete
-                      ? 'Complete'
-                      : `${item.landed.length} point${
-                          item.landed.length === 1 ? '' : 's'
-                        }`}
-                  </span>
-                </summary>
-                <div className="studio-question-body">
-                  <div>
-                    <p className="studio-mini-heading">Landed</p>
-                    {item.landed.length ? (
-                      <div className="studio-chip-row">
-                        {item.landed.map((label) => (
-                          <span key={label} className="studio-chip is-landed">
-                            {label}
-                          </span>
-                        ))}
-                      </div>
-                    ) : (
-                      <p className="muted">Nothing landed for this question.</p>
-                    )}
+                    <div className="studio-question-transcript">
+                      <p className="studio-mini-heading">Transcript</p>
+                      {questionTurns.length ? (
+                        <ol className="studio-question-turns">
+                          {questionTurns.map((turn) => (
+                            <li
+                              key={turn.id}
+                              className={`studio-question-turn is-${turn.speaker}`}
+                            >
+                              <span className="studio-question-turn-head">
+                                <strong>
+                                  {speakerName(turn, session.student_name)}
+                                </strong>
+                                <span>{formatClockIST(turn.at)}</span>
+                              </span>
+                              <span className="studio-question-turn-text">
+                                {turn.text}
+                              </span>
+                            </li>
+                          ))}
+                        </ol>
+                      ) : (
+                        <p className="muted">
+                          No transcript lines were saved for this question.
+                        </p>
+                      )}
+                    </div>
                   </div>
-                  <div>
-                    <p className="studio-mini-heading">Still missing</p>
-                    {item.missing.length ? (
-                      <div className="studio-chip-row">
-                        {item.missing.map((label) => (
-                          <span key={label} className="studio-chip">
-                            {label}
-                          </span>
-                        ))}
-                      </div>
-                    ) : (
-                      <p className="muted">No missing point.</p>
-                    )}
-                  </div>
-                  {item.attempts > 0 && (
-                    <p className="studio-question-attempts">
-                      {item.attempts} attempt{item.attempts === 1 ? '' : 's'}
-                    </p>
-                  )}
-                </div>
-              </details>
-            ))}
+                </details>
+              );
+            })}
           </div>
         </section>
       )}
+
+      <details className="studio-fold studio-transcript-fold">
+        <summary className="studio-fold-summary">
+          <span className="studio-fold-title">
+            <FileText size={19} aria-hidden="true" /> Full transcript
+          </span>
+          <span className="studio-fold-meta">
+            {turns.length} line{turns.length === 1 ? '' : 's'}
+            <ChevronDown
+              size={18}
+              className="studio-fold-chevron"
+              aria-hidden="true"
+            />
+          </span>
+        </summary>
+        {turns.length === 0 ? (
+          <p className="studio-empty">
+            No transcript was saved for this session.
+          </p>
+        ) : (
+          <div className="studio-transcript-scroll" tabIndex={0}>
+            <ol className="studio-transcript">
+              {turns.map((turn) => {
+                const pause = pauseLabel(turn.pause_before_ms);
+                return (
+                  <li
+                    key={turn.id}
+                    className={`studio-turn is-${turn.speaker}`}
+                  >
+                    <div className="studio-turn-meta">
+                      <strong>{speakerName(turn, session.student_name)}</strong>
+                      <span>
+                        <Clock3 size={13} aria-hidden="true" />
+                        {formatClockIST(turn.at)}
+                      </span>
+                      {pause && (
+                        <span className="studio-turn-pause">{pause}</span>
+                      )}
+                    </div>
+                    {turn.question && (
+                      <p className="studio-turn-question">{turn.question}</p>
+                    )}
+                    <p className="studio-turn-text">{turn.text}</p>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+        )}
+      </details>
     </div>
   );
 }

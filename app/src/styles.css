@@ -9327,6 +9327,70 @@ textarea {
   opacity: 0.8;
 }
 
+.studio-fold {
+  margin: 0 0 40px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.studio-fold-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  padding: 10px 6px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.studio-fold-summary::-webkit-details-marker {
+  display: none;
+}
+
+.studio-fold-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.studio-fold-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.studio-fold-chevron {
+  transition: transform 0.2s ease;
+}
+
+.studio-fold[open] .studio-fold-chevron {
+  transform: rotate(180deg);
+}
+
+.studio-transcript-scroll {
+  max-height: min(52vh, 460px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-top: 1px solid var(--line);
+  -webkit-overflow-scrolling: touch;
+}
+
+.studio-transcript-scroll .studio-transcript {
+  border-top: 0;
+}
+
+.studio-transcript-scroll:focus-visible {
+  outline: 3px solid rgba(201, 103, 79, 0.7);
+  outline-offset: -3px;
+}
+
 .studio-transcript {
   list-style: none;
   margin: 0;
@@ -9462,6 +9526,58 @@ textarea {
   margin: 0;
   color: var(--muted);
   font-size: 0.82rem;
+}
+
+.studio-question-transcript {
+  grid-column: 1 / -1;
+  margin-top: 2px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.studio-question-turns {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 230px;
+  margin: 8px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+
+.studio-question-turn {
+  padding-left: 10px;
+  border-left: 2px solid var(--line-strong);
+}
+
+.studio-question-turn.is-student {
+  border-left-color: var(--teal);
+}
+
+.studio-question-turn.is-assistant {
+  border-left-color: var(--amber);
+}
+
+.studio-question-turn-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.studio-question-turn-head strong {
+  color: var(--ink);
+  font-size: 0.84rem;
+}
+
+.studio-question-turn-text {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+  line-height: 1.45;
 }
 
 /* Small screens --------------------------------------------------------- */
