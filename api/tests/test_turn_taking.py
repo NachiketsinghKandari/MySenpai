@@ -14,6 +14,9 @@ def test_mid_clause_is_not_complete():
     assert not transcript_looks_complete("it is a process in which plants")
     assert not transcript_looks_complete("the green pigment is present in the")
     assert not transcript_looks_complete("plants make food and")
+    # Deepgram punctuates every segment, including one cut at a comma pause,
+    # so a full stop must not be enough to call the thought finished.
+    assert not transcript_looks_complete("it is a process in which plants.")
 
 
 def test_short_partial_is_not_complete():

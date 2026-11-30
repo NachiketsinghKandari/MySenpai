@@ -141,6 +141,21 @@ function base64ToPcm16(encoded: string): Int16Array {
   return new Int16Array(bytes.buffer, 0, Math.floor(bytes.length / 2));
 }
 
+/**
+ * Open the playback graph at the rate the clips are synthesised at.
+ *
+ * Some WebKit/Android builds reject a hardware-independent sample rate. The
+ * graph resamples our 24 kHz buffers when it runs at 44.1/48 kHz, so the
+ * default rate is a correct fallback and much better than a silent tutor.
+ */
+function openPlaybackContext(rate = 24000): AudioContext {
+  try {
+    return new AudioContext({ sampleRate: rate });
+  } catch {
+    return new AudioContext();
+  }
+}
+
 export function RecitePage({ chapterId }: { chapterId: string }) {
   const { user } = useAuth();
   const { query } = useLocation();
@@ -228,6 +243,10 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   const revealClipRef = useRef(false);
   const revealSectionRef = useRef<HTMLElement | null>(null);
   const readbackFinishTimerRef = useRef<number | null>(null);
+  // The recognizer rebuilds every result of its current run. Remember what was
+  // already heard when the run started so a revised word replaces the run's
+  // earlier guess instead of being appended to it.
+  const readbackBaselineRef = useRef('');
   const voiceWatchdogRef = useRef<number | null>(null);
   const voiceHeardRef = useRef(false);
   const micRef = useRef<HTMLButtonElement | null>(null);
@@ -409,7 +428,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   async function retryVoice() {
     try {
       const context =
-        playbackContextRef.current ?? new AudioContext({ sampleRate: 24000 });
+        playbackContextRef.current ?? openPlaybackContext();
       playbackContextRef.current = context;
       await context.resume();
       if (context.state !== 'running') {
@@ -512,13 +531,19 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     }, delay);
   }
 
-  function updateReadbackHeard(text: string) {
+  function updateReadbackHeard(text: string, baseline?: string) {
     const current = revealRef.current;
     if (!current || current.mode !== 'say') return;
     clearReadbackFinishTimer();
     // Each STT segment replaces the last one, so join them. Replacing here is
     // what marked a correctly-read answer as "missed" after the first pause.
-    const next = { ...current, heard: mergeHeard(current.heard, text), done: false };
+    // A browser run passes its start-of-run baseline instead: its `text` is the
+    // whole run so far, so merging into `current.heard` would duplicate the
+    // words every time the engine revises one of them.
+    const heard = baseline === undefined
+      ? mergeHeard(current.heard, text)
+      : mergeHeard(baseline, text);
+    const next = { ...current, heard, done: false };
     revealRef.current = next;
     setReveal(next);
   }
@@ -616,6 +641,10 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     streamEndSeenRef.current = false;
     playbackChunksRef.current = [];
     playbackQueueRef.current = [];
+    // A flush ends the current tutor line, reveal clip included. Leaving these
+    // set made the next ordinary line batch up instead of streaming.
+    revealClipRef.current = false;
+    playbackSampleRateRef.current = 24000;
     stopSpeaking();
     clearRevealTimer();
     speakingRef.current = false;
@@ -624,7 +653,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
 
   function primePlayback() {
     try {
-      const context = playbackContextRef.current ?? new AudioContext({ sampleRate: 24000 });
+      const context = playbackContextRef.current ?? openPlaybackContext();
       playbackContextRef.current = context;
       void context.resume().catch(() => {
         reportVoiceIssue(
@@ -674,7 +703,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   }
 
   function scheduleStreamChunk(samples: Int16Array, sampleRate: number) {
-    const context = playbackContextRef.current ?? new AudioContext({ sampleRate });
+    const context = playbackContextRef.current ?? openPlaybackContext(sampleRate);
     playbackContextRef.current = context;
     const buffer = context.createBuffer(1, samples.length, sampleRate);
     const channel = buffer.getChannelData(0);
@@ -778,7 +807,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     try {
       const context =
         playbackContextRef.current ??
-        new AudioContext({ sampleRate });
+        openPlaybackContext(sampleRate);
       playbackContextRef.current = context;
       const buffer = context.createBuffer(1, samples.length, sampleRate);
       const channel = buffer.getChannelData(0);
@@ -858,6 +887,30 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     setMicStatus((current) => (current === 'denied' || current === 'unsupported' ? current : 'idle'));
     if (silenceTimerRef.current) window.clearTimeout(silenceTimerRef.current);
     silenceTimerRef.current = null;
+  }
+
+  function releaseVoiceCapture() {
+    // The session is over: stop the graph, release the device, and close the
+    // capture context. Leaving the tracks live kept the browser's mic
+    // indicator on after the socket had already died.
+    try {
+      sourceRef.current?.disconnect();
+    } catch {
+      // Already disconnected.
+    }
+    try {
+      workletRef.current?.disconnect();
+    } catch {
+      // Already disconnected.
+    }
+    sourceRef.current = null;
+    workletRef.current = null;
+    gainRef.current = null;
+    captureStreamRef.current = null;
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    streamRef.current = null;
+    void audioContextRef.current?.close().catch(() => undefined);
+    audioContextRef.current = null;
   }
 
   function finishListening() {
@@ -1148,10 +1201,12 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     }
     recognitionRef.current = recognition;
     finalSentRef.current = false;
+    const reveal = revealRef.current;
+    readbackBaselineRef.current =
+      reveal?.mode === 'say' && reveal.phase === 'say' ? reveal.heard : '';
     const isCurrent = () => recognitionRef.current === recognition;
     recognition.onstart = () => {
       if (!isCurrent()) return;
-      recognitionFailuresRef.current = 0;
       setMicStatus('listening');
       setStatus('listening');
       listeningRef.current = true;
@@ -1174,7 +1229,10 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
           lastFinal = result.isFinal;
         }
         if (spoken) {
-          updateReadbackHeard(spoken);
+          // A run that produces words is working; only an error-heavy streak
+          // without any result should reach the give-up notice.
+          recognitionFailuresRef.current = 0;
+          updateReadbackHeard(spoken, readbackBaselineRef.current);
           if (lastFinal) scheduleReadbackFinish(600);
         }
         setLiveTranscript('');
@@ -1193,12 +1251,14 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
             stopAllAudio();
             continue;
           }
+          recognitionFailuresRef.current = 0;
           finalSentRef.current = true;
           setLiveTranscript('');
           finishListening();
           send({ type: 'transcript', text: transcript, final: true, source: 'browser' });
         } else {
           interim += transcript;
+          if (transcript) recognitionFailuresRef.current = 0;
           if (speakingRef.current) {
             stopAllAudio();
           }
@@ -1340,6 +1400,10 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       speakFallback(fallbackText, isReveal);
       return;
     }
+    // One server clip at a time. Without this the previous line keeps playing
+    // under the next one (and its blob URL leaks) whenever the server's
+    // estimate of the clip length undershoots.
+    stopAllAudio();
     try {
       const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
       const blob = new Blob([bytes], { type: mime || 'audio/mpeg' });
@@ -1688,6 +1752,9 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         browserMicWantedRef.current = false;
         captureActiveRef.current = false;
         stopCapture();
+        stopRecognition();
+        stopAllAudio();
+        releaseVoiceCapture();
         setNotice('The voice connection closed. Reload to start a new voice session.');
         reportVoiceIssue('The voice connection closed. Reload to start a new voice session.');
       }

@@ -33,6 +33,12 @@ async def lifespan(app: FastAPI):
         # browser voice without the operator noticing.
         raise RuntimeError("Invalid voice configuration: " + " | ".join(errors))
 
+    security_errors = settings.security_config_errors()
+    if security_errors:
+        for error in security_errors:
+            logger.error("Security configuration: %s", error)
+        raise RuntimeError("Unsafe security configuration: " + " | ".join(security_errors))
+
     routing = settings.voice_routing()
     logger.info(
         "Voice routing: tts=%s stt=%s vad=%s",

@@ -151,15 +151,12 @@ def transcript_looks_complete(text: str) -> bool:
     signal available: enough words, ending on something other than a
     conjunction, preposition or filler. It is a latency hint, never a grade.
     """
-    raw = (text or "").strip()
     words = normalize(text).split()
     if len(words) < 5:
         return False
-    if raw.endswith((".", "?", "!", "।")):
-        return True
-    # A connector anywhere in the last few words means a clause is still open
-    # ("a process in which plants", "the pigment is present in the").
-    return not any(word in _TRAILING_OPEN_WORDS for word in words[-3:])
+    # Only the last two words matter: "for making food" is a finished thought
+    # even though "for" appears inside it, while "in which plants" is not.
+    return not any(word in _TRAILING_OPEN_WORDS for word in words[-2:])
 
 
 def same_turn_text(candidate: str, graded: str) -> bool:
@@ -380,6 +377,10 @@ class TutorProcessor(FrameProcessor):
         # that repeat as speaker bleed would discard the answer.
         self._echo_reference = ""
         self._assistant_stopped_at = 0.0
+        # Bumped when Senpai is cut off. `speak()` compares it across the gap
+        # between two parts of one line: without it the second part was queued
+        # after the barge-in and Tara resumed over the child.
+        self._speech_epoch = 0
         self._playback_task: asyncio.Task | None = None
         self._vad_was_echo = False
         # Live coaching. The model only nudges; it never grades or advances.
@@ -594,11 +595,17 @@ class TutorProcessor(FrameProcessor):
         # every line is audible; the transcript row can land a moment later.
         segments = parts or (pause_parts(text) if pause_s > 0 else [text])
         segments = [segment for segment in segments if segment.strip()]
+        epoch = self._speech_epoch
         for index, segment in enumerate(segments):
             if index and pause_s > 0:
                 # The next frame is not queued yet, so this gap survives even
                 # when the provider synthesizes faster than real time.
                 await asyncio.sleep(pause_s)
+            if epoch != self._speech_epoch:
+                # The child interrupted during the gap. Queueing the rest of
+                # the line now would start a fresh clip over their answer.
+                logger.info("Stopped remaining parts after a barge-in.")
+                return
             await self.push_frame(
                 TTSSpeakFrame(text=segment, append_to_context=False),
                 FrameDirection.DOWNSTREAM,
@@ -851,6 +858,7 @@ class TutorProcessor(FrameProcessor):
         waited = max(0.0, time.monotonic() - self._vad_started_at)
         logger.info("Barge-in after %.2fs: %r", waited, text[:60])
         self._cancel_playback_end()
+        self._speech_epoch += 1
         self._assistant_speaking = False
         self._assistant_stopped_at = time.monotonic()
         await self.send({"type": "speech.start"})
@@ -1099,6 +1107,11 @@ class TutorProcessor(FrameProcessor):
         # must not grade it as the child's turn.
         self._cancel_pending_timer()
         await self._run_db(lambda: self._record_pause_nudge(question, line, pause_ms))
+        if self._vad_speaking or self._assistant_speaking:
+            # The child resumed, or a reply started, during the decision/DB
+            # round trip. Do not talk over them.
+            logger.info("Skipped pause nudge: speech resumed.")
+            return
         logger.info(
             "pause nudge question=%s pause=%dms say=%r",
             question.id,
@@ -1113,20 +1126,14 @@ class TutorProcessor(FrameProcessor):
         text = (text or "").strip()
         if not text:
             return
-        if is_stop_request(text):
-            # The child asked to leave. "Can we stop?" used to be filed as a
-            # too-short answer and the tutor kept prompting, which reads as
-            # being ignored. Close the session instead.
-            await self.send(
-                {"type": "transcript.final", "text": text, "source": source}
-            )
-            await self.speak(
-                copy_for(self.session.language).get("stop", "Okay. Let's stop here."),
-                echo_reference=False,
-            )
-            await self.finalize()
-            return
         if self._readback_mode:
+            if self._assistant_speaking:
+                # The child repeats the model answer aloud. While Tara is still
+                # audible the mic is mostly hearing *her*, and accepting that as
+                # the read-along marked whole questions complete without the
+                # child saying anything.
+                logger.debug("Ignored readback text while Senpai is speaking.")
+                return
             # The child is reading the model answer back. Deepgram commits a
             # segment at each pause, so append instead of replacing; otherwise
             # only the last clause survives and every earlier word is marked
@@ -1144,6 +1151,23 @@ class TutorProcessor(FrameProcessor):
         self._segment_count = 0
         if self._is_echo(text):
             logger.info("Dropped echo turn (%s): %r", source, text[:60])
+            return
+        if not normalize(text):
+            # A "." or "..." final is not a turn. Grading it burned an attempt.
+            return
+        if is_stop_request(text):
+            # The child asked to leave. "Can we stop?" used to be filed as a
+            # too-short answer and the tutor kept prompting, which reads as
+            # being ignored. Close the session instead. Checked after the echo
+            # guard so Tara's own "let's stop here" line cannot end the lesson.
+            await self.send(
+                {"type": "transcript.final", "text": text, "source": source}
+            )
+            await self.speak(
+                copy_for(self.session.language).get("stop", "Okay. Let's stop here."),
+                echo_reference=False,
+            )
+            await self.finalize()
             return
         normalized = normalize(text)
         if source not in {"typed", "browser"}:
@@ -1166,6 +1190,9 @@ class TutorProcessor(FrameProcessor):
         # Anything that reaches the grader invalidates a confirmation that was
         # armed for an earlier fragment of this turn.
         self._grade_epoch += 1
+        # A grade is starting, so a pause nudge armed for the same pause must
+        # not speak: the child gets Tara's verdict, not a hint and a verdict.
+        self._cancel_live_coach()
         started_at = time.monotonic()
         coverage_ms = 0.0
         self._cancel_idle()
@@ -1333,6 +1360,10 @@ class TutorProcessor(FrameProcessor):
         self._cancel_reveal_advance()
         self._turn_started_at = None
         self._segment_count = 0
+        # A turn that ends the question must not leave its words in the buffers:
+        # they would be merged into the first answer of the next question.
+        self._pending_stt = ""
+        self._last_interim = ""
         if not advanced:
             await self._run_db(self._advance_index)
         if self.index < len(self.questions):
@@ -1430,6 +1461,16 @@ class TutorProcessor(FrameProcessor):
         self._follow_up_after_reveal = ""
         if not action or self.finished or self.session.status != "active":
             return
+        if self._vad_speaking or self._assistant_speaking:
+            # Someone is talking (the child barged in, or the follow-up is
+            # still playing). Do not start the next prompt over them; keep the
+            # intent and check again shortly.
+            self._advance_after_reveal = action
+            self._follow_up_after_reveal = follow_up
+            self._reveal_task = asyncio.create_task(
+                self._advance_after_reveal_delay(0.8)
+            )
+            return
         await self.send({"type": "answer.reveal.end"})
         # Give the client its exit beat: the answer words fade and the mic
         # travels back before the next prompt arrives.
@@ -1443,6 +1484,7 @@ class TutorProcessor(FrameProcessor):
     def on_assistant_interrupted(self) -> None:
         """Playback was cut short: the child is talking now."""
         self._cancel_playback_end()
+        self._speech_epoch += 1
         self._assistant_speaking = False
         self._assistant_stopped_at = time.monotonic()
         self._playback_ends_at = time.monotonic()
@@ -1481,17 +1523,17 @@ class TutorProcessor(FrameProcessor):
         except asyncio.CancelledError:
             return
         self._idle_timer = None
+        if self.finished or self._advance_after_reveal or self._readback_mode:
+            return
         if (
-            self.finished
-            or self._vad_speaking
+            self._vad_speaking
             or self._assistant_speaking
-            or self._advance_after_reveal
-            or self._readback_mode
+            or self._pending_stt.strip()
+            or (self._pending_timer and not self._pending_timer.done())
         ):
-            return
-        if self._pending_stt.strip():
-            return
-        if self._pending_timer and not self._pending_timer.done():
+            # A pause is transient. Returning here without re-arming once left
+            # the child in silence for the rest of the question.
+            self._arm_idle(2.0)
             return
         await self._coach_on_silence()
 
@@ -1546,8 +1588,10 @@ class TutorProcessor(FrameProcessor):
         so the STT pipeline never grades this text on its own.
         """
         if not self._readback_mode:
-            if text.strip():
-                await self.handle_student_text(text, source="readback")
+            # A duplicate or queued `readback` message can arrive after the
+            # mode closed. Grading it would file the model answer as the
+            # child's answer to whatever question is current.
+            logger.info("Ignored readback message outside read-along mode.")
             return
         # The server has the whole read-along even when the client's last
         # partial was only the final clause; prefer the fuller transcript.
@@ -1824,6 +1868,11 @@ class TutorProcessor(FrameProcessor):
             # Grading the leftover fragment again is what re-asked a question
             # and cut off the answer it had just started.
             leftover = merge_transcript(self._pending_stt, self._last_interim)
+            if not leftover.strip():
+                # Nothing new was said after the grade: stop, do not re-arm.
+                self._pending_stt = ""
+                self._last_interim = ""
+                return
             if same_turn_text(leftover, self._graded_turn_text):
                 logger.info(
                     "Skipped stale confirmation duplicate: %r", leftover[:60]
@@ -1844,6 +1893,11 @@ class TutorProcessor(FrameProcessor):
             self._last_interim = ""
             return
         if self._assistant_speaking:
+            # Senpai is speaking, so this is not the end of the child's turn.
+            # Re-arm instead of returning: leaving no timer stranded the answer
+            # until the child spoke again (or forever, after a barge-in).
+            self._pending_epoch = self._grade_epoch
+            self._pending_timer = asyncio.create_task(self._flush_pending_stt())
             return
         # Normal path on the English side: VAD said the child stopped and no
         # speech restarted within the confirmation window.
@@ -1860,7 +1914,10 @@ class TutorProcessor(FrameProcessor):
             logger.exception("Could not grade the confirmed turn; keeping it")
             self._pending_stt = text
             return
-        self._pending_stt = ""
+        # A final can arrive while the grade is in flight; keep anything that
+        # was appended after the snapshot instead of wiping the next clause.
+        if self._pending_stt.strip() == text.strip():
+            self._pending_stt = ""
         self._last_interim = ""
 
     async def _commit_pending_stt(self) -> None:
@@ -1868,8 +1925,15 @@ class TutorProcessor(FrameProcessor):
         text = self._pending_stt.strip()
         self._pending_stt = ""
         self._last_interim = ""
-        if text:
+        if not text:
+            return
+        try:
             await self.handle_student_text(text, source="deepgram")
+        except Exception:
+            # Same rule as the confirmation path: a failed grade must not
+            # delete what the child said.
+            logger.exception("Could not grade the committed turn; keeping it")
+            self._pending_stt = text
 
     def _finalize_state(self) -> dict:
         """Close the session and build the summary payload. Runs in a thread."""
@@ -1957,7 +2021,7 @@ class TutorProcessor(FrameProcessor):
                     self._last_interim = ""
                     logger.info("Dropped echo final: %r", text[:60])
                     return
-                await self._maybe_barge_in(text)
+                await self._maybe_barge_in(text, min_words=2)
                 if self._assistant_speaking and self._vad_was_echo:
                     # Tara is still audible and this segment started as her
                     # echo. A real barge-in clears _assistant_speaking above.
@@ -1991,6 +2055,10 @@ class TutorProcessor(FrameProcessor):
                     text,
                 )
                 self._pending_stt = f"{self._pending_stt} {text}".strip()
+                # The interim that preceded this final has been superseded;
+                # keeping it made merge_transcript repeat the same clause when
+                # Deepgram's formatting differs from its interim.
+                self._last_interim = ""
                 self._segment_count += 1
                 # A final only ends the turn when the local VAD agrees the
                 # child is quiet. Deepgram's endpointing can fire inside a

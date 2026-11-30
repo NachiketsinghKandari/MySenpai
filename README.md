@@ -106,16 +106,21 @@ streaming WebSocket adapter.
 ## Deploy on a VPS
 
 The same compose file works behind a TLS proxy (Caddy, nginx, Cloudflare
-Tunnel). Four things that are not optional:
+Tunnel). Five things that are not optional:
 
 1. **HTTPS.** `getUserMedia` and `SpeechRecognition` only run in a secure
    context. `http://<server-ip>:5173` shows no microphone prompt; the app now
    says so instead of blaming permissions.
-2. **Origins.** Set `WEB_ORIGIN` and `ALLOWED_ORIGINS` to the real public
+2. **A real `JWT_SECRET`.** The value in the repo is public. Anyone who keeps
+   it lets a stranger forge a sign-in token for any account. Generate one with
+   `python3 -c "import secrets;print(secrets.token_urlsafe(48))"` and set it in
+   `api/.env`. The API refuses to start on a public origin when the repo
+   default is still in place.
+3. **Origins.** Set `WEB_ORIGIN` and `ALLOWED_ORIGINS` to the real public
    origin, e.g. `https://demo.example.com`.
-3. **Upload size.** `app/nginx.conf` caps a request at 25 MB. Raise
+4. **Upload size.** `app/nginx.conf` caps a request at 25 MB. Raise
    `client_max_body_size` if ten phone photos can exceed it.
-4. **One volume, one seed.** Keep the `mysenpai-data` volume. Delete it only
+5. **One volume, one seed.** Keep the `mysenpai-data` volume. Delete it only
    when you want a fresh database; the seed runs on an empty one.
 
 The bundled nginx already forwards `Upgrade` for `/ws/`, so a TLS proxy in
@@ -140,7 +145,7 @@ link.
 On the API side, allow the web origin:
 
 ```bash
-ALLOWED_ORIGINS=https://mysenpai.vercel.app
+ALLOWED_ORIGINS=https://mysenpai-tutor.vercel.app
 # Every preview deploy gets a new host; this keeps previews working too:
 ALLOWED_ORIGIN_REGEX=^https://mysenpai-[a-z0-9-]+\.vercel\.app$
 ```

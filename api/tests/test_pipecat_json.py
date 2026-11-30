@@ -28,6 +28,17 @@ def test_audio_frame_decode():
     assert len(frame.audio) == 3200
 
 
+def test_odd_length_audio_is_rejected():
+    # A stray byte is not a PCM16 sample; the VAD's int16 view would raise.
+    payload = base64.b64encode(b"\x01\x02\x03").decode()
+    assert deserialize({"type": "audio", "data": payload}) is None
+
+
+def test_oversized_audio_chunk_is_rejected():
+    payload = base64.b64encode(b"\x00\x00" * 16001).decode()
+    assert deserialize({"type": "audio", "data": payload}) is None
+
+
 def test_typed_transcript():
     frame = deserialize({"type": "transcript", "text": "Plants make food.", "final": True})
     assert isinstance(frame, TranscriptionFrame)

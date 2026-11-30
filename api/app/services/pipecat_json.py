@@ -24,6 +24,9 @@ from .pipecat_frames import (
 # Pipecat can resample if the pipeline changes later.
 INPUT_SAMPLE_RATE = 16000
 OUTPUT_SAMPLE_RATE = 24000
+# One second of 16 kHz mono PCM16. The browser sends ~100 ms frames; anything
+# this large is a bug or an abuse and must not reach the VAD.
+MAX_INPUT_AUDIO_BYTES = INPUT_SAMPLE_RATE * 2
 
 
 class MySenpaiFrameSerializer(FrameSerializer):
@@ -74,7 +77,12 @@ class MySenpaiFrameSerializer(FrameSerializer):
                 audio = base64.b64decode(encoded)
             except Exception:
                 return None
-            if not audio:
+            if not audio or len(audio) % 2:
+                # PCM16 frames are two bytes per sample. An odd tail makes
+                # numpy's int16 view raise inside the VAD and kills the
+                # session; a multi-second payload would block the loop.
+                return None
+            if len(audio) > MAX_INPUT_AUDIO_BYTES:
                 return None
             return InputAudioRawFrame(
                 audio=audio,

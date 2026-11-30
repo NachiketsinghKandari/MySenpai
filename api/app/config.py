@@ -7,6 +7,11 @@ VOICE_LANGUAGES = ("en", "hi", "hinglish", "mr")
 STT_CHOICES = ("auto", "deepgram", "sarvam", "browser")
 TTS_CHOICES = ("auto", "sarvam", "browser")
 
+# The value committed to the repo. Anyone can read it, so a deployment that
+# keeps it lets a stranger mint a token for any seeded account.
+INSECURE_JWT_SECRET = "dev-only-change-me-please-use-a-64-char-secret"
+MIN_PRODUCTION_SECRET_LENGTH = 32
+
 
 class VoiceConfigError(RuntimeError):
     """Raised when a forced voice provider cannot be honoured.
@@ -18,6 +23,19 @@ class VoiceConfigError(RuntimeError):
 
 def _clean(value: str | None) -> str:
     return (value or "").strip().lower()
+
+
+def _is_local_origin(origin: str) -> bool:
+    host = (origin or "").strip().lower()
+    if not host:
+        return True
+    for prefix in ("http://", "https://", "ws://", "wss://"):
+        if host.startswith(prefix):
+            host = host[len(prefix) :]
+            break
+    host = host.split("/", 1)[0]
+    host = host.rsplit("@", 1)[-1].split(":", 1)[0]
+    return host in {"localhost", "127.0.0.1", "0.0.0.0", "[::1]", "::1"}
 
 
 class Settings(BaseSettings):
@@ -354,6 +372,45 @@ class Settings(BaseSettings):
                 if message not in errors:
                     errors.append(message)
         return errors
+
+    def security_config_errors(self) -> list[str]:
+        """Problems that make a deployment unsafe to expose.
+
+        The committed JWT secret is public, so anyone who reads the repo can
+        mint a token for any account. A deployment is considered exposed when
+        it is not dev or when it advertises an origin that is not localhost.
+        """
+        secret = (self.jwt_secret or "").strip()
+        if (
+            secret
+            and secret != INSECURE_JWT_SECRET
+            and len(secret) >= MIN_PRODUCTION_SECRET_LENGTH
+        ):
+            return []
+        origins = [
+            item.strip()
+            for item in f"{self.web_origin},{self.allowed_origins}".split(",")
+            if item.strip()
+        ]
+        exposed = _clean(self.app_env) not in {"", "dev", "test", "local"} or any(
+            not _is_local_origin(item) for item in origins
+        )
+        if not exposed:
+            return []
+        if secret == INSECURE_JWT_SECRET:
+            return [
+                (
+                    "JWT_SECRET is still the value committed to the repository. "
+                    "Set a random secret of at least 32 characters before exposing "
+                    "this server; otherwise anyone can forge a sign-in token."
+                )
+            ]
+        return [
+            (
+                "JWT_SECRET is shorter than "
+                f"{MIN_PRODUCTION_SECRET_LENGTH} characters. Use a random value."
+            )
+        ]
 
     def voice_routing(self) -> dict:
         """A serialisable snapshot of what will be used, for health and logs."""

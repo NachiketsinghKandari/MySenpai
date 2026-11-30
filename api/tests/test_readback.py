@@ -12,6 +12,8 @@ def _tutor() -> TutorProcessor:
     tutor._readback_text = ""
     tutor._awaiting_echo = False
     tutor._echo_reference = "old line"
+    tutor._assistant_speaking = False
+    tutor._assistant_stopped_at = 0.0
     tutor.finished = False
     tutor.session = SimpleNamespace(status="active", language="en")
     tutor.sent = []
@@ -118,3 +120,44 @@ def test_a_single_interruption_word_cuts_tara_off_but_her_echo_does_not():
 
     tutor._echo_reference = "Okay. Let's stop here."
     assert tutor._short_barge("stop") is False
+
+
+def test_readback_ignores_text_while_senpai_is_speaking():
+    tutor = _tutor()
+    tutor._readback_mode = True
+    tutor._assistant_speaking = True
+
+    asyncio.run(tutor.handle_student_text("plants make food", source="deepgram"))
+
+    assert tutor._readback_text == ""
+    assert tutor.sent == []
+
+
+def test_speak_stops_the_rest_of_a_line_after_a_barge_in():
+    tutor = _tutor()
+    tutor._speech_epoch = 0
+    tutor._said_lines = set()
+    tutor._last_coach_line = ""
+    pushed: list[object] = []
+
+    async def push(frame, direction):
+        pushed.append(frame)
+
+    async def run_db(work):
+        return work()
+
+    tutor.push_frame = push  # type: ignore[method-assign]
+    tutor._run_db = run_db  # type: ignore[method-assign]
+    tutor._record_assistant_turn = lambda text: None  # type: ignore[method-assign]
+
+    async def run() -> None:
+        task = asyncio.create_task(
+            TutorProcessor.speak(tutor, "A. B?", parts=["A.", "B?"], pause_s=0.2)
+        )
+        await asyncio.sleep(0.05)
+        tutor._speech_epoch += 1
+        await task
+
+    asyncio.run(run())
+
+    assert len(pushed) == 1

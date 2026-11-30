@@ -429,6 +429,16 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
     if (response.status === 401) setToken(null);
     throw new ApiError(message, response.status);
   }
+  const contentType = response.headers.get('content-type') ?? '';
+  if (!contentType.includes('application/json')) {
+    // A static host answers an unknown /api path with index.html and a 200.
+    // Without this guard the child sees "Unexpected token '<'" instead of
+    // being told the API address is wrong.
+    throw new ApiError(
+      'The API address is not returning MySenpai data. Check VITE_API_BASE.',
+      0,
+    );
+  }
   return (await response.json()) as T;
 }
 
