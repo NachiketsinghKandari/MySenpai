@@ -84,6 +84,26 @@ SendJson = Callable[[dict], Awaitable[None]]
 
 logger = logging.getLogger(__name__)
 
+# A single word is normally too likely to be speaker bleed to cut Tara off.
+# These words are the exception: a child saying "wait" or "stop" means it, and
+# waiting for a second word lets the endpointed final delay the interruption by
+# two seconds. The echo check still drops the tutor's own version of the word.
+_BARGE_WORDS = {
+    "wait",
+    "stop",
+    "no",
+    "but",
+    "actually",
+    "hold",
+    "listen",
+    "hey",
+    "please",
+    "ruko",
+    "bas",
+    "nahi",
+    "arre",
+}
+
 # Words a child rarely ends a finished thought on. If a transcript stops here,
 # the confirmation window stays long: the thought is visibly unfinished.
 _TRAILING_OPEN_WORDS = {
@@ -807,13 +827,23 @@ class TutorProcessor(FrameProcessor):
             return False
         return self._vad_started_at >= self._assistant_started_at - 0.15
 
+    def _short_barge(self, text: str) -> bool:
+        """A one-word interruption that is worth acting on immediately."""
+        words = normalize(text).split()
+        if len(words) != 1 or words[0] not in _BARGE_WORDS:
+            return False
+        # If Tara is saying the same word, this is more likely her own audio
+        # returning through the speakers than the child interrupting.
+        return words[0] not in normalize(self._echo_reference or "").split()
+
     async def _maybe_barge_in(self, text: str, min_words: int = 1) -> bool:
         """Cut Senpai off once the child's words are actually transcribed."""
         if not self._assistant_speaking or not text.strip() or self._is_echo(text):
             return False
         # A one-word interim is usually speaker bleed or a cough. Wait for a
-        # second word so the tutor is not cut off by his own first syllable.
-        if len(text.split()) < min_words:
+        # second word so the tutor is not cut off by his own first syllable,
+        # unless the word is an explicit interruption ("wait", "stop", "no").
+        if len(text.split()) < min_words and not self._short_barge(text):
             return False
         if not self._barge_in_is_live():
             logger.info("Ignored late transcript during playout: %r", text[:60])

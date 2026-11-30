@@ -105,3 +105,16 @@ def test_stop_request_ends_the_session_instead_of_grading():
         "text": "Can we stop?",
         "source": "deepgram",
     }
+
+
+def test_a_single_interruption_word_cuts_tara_off_but_her_echo_does_not():
+    tutor = _tutor()
+    tutor._echo_reference = "Photosynthesis is the process"
+
+    assert tutor._short_barge("wait") is True
+    assert tutor._short_barge("stop") is True
+    assert tutor._short_barge("photosynthesis") is False
+    assert tutor._short_barge("wait please") is False
+
+    tutor._echo_reference = "Okay. Let's stop here."
+    assert tutor._short_barge("stop") is False
