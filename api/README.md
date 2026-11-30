@@ -23,20 +23,24 @@ The API creates `api/data/mysenpai.db` on first start and seeds:
 
 ## Voice providers
 
-The default is the honest browser fallback (`VOICE_PROVIDER=browser`,
-`STT_PROVIDER=browser`).
+Both providers default to `auto`, which is the honest behaviour: with keys,
+English uses Deepgram and other languages use Sarvam; with no keys, the app
+falls back to the browser's own speech support instead of failing to start.
+A *forced* provider without its key is a startup error.
 
 - `VOICE_PROVIDER=sarvam` uses Bulbul v4 Flash TTS for every language.
 - `STT_PROVIDER=deepgram` uses Deepgram Nova-3 for English and falls back to
   Sarvam Saaras for Hindi, Hinglish and Marathi.
 - `STT_PROVIDER=sarvam` uses Saaras v4 for all languages.
 
-Required keys:
+Required keys (only for the paid providers):
 
 - `SARVAM_API_KEY` — TTS, and STT for Indic languages.
-- `DEEPGRAM_API_KEY` — English STT when `STT_PROVIDER=deepgram`.
+- `DEEPGRAM_API_KEY` — English STT.
 
-The browser never receives provider keys; FastAPI proxies audio.
+The browser never receives provider keys; FastAPI proxies audio. To check the
+whole loop from another shell, run `python3 scripts/smoke.py` from the repo
+root; it also verifies the keyless path.
 
 Deepgram TTS (Aura) is intentionally not enabled yet: Aura has no Hindi or
 Marathi voices, and Sarvam already covers TTS for every mode.
@@ -145,6 +149,25 @@ The Pipecat path emits `ready`, `question`, `assistant` (streaming text),
 `assistant.start`, `assistant.audio` (base64 PCM), `assistant.end`,
 `transcript.partial`, `transcript.final`, `progress`, `speech.start`,
 `speech.stop`, `trap` and `summary`.
+
+## Meaning before words
+
+`services/coverage.py` maps a spoken answer onto the question's own key points
+with one small model call. It never invents a point or writes a line; the
+deterministic matcher in `services/dialogue.py` stays as the fallback when the
+LLM is off or slow. Set `SEMANTIC_GRADER_ENABLED=false` to use words only.
+
+The reading view is a separate payload on purpose:
+
+- `GET /api/chapters/{id}/study` returns each question with its model answer
+  and key points.
+- `GET /api/chapters/{id}` never carries the answer key.
+
+## Uploads
+
+A chapter accepts up to `CHAPTER_MAX_PAGES` photographed pages (default 10,
+capped at 50). The web app reads the same number from
+`GET /api/materials/limits`, so the UI and the server cannot drift.
 
 ## Tests
 

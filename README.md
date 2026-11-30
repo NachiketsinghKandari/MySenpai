@@ -10,25 +10,162 @@ The working product is split into:
 - [`api/`](api/README.md) — FastAPI + SQLite/Turso backend, auth, recitation WebSocket
   and Sarvam voice adapters
 
-## Run it
+## Run it in one command (no keys needed)
 
-```powershell
-# terminal 1
+```bash
+docker compose up --build
+```
+
+Open <http://localhost:5173>. Log in with either demo account — the login screen
+lists both, and you can click either one:
+
+| Role | Email | Password |
+|---|---|---|
+| Student | `aryan@mysenpai.app` | `mysenpai123` |
+| Teacher | `meera@mysenpai.app` | `mysenpai123` |
+
+This is the keyless path the submission rules ask for, and it is the path to
+check after any change: the database seeds itself, the student can finish a
+typed answer, and the teacher class view loads. No `.env` file, no account, no
+signup.
+
+With no keys, voice falls back to the browser (`speechSynthesis` +
+`SpeechRecognition`) and coaching falls back to the deterministic templates.
+With keys, the same screens use Sarvam voice, Deepgram listening and the
+LLM coach. Nothing else changes.
+
+Requirements: Docker Compose 2.24 or newer (for the optional `env_file`). The
+API container also runs Silero VAD locally, so the container is self-contained.
+
+## What needs a key, and what does not
+
+| Capability | No keys | With keys | Configuration |
+|---|---|---|---|
+| Login, chapters, sessions, progress, teacher view | works | works | none |
+| Speech output | browser `speechSynthesis` | Sarvam Bulbul | `SARVAM_API_KEY`, `TTS_PROVIDER=auto` |
+| Speech input | browser `SpeechRecognition` | Deepgram Nova-3 | `DEEPGRAM_API_KEY`, `STT_PROVIDER=auto` |
+| Turn end / barge-in | browser's own end-of-speech | VAD + endpointing | `DEEPGRAM_ENDPOINTING_MS` |
+| Grading | deterministic key-point matcher | + semantic coverage | `LLM_BASE_URL`, `LLM_API_KEY` |
+| Coaching | template ladder | + live coach | same as grading |
+| Answer extraction from photos | off | vision model | `LLM_VISION_MODEL` |
+| Storage | local disk | S3/R2 | `OBJECT_STORAGE=auto` |
+
+One rule to keep: a **forced** provider without its key stops the API on
+purpose (`STT_PROVIDER=deepgram` with no key is an error, not a silent
+downgrade). Keep `auto` in `.env.example` so a keyless clone still starts.
+
+Browser speech is not offline — Chrome's recogniser is cloud-backed — and
+Firefox/Brave may have no recogniser at all. The app detects that and asks the
+child to type instead, which is the "key not set" behaviour the brief wants.
+Voice also needs a secure context: `https://` or `localhost`, never a plain
+`http://` IP address.
+
+## Verify it
+
+```bash
+python3 scripts/smoke.py --base http://127.0.0.1:8010
+```
+
+It checks, in order: API health, student login, seeded chapters, teacher login,
+the teacher class view, session creation, and a real tutor reply to a typed
+answer over the WebSocket. Each line prints PASS, FAIL or SKIP, and the exit
+code is non-zero on failure. Add `--base http://localhost:5173` to test the
+nginx proxy path as well. The last step needs `websockets` (already a
+dependency of the API); without it that step is skipped and everything else
+still runs.
+
+The test creates one session and ends it, so run it before you record a demo,
+not during one. `--keep` leaves the session open for inspection.
+
+## Bring your own model
+
+The reasoning layer is a plain OpenAI-compatible client, so any
+`/chat/completions` endpoint and any model works:
+
+```bash
+LLM_BASE_URL=https://api.openai.com/v1
+LLM_API_KEY=...
+LLM_MODEL=gpt-4.1-mini
+LLM_VISION_MODEL=gpt-4.1-mini
+# Extra headers, as a JSON object, when a gateway needs them:
+# LLM_HEADERS={"Some-Provider-Header": "required"}
+```
+
+That covers answer extraction, semantic coverage and the live coach. Leave the
+keys blank and those features turn off; grading and coaching fall back to the
+deterministic ladder.
+
+The voice layer is **not** a generic OpenAI client. There are three adapters —
+Deepgram, Sarvam and the browser — and turn-taking depends on streaming
+interim transcripts and endpointing, which a one-shot transcription endpoint
+does not provide. Adding another vendor is a factory branch in
+`api/app/routers/pipecat_ws.py` because the pipeline is Pipecat, which already
+ships STT/TTS services for several vendors; a non-Pipecat vendor needs a small
+streaming WebSocket adapter.
+
+## Deploy on a VPS
+
+The same compose file works behind a TLS proxy (Caddy, nginx, Cloudflare
+Tunnel). Four things that are not optional:
+
+1. **HTTPS.** `getUserMedia` and `SpeechRecognition` only run in a secure
+   context. `http://<server-ip>:5173` shows no microphone prompt; the app now
+   says so instead of blaming permissions.
+2. **Origins.** Set `WEB_ORIGIN` and `ALLOWED_ORIGINS` to the real public
+   origin, e.g. `https://demo.example.com`.
+3. **Upload size.** `app/nginx.conf` caps a request at 25 MB. Raise
+   `client_max_body_size` if ten phone photos can exceed it.
+4. **One volume, one seed.** Keep the `mysenpai-data` volume. Delete it only
+   when you want a fresh database; the seed runs on an empty one.
+
+The bundled nginx already forwards `Upgrade` for `/ws/`, so a TLS proxy in
+front only needs to pass WebSocket upgrades through (Caddy does by default).
+
+## If you are an agent
+
+Read this section first, then stop reading the rest of the file until you need
+the prompt-lab history.
+
+1. **Start keyless.** `docker compose up --build`, then
+   `python3 scripts/smoke.py`. Do not create an `api/.env` to get started;
+   the app must work without it.
+2. **Run the smoke test after every change.** A UI change is not done because
+   it compiles; the tutor must still reply to a typed answer.
+3. **Only add keys to unlock a capability**, using the table above. Copy
+   `api/.env.example` to `api/.env` and fill the specific block you need.
+4. **Keep provider defaults on `auto`.** A forced provider without a key is a
+   startup error by design.
+5. **Where things live.** `api/app/services/pipecat_tutor.py` is the turn
+   loop, `api/app/services/dialogue.py` grades, `api/app/services/coaching.py`
+   is the deterministic ladder, `app/src/pages/RecitePage.tsx` is the student
+   voice surface, `app/src/styles.css` and `app/src/learn.css` are the design
+   system. UI changes follow `AGENTS.md`.
+6. **Before calling it finished:** `cd api && pytest -q`, `cd app && npm run
+   build`, `node .opencode/skills/interface-craft/scripts/audit-ui.mjs`, and
+   `python3 scripts/smoke.py`.
+
+## Local development without Docker
+
+```bash
+# terminal 1 — API
 cd api
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1
+source .venv/bin/activate
 pip install -e ".[dev,turso]"
 uvicorn app.main:app --host 127.0.0.1 --port 8010
 ```
 
-```powershell
-# terminal 2
+```bash
+# terminal 2 — web
 cd app
 npm install
 npm run dev
 ```
 
-Open http://localhost:5173 and use the Aryan demo account.
+Open <http://localhost:5173>. The API also works with no `.env` here: the
+defaults are SQLite, local disk, and browser voice. `docker-compose.yml` and
+the Dockerfiles are the supported way to run both together.
+
 
 ### UI direction prototype
 
@@ -43,11 +180,12 @@ http://localhost:5173/design/index.html
 It is intentionally separate from the React app so the live screens stay coherent while the
 direction is reviewed. See [`app/public/design/README.md`](app/public/design/README.md).
 
-The default voice mode is the browser fallback. Set `VOICE_PROVIDER=sarvam`,
-`STT_PROVIDER=sarvam` and `SARVAM_API_KEY` in `api/.env` for Saaras v4 streaming STT
-and Bulbul v4 Flash TTS. See [`api/README.md`](api/README.md).
+With no keys the app uses the browser's own speech support. Add
+`SARVAM_API_KEY` for Bulbul v4 Flash voice and `DEEPGRAM_API_KEY` for Nova-3
+listening, keeping both providers on `auto`; the routing lines in the API log
+name the provider each language resolved to. See [`api/README.md`](api/README.md).
 
-## Prompt lab
+## History: the prompt lab
 
 The product started as a one-shot prompt experiment. The lab's product was **the
 prompt**, not the app it generated. The loop was:

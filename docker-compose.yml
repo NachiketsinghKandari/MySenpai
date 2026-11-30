@@ -5,9 +5,12 @@ services:
     build:
       context: ./api
     image: mysenpai-api:latest
-    # Keys and provider choices. Create it once from api/.env.example.
+    # Keys and provider choices. Optional on purpose: with no file the app
+    # still starts, seeds the demo data, and falls back to browser voice and
+    # template coaching. `required: false` needs Docker Compose 2.24+.
     env_file:
-      - ./api/.env
+      - path: ./api/.env
+        required: false
     environment:
       # Keep the audio spool and local object storage on the named volume.
       STORAGE_LOCAL_DIR: /app/data/storage
