@@ -5,6 +5,7 @@ import { Link, navigate, useLocation } from './lib/router';
 import { primeVoices } from './lib/speech';
 import { LoginPage } from './pages/LoginPage';
 import { StudentHomePage } from './pages/StudentHomePage';
+import { LearnPage } from './pages/LearnPage';
 import { RecitePage } from './pages/RecitePage';
 import { SessionReportPage } from './pages/SessionReportPage';
 import { TeacherClassPage } from './pages/TeacherClassPage';
@@ -122,6 +123,7 @@ function AppRoutes() {
   }
 
   const reciteMatch = pathname.match(/^\/recite\/([^/]+)$/);
+  const learnMatch = pathname.match(/^\/learn\/([^/]+)$/);
   const summaryMatch = pathname.match(/^\/report\/session\/([^/]+)$/);
 
   let page = <NotFound />;
@@ -131,11 +133,13 @@ function AppRoutes() {
     page = <UploadPage />;
   } else if (reciteMatch) {
     page = <RecitePage chapterId={decodeURIComponent(reciteMatch[1])} />;
+  } else if (learnMatch) {
+    page = <LearnPage chapterId={decodeURIComponent(learnMatch[1])} />;
   } else if (summaryMatch) {
     page = <SessionReportPage sessionId={decodeURIComponent(summaryMatch[1])} />;
   }
 
-  const immersive = Boolean(reciteMatch);
+  const immersive = Boolean(reciteMatch || learnMatch);
 
   return (
     <div className={`app-shell ${immersive ? 'recite-shell' : ''}`}>

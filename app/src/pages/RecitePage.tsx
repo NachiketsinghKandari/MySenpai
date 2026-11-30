@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -14,6 +14,8 @@ import {
   Square,
   Volume2,
 } from 'lucide-react';
+import { AnswerReveal } from '../components/AnswerReveal';
+import { ChapterModes } from '../components/ChapterModes';
 import { Modal } from '../components/Modal';
 import { TaraAvatar } from '../components/TaraAvatar';
 import { Link, navigate, useLocation } from '../lib/router';
@@ -32,19 +34,33 @@ import {
 } from '../lib/api';
 import {
   createRecognizer,
+  languageLabel,
   speakText,
   stopSpeaking,
   type SpeechRecognitionLike,
 } from '../lib/speech';
 import type { AnswerLanguage } from '../types';
+import { estimateWordStarts, wordStartsFromPcm } from '../lib/wordTiming';
 
 type ReciteStage = 'setup' | 'live' | 'ended';
 type VoiceStatus = 'connecting' | 'ready' | 'speaking' | 'listening' | 'thinking' | 'error';
-type LanguageChoice = 'en' | 'hi' | 'hinglish';
+
+interface AnswerRevealState {
+  questionId: string;
+  answer: string;
+  points: string[];
+  words: string[];
+  activeWord: number;
+  wordStartsMs?: number[];
+  exiting?: boolean;
+}
 
 interface RecitationEvent {
   type: string;
   text?: string;
+  answer?: string;
+  points?: string[];
+  question_id?: string;
   audio?: string | null;
   mime?: string | null;
   streaming?: boolean;
@@ -66,18 +82,12 @@ interface RecitationEvent {
   error?: string;
 }
 
-const LANGUAGES: Array<{ value: LanguageChoice; label: string; helper: string; native: string }> = [
-  { value: 'en', label: 'English', helper: 'Question and answer in English', native: 'A' },
-  { value: 'hi', label: 'हिन्दी', helper: 'सवाल और जवाब हिन्दी में', native: 'अ' },
-  { value: 'hinglish', label: 'Hinglish', helper: 'Sawal aur jawab Hinglish mein', native: 'H' },
-];
+const SUPPORTED_ANSWER_LANGUAGES: AnswerLanguage[] = ['en', 'hi', 'hinglish', 'mr', 'kn'];
 
-function languageLabel(language: LanguageChoice): string {
-  return LANGUAGES.find((item) => item.value === language)?.label ?? 'English';
-}
-
-function asAnswerLanguage(language: LanguageChoice): AnswerLanguage {
-  return language;
+function asAnswerLanguage(language: string | undefined): AnswerLanguage {
+  return SUPPORTED_ANSWER_LANGUAGES.includes(language as AnswerLanguage)
+    ? (language as AnswerLanguage)
+    : 'en';
 }
 
 function floatToPcm16(input: Float32Array): Int16Array {
@@ -125,7 +135,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   const [detail, setDetail] = useState<ApiChapterDetail | null>(null);
   const [loadError, setLoadError] = useState('');
   const [stage, setStage] = useState<ReciteStage>('setup');
-  const [language, setLanguage] = useState<LanguageChoice>('en');
+  const [language, setLanguage] = useState<AnswerLanguage>('en');
   const [session, setSession] = useState<ApiSessionCreated | null>(null);
   const [question, setQuestion] = useState<ApiQuestion | null>(null);
   const [progress, setProgress] = useState<ApiProgress | null>(null);
@@ -141,6 +151,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   const [micStatus, setMicStatus] = useState<'idle' | 'requesting' | 'listening' | 'denied' | 'unsupported'>('idle');
   const [endOpen, setEndOpen] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [reveal, setReveal] = useState<AnswerRevealState | null>(null);
   const [summary, setSummary] = useState<RecitationSummary | null>(null);
   const [voiceProvider, setVoiceProvider] = useState<'sarvam' | 'browser'>('browser');
   const [sttProvider, setSttProvider] = useState<'sarvam' | 'deepgram' | 'browser'>('browser');
@@ -161,8 +172,16 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   // Utterances arrive faster than real time, so they are played one after
   // another. Starting a second source while the first is still audible is what
   // made Senpai talk over himself.
-  const playbackQueueRef = useRef<{ samples: Int16Array; sampleRate: number }[]>([]);
+  const playbackQueueRef = useRef<
+    { samples: Int16Array; sampleRate: number; isReveal?: boolean; wordStartsMs?: number[] }[]
+  >([]);
   const playbackTimerRef = useRef<number | null>(null);
+  // Normal tutor lines are scheduled chunk by chunk as they download. The
+  // reveal stays buffered: its word clock needs the finished PCM.
+  const streamCursorRef = useRef(0);
+  const streamSourcesRef = useRef<Set<AudioBufferSourceNode>>(new Set());
+  const streamActiveRef = useRef(false);
+  const streamEndSeenRef = useRef(false);
   const streamRef = useRef<MediaStream | null>(null);
   const captureStreamRef = useRef<MediaStream | null>(null);
   const micPromiseRef = useRef<Promise<MediaStream | null> | null>(null);
@@ -187,6 +206,14 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   const browserMicWantedRef = useRef(false);
   const recognitionRestartRef = useRef<number | null>(null);
   const recognitionFailuresRef = useRef(0);
+  const revealRef = useRef<AnswerRevealState | null>(null);
+  const revealIntervalRef = useRef<number | null>(null);
+  const revealStartedRef = useRef(false);
+  const revealExitTimerRef = useRef<number | null>(null);
+  const revealFocusRef = useRef(false);
+  const revealClipRef = useRef(false);
+  const revealSectionRef = useRef<HTMLElement | null>(null);
+  const micRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     stageRef.current = stage;
@@ -206,7 +233,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       .then((result) => {
         if (cancelled) return;
         setDetail(result);
-        if (result.assignment) setLanguage('en');
+        setLanguage(asAnswerLanguage(result.chapter.language));
       })
       .catch((err) => {
         if (!cancelled) setLoadError(err instanceof Error ? err.message : 'Chapter not found.');
@@ -229,6 +256,8 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     silenceTimerRef.current = null;
     if (captureWatchdogRef.current) window.clearInterval(captureWatchdogRef.current);
     captureWatchdogRef.current = null;
+    if (revealExitTimerRef.current) window.clearTimeout(revealExitTimerRef.current);
+    revealExitTimerRef.current = null;
     stopRecognition();
     stopCapture();
     stopAllAudio();
@@ -247,10 +276,104 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     setConversation((previous) => [...previous, { role, text: text.trim() }]);
   }
 
+  function clearRevealTimer() {
+    if (revealIntervalRef.current) {
+      window.clearInterval(revealIntervalRef.current);
+      revealIntervalRef.current = null;
+    }
+  }
+
+  function clearReveal(restoreFocus = false) {
+    if (revealExitTimerRef.current) {
+      window.clearTimeout(revealExitTimerRef.current);
+      revealExitTimerRef.current = null;
+    }
+    clearRevealTimer();
+    revealRef.current = null;
+    revealStartedRef.current = false;
+    revealFocusRef.current = false;
+    revealClipRef.current = false;
+    setReveal(null);
+    if (restoreFocus) micRef.current?.focus({ preventScroll: true });
+  }
+
+  function beginRevealExit() {
+    const current = revealRef.current;
+    if (!current) return;
+    clearRevealTimer();
+    const done = {
+      ...current,
+      activeWord: current.words.length - 1,
+      exiting: true,
+    };
+    revealRef.current = done;
+    setReveal(done);
+    if (revealExitTimerRef.current) window.clearTimeout(revealExitTimerRef.current);
+    revealExitTimerRef.current = window.setTimeout(() => {
+      revealExitTimerRef.current = null;
+      clearReveal(true);
+    }, 220);
+  }
+
+  // The clock is the audio the child is hearing, not a wall timer. If the
+  // audio device stalls, wall time keeps the words moving instead of freezing
+  // the card on the first word.
+  function startRevealHighlight(
+    clock: () => number,
+    totalMs: number,
+    wordStartsMs?: number[],
+  ) {
+    const current = revealRef.current;
+    if (!current) return;
+    clearRevealTimer();
+    const words = current.words;
+    if (!words.length) return;
+    const starts =
+      wordStartsMs && wordStartsMs.length === words.length
+        ? wordStartsMs
+        : estimateWordStarts(words, totalMs);
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const done = { ...current, activeWord: words.length - 1, wordStartsMs: starts };
+      revealRef.current = done;
+      setReveal(done);
+      return;
+    }
+    const wallStarted = performance.now();
+    const lastStart = starts[starts.length - 1] ?? totalMs;
+    let last = -1;
+    revealIntervalRef.current = window.setInterval(() => {
+      const live = revealRef.current;
+      if (!live) {
+        clearRevealTimer();
+        return;
+      }
+      const elapsed = Math.max(clock(), performance.now() - wallStarted);
+      let activeWord = -1;
+      for (let index = 0; index < starts.length; index += 1) {
+        if (elapsed >= starts[index]) activeWord = index;
+        else break;
+      }
+      if (activeWord !== last) {
+        last = activeWord;
+        const next = { ...live, activeWord };
+        revealRef.current = next;
+        setReveal(next);
+      }
+      if (elapsed >= Math.max(totalMs, lastStart) + 450) clearRevealTimer();
+    }, 50);
+  }
+
   useEffect(() => {
     const panel = transcriptRef.current;
     if (panel) panel.scrollTop = panel.scrollHeight;
   }, [conversation]);
+
+  useLayoutEffect(() => {
+    if (reveal && !revealFocusRef.current) {
+      revealFocusRef.current = true;
+      revealSectionRef.current?.focus({ preventScroll: true });
+    }
+  }, [reveal]);
 
   function stopAllAudio() {
     if (audioRef.current) {
@@ -274,9 +397,21 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       window.clearTimeout(playbackTimerRef.current);
       playbackTimerRef.current = null;
     }
+    streamSourcesRef.current.forEach((source) => {
+      try {
+        source.stop();
+      } catch {
+        // The source may have already ended.
+      }
+    });
+    streamSourcesRef.current.clear();
+    streamCursorRef.current = 0;
+    streamActiveRef.current = false;
+    streamEndSeenRef.current = false;
     playbackChunksRef.current = [];
     playbackQueueRef.current = [];
     stopSpeaking();
+    clearRevealTimer();
     speakingRef.current = false;
     setIsSpeaking(false);
   }
@@ -308,8 +443,14 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   function queueAssistantAudio(encoded: string, sampleRate = 24000) {
     if (!encoded) return;
     try {
-      playbackChunksRef.current.push(base64ToPcm16(encoded));
-      playbackSampleRateRef.current = sampleRate || 24000;
+      const samples = base64ToPcm16(encoded);
+      if (revealClipRef.current) {
+        // The reveal's word clock reads the finished clip, so it stays whole.
+        playbackChunksRef.current.push(samples);
+        playbackSampleRateRef.current = sampleRate || 24000;
+      } else {
+        scheduleStreamChunk(samples, sampleRate || 24000);
+      }
       speakingRef.current = true;
       setIsSpeaking(true);
       setStatus('speaking');
@@ -318,25 +459,89 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     }
   }
 
+  function scheduleStreamChunk(samples: Int16Array, sampleRate: number) {
+    const context = playbackContextRef.current ?? new AudioContext({ sampleRate });
+    playbackContextRef.current = context;
+    void context.resume().catch(() => undefined);
+    const buffer = context.createBuffer(1, samples.length, sampleRate);
+    const channel = buffer.getChannelData(0);
+    for (let index = 0; index < samples.length; index += 1) {
+      channel[index] = samples[index] / 32768;
+    }
+    const source = context.createBufferSource();
+    source.buffer = buffer;
+    source.connect(context.destination);
+    // A small jitter buffer covers the gap between downloads; after the first
+    // chunk, each one is appended to the previous on the audio clock so the
+    // clip is continuous.
+    const startAt = Math.max(context.currentTime + 0.12, streamCursorRef.current);
+    if (!streamActiveRef.current) {
+      streamActiveRef.current = true;
+      streamEndSeenRef.current = false;
+    }
+    streamSourcesRef.current.add(source);
+    streamCursorRef.current = startAt + buffer.duration;
+    source.onended = () => {
+      streamSourcesRef.current.delete(source);
+      if (!streamSourcesRef.current.size && streamActiveRef.current) {
+        streamActiveRef.current = false;
+        streamCursorRef.current = 0;
+        if (streamEndSeenRef.current) {
+          streamEndSeenRef.current = false;
+          finishStreamedAudio();
+        }
+      }
+    };
+    source.start(startAt);
+  }
+
+  function finishStreamedAudio() {
+    speakingRef.current = false;
+    setIsSpeaking(false);
+    if (stageRef.current === 'live' && autoListenRef.current && !revealRef.current) {
+      void startListening();
+    }
+  }
+
   function finishAssistantAudio() {
+    if (streamActiveRef.current) {
+      // Chunks are already playing. Do not restart the mic until the last one
+      // actually ends.
+      streamEndSeenRef.current = true;
+    }
     const chunks = playbackChunksRef.current;
     playbackChunksRef.current = [];
+    const isReveal = revealClipRef.current;
+    revealClipRef.current = false;
     if (!chunks.length) {
+      if (isReveal && revealRef.current && !revealStartedRef.current) {
+        // Server TTS missing: still walk the words at reading pace.
+        revealStartedRef.current = true;
+        const words = revealRef.current.words;
+        startRevealHighlight(() => 0, Math.max(2000, words.length * 380));
+      }
       finishPlaybackQueue();
       return;
     }
-    playbackQueueRef.current.push({
-      samples: mergePcm(chunks),
-      sampleRate: playbackSampleRateRef.current,
-    });
+    const samples = mergePcm(chunks);
+    const sampleRate = playbackSampleRateRef.current;
+    let wordStartsMs: number[] | undefined;
+    if (isReveal && revealRef.current) {
+      wordStartsMs = wordStartsFromPcm(samples, sampleRate, revealRef.current.words) ?? undefined;
+    }
+    playbackQueueRef.current.push({ samples, sampleRate, isReveal, wordStartsMs });
     playNextAssistantAudio();
   }
 
   function finishPlaybackQueue() {
+    // A streamed clip owns the mic restart; it ends in finishStreamedAudio.
+    if (streamActiveRef.current) return;
     if (playbackSourceRef.current || playbackQueueRef.current.length) return;
     speakingRef.current = false;
     setIsSpeaking(false);
-    if (stageRef.current === 'live' && autoListenRef.current) void startListening();
+    if (stageRef.current === 'live' && autoListenRef.current && !revealRef.current) {
+      void startListening();
+    }
   }
 
   function playNextAssistantAudio() {
@@ -347,7 +552,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       finishPlaybackQueue();
       return;
     }
-    const { samples, sampleRate } = next;
+    const { samples, sampleRate, isReveal, wordStartsMs } = next;
     try {
       const context =
         playbackContextRef.current ??
@@ -379,8 +584,22 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         Math.ceil((samples.length / sampleRate) * 1000) + 600,
       );
       source.start();
+      if (isReveal && revealRef.current && !revealStartedRef.current) {
+        revealStartedRef.current = true;
+        const startedAt = context.currentTime;
+        startRevealHighlight(
+          () => Math.max(0, (context.currentTime - startedAt) * 1000),
+          (samples.length / sampleRate) * 1000,
+          wordStartsMs,
+        );
+      }
     } catch {
       playbackSourceRef.current = null;
+      if (isReveal && revealRef.current && !revealStartedRef.current) {
+        revealStartedRef.current = true;
+        const words = revealRef.current.words;
+        startRevealHighlight(() => 0, Math.max(2000, words.length * 380));
+      }
       playNextAssistantAudio();
     }
   }
@@ -465,7 +684,27 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     }, 20000);
   }
 
+  function voiceNeedsSecureOrigin(): boolean {
+    // localhost is a secure context, so this only fires on a LAN address or a
+    // plain-http domain — the usual first VPS deploy. getUserMedia and
+    // SpeechRecognition are both blocked there, and the browser's own error
+    // ("not allowed", "audio-capture") sends people looking at permissions.
+    return typeof window !== 'undefined' && !window.isSecureContext;
+  }
+
+  function explainInsecureOrigin(): void {
+    setMicStatus('denied');
+    setNotice(
+      'Voice needs a secure connection. Open this page over https:// (or on localhost), or type your answer.',
+    );
+    setTypedOpen(true);
+  }
+
   function requestMicStream(): Promise<MediaStream | null> {
+    if (voiceNeedsSecureOrigin()) {
+      explainInsecureOrigin();
+      return Promise.resolve(null);
+    }
     // Single-flight: the Start click and the socket's onopen both ask for the
     // mic. Reusing one promise avoids two overlapping permission prompts and
     // two capture graphs over the same buffer.
@@ -657,6 +896,11 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   }
 
   function startBrowserRecognition() {
+    if (voiceNeedsSecureOrigin()) {
+      browserMicWantedRef.current = false;
+      explainInsecureOrigin();
+      return;
+    }
     const previous = recognitionRef.current;
     recognitionRef.current = null;
     if (previous) {
@@ -761,7 +1005,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   }
 
   async function startListening(force = false) {
-    if (stageRef.current !== 'live' || summary) return;
+    if (stageRef.current !== 'live' || summary || revealRef.current) return;
     if (force) {
       // Keep the ref in step immediately. Waiting for the effect lets a
       // concurrent auto-listen read `true` and bail out silently.
@@ -820,11 +1064,16 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     if (micStatus !== 'listening') void startListening(true);
   }
 
-  function playServerAudio(base64: string, mime: string | null, fallbackText: string) {
+  function playServerAudio(
+    base64: string,
+    mime: string | null,
+    fallbackText: string,
+    isReveal = false,
+  ) {
     // The mic stays open: barge-in is handled by stopping playback, not by
     // closing the capture stream.
     if (!base64) {
-      speakFallback(fallbackText);
+      speakFallback(fallbackText, isReveal);
       return;
     }
     try {
@@ -837,28 +1086,44 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       speakingRef.current = true;
       setIsSpeaking(true);
       setStatus('speaking');
+      audio.onplaying = () => {
+        if (isReveal && revealRef.current && !revealStartedRef.current) {
+          revealStartedRef.current = true;
+          const durationMs =
+            Number.isFinite(audio.duration) && audio.duration > 0
+              ? audio.duration * 1000
+              : Math.max(2000, revealRef.current.words.length * 380);
+          startRevealHighlight(() => audio.currentTime * 1000, durationMs);
+        }
+      };
       audio.onended = () => {
         speakingRef.current = false;
         setIsSpeaking(false);
         if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
         audioUrlRef.current = null;
         audioRef.current = null;
-        if (stageRef.current === 'live' && autoListenRef.current) void startListening();
+        if (stageRef.current === 'live' && autoListenRef.current && !revealRef.current) {
+          void startListening();
+        }
       };
       audio.onerror = () => {
         stopAllAudio();
-        speakFallback(fallbackText);
+        speakFallback(fallbackText, isReveal);
       };
       void audio.play().catch(() => {
         stopAllAudio();
-        speakFallback(fallbackText);
+        speakFallback(fallbackText, isReveal);
       });
     } catch {
-      speakFallback(fallbackText);
+      speakFallback(fallbackText, isReveal);
     }
   }
 
-  function speakFallback(text: string) {
+  function speakFallback(text: string, isReveal = false) {
+    if (isReveal && revealRef.current && !revealStartedRef.current) {
+      revealStartedRef.current = true;
+      startRevealHighlight(() => 0, Math.max(2000, text.split(/\s+/).length * 380));
+    }
     speakingRef.current = true;
     setIsSpeaking(true);
     setStatus('speaking');
@@ -878,6 +1143,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         setStatus('ready');
         return;
       case 'question':
+        clearReveal();
         if (event.question) setQuestion(event.question);
         if (event.progress) setProgress(event.progress);
         if (typeof event.index === 'number') setIndex(event.index);
@@ -889,22 +1155,26 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         return;
       case 'assistant': {
         const text = event.text ?? '';
+        const isReveal = Boolean(
+          revealRef.current && text.trim() === revealRef.current.answer,
+        );
         addConversation('assistant', text);
         if (event.streaming) {
+          if (isReveal) revealClipRef.current = true;
           speakingRef.current = true;
           setIsSpeaking(true);
           setStatus('speaking');
           return;
         }
         if (event.audio) {
-          playServerAudio(event.audio, event.mime ?? null, text);
+          playServerAudio(event.audio, event.mime ?? null, text, isReveal);
         } else {
           if (event.tts_error) {
             setNotice(
               `${TUTOR_NAME}'s voice is unavailable, so your browser voice is reading the question.`,
             );
           }
-          speakFallback(text);
+          speakFallback(text, isReveal);
         }
         return;
       }
@@ -919,8 +1189,36 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       case 'assistant.end':
         finishAssistantAudio();
         return;
+      case 'answer.reveal.end':
+        beginRevealExit();
+        return;
+      case 'answer.reveal': {
+        const answer = (event.answer ?? '').trim();
+        const words = answer.split(/\s+/).filter(Boolean);
+        if (revealExitTimerRef.current) {
+          window.clearTimeout(revealExitTimerRef.current);
+          revealExitTimerRef.current = null;
+        }
+        clearRevealTimer();
+        revealStartedRef.current = false;
+        revealFocusRef.current = false;
+        revealClipRef.current = false;
+        const next: AnswerRevealState = {
+          questionId: event.question_id ?? question?.id ?? '',
+          answer,
+          points: event.points ?? [],
+          words,
+          activeWord: -1,
+        };
+        revealRef.current = next;
+        setReveal(next);
+        setLiveTranscript('');
+        setStatus('speaking');
+        return;
+      }
       case 'assistant.stop':
         stopAllAudio();
+        if (revealRef.current) beginRevealExit();
         return;
       case 'transcript.partial':
         // Speech is arriving, so this turn is not stalling.
@@ -955,6 +1253,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         setNotice('Let’s fix one answer. Read the correction and try again.');
         return;
       case 'summary':
+        clearReveal();
         if (event.summary) setSummary(event.summary);
         // End the live loop immediately so a queued restart cannot reopen the
         // mic after the session has finished.
@@ -1055,6 +1354,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       );
       setVoiceProvider(created.voice_provider);
       setSttProvider(created.stt_provider);
+      setLanguage(asAnswerLanguage(created.language));
       // Set this before connect(): its onopen handler runs before React can
       // re-render, and startListening must already know the real provider.
       sttProviderRef.current = created.stt_provider;
@@ -1107,16 +1407,19 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   if (stage === 'setup') {
     return (
       <div className="page recite-setup-page">
-        <Link to="/" className="back-link">
-          <ArrowLeft size={17} /> Back home
-        </Link>
+        <div className="chapter-mode-row">
+          <Link to="/" className="back-link">
+            <ArrowLeft size={17} /> Back home
+          </Link>
+          <ChapterModes chapterId={detail.chapter.id} active="practice" />
+        </div>
         <section className="recite-setup-hero">
           <div>
             <p className="eyebrow">
               {detail.assignment ? "Assigned by Meera ma'am" : 'Practice chapter'}
             </p>
             <h1>
-              Let&apos;s recite <span className="highlighter">{detail.chapter.title}.</span>
+              Let&apos;s practise <span className="highlighter">{detail.chapter.title}.</span>
             </h1>
             <p className="page-lead">{detail.chapter.summary}</p>
             <div className="meta-row">
@@ -1133,33 +1436,6 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
           </div>
         </section>
 
-        <section className="recite-language-card">
-          <div>
-            <h2>Choose your language</h2>
-            <p className="muted">The question and feedback change language. You can still answer in another language.</p>
-          </div>
-          <div className="recite-language-grid">
-            {LANGUAGES.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                className={`language-option ${language === option.value ? 'is-selected' : ''}`}
-                onClick={() => setLanguage(option.value)}
-                aria-pressed={language === option.value}
-              >
-                <span className={`language-letter tone-${option.value === 'en' ? 'teal' : option.value === 'hi' ? 'amber' : 'coral'}`}>
-                  {option.native}
-                </span>
-                <span className="language-copy">
-                  <strong>{option.label}</strong>
-                  <small>{option.helper}</small>
-                </span>
-                {language === option.value && <Check size={18} className="choice-check" />}
-              </button>
-            ))}
-          </div>
-        </section>
-
         <section className="recite-start-card">
           <div>
             <h2>{detail.chapter.question_count} questions, one conversation.</h2>
@@ -1169,7 +1445,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
             </p>
           </div>
           <button type="button" className="button button-primary button-large" onClick={() => void startSession()}>
-            <Mic size={20} /> Start reciting <ArrowRight size={18} />
+            <Mic size={20} /> Start practice <ArrowRight size={18} />
           </button>
           <p className="tiny-print">
             {session ? 'Continuing your open session.' : 'Your browser may ask for microphone permission.'}
@@ -1191,7 +1467,10 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
 
   const currentNumber = Math.min(index + 1, total || detail.chapter.question_count);
   const progressPercent = total ? Math.round(((index + (progress?.complete ? 1 : 0)) / total) * 100) : 0;
-  const prompt = question?.prompt ?? detail.questions[0]?.prompt ?? '';
+  const prompt =
+    progress?.stage === 'followup' && question?.follow_up
+      ? question.follow_up
+      : question?.prompt ?? detail.questions[0]?.prompt ?? '';
 
   return (
     <div className="recite-live-page">
@@ -1202,7 +1481,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
           </span>
           <span>
             <strong>MySenpai</strong>
-            <small>recitation with you</small>
+            <small>practice with you</small>
           </span>
         </Link>
         <div className="exam-title">
@@ -1244,7 +1523,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
 
       <div className="recite-layout">
         <main className="recite-main">
-          <article className={`exam-question-card recite-question-card ${isSpeaking ? 'tara-is-speaking' : ''}`}>
+          <article className={`exam-question-card recite-question-card ${isSpeaking ? 'tara-is-speaking' : ''} ${reveal ? 'is-revealing' : ''}`}>
             <div className="question-speaker">
               <TaraAvatar size="medium" speaking={isSpeaking} />
               <div>
@@ -1264,20 +1543,32 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
               </span>
             </div>
 
-            <div className="question-copy">
-              <h1 className="exam-question-text">{prompt}</h1>
-              {isSpeaking && (
-                <p className="speaking-hint">
-                  Start speaking any time and I will stop.
-                </p>
-              )}
-            </div>
+            {reveal ? (
+              <AnswerReveal
+                answer={reveal.answer}
+                points={reveal.points}
+                activeWord={reveal.activeWord}
+                exiting={reveal.exiting}
+                sectionRef={revealSectionRef}
+              />
+            ) : (
+              <div className="question-copy">
+                <h1 className="exam-question-text">{prompt}</h1>
+                {isSpeaking && (
+                  <p className="speaking-hint">
+                    Start speaking any time and I will stop.
+                  </p>
+                )}
+              </div>
+            )}
 
             <div className="recite-voice-zone">
               <button
+                ref={micRef}
                 type="button"
                 className={`mic-orb ${micStatus === 'listening' ? 'is-listening' : ''}`}
                 onClick={bargeIn}
+                tabIndex={reveal ? -1 : 0}
                 aria-label={
                   isSpeaking
                     ? 'Interrupt and speak'
@@ -1290,80 +1581,86 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
                 <span className="mic-ring ring-two" aria-hidden="true" />
                 <Mic size={34} />
               </button>
-              <div className="voice-copy">
-                <strong>
-                  {micStatus === 'requesting'
-                    ? 'Opening the mic…'
-                    : micStatus === 'listening'
-                      ? 'Listening — speak naturally'
-                      : isSpeaking
-                        ? 'Speaking — talk over me any time'
-                        : 'Tap to answer'}
-                </strong>
-                <p>
-                  {micStatus === 'listening'
-                    ? 'Pause when you finish. The question stays open until you do.'
-                    : 'You can also type below if the mic is not available.'}
-                </p>
-                {liveTranscript && (
-                  <div className="live-transcript" aria-live="polite">
-                    <span className="live-dot" />
-                    {liveTranscript}
-                  </div>
-                )}
-                {status === 'thinking' && (
-                  <span className="recite-thinking">
-                    <Loader2 size={15} className="spin" /> Let me think with you…
-                  </span>
-                )}
-              </div>
-            </div>
-
-            {notice && (
-              <div className="inline-notice" role="status">
-                <CircleHelp size={17} />
-                <span>{notice}</span>
-              </div>
-            )}
-
-            {typedOpen && (
-              <div className="typing-fallback">
-                <label htmlFor="recite-typed">Type your answer instead</label>
-                <textarea
-                  id="recite-typed"
-                  value={draft}
-                  onChange={(event) => setDraft(event.target.value)}
-                  placeholder="Say what you remember, in your own words…"
-                  rows={4}
-                />
-                <div className="typing-actions">
-                  <span className="soft-note">
-                    <ShieldCheck size={14} /> The answer matters, not spelling or accent.
-                  </span>
-                  <button type="button" className="button button-primary" onClick={submitTyped}>
-                    <Send size={16} /> Send answer
-                  </button>
+              {!reveal && (
+                <div className="voice-copy">
+                  <strong>
+                    {micStatus === 'requesting'
+                      ? 'Opening the mic…'
+                      : micStatus === 'listening'
+                        ? 'Listening — speak naturally'
+                        : isSpeaking
+                          ? 'Speaking — talk over me any time'
+                          : 'Tap to answer'}
+                  </strong>
+                  <p>
+                    {micStatus === 'listening'
+                      ? 'Pause when you finish. The question stays open until you do.'
+                      : 'You can also type below if the mic is not available.'}
+                  </p>
+                  {liveTranscript && (
+                    <div className="live-transcript" aria-live="polite">
+                      <span className="live-dot" />
+                      {liveTranscript}
+                    </div>
+                  )}
+                  {status === 'thinking' && (
+                    <span className="recite-thinking">
+                      <Loader2 size={15} className="spin" /> Let me think with you…
+                    </span>
+                  )}
                 </div>
-              </div>
-            )}
-
-            <div className="exam-controls recite-controls">
-              {!typedOpen ? (
-                <button type="button" className="button button-secondary" onClick={() => setTypedOpen(true)}>
-                  <Mic size={17} /> Type instead
-                </button>
-              ) : (
-                <button type="button" className="button button-ghost" onClick={() => setTypedOpen(false)}>
-                  Hide typing
-                </button>
               )}
             </div>
-            <p className="auto-listen-note">
-              <ShieldCheck size={14} />
-              {micStatus === 'unsupported'
-                ? 'This browser does not support live speech recognition. Typing is always available.'
-                : `${TUTOR_NAME} never talks over you. Start speaking at any time and he will stop.`}
-            </p>
+
+            {!reveal && (
+              <>
+                {notice && (
+                  <div className="inline-notice" role="status">
+                    <CircleHelp size={17} />
+                    <span>{notice}</span>
+                  </div>
+                )}
+
+                {typedOpen && (
+                  <div className="typing-fallback">
+                    <label htmlFor="recite-typed">Type your answer instead</label>
+                    <textarea
+                      id="recite-typed"
+                      value={draft}
+                      onChange={(event) => setDraft(event.target.value)}
+                      placeholder="Say what you remember, in your own words…"
+                      rows={4}
+                    />
+                    <div className="typing-actions">
+                      <span className="soft-note">
+                        <ShieldCheck size={14} /> The answer matters, not spelling or accent.
+                      </span>
+                      <button type="button" className="button button-primary" onClick={submitTyped}>
+                        <Send size={16} /> Send answer
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                <div className="exam-controls recite-controls">
+                  {!typedOpen ? (
+                    <button type="button" className="button button-secondary" onClick={() => setTypedOpen(true)}>
+                      <Mic size={17} /> Type instead
+                    </button>
+                  ) : (
+                    <button type="button" className="button button-ghost" onClick={() => setTypedOpen(false)}>
+                      Hide typing
+                    </button>
+                  )}
+                </div>
+                <p className="auto-listen-note">
+                  <ShieldCheck size={14} />
+                  {micStatus === 'unsupported'
+                    ? 'This browser does not support live speech recognition. Typing is always available.'
+                    : `${TUTOR_NAME} never talks over you. Start speaking at any time and he will stop.`}
+                </p>
+              </>
+            )}
           </article>
 
           <section className="recite-conversation" aria-label="Conversation">
@@ -1426,7 +1723,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         </aside>
       </div>
 
-      <Modal open={endOpen} onClose={() => setEndOpen(false)} title="End this recitation?">
+      <Modal open={endOpen} onClose={() => setEndOpen(false)} title="End this practice?">
         <p className="muted">
           We will save the answers you gave and show you a short summary. You can continue the
           chapter another time.

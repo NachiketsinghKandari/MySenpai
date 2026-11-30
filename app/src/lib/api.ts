@@ -48,6 +48,7 @@ export interface ApiChapter {
   id: string;
   title: string;
   summary: string;
+  language: string;
   emoji: string;
   class_level: string;
   subject_id: string;
@@ -328,10 +329,31 @@ export interface ApiMaterialImport {
   image_count: number;
 }
 
+export interface ApiMaterialLimits {
+  max_pages: number;
+}
+
 export interface ApiChapterDetail {
   chapter: ApiChapter;
   subject: ApiSubject;
   questions: ApiQuestion[];
+  assignment: ApiAssignment | null;
+}
+
+export interface ApiStudyQuestion {
+  id: string;
+  number: number;
+  prompt: string;
+  prompt_hi: string | null;
+  prompt_hinglish: string | null;
+  answer: string;
+  points: string[];
+}
+
+export interface ApiChapterStudy {
+  chapter: ApiChapter;
+  subject: ApiSubject;
+  questions: ApiStudyQuestion[];
   assignment: ApiAssignment | null;
 }
 
@@ -421,6 +443,14 @@ export function homeRequest() {
 
 export function chapterRequest(chapterId: string) {
   return api<ApiChapterDetail>(`/api/chapters/${encodeURIComponent(chapterId)}`);
+}
+
+export function studyRequest(chapterId: string) {
+  return api<ApiChapterStudy>(`/api/chapters/${encodeURIComponent(chapterId)}/study`);
+}
+
+export function materialLimitsRequest() {
+  return api<ApiMaterialLimits>('/api/materials/limits');
 }
 
 export function extractMaterialRequest(input: {

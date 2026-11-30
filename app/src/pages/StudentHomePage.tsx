@@ -112,8 +112,11 @@ export function StudentHomePage() {
           <div className="hero-actions">
             <Link to={startHref} className="button button-primary button-large">
               {activeSessionId ? <Play size={20} /> : <Mic size={20} />}
-              {activeSessionId ? 'Continue reciting' : 'Start reciting'}
+              {activeSessionId ? 'Continue practice' : 'Start practice'}
               <ArrowRight size={18} />
+            </Link>
+            <Link to={`/learn/${chapter.id}`} className="text-link">
+              Learn the answers first
             </Link>
           </div>
           <div className="hero-proof">
@@ -210,7 +213,7 @@ export function StudentHomePage() {
                   </div>
                 </div>
                 <Link to={startHref} className="button button-amber">
-                  {activeSessionId ? 'Continue' : 'Start reciting'} <ArrowRight size={17} />
+                  {activeSessionId ? 'Continue' : 'Start practice'} <ArrowRight size={17} />
                 </Link>
               </div>
             </article>

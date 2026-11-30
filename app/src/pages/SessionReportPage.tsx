@@ -106,12 +106,12 @@ export function SessionReportPage({ sessionId }: { sessionId: string }) {
         <span className="empty-illustration" aria-hidden="true">
           <Mic size={38} />
         </span>
-        <h1>This recitation is still open</h1>
+        <h1>This practice is still open</h1>
         <p className="muted">
           Finish the conversation with {TUTOR_NAME} and the summary will appear here.
         </p>
         <Link to={`/recite/${session.chapter.id}?session=${session.session_id}`} className="button button-primary">
-          Continue reciting <ArrowRight size={17} />
+          Continue practice <ArrowRight size={17} />
         </Link>
         <Link to="/" className="text-link">
           <ArrowLeft size={15} /> Back home
@@ -139,7 +139,7 @@ export function SessionReportPage({ sessionId }: { sessionId: string }) {
       <section className="summary-hero">
         <div className="summary-hero-copy">
           <p className="eyebrow">
-            Recitation summary · {friendlyDate(session.completed_at)}
+            Practice summary · {friendlyDate(session.completed_at)}
           </p>
           <h1>
             {summary.completed_questions === summary.total_questions ? (

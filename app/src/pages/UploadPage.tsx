@@ -13,6 +13,7 @@ import {
   extractMaterialRequest,
   homeRequest,
   importMaterialRequest,
+  materialLimitsRequest,
   type ApiMaterialExtraction,
   type ApiSubject,
 } from '../lib/api';
@@ -20,7 +21,7 @@ import {
 type SourceTab = 'text' | 'photos';
 
 const CLASS_LEVELS = ['Class 6', 'Class 7', 'Class 8'];
-const MAX_PAGES = 20;
+const DEFAULT_MAX_PAGES = 10;
 
 export function UploadPage() {
   const { user } = useAuth();
@@ -28,6 +29,7 @@ export function UploadPage() {
   const [text, setText] = useState('');
   const [title, setTitle] = useState('');
   const [files, setFiles] = useState<File[]>([]);
+  const [maxPages, setMaxPages] = useState(DEFAULT_MAX_PAGES);
   const [subjects, setSubjects] = useState<ApiSubject[]>([]);
   const [subjectId, setSubjectId] = useState('');
   const [classLevel, setClassLevel] = useState(user?.class_level ?? 'Class 7');
@@ -36,6 +38,20 @@ export function UploadPage() {
   const [error, setError] = useState('');
   const [result, setResult] = useState<ApiMaterialExtraction | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    materialLimitsRequest()
+      .then((limits) => {
+        if (!cancelled && Number.isFinite(limits.max_pages) && limits.max_pages > 0) {
+          setMaxPages(limits.max_pages);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -61,10 +77,10 @@ export function UploadPage() {
     if (!incoming) return;
     const next = Array.from(incoming).filter((file) => file.type.startsWith('image/'));
     const merged = [...files, ...next];
-    if (merged.length > MAX_PAGES) {
-      setError(`You can add up to ${MAX_PAGES} pages at a time.`);
+    if (merged.length > maxPages) {
+      setError(`You can add up to ${maxPages} pages at a time.`);
     }
-    setFiles(merged.slice(0, MAX_PAGES));
+    setFiles(merged.slice(0, maxPages));
   }
 
   async function readQuestions() {
@@ -179,9 +195,9 @@ export function UploadPage() {
                   <UploadCloud size={22} aria-hidden="true" />
                 </span>
                 <div>
-                  <strong>{files.length ? `${files.length} page${files.length === 1 ? '' : 's'} ready` : `Add up to ${MAX_PAGES} photos`}</strong>
+                  <strong>{files.length ? `${files.length} page${files.length === 1 ? '' : 's'} ready` : `Add up to ${maxPages} photos`}</strong>
                   <p className="muted">
-                    Straight, bright pages read best. {MAX_PAGES} pages per chapter.
+                    Straight, bright pages read best. {maxPages} pages per chapter.
                   </p>
                 </div>
               </button>

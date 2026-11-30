@@ -69,7 +69,7 @@ export function AppHeader() {
                 className={`nav-link ${!isTeacher ? 'is-active' : ''}`}
               >
                 <Home size={17} aria-hidden="true" />
-                <span>Learn</span>
+                <span>Home</span>
               </Link>
             )}
           </nav>
