@@ -7592,6 +7592,11 @@ textarea {
   margin-top: 1.4rem;
 }
 
+.auth-card .field input {
+  min-height: 46px;
+  font-size: 1rem;
+}
+
 .auth-divider {
   display: flex;
   align-items: center;
@@ -8484,18 +8489,29 @@ textarea {
 
   .auth-story {
     min-height: 0;
-    padding-bottom: 7rem;
+    padding: 1.2rem 1.5rem 0.35rem;
+    background: var(--cream);
+  }
+
+  .auth-story .eyebrow,
+  .auth-story h1,
+  .auth-story .auth-lead,
+  .auth-story .auth-proof {
+    display: none;
+  }
+
+  .auth-brand {
+    margin-bottom: 0;
   }
 
   .auth-illustration {
-    width: 230px;
-    right: 8px;
-    bottom: -60px;
+    display: none;
   }
 
   .auth-panel {
     border-left: 0;
-    border-top: 1px solid var(--line);
+    border-top: 0;
+    padding-top: 0.6rem;
   }
 
   .recite-layout {
@@ -8521,23 +8537,15 @@ textarea {
 
 @media (max-width: 700px) {
   .auth-story {
-    padding: 1.4rem 1.2rem 6rem;
+    padding: 1rem 1.2rem 0.2rem;
   }
 
   .auth-brand {
-    margin-bottom: 2.4rem;
-  }
-
-  .auth-story h1 {
-    font-size: clamp(2.2rem, 9vw, 3.2rem);
-  }
-
-  .auth-illustration {
-    display: none;
+    margin-bottom: 0;
   }
 
   .auth-panel {
-    padding: 1rem;
+    padding: 0.5rem 1rem 1.5rem;
   }
 
   .auth-card {
@@ -8637,8 +8645,10 @@ textarea {
 }
 
 @media (max-width: 420px) {
-  .auth-story h1 {
-    font-size: 2rem;
+  .auth-card .button-large {
+    gap: 6px;
+    padding-inline: 0.9rem;
+    white-space: nowrap;
   }
 
   .recite-setup-page,
