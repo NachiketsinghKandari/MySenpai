@@ -229,7 +229,6 @@ export function StudentHomePage() {
             </div>
             <ul className="chapter-list">
               {data.chapters.map((item) => {
-                const isFocus = item.chapter.id === chapter.id;
                 const href = `/recite/${item.chapter.id}${
                   item.active_session_id ? `?session=${item.active_session_id}` : ''
                 }`;
@@ -245,10 +244,7 @@ export function StudentHomePage() {
                         {item.chapter.question_count === 1 ? '' : 's'}
                       </p>
                     </div>
-                    <Link
-                      to={href}
-                      className={`button button-small ${isFocus ? 'button-secondary' : 'button-ghost'}`}
-                    >
+                    <Link to={href} className="button button-secondary button-small">
                       {item.active_session_id ? 'Continue' : 'Start'}
                     </Link>
                   </li>
