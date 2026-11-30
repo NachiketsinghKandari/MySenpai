@@ -92,6 +92,7 @@ These are the authored exceptions, not the ban list. They are allowed **only** a
 | Paper ruling + body vignette | It is the material of the notebook | Use a gradient as a button fill or a card background |
 | Diya flame glow | It is the one living thing on the home screen | Add glows to other cards or buttons |
 | Completion flash + confetti + *Daily Leaf* | It is the one celebration per chapter | Confetti on every answer or every page load |
+| Read-back confetti (`.sayback-confetti`) | It marks the one moment a stuck answer is finally read back word for word, inside the card, no sound | Fire it before every word matches, on a partial read-back, or with the mic open |
 | Stamped labels: `TODAY'S RECITATION`, `YOUR LAMP`, `ONE NEXT STEP`, `LANDED`, `SAID IT` | They label named objects, like a rubber stamp on a form | Put an uppercase eyebrow above every heading |
 | Paper cards with `--shadow-card` | The card is a sheet of paper on a desk | Add a shadow to every nested element; stack cards inside cards |
 | Chips and the mic at 999px | They are small, rounded objects | Make buttons, cards, or inputs pill-shaped |
