@@ -60,21 +60,14 @@ export function TeacherStudioPage() {
   const latest =
     overview.recent_sessions.find((session) => session.status === 'completed') ??
     overview.recent_sessions[0];
-  const firstName = overview.teacher.name.split(' ')[0];
 
   return (
     <div className="page studio-page">
       <header className="studio-hero">
         <div className="studio-hero-copy">
-          <p className="eyebrow">Teacher studio</p>
           <h1>
             What the class actually <span className="highlighter">said.</span>
           </h1>
-          <p className="page-lead">
-            Open a recitation to hear the recording, read the transcript, and see
-            which points landed. {firstName}&apos;s students save every session as
-            they finish.
-          </p>
           <p className="studio-facts">
             {overview.classes.length} class
             {overview.classes.length === 1 ? '' : 'es'},{' '}

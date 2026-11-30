@@ -4,7 +4,6 @@ import {
   ArrowRight,
   CheckCircle2,
   ChevronDown,
-  Flame,
   Headphones,
 } from 'lucide-react';
 import {
@@ -88,12 +87,6 @@ export function TeacherStudentPage({ studentId }: { studentId: string }) {
               {detail.last_active
                 ? `last spoke ${formatRelativeIST(detail.last_active)}`
                 : 'no session yet'}
-            </p>
-            <p className="studio-student-badges">
-              <span>
-                <Flame size={15} aria-hidden="true" /> {student.streak} day streak
-              </span>
-              <span>{student.xp} XP</span>
             </p>
           </div>
         </div>
