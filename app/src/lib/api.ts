@@ -154,6 +154,24 @@ export interface TeacherClassCard {
   latest_session_id: string | null;
 }
 
+export interface TeacherStudentCard {
+  id: string;
+  name: string;
+  avatar_tone: string;
+  class_id: string;
+  class_name: string;
+  class_level: string;
+  streak: number;
+  xp: number;
+  sessions_total: number;
+  last_session_at: string | null;
+  last_session_id: string | null;
+  last_session_status: 'active' | 'completed' | null;
+  completed_questions: number;
+  total_questions: number;
+  has_audio: boolean;
+}
+
 export interface TeacherRosterStudent {
   id: string;
   name: string;
@@ -257,6 +275,7 @@ export interface TeacherSessionDetail {
 export interface TeacherOverview {
   teacher: ApiUser;
   classes: TeacherClassCard[];
+  students: TeacherStudentCard[];
   student_count: number;
   sessions_this_week: number;
   recent_sessions: TeacherSessionSummary[];

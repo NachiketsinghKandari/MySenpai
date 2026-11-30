@@ -193,46 +193,107 @@ export function TeacherSessionPage({ sessionId }: { sessionId: string }) {
         )}
       </section>
 
-      {summary && (
-        <section className="studio-section" aria-labelledby="summary-heading">
-          <div className="studio-section-head">
-            <h2 id="summary-heading">{summary.headline}</h2>
-          </div>
-          <div className="studio-note-grid">
-            <div>
-              <p className="studio-mini-heading">Landed</p>
-              {summary.strengths.length ? (
-                <div className="studio-chip-row">
-                  {summary.strengths.map((item) => (
-                    <span key={item} className="studio-chip is-landed">
-                      <CheckCircle2 size={13} aria-hidden="true" /> {item}
-                    </span>
-                  ))}
-                </div>
-              ) : (
-                <p className="muted">No point landed in this session yet.</p>
-              )}
-            </div>
-            <div>
-              <p className="studio-mini-heading">To revisit</p>
-              {summary.grow.length ? (
-                <div className="studio-chip-row">
-                  {summary.grow.slice(0, 18).map((item) => (
-                    <span key={item} className="studio-chip">
-                      {item}
-                    </span>
-                  ))}
-                </div>
-              ) : (
-                <p className="muted">Every point in this chapter landed.</p>
-              )}
-            </div>
-          </div>
-          <p className="studio-next-step">
-            <strong>Next step for {session.student_name}:</strong>{' '}
-            {summary.next_step}
+      <details className="studio-fold studio-transcript-fold">
+        <summary className="studio-fold-summary">
+          <span className="studio-fold-title">
+            <FileText size={19} aria-hidden="true" /> Full transcript
+          </span>
+          <span className="studio-fold-meta">
+            {turns.length} line{turns.length === 1 ? '' : 's'}
+            <ChevronDown
+              size={18}
+              className="studio-fold-chevron"
+              aria-hidden="true"
+            />
+          </span>
+        </summary>
+        {turns.length === 0 ? (
+          <p className="studio-empty">
+            No transcript was saved for this session.
           </p>
-        </section>
+        ) : (
+          <div className="studio-transcript-scroll" tabIndex={0}>
+            <ol className="studio-transcript">
+              {turns.map((turn) => {
+                const pause = pauseLabel(turn.pause_before_ms);
+                return (
+                  <li
+                    key={turn.id}
+                    className={`studio-turn is-${turn.speaker}`}
+                  >
+                    <div className="studio-turn-meta">
+                      <strong>{speakerName(turn, session.student_name)}</strong>
+                      <span>
+                        <Clock3 size={13} aria-hidden="true" />
+                        {formatClockIST(turn.at)}
+                      </span>
+                      {pause && (
+                        <span className="studio-turn-pause">{pause}</span>
+                      )}
+                    </div>
+                    {turn.question && (
+                      <p className="studio-turn-question">{turn.question}</p>
+                    )}
+                    <p className="studio-turn-text">{turn.text}</p>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+        )}
+      </details>
+
+      {summary && (
+        <details className="studio-fold studio-summary-fold">
+          <summary className="studio-fold-summary">
+            <span className="studio-fold-title">{summary.headline}</span>
+            <span className="studio-fold-meta">
+              {session.completed_questions} of {session.total_questions}{' '}
+              questions
+              <ChevronDown
+                size={18}
+                className="studio-fold-chevron"
+                aria-hidden="true"
+              />
+            </span>
+          </summary>
+          <div className="studio-fold-body studio-fold-scroll" tabIndex={0}>
+            <div className="studio-note-grid">
+              <div>
+                <p className="studio-mini-heading">Landed</p>
+                {summary.strengths.length ? (
+                  <div className="studio-chip-row">
+                    {summary.strengths.map((item) => (
+                      <span key={item} className="studio-chip is-landed">
+                        <CheckCircle2 size={13} aria-hidden="true" /> {item}
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="muted">No point landed in this session yet.</p>
+                )}
+              </div>
+              <div>
+                <p className="studio-mini-heading">To revisit</p>
+                {summary.grow.length ? (
+                  <div className="studio-chip-row">
+                    {summary.grow.slice(0, 18).map((item) => (
+                      <span key={item} className="studio-chip">
+                        {item}
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="muted">Every point in this chapter landed.</p>
+                )}
+              </div>
+            </div>
+            <p className="studio-next-step">
+              <strong>Next step for {session.student_name}:</strong>{' '}
+              {summary.next_step}
+            </p>
+          </div>
+        </details>
       )}
 
       {progress.length > 0 && (
@@ -343,55 +404,6 @@ export function TeacherSessionPage({ sessionId }: { sessionId: string }) {
         </section>
       )}
 
-      <details className="studio-fold studio-transcript-fold">
-        <summary className="studio-fold-summary">
-          <span className="studio-fold-title">
-            <FileText size={19} aria-hidden="true" /> Full transcript
-          </span>
-          <span className="studio-fold-meta">
-            {turns.length} line{turns.length === 1 ? '' : 's'}
-            <ChevronDown
-              size={18}
-              className="studio-fold-chevron"
-              aria-hidden="true"
-            />
-          </span>
-        </summary>
-        {turns.length === 0 ? (
-          <p className="studio-empty">
-            No transcript was saved for this session.
-          </p>
-        ) : (
-          <div className="studio-transcript-scroll" tabIndex={0}>
-            <ol className="studio-transcript">
-              {turns.map((turn) => {
-                const pause = pauseLabel(turn.pause_before_ms);
-                return (
-                  <li
-                    key={turn.id}
-                    className={`studio-turn is-${turn.speaker}`}
-                  >
-                    <div className="studio-turn-meta">
-                      <strong>{speakerName(turn, session.student_name)}</strong>
-                      <span>
-                        <Clock3 size={13} aria-hidden="true" />
-                        {formatClockIST(turn.at)}
-                      </span>
-                      {pause && (
-                        <span className="studio-turn-pause">{pause}</span>
-                      )}
-                    </div>
-                    {turn.question && (
-                      <p className="studio-turn-question">{turn.question}</p>
-                    )}
-                    <p className="studio-turn-text">{turn.text}</p>
-                  </li>
-                );
-              })}
-            </ol>
-          </div>
-        )}
-      </details>
     </div>
   );
 }

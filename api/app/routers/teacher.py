@@ -40,6 +40,7 @@ from ..schemas import (
     TeacherRosterStudent,
     TeacherSessionDetail,
     TeacherSessionSummary,
+    TeacherStudentCard,
     TeacherStudentChapter,
     TeacherStudentDetail,
     TeacherTurnOut,
@@ -276,12 +277,65 @@ def overview(user: CurrentUser, db: DbSession) -> TeacherOverview:
             )
         )
 
+    students = (
+        list(
+            db.scalars(
+                select(User).where(User.id.in_(student_ids)).order_by(User.name)
+            ).all()
+        )
+        if student_ids
+        else []
+    )
+    class_by_id = {classroom.id: classroom for classroom in classrooms}
+    student_class: dict[str, Classroom] = {}
+    for enrollment in db.scalars(
+        select(Enrollment)
+        .where(Enrollment.classroom_id.in_(class_ids))
+        .order_by(Enrollment.created_at)
+    ).all():
+        classroom = class_by_id.get(enrollment.classroom_id)
+        if classroom:
+            student_class.setdefault(enrollment.student_id, classroom)
+
+    summaries = _session_summaries(db, sessions)
+    by_student: dict[str, list[TeacherSessionSummary]] = {}
+    for summary in summaries:
+        by_student.setdefault(summary.student_id, []).append(summary)
+
+    student_cards: list[TeacherStudentCard] = []
+    for student in students:
+        classroom = student_class.get(student.id)
+        if not classroom:
+            continue
+        mine = by_student.get(student.id, [])
+        latest = mine[0] if mine else None
+        student_cards.append(
+            TeacherStudentCard(
+                id=student.id,
+                name=student.name,
+                avatar_tone=student.avatar_tone,
+                class_id=classroom.id,
+                class_name=classroom.name,
+                class_level=classroom.class_level,
+                streak=student.streak,
+                xp=student.xp,
+                sessions_total=len(mine),
+                last_session_at=latest.started_at if latest else None,
+                last_session_id=latest.session_id if latest else None,
+                last_session_status=latest.status if latest else None,
+                completed_questions=latest.completed_questions if latest else 0,
+                total_questions=latest.total_questions if latest else 0,
+                has_audio=latest.has_audio if latest else False,
+            )
+        )
+
     return TeacherOverview(
         teacher=UserOut.model_validate(user),
         classes=classes,
+        students=student_cards,
         student_count=len(student_ids),
         sessions_this_week=this_week,
-        recent_sessions=_session_summaries(db, sessions[:12]),
+        recent_sessions=summaries[:12],
     )
 
 

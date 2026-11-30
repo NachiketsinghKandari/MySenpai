@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   ArrowRight,
   CalendarDays,
+  ChevronDown,
   ClipboardCopy,
   Headphones,
 } from 'lucide-react';
@@ -20,7 +21,6 @@ export function TeacherClassPage({ classId }: { classId: string }) {
   const toast = useToast();
   const [detail, setDetail] = useState<TeacherClassDetail | null>(null);
   const [error, setError] = useState('');
-  const [showAll, setShowAll] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -232,29 +232,26 @@ export function TeacherClassPage({ classId }: { classId: string }) {
         )}
       </section>
 
-      <section className="studio-section" aria-labelledby="sessions-heading">
-        <div className="studio-section-head">
-          <h2 id="sessions-heading">Recitations</h2>
-          <span className="soft-note">
-            {recent_sessions.length} saved in this class
+      <details className="studio-fold">
+        <summary className="studio-fold-summary">
+          <span className="studio-fold-title">Recitations</span>
+          <span className="studio-fold-meta">
+            {recent_sessions.length} most recent,{' '}
+            {classroom.sessions_total} in this class
+            <ChevronDown
+              size={18}
+              className="studio-fold-chevron"
+              aria-hidden="true"
+            />
           </span>
+        </summary>
+        <div className="studio-fold-body studio-history-scroll" tabIndex={0}>
+          <SessionList
+            sessions={recent_sessions}
+            emptyCopy="No recitation has been saved in this class yet."
+          />
         </div>
-        <SessionList
-          sessions={showAll ? recent_sessions : recent_sessions.slice(0, 10)}
-          emptyCopy="No recitation has been saved in this class yet."
-        />
-        {recent_sessions.length > 10 && (
-          <button
-            type="button"
-            className="studio-more"
-            onClick={() => setShowAll((open) => !open)}
-          >
-            {showAll
-              ? 'Show fewer'
-              : `Show all ${recent_sessions.length} recitations`}
-          </button>
-        )}
-      </section>
+      </details>
     </div>
   );
 }

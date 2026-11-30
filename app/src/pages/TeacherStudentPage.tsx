@@ -1,5 +1,12 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, ArrowRight, CheckCircle2, Flame, Headphones } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  ChevronDown,
+  Flame,
+  Headphones,
+} from 'lucide-react';
 import {
   teacherStudentRequest,
   type TeacherStudentDetail,
@@ -11,7 +18,6 @@ import { formatRelativeIST } from '../lib/time';
 export function TeacherStudentPage({ studentId }: { studentId: string }) {
   const [detail, setDetail] = useState<TeacherStudentDetail | null>(null);
   const [error, setError] = useState('');
-  const [showAll, setShowAll] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -49,13 +55,18 @@ export function TeacherStudentPage({ studentId }: { studentId: string }) {
 
   return (
     <div className="page studio-page">
-      <Link
-        to={classroom ? `/teacher/classes/${classroom.id}` : '/teacher'}
-        className="back-link"
-      >
-        <ArrowLeft size={17} aria-hidden="true" />{' '}
-        {classroom?.name ?? 'Teacher studio'}
-      </Link>
+      <div className="studio-back-row">
+        <Link
+          to={classroom ? `/teacher/classes/${classroom.id}` : '/teacher'}
+          className="back-link"
+        >
+          <ArrowLeft size={17} aria-hidden="true" />{' '}
+          {classroom?.name ?? 'Teacher studio'}
+        </Link>
+        <Link to="/teacher" className="studio-text-link">
+          All students
+        </Link>
+      </div>
 
       <header className="studio-hero studio-student-hero">
         <div className="studio-student-title">
@@ -99,16 +110,25 @@ export function TeacherStudentPage({ studentId }: { studentId: string }) {
       </header>
 
       {latest ? (
-        <section className="studio-section" aria-labelledby="latest-heading">
-          <div className="studio-section-head">
-            <h2 id="latest-heading">Latest chapter</h2>
-            <span className="soft-note">{latest.chapter_title}</span>
-          </div>
-          <article className="studio-note-sheet">
+        <details className="studio-fold studio-summary-fold">
+          <summary className="studio-fold-summary">
+            <span className="studio-fold-title">
+              {latest.headline ?? 'Session summary'}
+            </span>
+            <span className="studio-fold-meta">
+              {latest.chapter_title}, {latest.completed_questions} of{' '}
+              {latest.question_count} questions
+              <ChevronDown
+                size={18}
+                className="studio-fold-chevron"
+                aria-hidden="true"
+              />
+            </span>
+          </summary>
+          <div className="studio-fold-body studio-fold-scroll" tabIndex={0}>
             <p className="studio-note-date">
               {formatRelativeIST(latest.completed_at ?? latest.started_at)}
             </p>
-            <h3>{latest.headline ?? 'Session summary'}</h3>
             <p className="studio-note-fraction">
               <strong>{latest.completed_questions}</strong> of{' '}
               {latest.question_count} questions answered
@@ -143,8 +163,8 @@ export function TeacherStudentPage({ studentId }: { studentId: string }) {
                 )}
               </div>
             </div>
-          </article>
-        </section>
+          </div>
+        </details>
       ) : (
         <p className="studio-empty">
           {student.name} has not finished a recitation yet. The first completed
@@ -153,56 +173,68 @@ export function TeacherStudentPage({ studentId }: { studentId: string }) {
       )}
 
       {chapters.length > 1 && (
-        <section className="studio-section" aria-labelledby="chapters-heading">
-          <div className="studio-section-head">
-            <h2 id="chapters-heading">Chapters</h2>
-          </div>
-          <div className="studio-chapter-list">
-            {chapters.map((chapter) => (
-              <Link
-                key={chapter.chapter_id}
-                to={`/teacher/sessions/${chapter.session_id}`}
-                className="studio-chapter-row"
-              >
-                <span className="studio-chapter-copy">
-                  <strong>{chapter.chapter_title}</strong>
-                  <span>
-                    {chapter.completed_questions} of {chapter.question_count}{' '}
-                    questions, {formatRelativeIST(chapter.completed_at ?? chapter.started_at)}
+        <details className="studio-fold">
+          <summary className="studio-fold-summary">
+            <span className="studio-fold-title">Chapters</span>
+            <span className="studio-fold-meta">
+              {chapters.length} chapters
+              <ChevronDown
+                size={18}
+                className="studio-fold-chevron"
+                aria-hidden="true"
+              />
+            </span>
+          </summary>
+          <div className="studio-fold-body studio-fold-scroll" tabIndex={0}>
+            <div className="studio-chapter-list">
+              {chapters.map((chapter) => (
+                <Link
+                  key={chapter.chapter_id}
+                  to={`/teacher/sessions/${chapter.session_id}`}
+                  className="studio-chapter-row"
+                >
+                  <span className="studio-chapter-copy">
+                    <strong>{chapter.chapter_title}</strong>
+                    <span>
+                      {chapter.completed_questions} of {chapter.question_count}{' '}
+                      questions,{' '}
+                      {formatRelativeIST(
+                        chapter.completed_at ?? chapter.started_at,
+                      )}
+                    </span>
                   </span>
-                </span>
-                <span className="studio-points">
-                  <strong>{chapter.landed.length}</strong>
-                  <span>points landed</span>
-                </span>
-              </Link>
-            ))}
+                  <span className="studio-points">
+                    <strong>{chapter.landed.length}</strong>
+                    <span>points landed</span>
+                  </span>
+                </Link>
+              ))}
+            </div>
           </div>
-        </section>
+        </details>
       )}
 
-      <section className="studio-section" aria-labelledby="history-heading">
-        <div className="studio-section-head">
-          <h2 id="history-heading">Session history</h2>
-          <span className="soft-note">
-            {detail.sessions_total} session{detail.sessions_total === 1 ? '' : 's'}
+      <details className="studio-fold">
+        <summary className="studio-fold-summary">
+          <span className="studio-fold-title">Session history</span>
+          <span className="studio-fold-meta">
+            {detail.sessions_total} session
+            {detail.sessions_total === 1 ? '' : 's'}
+            <ChevronDown
+              size={18}
+              className="studio-fold-chevron"
+              aria-hidden="true"
+            />
           </span>
+        </summary>
+        <div className="studio-fold-body studio-history-scroll" tabIndex={0}>
+          <SessionList
+            sessions={sessions}
+            emptyCopy="No session has been saved for this student yet."
+            showStudent={false}
+          />
         </div>
-        <SessionList
-          sessions={showAll ? sessions : sessions.slice(0, 12)}
-          emptyCopy="No session has been saved for this student yet."
-          showStudent={false}
-        />
-        {sessions.length > 12 && (
-          <button
-            type="button"
-            className="studio-more"
-            onClick={() => setShowAll((open) => !open)}
-          >
-            {showAll ? 'Show fewer' : `Show all ${sessions.length} sessions`}
-          </button>
-        )}
-      </section>
+      </details>
     </div>
   );
 }

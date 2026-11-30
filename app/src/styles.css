@@ -550,8 +550,10 @@ p {
   display: grid;
   place-items: center;
   font-size: 1.4rem;
-  background: var(--teal);
-  box-shadow: 0 5px 12px rgba(13, 94, 86, 0.2);
+  background: var(--paper);
+  border: 1px solid var(--line-strong);
+  color: var(--teal);
+  box-shadow: 0 4px 10px rgba(45, 56, 44, 0.07);
 }
 
 .brand-spark {
@@ -8713,6 +8715,19 @@ textarea {
   margin-bottom: 4px;
 }
 
+.studio-back-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin-bottom: 20px;
+}
+
+.studio-back-row .back-link {
+  margin-bottom: 0;
+}
+
 .studio-facts {
   display: flex;
   flex-wrap: wrap;
@@ -8903,6 +8918,53 @@ textarea {
 
 .studio-text-link:hover {
   text-decoration: underline;
+}
+
+/* Students --------------------------------------------------------------- */
+
+.studio-student-list {
+  border-top: 1px solid var(--line);
+}
+
+.studio-student-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 15px 6px;
+  border-bottom: 1px solid var(--line);
+  color: inherit;
+}
+
+.studio-student-row:hover {
+  background: var(--paper-warm);
+}
+
+.studio-student-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.studio-student-copy strong {
+  color: var(--ink);
+  font-size: 1rem;
+}
+
+.studio-student-copy span {
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.studio-student-meta {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
 }
 
 /* Session rows ----------------------------------------------------------- */
@@ -9374,6 +9436,28 @@ textarea {
   transform: rotate(180deg);
 }
 
+.studio-fold-body {
+  padding: 2px 6px 20px;
+}
+
+.studio-fold-scroll {
+  max-height: min(46vh, 380px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.studio-history-scroll {
+  max-height: min(55vh, 460px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.studio-fold-body:focus-visible,
+.studio-history-scroll:focus-visible {
+  outline: 3px solid rgba(201, 103, 79, 0.7);
+  outline-offset: -3px;
+}
+
 .studio-transcript-scroll {
   max-height: min(52vh, 460px);
   overflow-y: auto;
@@ -9610,6 +9694,20 @@ textarea {
 
   .studio-class-list {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .studio-student-row {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .studio-student-copy {
+    flex: 1 1 0;
+  }
+
+  .studio-student-meta {
+    flex: 1 1 100%;
+    justify-content: flex-start;
   }
 
   .studio-session-row {

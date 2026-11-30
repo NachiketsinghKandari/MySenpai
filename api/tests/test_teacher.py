@@ -33,6 +33,8 @@ def test_teacher_overview_is_scoped_to_the_teacher(client: TestClient):
     assert body["teacher"]["name"] == "Meera Nair"
     assert [room["id"] for room in body["classes"]] == ["cls-7b"]
     assert body["student_count"] == 1
+    assert [student["name"] for student in body["students"]] == ["Aryan"]
+    assert body["students"][0]["class_id"] == "cls-7b"
 
 
 def test_students_cannot_open_the_teacher_studio(client: TestClient):

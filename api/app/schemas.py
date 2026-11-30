@@ -204,6 +204,24 @@ class TeacherClassCard(BaseModel):
     latest_session_id: str | None = None
 
 
+class TeacherStudentCard(BaseModel):
+    id: str
+    name: str
+    avatar_tone: str
+    class_id: str
+    class_name: str
+    class_level: str
+    streak: int = 0
+    xp: int = 0
+    sessions_total: int = 0
+    last_session_at: datetime | None = None
+    last_session_id: str | None = None
+    last_session_status: str | None = None
+    completed_questions: int = 0
+    total_questions: int = 0
+    has_audio: bool = False
+
+
 class TeacherRosterStudent(BaseModel):
     id: str
     name: str
@@ -307,6 +325,7 @@ class TeacherSessionDetail(BaseModel):
 class TeacherOverview(BaseModel):
     teacher: UserOut
     classes: list[TeacherClassCard] = Field(default_factory=list)
+    students: list[TeacherStudentCard] = Field(default_factory=list)
     student_count: int = 0
     sessions_this_week: int = 0
     recent_sessions: list[TeacherSessionSummary] = Field(default_factory=list)

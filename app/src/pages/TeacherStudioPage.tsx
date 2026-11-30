@@ -5,7 +5,12 @@ import {
   type TeacherOverview,
 } from '../lib/api';
 import { Link } from '../lib/router';
-import { StudioError, StudioLoading, SessionList } from '../components/StudioBits';
+import {
+  StudioError,
+  StudioLoading,
+  SessionList,
+  Points,
+} from '../components/StudioBits';
 import { copyToClipboard } from '../lib/clipboard';
 import { useToast } from '../components/Toast';
 import { formatRelativeIST } from '../lib/time';
@@ -158,11 +163,65 @@ export function TeacherStudioPage() {
         )}
       </section>
 
+      <section className="studio-section" aria-labelledby="students-heading">
+        <div className="studio-section-head">
+          <h2 id="students-heading">Students</h2>
+          <span className="soft-note">
+            {overview.students.length} across your classes
+          </span>
+        </div>
+        {overview.students.length === 0 ? (
+          <p className="studio-empty">
+            No student has joined a class yet. Share a join code to start a
+            roster.
+          </p>
+        ) : (
+          <div className="studio-student-list">
+            {overview.students.map((student) => (
+              <Link
+                key={student.id}
+                to={`/teacher/students/${student.id}`}
+                className="studio-student-row"
+              >
+                <span
+                  className={`avatar avatar-small avatar-${student.avatar_tone}`}
+                  aria-hidden="true"
+                >
+                  {student.name.slice(0, 1)}
+                </span>
+                <span className="studio-student-copy">
+                  <strong>{student.name}</strong>
+                  <span>
+                    {student.class_name}, {student.class_level}
+                  </span>
+                </span>
+                <span className="studio-student-meta">
+                  {student.last_session_status === 'active' ? (
+                    <span className="studio-tag is-open">In progress</span>
+                  ) : student.last_session_id ? (
+                    <Points
+                      done={student.completed_questions}
+                      total={student.total_questions}
+                    />
+                  ) : (
+                    <span className="muted">No recitation yet</span>
+                  )}
+                  <span className="studio-tag">
+                    {student.sessions_total} recitation
+                    {student.sessions_total === 1 ? '' : 's'}
+                  </span>
+                </span>
+              </Link>
+            ))}
+          </div>
+        )}
+      </section>
+
       <section className="studio-section" aria-labelledby="recent-heading">
         <div className="studio-section-head">
           <h2 id="recent-heading">Recent recitations</h2>
           <span className="soft-note">
-            {overview.recent_sessions.length} saved
+            {overview.recent_sessions.length} most recent
           </span>
         </div>
         <SessionList
