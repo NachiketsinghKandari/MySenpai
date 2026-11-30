@@ -85,12 +85,16 @@ export function AppHeader() {
                 </div>
 
                 <div className="account-popover-meta">
-                  <span>
-                    <Star size={14} aria-hidden="true" /> {user?.xp ?? 0} XP
-                  </span>
-                  <span>
-                    <Flame size={14} aria-hidden="true" /> {user?.streak ?? 0} day streak
-                  </span>
+                  {user?.role !== 'teacher' && (
+                    <>
+                      <span>
+                        <Star size={14} aria-hidden="true" /> {user?.xp ?? 0} XP
+                      </span>
+                      <span>
+                        <Flame size={14} aria-hidden="true" /> {user?.streak ?? 0} day streak
+                      </span>
+                    </>
+                  )}
                   {user?.class_level && (
                     <span className="account-class">{user.class_level}</span>
                   )}
