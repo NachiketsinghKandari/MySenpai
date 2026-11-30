@@ -146,6 +146,13 @@
   min-width: 0;
 }
 
+.learn-voice-error {
+  margin: 0 0 18px;
+  color: var(--lamp-stamp);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
 .learn-list {
   display: grid;
   gap: 18px;

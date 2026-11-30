@@ -116,7 +116,7 @@ export function StudentHomePage() {
               <ArrowRight size={18} />
             </Link>
             <Link to={`/learn/${chapter.id}`} className="text-link">
-              Learn the answers first
+              Read the answers first
             </Link>
           </div>
           <div className="hero-proof">
@@ -253,9 +253,18 @@ export function StudentHomePage() {
                         {item.chapter.question_count === 1 ? '' : 's'}
                       </p>
                     </div>
-                    <Link to={href} className="button button-secondary button-small">
-                      {item.active_session_id ? 'Continue' : 'Start'}
-                    </Link>
+                    <div className="chapter-row-actions">
+                      <Link
+                        to={`/learn/${item.chapter.id}`}
+                        className="text-link"
+                        aria-label={`Read the questions and answers for ${item.chapter.title}`}
+                      >
+                        Read answers
+                      </Link>
+                      <Link to={href} className="button button-secondary button-small">
+                        {item.active_session_id ? 'Continue' : 'Start'}
+                      </Link>
+                    </div>
                   </li>
                 );
               })}

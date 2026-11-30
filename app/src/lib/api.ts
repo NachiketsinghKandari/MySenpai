@@ -458,6 +458,11 @@ export function studyRequest(chapterId: string) {
   return api<ApiChapterStudy>(`/api/chapters/${encodeURIComponent(chapterId)}/study`);
 }
 
+export function ttsUrl(text: string, language = 'en'): string {
+  const params = new URLSearchParams({ text, language });
+  return withAudioToken(`/api/voice/tts?${params.toString()}`) ?? '';
+}
+
 export function materialLimitsRequest() {
   return api<ApiMaterialLimits>('/api/materials/limits');
 }

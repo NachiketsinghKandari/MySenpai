@@ -16,7 +16,7 @@ export function ChapterModes({
         aria-current={active === 'learn' ? 'page' : undefined}
       >
         <BookOpen size={16} aria-hidden="true" />
-        Learn
+        Read
       </Link>
       <Link
         to={`/recite/${chapterId}`}

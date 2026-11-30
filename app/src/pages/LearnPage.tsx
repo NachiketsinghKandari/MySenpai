@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { ChapterModes } from '../components/ChapterModes';
 import { Link } from '../lib/router';
-import { studyRequest, type ApiChapterStudy, type ApiStudyQuestion } from '../lib/api';
+import { studyRequest, ttsUrl, type ApiChapterStudy, type ApiStudyQuestion } from '../lib/api';
 import { isTtsSupported, speakText, stopSpeaking } from '../lib/speech';
 import { TUTOR_NAME } from '../lib/tutor';
 
@@ -17,6 +17,11 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
   const [detail, setDetail] = useState<ApiChapterStudy | null>(null);
   const [loadError, setLoadError] = useState('');
   const [speakingId, setSpeakingId] = useState<string | null>(null);
+  const [preparingId, setPreparingId] = useState<string | null>(null);
+  const [voiceError, setVoiceError] = useState('');
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const requestRef = useRef(0);
+  // The server voice is primary; the browser voice is only a fallback.
   const canSpeak = isTtsSupported();
 
   useEffect(() => {
@@ -35,21 +40,93 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
     };
   }, [chapterId]);
 
-  useEffect(() => {
-    return () => stopSpeaking();
+  const stopPlayback = useCallback(() => {
+    requestRef.current += 1;
+    const audio = audioRef.current;
+    if (audio) {
+      audio.pause();
+      audio.src = '';
+      audioRef.current = null;
+    }
+    stopSpeaking();
+    setSpeakingId(null);
+    setPreparingId(null);
   }, []);
 
-  function hearAnswer(question: ApiStudyQuestion) {
-    if (!canSpeak || !question.answer) return;
-    if (speakingId === question.id) {
+  useEffect(() => {
+    return () => {
+      requestRef.current += 1;
+      audioRef.current?.pause();
       stopSpeaking();
+    };
+  }, []);
+
+  function playBrowserVoice(question: ApiStudyQuestion) {
+    setPreparingId(null);
+    if (!canSpeak) {
       setSpeakingId(null);
+      setVoiceError('This browser cannot play audio.');
       return;
     }
+    speakText(
+      question.answer,
+      'en',
+      0.95,
+      () => setSpeakingId((current) => (current === question.id ? null : current)),
+      () => {
+        setSpeakingId(null);
+        setVoiceError('Could not play the answer. Try again.');
+      },
+    );
+  }
+
+  function hearAnswer(question: ApiStudyQuestion) {
+    if (!question.answer) return;
+    if (speakingId === question.id) {
+      stopPlayback();
+      return;
+    }
+    stopPlayback();
+    setVoiceError('');
     setSpeakingId(question.id);
-    speakText(question.answer, 'en', 0.95, () => {
+    setPreparingId(question.id);
+    const request = requestRef.current;
+
+    // Deepgram Flux TTS (Indian English) on the server. The <audio> element
+    // starts inside the click, so mobile browsers keep the gesture.
+    const audio = new Audio();
+    audioRef.current = audio;
+    audio.src = ttsUrl(question.answer, 'en');
+    let fellBack = false;
+    let started = false;
+    const fallBack = () => {
+      if (fellBack || request !== requestRef.current) return;
+      fellBack = true;
+      // Silence the server audio before any fallback so the two voices can
+      // never overlap. A late abort after playback started is not a reason to
+      // read the answer a second time in a different voice.
+      audio.pause();
+      audio.src = '';
+      audioRef.current = null;
+      if (started) {
+        setPreparingId(null);
+        setSpeakingId(null);
+        setVoiceError('The answer stopped playing. Try again.');
+        return;
+      }
+      playBrowserVoice(question);
+    };
+    audio.onplaying = () => {
+      if (request !== requestRef.current) return;
+      started = true;
+      setPreparingId((current) => (current === question.id ? null : current));
+    };
+    audio.onended = () => {
+      if (request !== requestRef.current) return;
       setSpeakingId((current) => (current === question.id ? null : current));
-    });
+    };
+    audio.onerror = fallBack;
+    void audio.play().catch(fallBack);
   }
 
   if (loadError) {
@@ -102,6 +179,11 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
 
       <div className="learn-body">
         <main className="learn-main">
+          {voiceError && (
+            <p className="learn-voice-error" role="alert">
+              {voiceError}
+            </p>
+          )}
           {questions.length === 0 ? (
             <section className="learn-empty">
               <h2>No questions in this chapter yet</h2>
@@ -109,27 +191,32 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
             </section>
           ) : (
             <ol className="learn-list">
-              {questions.map((question) => (
+              {questions.map((question) => {
+                const isSpeaking = speakingId === question.id;
+                const isPreparing = preparingId === question.id;
+                return (
                 <li className="learn-sheet" key={question.id}>
                   <div className="learn-sheet-top">
                     <span className="learn-number">Question {question.number}</span>
-                    {canSpeak && question.answer ? (
+                    {question.answer ? (
                       <button
                         type="button"
                         className="learn-hear"
                         onClick={() => hearAnswer(question)}
                         aria-label={
-                          speakingId === question.id
-                            ? `Stop reading the answer to question ${question.number}`
-                            : `Hear the answer to question ${question.number}`
+                          isPreparing
+                            ? `Cancel preparing the answer to question ${question.number}`
+                            : isSpeaking
+                              ? `Stop reading the answer to question ${question.number}`
+                              : `Hear the answer to question ${question.number}`
                         }
                       >
-                        {speakingId === question.id ? (
+                        {isSpeaking || isPreparing ? (
                           <VolumeX size={16} aria-hidden="true" />
                         ) : (
                           <Volume2 size={16} aria-hidden="true" />
                         )}
-                        {speakingId === question.id ? 'Stop' : 'Hear the answer'}
+                        {isPreparing ? 'Preparing…' : isSpeaking ? 'Stop' : 'Hear the answer'}
                       </button>
                     ) : null}
                   </div>
@@ -145,7 +232,8 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
                     </ul>
                   )}
                 </li>
-              ))}
+                );
+              })}
             </ol>
           )}
 

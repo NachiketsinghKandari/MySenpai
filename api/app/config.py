@@ -62,6 +62,11 @@ class Settings(BaseSettings):
     firered_vad_model_dir: str | None = None
     deepgram_api_key: str | None = None
     deepgram_stt_model: str = "nova-3-general"
+    # Flux TTS powers the reading page's "Hear the answer". Priya is Deepgram's
+    # Indian English female voice, so the read-back matches the classroom voice
+    # without leaving the browser's inconsistent speechSynthesis.
+    deepgram_tts_model: str = "flux-priya-en"
+    deepgram_tts_speed: float = 1.2
     # Endpointing is the real turn boundary on the English path. Deepgram sets
     # speech_final when it fires. A real Class 7 turn measured on 2026-11-30
     # paused for at most 1.35 s mid-answer, so 2.0 s ends the turn at the last
