@@ -35,6 +35,10 @@ class Settings(BaseSettings):
     app_env: str = "dev"
     web_origin: str = "http://localhost:5173"
     allowed_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+    # Optional regex for origins that change per deployment: Vercel gives every
+    # preview a fresh *.vercel.app host, so an exact list cannot cover them.
+    # Example: ^https://mysenpai-[a-z0-9-]+\.vercel\.app$
+    allowed_origin_regex: str | None = None
 
     database_url: str = "sqlite:///./data/mysenpai.db"
     turso_database_url: str | None = None

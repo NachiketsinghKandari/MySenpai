@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { AppHeader } from './components/AppChrome';
+import { ConfigNotice } from './components/ConfigNotice';
 import { AuthProvider, useAuth } from './lib/auth';
 import { Link, navigate, useLocation } from './lib/router';
 import { primeVoices } from './lib/speech';
@@ -157,6 +158,7 @@ function AppRoutes() {
 export default function App() {
   return (
     <AuthProvider>
+      <ConfigNotice />
       <AppRoutes />
     </AuthProvider>
   );

@@ -121,6 +121,42 @@ Tunnel). Four things that are not optional:
 The bundled nginx already forwards `Upgrade` for `/ws/`, so a TLS proxy in
 front only needs to pass WebSocket upgrades through (Caddy does by default).
 
+## Deploy the web app on Vercel
+
+The frontend is a static Vite build, so Vercel can serve it as-is. The project
+lives in `app/`, and `app/vercel.json` supplies the one thing a client-routed
+app cannot live without: a rewrite of every path to `index.html`, so
+`/recite/...`, `/learn/...` and `/teacher/...` survive a refresh or a direct
+link.
+
+| Vercel setting | Value |
+|---|---|
+| Root Directory | `app` |
+| Framework Preset | Vite (detected) |
+| Build Command | `npm run build` |
+| Output Directory | `dist` |
+| Environment variable | `VITE_API_BASE=https://<api-domain>` |
+
+On the API side, allow the web origin:
+
+```bash
+ALLOWED_ORIGINS=https://mysenpai.vercel.app
+# Every preview deploy gets a new host; this keeps previews working too:
+ALLOWED_ORIGIN_REGEX=^https://mysenpai-[a-z0-9-]+\.vercel\.app$
+```
+
+Two things to know:
+
+- `VITE_API_BASE` is baked into the bundle at build time. Changing it means a
+  redeploy, not just an env edit. If it is missing, the app now shows a banner
+  instead of silently calling `127.0.0.1`.
+- The API must be HTTPS/WSS (a Cloudflare tunnel or the VPS with TLS). A Vercel
+  page is HTTPS, so an `http://` API is blocked as mixed content, and browsers
+  only grant the microphone on `https://` or `localhost`.
+
+Vercel does not proxy WebSockets, and it does not need to: the browser opens
+the voice socket directly against `VITE_API_BASE`, upgrading `https` to `wss`.
+
 ## If you are an agent
 
 Read this section first, then stop reading the rest of the file until you need

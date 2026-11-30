@@ -1,4 +1,13 @@
-export const API_BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? 'http://127.0.0.1:8010';
+import { resolveApiBase } from './runtimeConfig';
+
+const RESOLVED_BASE = resolveApiBase(
+  import.meta.env.VITE_API_BASE as string | undefined,
+  typeof window === 'undefined' ? '' : window.location.hostname,
+);
+
+export const API_BASE = RESOLVED_BASE.base;
+/** True when the build carries no API address on a non-local host. */
+export const API_BASE_MISSING = RESOLVED_BASE.missing;
 
 const TOKEN_KEY = 'mysenpai:token';
 

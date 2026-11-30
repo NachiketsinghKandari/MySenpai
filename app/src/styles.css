@@ -155,6 +155,28 @@ p {
   flex-direction: column;
 }
 
+/* Only rendered when a production build has no VITE_API_BASE. It sits above
+   the shell so it pushes the page down instead of covering the header. */
+.config-notice {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  display: flex;
+  justify-content: center;
+  padding: 10px 18px;
+  background: var(--amber-soft);
+  color: var(--ink);
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.config-notice code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.95em;
+}
+
 .page-main {
   flex: 1;
 }
