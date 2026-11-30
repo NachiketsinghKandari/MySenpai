@@ -309,6 +309,9 @@ class TeacherAudioOut(BaseModel):
     duration_ms: int = 0
     byte_size: int = 0
     content_type: str = "audio/wav"
+    track: str = "mic"
+    question_number: int | None = None
+    label: str | None = None
     created_at: datetime | None = None
     url: str
 

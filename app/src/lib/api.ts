@@ -259,6 +259,9 @@ export interface TeacherAudio {
   duration_ms: number;
   byte_size: number;
   content_type: string;
+  track: string;
+  question_number: number | null;
+  label: string | null;
   created_at: string | null;
   url: string;
 }
@@ -477,12 +480,6 @@ export function teacherStudentRequest(studentId: string) {
 
 export function teacherSessionRequest(sessionId: string) {
   return api<TeacherSessionDetail>(`/api/teacher/sessions/${encodeURIComponent(sessionId)}`);
-}
-
-/** An <audio> element cannot carry the bearer header; the API accepts ?token. */
-export function teacherAudioUrl(path: string): string {
-  const token = getToken() ?? '';
-  return `${API_BASE}${path}?token=${encodeURIComponent(token)}`;
 }
 
 export function recitationSocketUrl(

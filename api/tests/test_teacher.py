@@ -2,6 +2,9 @@ from __future__ import annotations
 
 from fastapi.testclient import TestClient
 
+from app.db import SessionLocal
+from app.models import SessionAudio, new_id
+
 
 def _login(client: TestClient, email: str) -> dict[str, str]:
     response = client.post(
@@ -108,3 +111,40 @@ def test_audio_requires_a_valid_token(client: TestClient):
         ).status_code
         == 404
     )
+
+
+def test_session_audio_prefers_one_mix_per_question(client: TestClient):
+    teacher = _login(client, "meera@mysenpai.app")
+    student = _login(client, "aryan@mysenpai.app")
+    session_id = _finished_session(client, student)
+
+    with SessionLocal() as db:
+        for track, number, duration in (
+            ("mic", None, 1000),
+            ("assistant", None, 1000),
+            ("mix", 1, 600),
+            ("mix", 2, 500),
+        ):
+            db.add(
+                SessionAudio(
+                    id=new_id("aud"),
+                    session_id=session_id,
+                    object_key=f"test/{new_id('key')}.wav",
+                    status="stored",
+                    track=track,
+                    question_number=number,
+                    duration_ms=duration,
+                )
+            )
+        db.commit()
+
+    detail = client.get(
+        f"/api/teacher/sessions/{session_id}", headers=teacher
+    ).json()
+    assert [part["label"] for part in detail["audio"]] == [
+        "Question 1",
+        "Question 2",
+    ]
+    assert detail["session"]["audio_segments"] == 2
+    assert detail["session"]["duration_ms"] == 1100
+    assert sum(part["duration_ms"] for part in detail["audio"]) == 1100

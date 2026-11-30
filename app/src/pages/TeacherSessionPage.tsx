@@ -9,8 +9,8 @@ import {
   Mic,
 } from 'lucide-react';
 import {
-  teacherAudioUrl,
   teacherSessionRequest,
+  withAudioToken,
   type TeacherSessionDetail,
   type TeacherTurn,
 } from '../lib/api';
@@ -96,6 +96,7 @@ export function TeacherSessionPage({ sessionId }: { sessionId: string }) {
   const { session, summary, progress, turns, audio } = detail;
   const activeAudio = audio[segment];
   const duration = audio.reduce((total, part) => total + part.duration_ms, 0);
+  const mixOnly = audio.length > 0 && audio.every((part) => part.track === 'mix');
 
   return (
     <div className="page studio-page studio-review-page">
@@ -131,8 +132,8 @@ export function TeacherSessionPage({ sessionId }: { sessionId: string }) {
           </h2>
           {audio.length > 0 && (
             <span className="soft-note">
-              {audio.length} part{audio.length === 1 ? '' : 's'},{' '}
-              {formatDuration(duration)}
+              {audio.length} {mixOnly ? 'question' : 'part'}
+              {audio.length === 1 ? '' : 's'}, {formatDuration(duration)}
             </span>
           )}
         </div>
@@ -145,7 +146,7 @@ export function TeacherSessionPage({ sessionId }: { sessionId: string }) {
               className="studio-audio"
               controls
               preload="none"
-              src={teacherAudioUrl(activeAudio.url)}
+              src={withAudioToken(activeAudio.url) ?? undefined}
               aria-label={`Recording of ${session.student_name} reciting ${session.chapter_title}`}
             />
             <div className="studio-player-controls">
@@ -177,7 +178,7 @@ export function TeacherSessionPage({ sessionId }: { sessionId: string }) {
                       aria-pressed={index === segment}
                       onClick={() => setSegment(index)}
                     >
-                      Part {index + 1}
+                      {part.label ?? `Part ${index + 1}`}
                       <span>{formatDuration(part.duration_ms)}</span>
                     </button>
                   ))}

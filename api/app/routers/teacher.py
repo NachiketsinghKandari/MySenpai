@@ -109,6 +109,23 @@ def _summary_for(session: LearningSession) -> tuple[int, int, str | None]:
     return completed, total, headline
 
 
+def _canonical_audio(rows: list[SessionAudio]) -> list[SessionAudio]:
+    """Prefer one mixed recording per question over the legacy tracks.
+
+    A new session stores a mix, a microphone track and an assistant track.
+    Counting all three would triple the duration and show every question
+    twice in the teacher's player.
+    """
+    mixes = sorted(
+        (row for row in rows if (row.track or "") == "mix" and row.question_number),
+        key=lambda row: (row.question_number or 0, row.created_at),
+    )
+    if mixes:
+        return mixes
+    assistant = [row for row in rows if (row.track or "") == "assistant"]
+    return assistant or rows
+
+
 def _session_summaries(
     db: Session, sessions: list[LearningSession]
 ) -> list[TeacherSessionSummary]:
@@ -159,7 +176,7 @@ def _session_summaries(
         chapter = chapters.get(session.chapter_id)
         classroom = classrooms.get(session.classroom_id or "")
         completed, total, headline = _summary_for(session)
-        audio_rows = audio_by_session.get(session.id, [])
+        audio_rows = _canonical_audio(audio_by_session.get(session.id, []))
         out.append(
             TeacherSessionSummary(
                 session_id=session.id,
@@ -565,18 +582,30 @@ def session_detail(
         )
         previous_at = at
 
+    audio_rows = list(
+        db.scalars(
+            select(SessionAudio)
+            .where(SessionAudio.session_id == session.id, SessionAudio.status == "stored")
+            .order_by(SessionAudio.created_at)
+        ).all()
+    )
     audio: list[TeacherAudioOut] = []
-    for row in db.scalars(
-        select(SessionAudio)
-        .where(SessionAudio.session_id == session.id, SessionAudio.status == "stored")
-        .order_by(SessionAudio.created_at)
-    ).all():
+    for row in _canonical_audio(audio_rows):
+        track = row.track or "mic"
+        label = (
+            f"Question {row.question_number}"
+            if track == "mix" and row.question_number
+            else "Tara only" if track == "assistant" else "Full session"
+        )
         audio.append(
             TeacherAudioOut(
                 id=row.id,
                 duration_ms=int(row.duration_ms or 0),
                 byte_size=int(row.byte_size or 0),
                 content_type=row.content_type,
+                track=track,
+                question_number=row.question_number,
+                label=label,
                 created_at=to_local(row.created_at),
                 url=f"/api/teacher/sessions/{session.id}/audio/{row.id}",
             )
