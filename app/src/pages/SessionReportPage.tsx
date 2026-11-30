@@ -1,32 +1,37 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
+  ChevronDown,
   CircleHelp,
   Clock3,
   Mic,
-  Sparkles,
+  Pause,
+  Play,
   Sprout,
   Target,
 } from 'lucide-react';
 import { Link } from '../lib/router';
-import { sessionRequest, type ApiSession } from '../lib/api';
+import { sessionRequest, withAudioToken, type ApiAudioSegment, type ApiSession } from '../lib/api';
 import { TUTOR_NAME } from '../lib/tutor';
+import { formatDateTimeIST } from '../lib/time';
 
 function friendlyDate(iso?: string | null): string {
-  if (!iso) return '';
-  return new Intl.DateTimeFormat('en-IN', {
-    day: 'numeric',
-    month: 'short',
-    hour: 'numeric',
-    minute: '2-digit',
-  }).format(new Date(iso));
+  return formatDateTimeIST(iso);
+}
+
+function recordingLength(ms?: number | null): string {
+  const seconds = Math.max(0, Math.round((ms ?? 0) / 1000));
+  const minutes = Math.floor(seconds / 60);
+  return `${minutes}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
 export function SessionReportPage({ sessionId }: { sessionId: string }) {
   const [session, setSession] = useState<ApiSession | null>(null);
   const [error, setError] = useState('');
+  const [playingId, setPlayingId] = useState<string | null>(null);
+  const playerRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -42,10 +47,39 @@ export function SessionReportPage({ sessionId }: { sessionId: string }) {
     };
   }, [sessionId]);
 
+  useEffect(() => {
+    return () => {
+      playerRef.current?.pause();
+      playerRef.current = null;
+    };
+  }, []);
+
+  function toggleRecording(segment: ApiAudioSegment) {
+    const source = withAudioToken(segment.url);
+    if (!segment.id || !source) return;
+    const player = playerRef.current ?? new Audio();
+    playerRef.current = player;
+    if (playingId === segment.id && !player.paused) {
+      player.pause();
+      setPlayingId(null);
+      return;
+    }
+    player.pause();
+    player.src = source;
+    player.onended = () => setPlayingId(null);
+    player.onerror = () => setPlayingId(null);
+    void player
+      .play()
+      .then(() => setPlayingId(segment.id))
+      .catch(() => setPlayingId(null));
+  }
+
   if (error) {
     return (
       <section className="page narrow-page centered-empty">
-        <span className="empty-illustration">🌱</span>
+        <span className="empty-illustration" aria-hidden="true">
+          <Sprout size={38} />
+        </span>
         <h1>We could not open that summary</h1>
         <p className="muted">{error}</p>
         <Link to="/" className="button button-primary">
@@ -69,7 +103,9 @@ export function SessionReportPage({ sessionId }: { sessionId: string }) {
   if (!summary) {
     return (
       <section className="page narrow-page centered-empty">
-        <span className="empty-illustration">🎙️</span>
+        <span className="empty-illustration" aria-hidden="true">
+          <Mic size={38} />
+        </span>
         <h1>This recitation is still open</h1>
         <p className="muted">
           Finish the conversation with {TUTOR_NAME} and the summary will appear here.
@@ -84,6 +120,16 @@ export function SessionReportPage({ sessionId }: { sessionId: string }) {
     );
   }
 
+  const recordings = session.audio_segments
+    .filter(
+      (segment) =>
+        segment.track === 'mix' &&
+        Boolean(segment.question_number) &&
+        Boolean(segment.id) &&
+        Boolean(segment.url),
+    )
+    .sort((a, b) => (a.question_number ?? 0) - (b.question_number ?? 0));
+
   return (
     <div className="page summary-page">
       <Link to="/" className="back-link">
@@ -93,12 +139,16 @@ export function SessionReportPage({ sessionId }: { sessionId: string }) {
       <section className="summary-hero">
         <div className="summary-hero-copy">
           <p className="eyebrow">
-            <Sparkles size={15} /> Recitation summary · {friendlyDate(session.completed_at)}
+            Recitation summary · {friendlyDate(session.completed_at)}
           </p>
           <h1>
-            {summary.completed_questions > 0 ? (
+            {summary.completed_questions === summary.total_questions ? (
               <>
-                You made the chapter <span className="highlighter">yours.</span>
+                You recited the whole <span className="highlighter">chapter.</span>
+              </>
+            ) : summary.completed_questions > 0 ? (
+              <>
+                A <span className="highlighter">strong start</span>, not the whole chapter.
               </>
             ) : (
               <>
@@ -106,7 +156,7 @@ export function SessionReportPage({ sessionId }: { sessionId: string }) {
               </>
             )}
           </h1>
-          <p className="page-lead">{summary.headline} Here is what landed and what to try next.</p>
+          <p className="page-lead">Here is what landed, and what to try next.</p>
           <div className="summary-meta">
             <span>
               <CheckCircle2 size={16} /> {summary.completed_questions} of {summary.total_questions} questions answered
@@ -124,7 +174,6 @@ export function SessionReportPage({ sessionId }: { sessionId: string }) {
           aria-label={`${summary.completed_questions} of ${summary.total_questions} questions answered`}
         >
           <span className="summary-badge-ring" aria-hidden="true" />
-          <span className="summary-badge-emoji" aria-hidden="true">{session.chapter.emoji}</span>
           <span className="summary-badge-score">
             <strong>{summary.completed_questions}</strong>
             <span>of {summary.total_questions}</span>
@@ -196,6 +245,43 @@ export function SessionReportPage({ sessionId }: { sessionId: string }) {
           )}
         </section>
       </div>
+
+      {recordings.length > 0 && (
+        <details className="summary-listen">
+          <summary>
+            <span className="summary-listen-copy">
+              <span className="summary-listen-title">Listen back, question by question</span>
+              <span className="summary-listen-meta">
+                {recordings.length} recording{recordings.length === 1 ? '' : 's'}. Tara and you
+                in each.
+              </span>
+            </span>
+            <ChevronDown className="summary-listen-chevron" size={18} aria-hidden="true" />
+          </summary>
+          <ul className="summary-listen-list">
+            {recordings.map((segment) => {
+              const isPlaying = playingId === segment.id;
+              return (
+                <li key={segment.id}>
+                  <span className="summary-listen-number">Question {segment.question_number}</span>
+                  <span className="summary-listen-duration">
+                    {recordingLength(segment.duration_ms)}
+                  </span>
+                  <button
+                    type="button"
+                    className={`summary-listen-play${isPlaying ? ' is-playing' : ''}`}
+                    onClick={() => toggleRecording(segment)}
+                    aria-label={`${isPlaying ? 'Pause' : 'Play'} question ${segment.question_number} recording`}
+                    aria-pressed={isPlaying}
+                  >
+                    {isPlaying ? <Pause size={16} /> : <Play size={16} />}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </details>
+      )}
 
       <section className="summary-question-list">
         <div className="summary-section-head">

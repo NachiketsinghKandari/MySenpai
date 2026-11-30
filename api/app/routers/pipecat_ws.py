@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-from fastapi import APIRouter, Query, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, Depends, Query, WebSocket, WebSocketDisconnect
 from pipecat.pipeline.pipeline import Pipeline
 from pipecat.pipeline.worker import (
     PipelineParams,
@@ -19,17 +19,24 @@ from pipecat.transports.websocket.fastapi import (
     FastAPIWebsocketTransport,
 )
 from pipecat.workers.runner import WorkerRunner
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from ..config import VoiceConfigError, get_settings
-from ..db import SessionLocal
+from ..db import get_db
 from ..deps import user_from_ws_token
-from ..models import LearningSession
+from ..models import Chapter, LearningSession, Question
 from ..services.audio_maintenance import save_recorded_audio
-from ..services.deepgram_stt import NonFinalizingDeepgramSTT
+from ..services.deepgram_stt import NonFinalizingDeepgramSTT, build_keyterms
 from ..services.object_storage import get_object_storage
 from ..services.pipecat_json import MySenpaiFrameSerializer
 from ..services.pipecat_tutor import TutorProcessor, WebSocketTTSSink
-from ..services.session_recorder import SessionAudioRecorder
+from ..services.session_recorder import (
+    MicMixTap,
+    QuestionAudioMixer,
+    SessionAudioRecorder,
+    TTSMixTap,
+)
 from ..services.vad import create_vad
 
 router = APIRouter(tags=["voice"])
@@ -67,6 +74,36 @@ TTS_VOICES = {
 }
 
 
+def _deepgram_keyterms(
+    db: Session,
+    session: LearningSession,
+    language: str,
+    settings,
+) -> list[str]:
+    """Chapter key points as Nova-3 keyterms.
+
+    English only: the terms are Latin-script and keyterm prompting is meant for
+    English on this path. Hinglish also uses en-IN, so it shares the terms.
+    """
+    if not settings.deepgram_keyterm or language not in {"en", "hinglish"}:
+        return []
+    if "nova-3" not in settings.deepgram_stt_model:
+        return []
+    chapter = db.get(Chapter, session.chapter_id)
+    points = [
+        point
+        for question in db.scalars(
+            select(Question).where(Question.chapter_id == session.chapter_id)
+        )
+        for point in (question.key_points or [])
+    ]
+    return build_keyterms(
+        chapter.title if chapter else None,
+        points,
+        settings.deepgram_keyterm_extra,
+    )
+
+
 async def _reject(websocket: WebSocket, message: str, code: int) -> None:
     await websocket.accept()
     await websocket.send_json({"type": "error", "message": message})
@@ -78,9 +115,9 @@ async def pipecat_voice_session(
     websocket: WebSocket,
     session_id: str,
     token: str | None = Query(default=None),
+    db: Session = Depends(get_db),
 ) -> None:
     settings = get_settings()
-    db = SessionLocal()
     user = user_from_ws_token(db, token)
     if not user:
         db.close()
@@ -144,18 +181,23 @@ async def pipecat_voice_session(
     stt_mode = "codemix" if language == "hinglish" else "transcribe"
 
     if stt_provider == "deepgram":
+        stt_options: dict = {
+            "model": settings.deepgram_stt_model,
+            "language": DEEPGRAM_LANGUAGES.get(language, Language.EN_IN),
+            "interim_results": True,
+            "punctuate": True,
+            "smart_format": True,
+            "endpointing": settings.deepgram_endpointing_ms,
+        }
+        keyterms = _deepgram_keyterms(db, session, language, settings)
+        if keyterms:
+            stt_options["keyterm"] = keyterms
+            logger.info("Deepgram keyterms for %s: %d", session_id, len(keyterms))
         stt = NonFinalizingDeepgramSTT(
             api_key=settings.deepgram_api_key or "",
             sample_rate=16000,
-            settings=NonFinalizingDeepgramSTT.Settings(
-                model=settings.deepgram_stt_model,
-                language=DEEPGRAM_LANGUAGES.get(language, Language.EN_IN),
-                interim_results=True,
-                punctuate=True,
-                smart_format=True,
-                endpointing=settings.deepgram_endpointing_ms,
-                utterance_end_ms=settings.deepgram_utterance_end_ms,
-            ),
+            filler_words=settings.deepgram_filler_words,
+            settings=NonFinalizingDeepgramSTT.Settings(**stt_options),
         )
     else:
         stt = SarvamRealtimeSTTService(
@@ -165,7 +207,7 @@ async def pipecat_voice_session(
                 language=STT_LANGUAGES[language],
                 stream_type="fast",
                 mode=stt_mode,
-                silence_duration_ms=1500,
+                silence_duration_ms=settings.sarvam_stt_silence_ms,
                 min_speech_duration_ms=250,
             ),
         )
@@ -185,6 +227,48 @@ async def pipecat_voice_session(
     )
 
     vad = VADProcessor(vad_analyzer=create_vad(settings))
+    recorder = None
+    assistant_recorder = None
+    mixer = None
+    mic_tap = None
+    tts_tap = None
+    if settings.audio_recording_enabled:
+        try:
+            recorder = SessionAudioRecorder(
+                session_id=session.id,
+                storage=get_object_storage(),
+                spool_dir=Path(settings.storage_local_dir) / "spool",
+                upload_timeout_s=settings.audio_upload_timeout_s,
+                track="mic",
+                on_complete=save_recorded_audio,
+            )
+            assistant_recorder = SessionAudioRecorder(
+                session_id=session.id,
+                storage=get_object_storage(),
+                spool_dir=Path(settings.storage_local_dir) / "spool",
+                upload_timeout_s=settings.audio_upload_timeout_s,
+                track="assistant",
+                on_complete=save_recorded_audio,
+            )
+            mixer = QuestionAudioMixer(
+                session_id=session.id,
+                storage=get_object_storage(),
+                spool_dir=Path(settings.storage_local_dir) / "spool",
+                upload_timeout_s=settings.audio_upload_timeout_s,
+                on_complete=save_recorded_audio,
+            )
+            mic_tap = MicMixTap(mixer)
+            tts_tap = TTSMixTap(mixer)
+        except Exception:
+            # Recording is an enhancement. A disk or storage problem must not
+            # stop the child from having the lesson.
+            logger.exception("Audio recording unavailable for session %s", session.id)
+            recorder = None
+            assistant_recorder = None
+            mixer = None
+            mic_tap = None
+            tts_tap = None
+
     tutor = TutorProcessor(
         db=db,
         user=user,
@@ -192,8 +276,12 @@ async def pipecat_voice_session(
         send_json=send_json,
         voice_provider=tts_provider,
         stt_provider=stt_provider,
-        turn_silence_s=settings.deepgram_turn_silence_s,
+        turn_silence_s=max(
+            settings.deepgram_turn_silence_s,
+            settings.deepgram_endpointing_ms / 1000 + 0.6,
+        ),
         idle_coach_s=settings.coach_idle_s,
+        on_question_start=mixer.start_question if mixer is not None else None,
     )
     sink = WebSocketTTSSink(
         send_json,
@@ -201,19 +289,21 @@ async def pipecat_voice_session(
         on_speaking_finished=tutor.on_assistant_finished,
         on_speaking_interrupted=tutor.on_assistant_interrupted,
     )
-    recorder = SessionAudioRecorder(
-        session_id=session.id,
-        storage=get_object_storage(),
-        spool_dir=Path(settings.storage_local_dir) / "spool",
-        upload_timeout_s=settings.audio_upload_timeout_s,
-        on_complete=save_recorded_audio,
-    )
 
-    processors = [transport.input(), recorder, vad]
+    processors = [transport.input()]
+    if recorder is not None:
+        processors.append(recorder)
+    if mic_tap is not None:
+        processors.append(mic_tap)
     # Local VAD runs on every provider. Deepgram gets NonFinalizingDeepgramSTT
     # so a VAD stop cannot end the utterance early; Sarvam consumes the frames
     # to place its own turn boundaries.
-    processors.extend([stt, tutor, tts, sink])
+    processors.extend([vad, stt, tutor, tts])
+    if tts_tap is not None:
+        processors.append(tts_tap)
+    if assistant_recorder is not None:
+        processors.append(assistant_recorder)
+    processors.append(sink)
     pipeline = Pipeline(processors)
     worker = PipelineWorker(
         pipeline,
@@ -238,8 +328,25 @@ async def pipecat_voice_session(
         pass
     finally:
         await runner.cancel()
-        # Upload the mic recording while the handler is still alive; a failed
-        # upload is moved to pending/ and retried at the next startup.
-        await recorder.finalize()
+        # Upload the recordings while the handler is still alive. A failed
+        # upload is moved to pending/ and retried later; it never blocks the
+        # transcript or the next session.
+        for track in (recorder, assistant_recorder):
+            if track is not None:
+                try:
+                    await track.finalize()
+                except Exception:
+                    logger.exception("Could not finalize a recorded track")
+        if mixer is not None:
+            try:
+                await mixer.finalize()
+            except Exception:
+                logger.exception("Could not finalize the per-question recordings")
+        # The transcript is the durable record of the conversation; write it
+        # before the DB session closes.
+        try:
+            await tutor.save_transcript()
+        except Exception:
+            logger.exception("Could not save the session transcript")
         # Never close the Session while a worker thread may still be committing.
         await tutor.close_db()

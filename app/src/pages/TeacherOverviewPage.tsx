@@ -34,7 +34,7 @@ interface TeacherOverviewPageProps {
 }
 
 function dateLabel(iso: string): string {
-  return new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short' }).format(new Date(iso));
+  return new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' }).format(new Date(iso));
 }
 
 function classInitial(name: string): string {
@@ -119,9 +119,9 @@ export function TeacherOverviewPage({ onOpenProfile }: TeacherOverviewPageProps)
         </div>
         <div className="teacher-date-card">
           <span className="teacher-date-day">
-            {new Intl.DateTimeFormat('en-IN', { weekday: 'long' }).format(new Date())}
+            {new Intl.DateTimeFormat('en-IN', { weekday: 'long', timeZone: 'Asia/Kolkata' }).format(new Date())}
           </span>
-          <strong>{new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'long' }).format(new Date())}</strong>
+          <strong>{new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'long', timeZone: 'Asia/Kolkata' }).format(new Date())}</strong>
           <p>{activeAssignments.length} active oral test{activeAssignments.length === 1 ? '' : 's'}</p>
           <div className="teacher-date-mark" aria-hidden="true">
             📚

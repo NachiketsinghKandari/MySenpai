@@ -92,6 +92,10 @@ class TursoDialect(SQLiteDialect_pysqlite):
             marker in message
             for marker in (
                 "stream not found",
+                # The server already rolled the transaction back; the
+                # connection is unusable for the next write.
+                "stream was idle",
+                "interactive transaction was rolled back",
                 "connection is closed",
                 "connection closed",
                 "connection reset",

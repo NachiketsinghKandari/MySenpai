@@ -76,7 +76,7 @@ class Chapter(Base):
     title: Mapped[str] = mapped_column(String(160))
     summary: Mapped[str] = mapped_column(Text, default="")
     ncert_ref: Mapped[str | None] = mapped_column(String(160), nullable=True)
-    emoji: Mapped[str] = mapped_column(String(16), default="📘")
+    emoji: Mapped[str] = mapped_column(String(16), default="")
     published: Mapped[bool] = mapped_column(Boolean, default=True)
     sort_order: Mapped[int] = mapped_column(Integer, default=0)
 
@@ -176,6 +176,9 @@ class SessionAudio(Base):
     sample_rate: Mapped[int] = mapped_column(Integer, default=16000)
     channels: Mapped[int] = mapped_column(Integer, default=1)
     status: Mapped[str] = mapped_column(String(20), default="uploading")  # uploading | stored | pending | failed | deleted
+    track: Mapped[str] = mapped_column(String(20), default="mic", server_default="mic")  # mic | assistant | mix
+    question_id: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    question_number: Mapped[int | None] = mapped_column(Integer, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -190,6 +193,53 @@ class Turn(Base):
     speaker: Mapped[str] = mapped_column(String(20))  # student | assistant | system
     kind: Mapped[str] = mapped_column(String(20), default="final")
     text: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class SessionArtifact(Base):
+    """A labelled file produced by a session: transcript, mixed audio, export.
+
+    The object key is date-partitioned and carries class/student labels, so a
+    bucket listing is readable without joining the database. The label is the
+    human string used in reports ("Class 7 · Aryan · 30 Nov 2026 · Nutrition in
+    Plants").
+    """
+
+    __tablename__ = "session_artifacts"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("art"))
+    session_id: Mapped[str] = mapped_column(ForeignKey("learning_sessions.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(30), default="transcript")  # transcript | mixed_audio | export
+    label: Mapped[str] = mapped_column(String(255), default="")
+    object_key: Mapped[str] = mapped_column(String(512), unique=True)
+    content_type: Mapped[str] = mapped_column(String(80), default="application/json")
+    storage_backend: Mapped[str] = mapped_column(String(20), default="r2")
+    byte_size: Mapped[int] = mapped_column(Integer, default=0)
+    status: Mapped[str] = mapped_column(String(20), default="stored")  # stored | pending | failed
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class MaterialImage(Base):
+    """One photographed page uploaded for question extraction.
+
+    The original is kept under its own R2 prefix even before a chapter exists,
+    so a failed extraction can be retried without asking the child to find the
+    notebook again.
+    """
+
+    __tablename__ = "material_images"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("img"))
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    chapter_id: Mapped[str | None] = mapped_column(
+        ForeignKey("chapters.id"), nullable=True, index=True
+    )
+    upload_id: Mapped[str] = mapped_column(String(64), index=True)
+    object_key: Mapped[str] = mapped_column(String(512), unique=True)
+    content_type: Mapped[str] = mapped_column(String(80), default="image/jpeg")
+    storage_backend: Mapped[str] = mapped_column(String(20), default="r2")
+    byte_size: Mapped[int] = mapped_column(Integer, default=0)
+    original_name: Mapped[str] = mapped_column(String(255), default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 

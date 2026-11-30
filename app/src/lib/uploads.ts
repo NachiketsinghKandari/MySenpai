@@ -496,7 +496,7 @@ export function materialFromStudyCard(
     chapter: title.trim() || card.titleSuggestion,
     subject,
     classLevel,
-    emoji: '📘',
+    emoji: '',
     summary: card.summary,
     notes: cleanExtractedText(notes),
     taraNotes: card.questions

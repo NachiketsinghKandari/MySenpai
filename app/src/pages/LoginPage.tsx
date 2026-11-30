@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRight, GraduationCap, Loader2, Mic, Sparkles, Sprout } from 'lucide-react';
+import { ArrowRight, Flame, GraduationCap, Loader2, Mic, Sprout } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { navigate } from '../lib/router';
 import { TUTOR_NAME } from '../lib/tutor';
@@ -45,18 +45,15 @@ export function LoginPage() {
     <div className="auth-page">
       <section className="auth-story">
         <div className="auth-brand">
-          <span className="brand-mark">
-            <span>🌿</span>
-            <span className="brand-spark">✦</span>
+          <span className="brand-mark" aria-hidden="true">
+            <Sprout size={22} />
           </span>
           <span>
             <strong>MySenpai</strong>
             <small>Learn by saying it out loud</small>
           </span>
         </div>
-        <p className="eyebrow">
-          <Sparkles size={15} /> A voice-first study companion
-        </p>
+        <p className="eyebrow">A voice-first study companion</p>
         <h1>
           The best way to know it is to <span className="highlighter">say it.</span>
         </h1>
@@ -69,16 +66,11 @@ export function LoginPage() {
             <Mic size={16} /> One question at a time
           </span>
           <span>
-            <Sprout size={16} /> Patient, progressive hints
+            <Sprout size={16} /> A nudge when you stall
           </span>
           <span>
-            <Sparkles size={16} /> Streaks and XP that feel good
+            <Flame size={16} /> Streaks for showing up
           </span>
-        </div>
-        <div className="auth-illustration" aria-hidden="true">
-          <span className="auth-orbit orbit-one" />
-          <span className="auth-orbit orbit-two" />
-          <span className="auth-face">🌱</span>
         </div>
       </section>
 

@@ -33,6 +33,7 @@ from pathlib import Path
 from typing import Protocol
 
 from ..config import Settings, get_settings
+from ..timeutil import to_local
 
 logger = logging.getLogger(__name__)
 
@@ -52,16 +53,92 @@ def object_key(*parts: str) -> str:
     return key
 
 
-def audio_key(session_id: str, recording_id: str, *, now: datetime | None = None) -> str:
-    """Date-partitioned key for one student microphone segment."""
-    moment = now or datetime.now(timezone.utc)
+def audio_key(
+    session_id: str,
+    recording_id: str,
+    *,
+    now: datetime | None = None,
+    track: str = "mic",
+    question_number: int | None = None,
+) -> str:
+    """Date-partitioned key for one recorded track.
+
+    `track` is "mic", "assistant", or "mix". A per-question segment also
+    carries the question number, so a bucket listing groups the recording
+    with the question it answers:
+
+        audio/sessions/2026/11/ses-.../q03-aud-...-mix.wav
+    """
+    moment = to_local(now or datetime.now(timezone.utc))
+    stem = f"q{int(question_number):02d}-{recording_id}" if question_number else recording_id
+    filename = f"{stem}.wav" if track == "mic" else f"{stem}-{track}.wav"
     return object_key(
         "audio",
         "sessions",
         f"{moment:%Y}",
         f"{moment:%m}",
         session_id,
-        f"{recording_id}.wav",
+        filename,
+    )
+
+
+def slugify(value: str | None, fallback: str = "student") -> str:
+    slug = re.sub(r"[^a-z0-9]+", "-", (value or "").lower()).strip("-")
+    return (slug[:40] or fallback)
+
+
+def session_artifact_key(
+    session_id: str,
+    *,
+    class_level: str | None,
+    student_name: str | None,
+    filename: str,
+    now: datetime | None = None,
+) -> str:
+    """Readable, labelled key for a transcript or export.
+
+    A bucket listing should answer "whose class, whose conversation, when"
+    without a database join:
+
+        sessions/2026/11/30/class-7/aryan/ses-.../transcript.json
+    """
+    moment = to_local(now or datetime.now(timezone.utc))
+    return object_key(
+        "sessions",
+        f"{moment:%Y}",
+        f"{moment:%m}",
+        f"{moment:%d}",
+        slugify(class_level, "class"),
+        slugify(student_name),
+        session_id,
+        filename,
+    )
+
+
+def material_image_key(
+    user_id: str,
+    upload_id: str,
+    index: int,
+    content_type: str,
+    *,
+    now: datetime | None = None,
+) -> str:
+    """A page photo lives under its own date/user/upload prefix."""
+    suffix = {
+        "image/png": "png",
+        "image/webp": "webp",
+        "image/heic": "heic",
+        "image/heif": "heif",
+    }.get((content_type or "").lower(), "jpg")
+    moment = to_local(now or datetime.now(timezone.utc))
+    return object_key(
+        "materials",
+        f"{moment:%Y}",
+        f"{moment:%m}",
+        f"{moment:%d}",
+        slugify(user_id, "user"),
+        upload_id,
+        f"page-{max(1, int(index)):02d}.{suffix}",
     )
 
 
@@ -230,6 +307,51 @@ class NoopObjectStorage:
         return None
 
 
+class AutoObjectStorage:
+    """Try the production backend first, keep a local copy if it is unreachable.
+
+    `OBJECT_STORAGE=auto` must never make the lesson fail because R2 is down,
+    a token expired, or the network is behind a VPN. `OBJECT_STORAGE=r2` stays
+    strict for production deployments.
+    """
+
+    backend = "auto"
+    enabled = True
+
+    def __init__(self, primary: ObjectStorage, fallback: ObjectStorage) -> None:
+        self.primary = primary
+        self.fallback = fallback
+
+    async def put_file(self, key: str, path: Path, content_type: str = "application/octet-stream") -> None:
+        try:
+            await self.primary.put_file(key, path, content_type)
+            return
+        except Exception:
+            logger.exception("Primary storage failed for %s; keeping it locally", key)
+        await self.fallback.put_file(key, path, content_type)
+
+    async def delete(self, key: str) -> None:
+        try:
+            await self.primary.delete(key)
+        except Exception:
+            logger.exception("Primary storage delete failed for %s", key)
+        await self.fallback.delete(key)
+
+    def local_path(self, key: str) -> Path | None:
+        # A fallback copy is readable locally even when the primary is R2.
+        return self.fallback.local_path(key)
+
+    def presigned_get_url(self, key: str, expires_s: int = 3600) -> str | None:
+        return self.primary.presigned_get_url(key, expires_s) or self.fallback.presigned_get_url(
+            key, expires_s
+        )
+
+    def presigned_put_url(
+        self, key: str, content_type: str, expires_s: int = 900
+    ) -> str | None:
+        return self.primary.presigned_put_url(key, content_type, expires_s)
+
+
 def build_object_storage(settings: Settings) -> ObjectStorage:
     mode = (settings.object_storage or "auto").lower()
     if mode == "off":
@@ -240,7 +362,13 @@ def build_object_storage(settings: Settings) -> ObjectStorage:
         return LocalObjectStorage(settings.storage_local_dir)
     if mode == "auto":
         if settings.r2_configured:
-            return R2ObjectStorage(settings)
+            try:
+                return AutoObjectStorage(
+                    R2ObjectStorage(settings),
+                    LocalObjectStorage(settings.storage_local_dir),
+                )
+            except Exception:
+                logger.exception("R2 is configured but unavailable; using local storage")
         return LocalObjectStorage(settings.storage_local_dir)
     raise RuntimeError(f"Unknown OBJECT_STORAGE value: {settings.object_storage}")
 
@@ -254,6 +382,7 @@ def get_object_storage() -> ObjectStorage:
 
 
 __all__ = [
+    "AutoObjectStorage",
     "LocalObjectStorage",
     "NoopObjectStorage",
     "ObjectStorage",
@@ -261,5 +390,6 @@ __all__ = [
     "audio_key",
     "build_object_storage",
     "get_object_storage",
+    "material_image_key",
     "object_key",
 ]

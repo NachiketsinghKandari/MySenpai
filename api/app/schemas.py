@@ -118,10 +118,15 @@ class SessionCreated(BaseModel):
 
 
 class AudioOut(BaseModel):
+    id: str | None = None
     status: str
     duration_ms: int | None = None
     byte_size: int | None = None
     content_type: str = "audio/wav"
+    track: str = "mic"
+    question_id: str | None = None
+    question_number: int | None = None
+    label: str | None = None
     url: str | None = None
 
 
@@ -135,6 +140,7 @@ class SessionState(BaseModel):
     summary: dict[str, Any] | None = None
     xp_earned: int
     audio: AudioOut | None = None
+    audio_segments: list[AudioOut] = []
     started_at: datetime
     completed_at: datetime | None = None
 
@@ -151,6 +157,9 @@ class HomeOut(BaseModel):
     classroom: ClassroomOut | None = None
     subjects: list[SubjectOut]
     focus: HomeChapter | None = None
+    # Every published chapter, including ones the student uploaded, so the
+    # normal subject list is the single place to find a chapter.
+    chapters: list[HomeChapter] = Field(default_factory=list)
     recent_sessions: list[SessionState] = Field(default_factory=list)
 
 

@@ -1,10 +1,8 @@
 """Stall coaching: what Senpai says when the child stops part-way.
 
-The ladder is deliberately small: one rung per stalled turn, three rungs, then
-the model answer and a move to the next question. Copy rules live here so a
-test can enforce them.
-
-Read `docs/stall-coaching-plan.md` before changing a spoken line.
+The ladder is deliberately small: one rung per stalled turn. It hands back the
+next few words, never the whole answer, and never advances a question on
+silence — a child who steps away must not burn the chapter unattended.
 """
 
 from __future__ import annotations
@@ -23,9 +21,11 @@ from .text import (
     sentence_case,
 )
 
-# No spoken line may need more than one breath. The model answer is content,
-# not copy, so it is exempt from the count.
+# No spoken line may need more than one breath. The chunk handed back is
+# content, not copy, so it is kept short separately.
 MAX_LINE_WORDS = 18
+# How many words of the missing part Senpai may say at once.
+MAX_STEM_WORDS = 6
 
 # From the Interface Craft copy contract. A generated line containing any of
 # these is a bug, not a style preference.
@@ -40,6 +40,8 @@ BANNED_PHRASES = (
     "keep it up",
     "don't worry",
     "dont worry",
+    "build it together",
+    "let's build it",
 )
 
 # A child asking for help should hear the answer, not another question.
@@ -74,45 +76,51 @@ _HELP_PATTERNS = tuple(
 
 _COPY: dict[str, dict[str, str]] = {
     "en": {
-        "rung1": "You have {items}. {term} is still missing. {cue}",
-        "cue_only": "Let's take one part. {cue}",
-        "rung2": "The next part is {term}. Say it, then keep going.",
-        "rung3": "Here is the whole answer. {model} Say it back once.",
-        "repeat": "You already said {term}. Next: {cue}",
+        "rung1": "You have {items}. Next: {term}. {cue}",
+        "cue_only": "Next: {cue}",
+        "rung2": "Next: {term}.",
+        "rung3": "Say: {model}.",
+        "repeat": "You said {term}. Next: {cue}",
         "retell_ask": "You have all {count} parts. Now say the whole answer in your own words.",
         "retell": "You have all {count} parts. Say the whole answer in one go.",
         "retell_done": "That's enough for this one. Let's move on.",
         "advance": "Let's move on. Practise {items} next time.",
         "advance_generic": "Let's move on. We will practise this one again.",
-        "too_short": "Let's build it together. Start with: {term}.",
+        "too_short": "Next: {term}.",
+        "remaining": "You have {items}. Next: {term}.",
+        "remaining_bare": "Next: {term}.",
         "complete": "That's it — you explained it fully.",
     },
     "hinglish": {
-        "rung1": "Aapne {items} kaha. {term} abhi baaki hai. {cue}",
-        "cue_only": "Ek hissa lete hain. {cue}",
-        "rung2": "Agla hissa {term} hai. Use kaho, phir aage badho.",
-        "rung3": "Poora jawab ye hai. {model} Ise ek baar dohrao.",
-        "repeat": "Aapne {term} pehle kaha. Ab ye: {cue}",
+        "rung1": "Aapne {items} kaha. Ab: {term}. {cue}",
+        "cue_only": "Ab: {cue}",
+        "rung2": "Ab: {term}.",
+        "rung3": "Kaho: {model}.",
+        "repeat": "Aapne {term} kaha. Ab: {cue}",
         "retell_ask": "Aapke paas sab {count} hisse hain. Ab poora jawab apne shabdon mein kaho.",
         "retell": "Aapke paas sab {count} hisse hain. Poora jawab ek saath kaho.",
         "retell_done": "Itna kaafi hai. Aage badhte hain.",
         "advance": "Aage badhte hain. Agli baar {items} ka abhyas karna.",
         "advance_generic": "Aage badhte hain. Ise agli baar phir karenge.",
-        "too_short": "Saath mein banate hain. Yahan se shuru karo: {term}.",
+        "too_short": "Ab: {term}.",
+        "remaining": "Aapne {items} kaha. Ab: {term}.",
+        "remaining_bare": "Ab: {term}.",
         "complete": "Aapne poora samjhaya.",
     },
     "hi": {
-        "rung1": "आपके पास {items} है। {term} अभी बाकी है। {cue}",
-        "cue_only": "एक हिस्सा लेते हैं। {cue}",
-        "rung2": "अगला हिस्सा {term} है। इसे कहो, फिर आगे बढ़ो।",
-        "rung3": "पूरा जवाब यह है। {model} इसे एक बार दोहराओ।",
-        "repeat": "आपने {term} पहले कहा। अब यह: {cue}",
+        "rung1": "आपके पास {items} है। अब: {term}। {cue}",
+        "cue_only": "अब: {cue}",
+        "rung2": "अब: {term}।",
+        "rung3": "कहो: {model}।",
+        "repeat": "आपने {term} कहा। अब: {cue}",
         "retell_ask": "आपके पास सभी {count} हिस्से हैं। अब पूरा जवाब अपने शब्दों में कहो।",
         "retell": "आपके पास सभी {count} हिस्से हैं। पूरा जवाब एक साथ कहो।",
         "retell_done": "इतना काफ़ी है। आगे बढ़ते हैं।",
         "advance": "आगे बढ़ते हैं। अगली बार {items} का अभ्यास करना।",
         "advance_generic": "आगे बढ़ते हैं। इसे अगली बार फिर करेंगे।",
-        "too_short": "साथ में बनाते हैं। यहाँ से शुरू करो: {term}।",
+        "too_short": "अब: {term}।",
+        "remaining": "आपके पास {items} है। अब: {term}।",
+        "remaining_bare": "अब: {term}।",
         "complete": "आपने पूरा समझाया।",
     },
 }
@@ -206,9 +214,21 @@ def spoken_of(index: dict[str, dict], label: str) -> str:
     return str(chunk.get("spoken") or label).strip()
 
 
+def _first_words(text: str, limit: int) -> str:
+    words = (text or "").split()
+    return " ".join(words[: max(1, limit)]).strip(" ,;:")
+
+
 def cue_of(index: dict[str, dict], label: str, default_cue: str = "") -> str:
     chunk = index.get(label) or {}
-    return str(chunk.get("cue") or default_cue or chunk.get("label") or label).strip()
+    label_text = str(chunk.get("label") or label).strip()
+    cue = str(chunk.get("cue") or "").strip()
+    if not cue:
+        cue = str(default_cue or "").strip() or label_text
+    # A cue that just repeats the term reads as a stutter: "Next: X. X".
+    # Uploaded chapters have no cue and their hint is the first key point, so
+    # this collision is the common case, not an edge case.
+    return "" if normalize(cue) == normalize(label_text) else cue
 
 
 def copy_for(language: str) -> dict[str, str]:
@@ -256,11 +276,26 @@ def decide(
         return CoachDecision(text="", step=step, reason="complete")
 
     first = spoken_of(index, missing[0])
+    # The hint describes the first key point only. Attaching it to a different
+    # missing point appends an unrelated phrase ("Next: Candles. objects that
+    # give out light").
+    first_label = next(iter(index), "")
+    if normalize(missing[0]) != normalize(first_label):
+        default_cue = ""
     cue = cue_of(index, missing[0], default_cue)
 
     if step >= 3:
-        text = _fit_items(copy, "advance", missing[:2], index) or copy["advance_generic"]
-        return CoachDecision(text=text, step=step, reason="capped", advance=True)
+        stem = _first_words(first, MAX_STEM_WORDS)
+        if not stem:
+            return CoachDecision(text="", step=step, reason="capped")
+        # Stay on the question and say it again, slowly. Never move on because
+        # the child went quiet: silence is not an attempt.
+        return CoachDecision(
+            text=copy["rung3"].format(model=stem),
+            step=step,
+            reason="capped",
+            awaiting_echo=True,
+        )
 
     if stage == "retell":
         if step == 0:
@@ -287,7 +322,7 @@ def decide(
 
     if step == 2:
         return CoachDecision(
-            text=copy["rung3"].format(model=question.expected_answer),
+            text=copy["rung3"].format(model=_first_words(first, MAX_STEM_WORDS)),
             step=3,
             reason=reason,
             awaiting_echo=True,
@@ -308,14 +343,23 @@ def decide(
         )
 
     if landed:
+        # No cue means the cue-less wording; "rung1" would render the same
+        # phrase twice ("You have X. Next: Y. Y").
         text = _fit_items(
-            copy, "rung1", landed[-2:], index, term=sentence_case(first), cue=cue
+            copy,
+            "rung1" if cue else "remaining",
+            landed[-2:],
+            index,
+            term=sentence_case(first),
+            cue=cue,
         )
         if text:
             return CoachDecision(text=text, step=1, reason=reason)
 
     return CoachDecision(
-        text=copy["cue_only"].format(cue=cue),
+        text=copy["cue_only"].format(cue=cue)
+        if cue
+        else copy["remaining_bare"].format(term=first),
         step=1,
         reason=reason,
     )
@@ -326,6 +370,29 @@ def too_short_message(question: Any, *, missing: list[str], language: str = "en"
     index = _chunk_index(question)
     first = spoken_of(index, missing[0]) if missing else ""
     return copy["too_short"].format(term=first)
+
+
+def remaining_message(
+    question: Any,
+    *,
+    landed: list[str],
+    missing: list[str],
+    language: str = "en",
+) -> str:
+    """One short line naming only what the child has left to say.
+
+    This is what a 1.5 s pause gets. It never restarts the explanation and
+    never repeats a line the tutor already used.
+    """
+    copy = copy_for(language)
+    index = _chunk_index(question)
+    if not missing:
+        return ""
+    first = spoken_of(index, missing[0])
+    if landed:
+        items = natural_list([spoken_of(index, label) for label in landed[-1:]])
+        return copy["remaining"].format(items=items, term=first)
+    return copy["remaining_bare"].format(term=first)
 
 
 def advance_message(question: Any, *, missing: list[str], language: str = "en") -> str:
@@ -357,6 +424,7 @@ __all__ = [
     "find_repetition",
     "is_explicit_help",
     "is_too_short",
+    "remaining_message",
     "silence_may_advance",
     "spoken_of",
     "too_short_message",

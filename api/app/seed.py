@@ -470,7 +470,7 @@ def seed_demo_data() -> None:
                     "sometimes team up with other living things."
                 ),
                 ncert_ref="Class 7 Science, Chapter 1",
-                emoji="🌱",
+                emoji="",
                 published=True,
                 sort_order=1,
             )

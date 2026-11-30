@@ -239,7 +239,7 @@ export function ReportPage({ attemptId }: { attemptId: string }) {
         <div className="report-hero-copy">
           <p className="eyebrow">
             <Sprout size={15} /> {assignment ? 'Assignment report' : 'Practice report'} ·{' '}
-            {new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'long' }).format(new Date(reportDate))}
+            {new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'long', timeZone: 'Asia/Kolkata' }).format(new Date(reportDate))}
           </p>
           <h1>
             {student.name}&apos;s <span className="highlighter">answer story</span>

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, Flame, Home, LogOut, Sparkles } from 'lucide-react';
+import { ChevronDown, Flame, Home, LogOut, Star, Sprout } from 'lucide-react';
 import { Link, useLocation } from '../lib/router';
 import { useAuth } from '../lib/auth';
 
@@ -37,8 +37,7 @@ export function AppHeader() {
       <div className="header-inner">
         <Link to="/" className="brand" aria-label="MySenpai home">
           <span className="brand-mark" aria-hidden="true">
-            <span>🌿</span>
-            <span className="brand-spark">✦</span>
+            <Sprout size={22} />
           </span>
           <span className="brand-copy">
             <span className="brand-name">MySenpai</span>
@@ -87,7 +86,7 @@ export function AppHeader() {
 
                 <div className="account-popover-meta">
                   <span>
-                    <Sparkles size={14} aria-hidden="true" /> {user?.xp ?? 0} XP
+                    <Star size={14} aria-hidden="true" /> {user?.xp ?? 0} XP
                   </span>
                   <span>
                     <Flame size={14} aria-hidden="true" /> {user?.streak ?? 0} day streak

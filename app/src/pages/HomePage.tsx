@@ -38,7 +38,7 @@ function greetingForHour(hour: number): string {
 
 function friendlyDate(iso?: string): string {
   if (!iso) return '';
-  return new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short' }).format(new Date(iso));
+  return new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' }).format(new Date(iso));
 }
 
 export function HomePage({ onOpenProfile }: HomePageProps) {
@@ -286,7 +286,7 @@ export function HomePage({ onOpenProfile }: HomePageProps) {
                     <p className="muted">
                       {percent(recentAttempt.score, recentAttempt.total)}% ·{' '}
                       {recentAttempt.completedAt
-                        ? new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short' }).format(
+                        ? new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' }).format(
                             new Date(recentAttempt.completedAt),
                           )
                         : ''}

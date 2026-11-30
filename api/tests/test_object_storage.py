@@ -70,7 +70,7 @@ def test_r2_is_selected_when_configured(tmp_path):
         r2_bucket="bucket",
     )
     storage = build_object_storage(settings)
-    assert storage.backend == "r2"
+    assert storage.backend == "auto"
     assert settings.r2_endpoint_url == "https://account.r2.cloudflarestorage.com"
 
 

@@ -6,12 +6,12 @@ import contextlib
 import json
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Query, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, Depends, Query, WebSocket, WebSocketDisconnect
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..config import Settings, get_settings
-from ..db import SessionLocal
+from ..db import get_db
 from ..deps import user_from_ws_token
 from ..models import (
     Chapter,
@@ -137,7 +137,7 @@ class VoiceRunner:
         if generation != self.generation:
             return
         self._turn("assistant", text)
-        self.db.commit()
+        self._commit()
         await self.send(
             {
                 "type": "assistant",
@@ -159,7 +159,7 @@ class VoiceRunner:
             label for label in chunk_labels(question) if label not in (progress.landed_labels or [])
         ]
         self.session.current_question_index = self.index
-        self.db.commit()
+        self._commit()
         await self.send(
             {
                 "type": "question",
@@ -221,7 +221,7 @@ class VoiceRunner:
                         note=result.trap.get("correction"),
                     )
                 )
-            self.db.commit()
+            self._commit()
 
             await self.send(
                 {
@@ -246,10 +246,10 @@ class VoiceRunner:
             if result.complete:
                 progress.complete = True
                 progress.missing_labels = []
-                self.db.commit()
+                self._commit()
                 self.index += 1
                 self.session.current_question_index = self.index
-                self.db.commit()
+                self._commit()
                 if self.index < len(self.questions):
                     await self.ask_current(intro="Next question.")
                 else:
@@ -399,9 +399,9 @@ class VoiceRunner:
         self.session.completed_at = datetime.now(timezone.utc)
         self.session.xp_earned = 10 * len(covered)
         self.user.xp += self.session.xp_earned
-        self.db.commit()
+        self._commit()
         self._turn("system", "Session complete.", kind="summary")
-        self.db.commit()
+        self._commit()
         await self.send(
             {
                 "type": "summary",
@@ -411,6 +411,14 @@ class VoiceRunner:
                 "state": session_state(self.db, self.session).model_dump(mode="json"),
             }
         )
+
+    def _commit(self) -> None:
+        """Commit, and reset a session the server rolled back underneath us."""
+        try:
+            self.db.commit()
+        except Exception:
+            self.db.rollback()
+            raise
 
     async def cleanup(self) -> None:
         if self.stt:
@@ -424,6 +432,8 @@ class VoiceRunner:
                 self.stt_task.cancel()
             with contextlib.suppress(asyncio.CancelledError, Exception):
                 await self.stt_task
+        with contextlib.suppress(Exception):
+            self.db.rollback()
         self.db.close()
 
 
@@ -432,9 +442,9 @@ async def voice_session(
     websocket: WebSocket,
     session_id: str,
     token: str | None = Query(default=None),
+    db: Session = Depends(get_db),
 ) -> None:
     settings = get_settings()
-    db = SessionLocal()
     user = user_from_ws_token(db, token)
     if not user:
         await websocket.accept()

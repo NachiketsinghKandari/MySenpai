@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Generator
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from .config import get_settings
@@ -46,8 +46,12 @@ def _database_url_and_args() -> tuple[str, dict]:
 database_url, connect_args = _database_url_and_args()
 engine_args: dict = {"pool_pre_ping": True}
 if settings.turso_database_url:
-    # Remote HTTP streams expire while idle; recycle before that happens.
-    engine_args["pool_recycle"] = 60
+    # Turso closes an idle stream after ~10 s and force-rolls-back a write
+    # transaction after ~5 s. Recycle well below the stream deadline so a
+    # pooled connection is never handed out already dead. The real fix for a
+    # transaction that idles *during* a request is to keep it short and
+    # synchronous; no pool setting can rescue that.
+    engine_args["pool_recycle"] = 8
 engine = create_engine(database_url, connect_args=connect_args, **engine_args)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False, expire_on_commit=False)
 
@@ -64,3 +68,37 @@ def init_db() -> None:
     from . import models  # noqa: F401  (register tables)
 
     Base.metadata.create_all(bind=engine)
+    _ensure_session_audio_columns()
+
+
+def _ensure_session_audio_columns() -> None:
+    """Add per-question audio columns to databases created before them.
+
+    There is no migration runner in this project; the table is small and the
+    change is additive, so an idempotent ALTER is enough. Turso and SQLite
+    both implement PRAGMA table_info and ALTER TABLE ADD COLUMN.
+    """
+    additions = {
+        "question_id": "VARCHAR(64)",
+        "question_number": "INTEGER",
+        "track": "VARCHAR(20) DEFAULT 'mic'",
+    }
+    with engine.begin() as connection:
+        existing = {
+            row[1]
+            for row in connection.execute(text("PRAGMA table_info('session_audio')")).all()
+        }
+        for column, ddl in additions.items():
+            if column not in existing:
+                connection.execute(
+                    text(f"ALTER TABLE session_audio ADD COLUMN {column} {ddl}")
+                )
+        # Older assistant recordings were inserted before the track column
+        # existed; their object key still names the track.
+        connection.execute(
+            text(
+                "UPDATE session_audio SET track = 'assistant' "
+                "WHERE (track IS NULL OR track = 'mic') "
+                "AND object_key LIKE '%-assistant.wav'"
+            )
+        )

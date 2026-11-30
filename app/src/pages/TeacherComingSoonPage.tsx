@@ -1,4 +1,4 @@
-import { GraduationCap, School, Sparkles } from 'lucide-react';
+import { GraduationCap, School } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 
 export function TeacherComingSoonPage() {
@@ -8,9 +8,7 @@ export function TeacherComingSoonPage() {
       <span className="empty-illustration">
         <GraduationCap size={44} />
       </span>
-      <p className="eyebrow">
-        <Sparkles size={15} /> Teacher studio
-      </p>
+      <p className="eyebrow">Teacher studio</p>
       <h1>Your classroom is the next piece.</h1>
       <p className="page-lead">
         Hi {user?.name ?? 'Meera'}. Student recitations are already saving to the shared database.

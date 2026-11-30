@@ -565,7 +565,7 @@ export const seedMaterial: Material = {
   chapter: 'Nutrition in Plants',
   subject: 'Science',
   classLevel: 'Class 7',
-  emoji: '🌱',
+  emoji: '',
   summary:
     'How plants make their own food, breathe through tiny leaf pores, and sometimes team up with other living things.',
   notes:

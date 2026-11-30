@@ -31,7 +31,7 @@ import { copyToClipboard } from '../lib/clipboard';
 
 function dateLabel(iso?: string): string {
   if (!iso) return '—';
-  return new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short' }).format(new Date(iso));
+  return new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' }).format(new Date(iso));
 }
 
 export function TeacherClassPage({ classId }: { classId: string }) {

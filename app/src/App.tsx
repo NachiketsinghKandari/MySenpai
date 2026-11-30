@@ -8,12 +8,15 @@ import { StudentHomePage } from './pages/StudentHomePage';
 import { RecitePage } from './pages/RecitePage';
 import { SessionReportPage } from './pages/SessionReportPage';
 import { TeacherComingSoonPage } from './pages/TeacherComingSoonPage';
-import { Home } from 'lucide-react';
+import { UploadPage } from './pages/UploadPage';
+import { Home, Sprout } from 'lucide-react';
 
 function LoadingScreen() {
   return (
     <div className="auth-page auth-loading">
-      <div className="auth-loading-mark">🌿</div>
+      <div className="auth-loading-mark" aria-hidden="true">
+        <Sprout size={30} />
+      </div>
       <p className="eyebrow">MySenpai</p>
       <h1>Opening your space…</h1>
       <div className="skeleton skeleton-line" />
@@ -24,9 +27,11 @@ function LoadingScreen() {
 function NotFound() {
   return (
     <section className="page narrow-page centered-empty">
-      <span className="empty-illustration">🧭</span>
+      <span className="empty-illustration" aria-hidden="true">
+        <Sprout size={38} />
+      </span>
       <h1>This path is not on our map</h1>
-      <p className="muted">Senpai is walking you back home.</p>
+      <p className="muted">Tara is walking you back home.</p>
       <Link to="/" className="button button-primary">
         <Home size={18} /> Go home
       </Link>
@@ -79,6 +84,8 @@ function AppRoutes() {
   let page = <NotFound />;
   if (pathname === '/') {
     page = <StudentHomePage />;
+  } else if (pathname === '/upload') {
+    page = <UploadPage />;
   } else if (reciteMatch) {
     page = <RecitePage chapterId={decodeURIComponent(reciteMatch[1])} />;
   } else if (summaryMatch) {

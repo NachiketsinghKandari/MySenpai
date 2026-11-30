@@ -8,7 +8,11 @@ from pipecat.processors.frame_processor import FrameDirection
 from pipecat.services.deepgram.stt import DeepgramSTTService
 
 from app.routers.pipecat_ws import DEEPGRAM_LANGUAGES
-from app.services.deepgram_stt import NonFinalizingDeepgramSTT
+from app.services.deepgram_stt import (
+    MAX_KEYTERMS,
+    NonFinalizingDeepgramSTT,
+    build_keyterms,
+)
 from pipecat.transcriptions.language import Language
 
 
@@ -57,3 +61,48 @@ def test_deepgram_language_is_mapped_per_session_language():
     assert DEEPGRAM_LANGUAGES["mr"] is Language.MR_IN
     # Hinglish is Roman script; hi-IN would return Devanagari and break grading.
     assert DEEPGRAM_LANGUAGES["hinglish"] is Language.EN_IN
+
+
+def test_keyterms_split_answer_fragments_and_dedupe():
+    terms = build_keyterms(
+        "Light",
+        ["objects that give out light", "candles, bulbs, sun", "Candles"],
+        "luminous, translucent ,, luminous",
+    )
+    assert terms == [
+        "Light",
+        "objects that give out light",
+        "candles",
+        "bulbs",
+        "sun",
+        "luminous",
+        "translucent",
+    ]
+
+
+def test_keyterms_are_capped_and_stripped():
+    terms = build_keyterms(None, [f"  term {i} . " for i in range(MAX_KEYTERMS + 10)])
+    assert len(terms) == MAX_KEYTERMS
+    assert terms[0] == "term 0"
+    assert all(not term.startswith(" ") and not term.endswith(".") for term in terms)
+
+
+def test_keyterms_reject_overlong_terms():
+    terms = build_keyterms(None, ["x" * 101, "ok"])
+    assert terms == ["ok"]
+
+
+def test_keyterms_and_filler_words_reach_the_connection():
+    service = NonFinalizingDeepgramSTT(
+        api_key="test-key",
+        filler_words=True,
+        settings=NonFinalizingDeepgramSTT.Settings(
+            keyterm=["luminous", "frosted glass"]
+        ),
+    )
+    kwargs = service._build_connect_kwargs()
+    assert kwargs["keyterm"] == ["luminous", "frosted glass"]
+    assert (
+        kwargs["request_options"]["additional_query_parameters"]["filler_words"]
+        == "true"
+    )

@@ -8,13 +8,14 @@ import {
   Flame,
   Mic,
   Play,
-  Sparkles,
+  Star,
   Sprout,
 } from 'lucide-react';
 import { Link } from '../lib/router';
 import { useAuth } from '../lib/auth';
 import { homeRequest, type ApiHome } from '../lib/api';
 import { TUTOR_NAME } from '../lib/tutor';
+import { formatDateIST, hourIST } from '../lib/time';
 import { TaraAvatar } from '../components/TaraAvatar';
 
 function greetingForHour(hour: number): string {
@@ -24,8 +25,7 @@ function greetingForHour(hour: number): string {
 }
 
 function friendlyDate(iso?: string | null): string {
-  if (!iso) return '';
-  return new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short' }).format(new Date(iso));
+  return formatDateIST(iso);
 }
 
 export function StudentHomePage() {
@@ -50,7 +50,9 @@ export function StudentHomePage() {
   if (error) {
     return (
       <section className="page narrow-page centered-empty">
-        <span className="empty-illustration">🌱</span>
+        <span className="empty-illustration" aria-hidden="true">
+          <Sprout size={38} />
+        </span>
         <h1>We could not open your space</h1>
         <p className="muted">{error}</p>
         <button type="button" className="button button-primary" onClick={() => window.location.reload()}>
@@ -78,7 +80,9 @@ export function StudentHomePage() {
   if (!focus) {
     return (
       <section className="page narrow-page centered-empty">
-        <span className="empty-illustration">📚</span>
+        <span className="empty-illustration" aria-hidden="true">
+          <BookOpen size={38} />
+        </span>
         <h1>Your chapters are being prepared</h1>
         <p className="muted">Meera ma&apos;am has not assigned a chapter yet. Check back in a moment.</p>
       </section>
@@ -96,7 +100,7 @@ export function StudentHomePage() {
       <section className="home-hero">
         <div className="hero-copy">
           <p className="eyebrow">
-            <span className="eyebrow-dot" /> {greetingForHour(new Date().getHours())}, {user.name}
+            <span className="eyebrow-dot" /> {greetingForHour(hourIST())}, {user.name}
           </p>
           <h1>
             Let&apos;s think <span className="highlighter">out loud.</span>
@@ -126,8 +130,6 @@ export function StudentHomePage() {
         </div>
 
         <div className="hero-illustration" aria-label={`${TUTOR_NAME}, your recitation tutor`}>
-          <span className="blob blob-amber" aria-hidden="true" />
-          <span className="blob blob-teal" aria-hidden="true" />
           <div className="tara-stage">
             <TaraAvatar size="large" />
             <div className="tara-bubble">
@@ -142,8 +144,6 @@ export function StudentHomePage() {
               </div>
             </div>
           </div>
-          <span className="doodle doodle-star">✦</span>
-          <span className="doodle doodle-leaf">🌿</span>
         </div>
       </section>
 
@@ -159,7 +159,7 @@ export function StudentHomePage() {
         </div>
         <div className="stat-card">
           <span className="stat-icon stat-teal">
-            <Sparkles size={22} />
+            <Star size={22} />
           </span>
           <div>
             <strong>{user.xp} XP</strong>
@@ -210,7 +210,6 @@ export function StudentHomePage() {
             </article>
           ) : (
             <article className="empty-assignment-card">
-              <span className="mini-illustration">🌤️</span>
               <div>
                 <h2>No assignment today</h2>
                 <p className="muted">You can still practise {chapter.title} whenever you like.</p>
@@ -221,62 +220,42 @@ export function StudentHomePage() {
             </article>
           )}
 
-          <article className="chapter-card">
-            <div className="chapter-art" aria-hidden="true">
-              <span className="chapter-emoji">{chapter.emoji}</span>
-              <span className="chapter-ring" />
-              <span className="chapter-leaf">☀️</span>
+          <section className="your-chapters" aria-labelledby="your-chapters-heading">
+            <div className="your-chapters-head">
+              <h2 id="your-chapters-heading">Your chapters</h2>
+              <Link to="/upload" className="text-link">
+                Add your own questions
+              </Link>
             </div>
-            <div className="chapter-body">
-              <div className="card-kicker">
-                <span>{chapter.class_level}</span>
-                <span className="dot" />
-                <span>{subject.name}</span>
-                <span className="chapter-pill">Voice-first</span>
-              </div>
-              <h2>{chapter.title}</h2>
-              <p className="muted">{chapter.summary}</p>
-              <div className="chapter-footer">
-                <div className="meta-row">
-                  <span>
-                    <BookOpen size={15} /> {chapter.question_count} questions
-                  </span>
-                  <span>
-                    <Clock3 size={15} /> About 10 minutes
-                  </span>
-                  <span>
-                    <Mic size={15} /> Say it out loud
-                  </span>
-                </div>
-                <Link to={startHref} className="button button-primary">
-                  {activeSessionId ? 'Continue' : 'Start reciting'} <ArrowRight size={17} />
-                </Link>
-              </div>
-            </div>
-          </article>
-
-          <div className="practice-tiles">
-            <Link to={startHref} className="practice-tile">
-              <span className="tile-icon tile-teal">
-                <Mic size={22} />
-              </span>
-              <div>
-                <h3>Recite it again</h3>
-                <p>Repeat the chapter. {TUTOR_NAME} will help with the parts that feel shaky.</p>
-              </div>
-              <ArrowRight size={19} />
-            </Link>
-            <Link to={recent ? `/report/session/${recent.session_id}` : startHref} className="practice-tile">
-              <span className="tile-icon tile-amber">
-                <Sparkles size={22} />
-              </span>
-              <div>
-                <h3>See what landed</h3>
-                <p>Your last session shows the questions you answered and the ones to revisit.</p>
-              </div>
-              <ArrowRight size={19} />
-            </Link>
-          </div>
+            <ul className="chapter-list">
+              {data.chapters.map((item) => {
+                const isFocus = item.chapter.id === chapter.id;
+                const href = `/recite/${item.chapter.id}${
+                  item.active_session_id ? `?session=${item.active_session_id}` : ''
+                }`;
+                return (
+                  <li className="chapter-row" key={item.chapter.id}>
+                    <div>
+                      <span className="chapter-row-subject">
+                        {item.subject.name} · {item.chapter.class_level}
+                      </span>
+                      <h3>{item.chapter.title}</h3>
+                      <p className="muted">
+                        {item.chapter.question_count} question
+                        {item.chapter.question_count === 1 ? '' : 's'}
+                      </p>
+                    </div>
+                    <Link
+                      to={href}
+                      className={`button button-small ${isFocus ? 'button-secondary' : 'button-ghost'}`}
+                    >
+                      {item.active_session_id ? 'Continue' : 'Start'}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
         </section>
 
         <aside className="home-side-column">
@@ -315,9 +294,6 @@ export function StudentHomePage() {
               </div>
             ) : (
               <div className="empty-report">
-                <span className="empty-illustration small" aria-hidden="true">
-                  🌼
-                </span>
                 <p>Your first summary will land here after one short recitation.</p>
                 <Link to={startHref} className="button button-secondary button-small">
                   Begin now <ArrowRight size={16} />

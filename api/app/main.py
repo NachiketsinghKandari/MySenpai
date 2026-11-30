@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .config import get_settings
 from .db import init_db
-from .routers import auth, catalog, pipecat_ws, sessions, ws
+from .routers import auth, catalog, materials, pipecat_ws, sessions, ws
 from .schemas import VoiceConfig
 from .seed import seed_demo_data
 from .services.audio_maintenance import maintain_audio_store
@@ -48,6 +48,18 @@ async def lifespan(app: FastAPI):
             settings.deepgram_turn_silence_s,
         )
 
+    if settings.llm_ready:
+        # Visible proof that .env took effect. The voice loop's coach is a
+        # short structured call, so keep the effort low and the budget small.
+        logger.info(
+            "LLM: model=%s vision=%s reasoning_effort=%s",
+            settings.llm_model,
+            settings.vision_model,
+            settings.llm_reasoning_effort or "(provider default)",
+        )
+    else:
+        logger.info("LLM: not configured; templates and the deterministic ladder are used.")
+
     init_db()
     if settings.seed_demo:
         seed_demo_data()
@@ -72,6 +84,7 @@ app.add_middleware(
 app.include_router(auth.router)
 app.include_router(catalog.router)
 app.include_router(sessions.router)
+app.include_router(materials.router)
 app.include_router(ws.router)
 app.include_router(pipecat_ws.router)
 

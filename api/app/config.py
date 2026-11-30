@@ -1,3 +1,4 @@
+import json
 from functools import lru_cache
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -27,7 +28,10 @@ class Settings(BaseSettings):
     )
 
     app_name: str = "MySenpai API"
-    tutor_name: str = "Senpai"
+    tutor_name: str = "Tara"
+    # Every human-facing timestamp is rendered in this zone. The database keeps
+    # UTC; only labels, transcripts and API payloads are converted.
+    app_timezone: str = "Asia/Kolkata"
     app_env: str = "dev"
     web_origin: str = "http://localhost:5173"
     allowed_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
@@ -54,14 +58,26 @@ class Settings(BaseSettings):
     firered_vad_model_dir: str | None = None
     deepgram_api_key: str | None = None
     deepgram_stt_model: str = "nova-3-general"
-    deepgram_stt_language: str = "en-IN"
-    # endpointing is the real turn boundary on the English path. 2.5 s lets a
-    # child stop to think without being cut off.
-    deepgram_endpointing_ms: int = 2500
-    deepgram_utterance_end_ms: int = 3000
+    # Endpointing is the real turn boundary on the English path. Deepgram sets
+    # speech_final when it fires. Children pause for several seconds even when
+    # they know the answer, so 3.5 s is the floor; short values split one
+    # answer into two worse-graded turns. The tutor's silence backstop is
+    # max(DEEPGRAM_TURN_SILENCE_S, endpointing + 0.6).
+    deepgram_endpointing_ms: int = 3500
+    # Keep "um", "uh", "er" in the transcript. Without this Deepgram removes
+    # them, so the saved answer no longer matches what the child actually said.
+    deepgram_filler_words: bool = True
+    # Nova-3 keyterm prompting: the session boosts the chapter's own key points
+    # so "luminous", "translucent" and "photosynthesis" are heard first time.
+    deepgram_keyterm: bool = True
+    # Extra comma-separated terms on top of the chapter's key points.
+    deepgram_keyterm_extra: str = ""
     # Backstop only: measured from the VAD stop, so it must clear a normal
     # thinking pause. Deepgram's own endpointing can also end the turn.
-    deepgram_turn_silence_s: float = 2.0
+    deepgram_turn_silence_s: float = 3.1
+    # A mid-answer pause longer than this gets one short "what is still
+    # missing" line. It must not commit the turn or advance the question.
+    pause_nudge_s: float = 1.5
     # Silence after Senpai stops speaking before the next coaching rung is
     # offered. 0 disables the server-side nudge.
     coach_idle_s: float = 6.0
@@ -70,6 +86,9 @@ class Settings(BaseSettings):
     sarvam_stt_model: str = "saaras:v4"
     sarvam_stt_language: str = "auto"
     sarvam_stt_mode: str = "transcribe"
+    # Sarvam's own end-of-turn timer. Keep it above the 1.5 s pause nudge so a
+    # short pause is coached, not graded and counted as a failed attempt.
+    sarvam_stt_silence_ms: int = 2500
     sarvam_tts_model: str = "bulbul:v4-flash"
     sarvam_tts_speaker: str = "aparna_en_edtech"
     sarvam_tts_language: str = "en-IN"
@@ -82,6 +101,51 @@ class Settings(BaseSettings):
     openrouter_model: str = "google/gemini-2.5-flash"
     opencode_api_key: str | None = None
     opencode_base_url: str | None = None
+
+    # OpenAI-compatible LLM used by the live coach and the question/answer
+    # extractor. Isoquant and BlazeInfer both expose /chat/completions.
+    # `llm_headers` is a JSON object for provider-specific headers, e.g.
+    # {"Isoquant-ZDR": "required"}. Stored as a string because env values are
+    # strings and pydantic would try to parse a dict from the environment.
+    llm_base_url: str | None = None
+    llm_api_key: str | None = None
+    llm_model: str = "deepseek-v4.1-flash-1017-fast"
+    llm_vision_model: str | None = None
+    llm_headers: str | None = None
+    # Live coaching must answer inside one pause. "none" disables the
+    # reasoning pass, which otherwise burns the token budget before content.
+    llm_reasoning_effort: str = "none"
+    live_coach_enabled: bool = True
+    live_coach_interval_ms: int = 650
+    live_coach_min_words: int = 3
+    live_coach_cooldown_s: float = 4.0
+    live_coach_timeout_s: float = 3.0
+    live_coach_max_say_words: int = 8
+
+    # System-1 decisions (Jev). Answer "should the tutor speak now?" with typed
+    # probabilities; never text. "none" keeps the deterministic ladder.
+    # normal = the deterministic ladder we already had; shadow = Jev logs only;
+    # decision = Jev decides whether to nudge or grade. Switching is env-only.
+    decision_mode: str = "normal"  # normal | shadow | decision
+    decision_provider: str = "none"  # none | opencode | openrouter
+    decision_model: str = "jev-1.14"
+    decision_api_key: str | None = None
+    decision_base_url: str | None = None
+    # Warm p50 from this machine is ~400 ms (OpenCode, jev-1.13-free). Give up
+    # rather than speak late; a missed nudge is harmless.
+    decision_timeout_s: float = 0.8
+    decision_interval_ms: int = 700
+    # A grade-3 teacher-accepted answer scored 0.77; a partial 0.67 and a
+    # repeated phrase 0.05.
+    decision_complete_threshold: float = 0.75
+    # mode=stuck/off_topic needs this much confidence. "I don't know" scored
+    # 0.92 and off-topic 0.92; a mid-answer pause scored 0.47.
+    decision_mode_confidence: float = 0.85
+    # How long after Senpai stops speaking the mic is treated as echoing it.
+    echo_guard_ms: int = 1500
+    # Speech must persist this long before it cuts the tutor off, so a cough
+    # or a stray echo blip cannot stop a sentence.
+    barge_in_confirm_ms: int = 250
 
     # Object storage. R2 is the system of record for session audio, notes and
     # future uploads. "auto" uses R2 when credentials are present and falls
@@ -116,6 +180,42 @@ class Settings(BaseSettings):
             and self.r2_access_key_id
             and self.r2_secret_access_key
             and self.r2_bucket
+        )
+
+    @property
+    def llm_ready(self) -> bool:
+        return bool(self.llm_base_url and self.llm_api_key and self.llm_model)
+
+    @property
+    def llm_headers_dict(self) -> dict[str, str]:
+        if not self.llm_headers:
+            return {}
+        try:
+            parsed = json.loads(self.llm_headers)
+        except ValueError:
+            return {}
+        if not isinstance(parsed, dict):
+            return {}
+        return {str(key): str(value) for key, value in parsed.items()}
+
+    @property
+    def vision_model(self) -> str:
+        return self.llm_vision_model or self.llm_model
+
+    @property
+    def decision_key(self) -> str | None:
+        """Explicit key first, then whichever provider key is present."""
+        return (
+            self.decision_api_key
+            or (self.opencode_api_key if self.decision_provider == "opencode" else None)
+            or (self.openrouter_api_key if self.decision_provider == "openrouter" else None)
+        )
+
+    @property
+    def decision_ready(self) -> bool:
+        return (
+            self.decision_provider in {"opencode", "openrouter"}
+            and bool(self.decision_key)
         )
 
     @property

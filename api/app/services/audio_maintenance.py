@@ -27,11 +27,24 @@ from .session_recorder import RecordedAudio
 logger = logging.getLogger(__name__)
 
 
-def _split_name(path: Path) -> tuple[str, str] | None:
-    session_id, separator, recording_id = path.stem.partition("__")
-    if not separator or not session_id or not recording_id:
+def _split_name(path: Path) -> tuple[str, str, str, int | None] | None:
+    """Parse ``session__recording__track[__qNN].wav``.
+
+    Older spool files used ``session__recording`` with the track in the
+    recording id; that form is still accepted and treated as a mic track.
+    """
+    parts = path.stem.split("__")
+    if len(parts) < 2 or not parts[0] or not parts[1]:
         return None
-    return session_id, recording_id
+    session_id, recording_id = parts[0], parts[1]
+    track = "mic"
+    question_number: int | None = None
+    for part in parts[2:]:
+        if part in {"mic", "assistant", "mix"}:
+            track = part
+        elif part.startswith("q") and part[1:].isdigit():
+            question_number = int(part[1:])
+    return session_id, recording_id, track, question_number
 
 
 def _wav_info(path: Path) -> tuple[int, int]:
@@ -64,6 +77,9 @@ def persist_recorded_audio(result: RecordedAudio) -> None:
         row.duration_ms = result.duration_ms
         row.sample_rate = result.sample_rate
         row.status = result.status
+        row.track = result.track
+        row.question_id = result.question_id
+        row.question_number = result.question_number
         db.commit()
 
 
@@ -71,9 +87,22 @@ async def save_recorded_audio(result: RecordedAudio) -> None:
     await asyncio.to_thread(persist_recorded_audio, result)
 
 
-async def _ensure_row(session_id: str, recording_id: str, path: Path) -> SessionAudio | None:
+async def _ensure_row(
+    session_id: str,
+    recording_id: str,
+    path: Path,
+    *,
+    track: str = "mic",
+    question_number: int | None = None,
+) -> SessionAudio | None:
     duration_ms, sample_rate = await asyncio.to_thread(_wav_info, path)
     settings = get_settings()
+    object_key = audio_key(
+        session_id,
+        recording_id,
+        track=track,
+        question_number=question_number,
+    )
 
     def _write() -> SessionAudio | None:
         with SessionLocal() as db:
@@ -82,12 +111,14 @@ async def _ensure_row(session_id: str, recording_id: str, path: Path) -> Session
                 row = SessionAudio(
                     id=recording_id,
                     session_id=session_id,
-                    object_key=audio_key(session_id, recording_id),
+                    object_key=object_key,
                     storage_backend=get_object_storage().backend,
                     byte_size=path.stat().st_size,
                     duration_ms=duration_ms,
                     sample_rate=sample_rate,
                     status="pending",
+                    track=track,
+                    question_number=question_number,
                     expires_at=datetime.now(timezone.utc)
                     + timedelta(days=settings.audio_retention_days),
                 )
@@ -96,6 +127,8 @@ async def _ensure_row(session_id: str, recording_id: str, path: Path) -> Session
                 row.byte_size = path.stat().st_size
                 row.duration_ms = duration_ms or row.duration_ms
                 row.sample_rate = sample_rate or row.sample_rate
+                row.track = track or row.track
+                row.question_number = question_number or row.question_number
                 row.status = "pending"
             db.commit()
             db.refresh(row)
@@ -119,8 +152,14 @@ async def retry_pending_uploads() -> int:
         parts = _split_name(path)
         if not parts:
             continue
-        session_id, recording_id = parts
-        row = await _ensure_row(session_id, recording_id, path)
+        session_id, recording_id, track, question_number = parts
+        row = await _ensure_row(
+            session_id,
+            recording_id,
+            path,
+            track=track,
+            question_number=question_number,
+        )
         if row is None:
             continue
         try:
@@ -163,7 +202,14 @@ async def cleanup_stale_spool(max_age_hours: int = 24) -> int:
         parts = _split_name(path)
         if not parts:
             continue
-        await _ensure_row(*parts, path)
+        session_id, recording_id, track, question_number = parts
+        await _ensure_row(
+            session_id,
+            recording_id,
+            path,
+            track=track,
+            question_number=question_number,
+        )
         target = pending_dir / path.name
         path.replace(target)
         moved += 1

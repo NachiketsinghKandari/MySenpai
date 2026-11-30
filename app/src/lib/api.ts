@@ -74,6 +74,19 @@ export interface ApiProgress {
   complete: boolean;
 }
 
+export interface ApiAudioSegment {
+  id: string | null;
+  status: string;
+  duration_ms: number | null;
+  byte_size: number | null;
+  content_type: string;
+  track: string;
+  question_id: string | null;
+  question_number: number | null;
+  label: string | null;
+  url: string | null;
+}
+
 export interface ApiSession {
   session_id: string;
   status: 'active' | 'completed';
@@ -83,6 +96,8 @@ export interface ApiSession {
   progress: ApiProgress[];
   summary: RecitationSummary | null;
   xp_earned: number;
+  audio: ApiAudioSegment | null;
+  audio_segments: ApiAudioSegment[];
   started_at: string;
   completed_at: string | null;
 }
@@ -108,13 +123,44 @@ export interface ApiHome {
   user: ApiUser;
   classroom: ApiClassroom | null;
   subjects: ApiSubject[];
-  focus: {
-    chapter: ApiChapter;
-    subject: ApiSubject;
-    assignment: ApiAssignment | null;
-    active_session_id: string | null;
-  } | null;
+  focus: ApiHomeChapter | null;
+  chapters: ApiHomeChapter[];
   recent_sessions: ApiSession[];
+}
+
+export interface ApiHomeChapter {
+  chapter: ApiChapter;
+  subject: ApiSubject;
+  assignment: ApiAssignment | null;
+  active_session_id: string | null;
+}
+
+export interface ApiExtractedQuestion {
+  question: string;
+  answer: string;
+  key_points: string[];
+}
+
+export interface ApiMaterialImage {
+  object_key: string;
+  content_type: string;
+  byte_size: number;
+  original_name: string;
+}
+
+export interface ApiMaterialExtraction {
+  title: string;
+  questions: ApiExtractedQuestion[];
+  source_chars: number;
+  upload_id: string;
+  images: ApiMaterialImage[];
+}
+
+export interface ApiMaterialImport {
+  chapter_id: string;
+  title: string;
+  question_count: number;
+  image_count: number;
 }
 
 export interface ApiChapterDetail {
@@ -159,10 +205,20 @@ export function setToken(token: string | null): void {
   }
 }
 
+export function withAudioToken(url: string | null | undefined): string | null {
+  if (!url) return null;
+  if (/^https?:\/\//.test(url)) return url;
+  const token = getToken();
+  if (!token) return `${API_BASE}${url}`;
+  const separator = url.includes('?') ? '&' : '?';
+  return `${API_BASE}${url}${separator}token=${encodeURIComponent(token)}`;
+}
+
 export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
   const token = getToken();
   const headers = new Headers(options.headers);
-  if (options.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+  const isForm = typeof FormData !== 'undefined' && options.body instanceof FormData;
+  if (options.body && !isForm && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
   if (token) headers.set('Authorization', `Bearer ${token}`);
   const response = await fetch(`${API_BASE}${path}`, { ...options, headers });
   if (!response.ok) {
@@ -200,6 +256,34 @@ export function homeRequest() {
 
 export function chapterRequest(chapterId: string) {
   return api<ApiChapterDetail>(`/api/chapters/${encodeURIComponent(chapterId)}`);
+}
+
+export function extractMaterialRequest(input: {
+  text?: string;
+  title?: string;
+  files?: File[];
+}) {
+  const form = new FormData();
+  if (input.text?.trim()) form.append('text', input.text);
+  if (input.title?.trim()) form.append('title', input.title);
+  for (const file of input.files ?? []) form.append('files', file);
+  return api<ApiMaterialExtraction>('/api/materials/extract', {
+    method: 'POST',
+    body: form,
+  });
+}
+
+export function importMaterialRequest(input: {
+  title: string;
+  class_level: string;
+  subject_id: string;
+  upload_id?: string;
+  questions: ApiExtractedQuestion[];
+}) {
+  return api<ApiMaterialImport>('/api/materials/import', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
 }
 
 export function createSessionRequest(chapterId: string, language: string, assignmentId?: string | null) {

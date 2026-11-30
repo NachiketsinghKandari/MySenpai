@@ -12,6 +12,7 @@ from app.services.coaching import (
     find_repetition,
     is_explicit_help,
     is_too_short,
+    remaining_message,
     silence_may_advance,
     too_short_message,
 )
@@ -54,7 +55,7 @@ def test_two_landed_points_name_the_first_missing_term_and_its_cue():
     )
     assert "sunlight" in decision.text
     assert "carbon dioxide" in decision.text
-    assert "Water is still missing" in decision.text
+    assert "Next: Water" in decision.text
     assert "What comes up from the roots?" in decision.text
     assert decision.step == 1
     assert not decision.awaiting_echo
@@ -63,7 +64,7 @@ def test_two_landed_points_name_the_first_missing_term_and_its_cue():
 def test_nothing_landed_uses_the_cue_form_without_a_you_have_clause():
     q = question()
     decision = decide(q, landed=[], missing=labels(), stage="collect", step=0)
-    assert decision.text.startswith("Let's take one part.")
+    assert decision.text.startswith("Next:")
     assert "What do plants make for themselves?" in decision.text
     assert "You have" not in decision.text
 
@@ -78,10 +79,12 @@ def test_ladder_is_one_rung_per_stalled_turn_then_the_model():
 
     assert first.step == 1
     assert second.step == 2
-    assert second.text.startswith("The next part is")
+    assert second.text.startswith("Next:")
     assert third.step == 3
     assert third.awaiting_echo is True
-    assert q.expected_answer.split(".")[0] in third.text
+    assert third.advance is False
+    assert "plants making their own food" in third.text
+    assert q.expected_answer not in third.text
 
 
 def test_explicit_help_skips_the_first_rung():
@@ -96,16 +99,18 @@ def test_explicit_help_skips_the_first_rung():
     )
     assert result.meta["coach_reason"] == "explicit_help"
     assert result.meta["coach_step"] == 2
-    assert result.assistant_text.startswith("The next part is")
+    assert result.assistant_text.startswith("Next:")
     assert result.assistant_text != ""
 
 
-def test_capped_ladder_advances_instead_of_asking_a_fourth_time():
+def test_capped_ladder_stays_and_repeats_instead_of_moving_on():
     q = question()
     decision = decide(q, landed=[], missing=labels(), stage="collect", step=3)
-    assert decision.advance is True
-    assert decision.text.startswith("Let's move on.")
+    assert decision.advance is False
+    assert decision.awaiting_echo is True
+    assert decision.text.startswith("Say:")
     assert "plants making their own food" in decision.text
+    assert q.expected_answer not in decision.text
 
 
 def test_a_two_word_fragment_does_not_start_the_ladder():
@@ -170,7 +175,7 @@ def test_a_repeat_gets_one_line_then_the_next_rung():
         previous_text=sentence,
     )
     assert repeat.meta["coach_reason"] == "repeated"
-    assert repeat.assistant_text.startswith("You already said")
+    assert repeat.assistant_text.startswith("You said")
     assert repeat.meta["coach_step"] == 1
 
     again = evaluate_answer(
@@ -182,7 +187,7 @@ def test_a_repeat_gets_one_line_then_the_next_rung():
         coach_step=repeat.meta["coach_step"],
         previous_text=sentence,
     )
-    assert again.assistant_text.startswith("The next part is")
+    assert again.assistant_text.startswith("Next:")
 
 
 # --- echo ------------------------------------------------------------------
@@ -216,8 +221,8 @@ def test_echo_with_a_gap_advances_and_records_what_is_missing():
     )
     assert result.complete is False
     assert result.advance is True
-    assert "Let's move on." in result.assistant_text
     assert "carbon dioxide" in result.assistant_text
+    assert "Say:" in result.assistant_text
 
 
 # --- retell ----------------------------------------------------------------
@@ -260,8 +265,8 @@ def test_silence_offers_the_same_ladder():
     q = question()
     first = silence_message(q, landed=[], stage="ask", step=0)
     second = silence_message(q, landed=[], stage="ask", step=1)
-    assert first.startswith("Let's take one part.")
-    assert second.startswith("The next part is")
+    assert first.startswith("Next:")
+    assert second.startswith("Next:")
 
 
 # --- copy ------------------------------------------------------------------
@@ -292,6 +297,16 @@ def test_spoken_lines_stay_under_the_word_cap_and_free_of_banned_copy():
 def test_banned_phrases_cover_the_old_silence_copy():
     assert "no rush" in BANNED_PHRASES
     assert copy_violations("No rush. You've got this.") == ["no rush", "you've got this"]
+    assert "build it together" in copy_violations("Let's build it together.")
+
+
+def test_pause_nudge_names_only_the_next_missing_part():
+    q = question()
+    line = remaining_message(q, landed=[labels()[0]], missing=labels()[1:])
+    assert line.startswith("You have")
+    assert "Next:" in line
+    assert "build it" not in line.lower()
+    assert count_words(line) <= MAX_LINE_WORDS
 
 
 # --- authored data ---------------------------------------------------------
@@ -316,3 +331,68 @@ def test_signals_are_cheap_and_explicit():
 def test_silence_alone_cannot_close_a_question():
     assert silence_may_advance(0) is False
     assert silence_may_advance(1) is True
+
+
+def test_uploaded_chapter_without_a_cue_does_not_repeat_the_term():
+    """Uploaded chapters have no cue and hint == key_points[0]; do not stutter."""
+    chunk = {
+        "label": "do not produce light",
+        "accepts": ["do not produce light"],
+        "spoken": "do not produce light",
+        "cue": "",
+    }
+    q = SimpleNamespace(
+        id="q-upload",
+        prompt="What are non-luminous objects?",
+        hint="do not produce light",
+        hint_hi=None,
+        hint_hinglish=None,
+        follow_up=None,
+        expected_answer="They do not produce light.",
+        recall_chunks=[chunk],
+        traps=[],
+    )
+
+    decision = decide(
+        q,
+        landed=["non-luminous objects"],
+        missing=["do not produce light"],
+        stage="collect",
+        step=0,
+        reason="silence",
+        default_cue=q.hint,
+    )
+    line = decision.text.lower()
+
+    assert line.count("do not produce light") == 1
+    assert line == "you have non-luminous objects. next: do not produce light."
+
+
+def test_the_hint_is_not_attached_to_a_later_missing_point():
+    """The hint describes key point 1; do not append it to key point 2."""
+    chunks = [
+        {"label": "do not produce light", "accepts": [], "spoken": "do not produce light", "cue": ""},
+        {"label": "no light of their own", "accepts": [], "spoken": "no light of their own", "cue": ""},
+    ]
+    q = SimpleNamespace(
+        id="q-upload-2",
+        prompt="What are non-luminous objects?",
+        hint="do not produce light",
+        hint_hi=None,
+        hint_hinglish=None,
+        follow_up=None,
+        expected_answer="They do not produce light.",
+        recall_chunks=chunks,
+        traps=[],
+    )
+    decision = decide(
+        q,
+        landed=["do not produce light"],
+        missing=["no light of their own"],
+        stage="collect",
+        step=0,
+        reason="silence",
+        default_cue=q.hint,
+    )
+    assert "do not produce light" not in decision.text.lower().split("next:")[-1]
+    assert decision.text == "You have do not produce light. Next: No light of their own."

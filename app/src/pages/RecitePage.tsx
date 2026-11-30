@@ -6,15 +6,13 @@ import {
   CheckCircle2,
   CircleHelp,
   Headphones,
-  Lightbulb,
   Loader2,
   Mic,
   Send,
   ShieldCheck,
-  Sparkles,
+  Sprout,
   Square,
   Volume2,
-  X,
 } from 'lucide-react';
 import { Modal } from '../components/Modal';
 import { TaraAvatar } from '../components/TaraAvatar';
@@ -78,13 +76,6 @@ function languageLabel(language: LanguageChoice): string {
   return LANGUAGES.find((item) => item.value === language)?.label ?? 'English';
 }
 
-function localizedHint(question: ApiQuestion | null | undefined, language: LanguageChoice): string {
-  if (!question) return '';
-  if (language === 'hi') return question.hint_hi ?? question.hint;
-  if (language === 'hinglish') return question.hint_hinglish ?? question.hint;
-  return question.hint;
-}
-
 function asAnswerLanguage(language: LanguageChoice): AnswerLanguage {
   return language;
 }
@@ -142,18 +133,23 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   const [total, setTotal] = useState(0);
   const [status, setStatus] = useState<VoiceStatus>('ready');
   const [notice, setNotice] = useState('');
-  const [assistantText, setAssistantText] = useState('');
   const [liveTranscript, setLiveTranscript] = useState('');
   const [conversation, setConversation] = useState<Array<{ role: 'assistant' | 'student'; text: string }>>([]);
+  const transcriptRef = useRef<HTMLDivElement | null>(null);
   const [typedOpen, setTypedOpen] = useState(false);
   const [draft, setDraft] = useState('');
-  const [hintOpen, setHintOpen] = useState(false);
   const [micStatus, setMicStatus] = useState<'idle' | 'requesting' | 'listening' | 'denied' | 'unsupported'>('idle');
   const [endOpen, setEndOpen] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [summary, setSummary] = useState<RecitationSummary | null>(null);
   const [voiceProvider, setVoiceProvider] = useState<'sarvam' | 'browser'>('browser');
   const [sttProvider, setSttProvider] = useState<'sarvam' | 'deepgram' | 'browser'>('browser');
+  // The socket handlers and startListening are bound on the first live render,
+  // before setSttProvider has re-rendered. Reading the provider from state
+  // there always saw "browser", so a Deepgram/Sarvam session silently ran
+  // Web Speech instead of the persistent PCM stream. That is fatal in Brave,
+  // whose Web Speech backend is absent. The refs are the source of truth.
+  const sttProviderRef = useRef<'sarvam' | 'deepgram' | 'browser'>('browser');
 
   const socketRef = useRef<WebSocket | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -168,6 +164,10 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   const playbackQueueRef = useRef<{ samples: Int16Array; sampleRate: number }[]>([]);
   const playbackTimerRef = useRef<number | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const captureStreamRef = useRef<MediaStream | null>(null);
+  const micPromiseRef = useRef<Promise<MediaStream | null> | null>(null);
+  const captureWatchdogRef = useRef<number | null>(null);
+  const lastAudioFrameRef = useRef(0);
   const audioContextRef = useRef<AudioContext | null>(null);
   const workletRef = useRef<AudioWorkletNode | null>(null);
   const sourceRef = useRef<MediaStreamAudioSourceNode | null>(null);
@@ -184,8 +184,9 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   const autoListenRef = useRef(true);
   const typedOpenRef = useRef(false);
   const endOpenRef = useRef(false);
-  const hintHandledRef = useRef(false);
-  const hintFallbackTimerRef = useRef<number | null>(null);
+  const browserMicWantedRef = useRef(false);
+  const recognitionRestartRef = useRef<number | null>(null);
+  const recognitionFailuresRef = useRef(0);
 
   useEffect(() => {
     stageRef.current = stage;
@@ -226,8 +227,8 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   function cleanup() {
     if (silenceTimerRef.current) window.clearTimeout(silenceTimerRef.current);
     silenceTimerRef.current = null;
-    if (hintFallbackTimerRef.current) window.clearTimeout(hintFallbackTimerRef.current);
-    hintFallbackTimerRef.current = null;
+    if (captureWatchdogRef.current) window.clearInterval(captureWatchdogRef.current);
+    captureWatchdogRef.current = null;
     stopRecognition();
     stopCapture();
     stopAllAudio();
@@ -243,8 +244,13 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
 
   function addConversation(role: 'assistant' | 'student', text: string) {
     if (!text.trim()) return;
-    setConversation((previous) => [...previous.slice(-7), { role, text: text.trim() }]);
+    setConversation((previous) => [...previous, { role, text: text.trim() }]);
   }
+
+  useEffect(() => {
+    const panel = transcriptRef.current;
+    if (panel) panel.scrollTop = panel.scrollHeight;
+  }, [conversation]);
 
   function stopAllAudio() {
     if (audioRef.current) {
@@ -282,6 +288,20 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       void context.resume().catch(() => undefined);
     } catch {
       // Audio will fall back to a fresh context when the first chunk arrives.
+    }
+  }
+
+  function primeCaptureGraph() {
+    // Must run synchronously inside the Start click. A 16 kHz context created
+    // later (in socket.onopen) can start suspended, and `await resume()` then
+    // never settles — no worklet callbacks, no audio, microphone looks dead
+    // until the child clicks the mic again.
+    try {
+      const context = audioContextRef.current ?? new AudioContext({ sampleRate: 16000 });
+      audioContextRef.current = context;
+      void context.resume().catch(() => undefined);
+    } catch {
+      // ensurePcmCapture retries and surfaces a real error if this fails.
     }
   }
 
@@ -366,18 +386,28 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   }
 
   function stopRecognition() {
-    if (recognitionRef.current) {
+    browserMicWantedRef.current = false;
+    if (recognitionRestartRef.current) {
+      window.clearTimeout(recognitionRestartRef.current);
+      recognitionRestartRef.current = null;
+    }
+    const recognition = recognitionRef.current;
+    recognitionRef.current = null;
+    if (recognition) {
       try {
-        recognitionRef.current.abort();
+        recognition.abort();
       } catch {
         // The recognizer may already be stopped.
       }
-      recognitionRef.current = null;
     }
   }
 
   function stopCapture() {
     captureActiveRef.current = false;
+    if (captureWatchdogRef.current) {
+      window.clearInterval(captureWatchdogRef.current);
+      captureWatchdogRef.current = null;
+    }
     pcmBuffersRef.current = [];
     pcmSamplesRef.current = 0;
     listeningRef.current = false;
@@ -387,8 +417,8 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   }
 
   function finishListening() {
-    stopRecognition();
-    stopCapture();
+    // Browser recognition always ends after one utterance. Reopening it is
+    // what keeps the mic on; nothing here may stop the capture stream.
     setLiveTranscript('');
     setStatus('thinking');
   }
@@ -412,52 +442,10 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   }
 
   function sendSilence() {
+    // A nudge, not an end: the mic stays open so the child can keep going.
     stopAllAudio();
-    stopRecognition();
-    stopCapture();
     setStatus('thinking');
     send({ type: 'silence' });
-  }
-
-  function clearHintFallback() {
-    if (hintFallbackTimerRef.current) {
-      window.clearTimeout(hintFallbackTimerRef.current);
-      hintFallbackTimerRef.current = null;
-    }
-  }
-
-  function playHint() {
-    const hint = localizedHint(question ?? detail?.questions[0] ?? null, language);
-    if (!hint) return;
-    stopAllAudio();
-    stopRecognition();
-    stopCapture();
-    setHintOpen(true);
-    setStatus('ready');
-    hintHandledRef.current = false;
-    clearHintFallback();
-    if (socketRef.current?.readyState === WebSocket.OPEN) {
-      send({ type: 'hint' });
-      // The server answers with the tutor's own voice. If the socket is quiet
-      // (older server, provider failure), fall back to the browser voice so
-      // the hint is never only text.
-      hintFallbackTimerRef.current = window.setTimeout(() => {
-        if (!hintHandledRef.current) speakFallback(hint);
-      }, 1800);
-    } else {
-      speakFallback(hint);
-    }
-  }
-
-  function toggleHint() {
-    if (hintOpen) {
-      setHintOpen(false);
-      stopAllAudio();
-      if (speakingRef.current) send({ type: 'interrupt' });
-      clearHintFallback();
-      return;
-    }
-    playHint();
   }
 
   function clearSilenceTimer() {
@@ -477,34 +465,118 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     }, 20000);
   }
 
-  async function ensureMicrophone(): Promise<boolean> {
-    if (streamRef.current) return true;
-    try {
-      setMicStatus('requesting');
-      const stream = await navigator.mediaDevices.getUserMedia({
+  function requestMicStream(): Promise<MediaStream | null> {
+    // Single-flight: the Start click and the socket's onopen both ask for the
+    // mic. Reusing one promise avoids two overlapping permission prompts and
+    // two capture graphs over the same buffer.
+    if (micPromiseRef.current) return micPromiseRef.current;
+    setMicStatus('requesting');
+    let settled = false;
+    const raw = navigator.mediaDevices
+      .getUserMedia({
         audio: {
           channelCount: 1,
+          // AEC is what lets the child talk over the tutor without the mic
+          // feeding Senpai's own voice back. Keep it on, but never infer that
+          // the mic is gone from a quiet or muted-looking track.
           echoCancellation: true,
           noiseSuppression: true,
           autoGainControl: true,
         },
+      })
+      .then((stream) => {
+        if (settled) {
+          // The request outlived its timeout; release it rather than leaving a
+          // hot microphone with no UI.
+          stream.getTracks().forEach((track) => track.stop());
+          return null;
+        }
+        settled = true;
+        stream.getAudioTracks().forEach((track) => {
+          // Chromium (including Brave) mutes a track while the input device is
+          // reconfigured, e.g. a Bluetooth headset switching to hands-free
+          // when playback starts. `mute` is temporary; `ended` re-acquires.
+          track.onmute = () => {
+            if (stageRef.current === 'live') {
+              setNotice('The mic paused while the device switched. It resumes on its own.');
+            }
+          };
+          track.onunmute = () => setNotice('');
+          track.onended = () => {
+            streamRef.current = null;
+            captureStreamRef.current = null;
+            if (stageRef.current === 'live' && !endOpenRef.current) {
+              void startListening(true);
+            }
+          };
+        });
+        streamRef.current = stream;
+        return stream;
+      })
+      .catch(() => {
+        if (settled) return null;
+        settled = true;
+        setMicStatus('denied');
+        setNotice('Mic access was not granted. You can still type your answer.');
+        setTypedOpen(true);
+        return null;
+      })
+      .finally(() => {
+        micPromiseRef.current = null;
       });
-      streamRef.current = stream;
-      return true;
-    } catch {
-      setMicStatus('denied');
-      setNotice('Mic access was not granted. You can still type your answer.');
-      setTypedOpen(true);
-      return false;
-    }
+    // A dismissed prompt does not reject; it just never settles. Give it 20 s,
+    // then let the mic button issue a fresh request inside a real gesture.
+    const timeout = window.setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      micPromiseRef.current = null;
+      setMicStatus('idle');
+      setNotice('No microphone permission was shown. Tap the mic to try again.');
+    }, 20000);
+    micPromiseRef.current = raw.finally(() => window.clearTimeout(timeout));
+    return micPromiseRef.current;
+  }
+
+  async function ensureMicrophone(): Promise<boolean> {
+    const existing = streamRef.current;
+    if (existing?.getAudioTracks().some((track) => track.readyState === 'live')) return true;
+    existing?.getTracks().forEach((track) => track.stop());
+    streamRef.current = null;
+    const stream = await requestMicStream();
+    return Boolean(stream);
   }
 
   async function ensurePcmCapture(): Promise<void> {
-    if (workletRef.current) return;
     if (!(await ensureMicrophone())) return;
-    const context = new AudioContext({ sampleRate: 16000 });
+    const stream = streamRef.current;
+    if (!stream) return;
+    // Reuse the context created inside the Start click. If it is missing, make
+    // one now and resume without awaiting: a suspended context's resume only
+    // settles after a gesture, and awaiting it here would block capture.
+    let context = audioContextRef.current;
+    if (!context) {
+      context = new AudioContext({ sampleRate: 16000 });
+      audioContextRef.current = context;
+    }
+    if (workletRef.current) {
+      // A device change replaces the stream. The worklet would otherwise stay
+      // attached to the dead source and send silence forever.
+      if (captureStreamRef.current !== stream) {
+        try {
+          sourceRef.current?.disconnect();
+        } catch {
+          // The source may already be gone.
+        }
+        const rewired = context.createMediaStreamSource(stream);
+        rewired.connect(workletRef.current);
+        sourceRef.current = rewired;
+        captureStreamRef.current = stream;
+      }
+      if (context.state !== 'running') void context.resume().catch(() => undefined);
+      return;
+    }
     await context.audioWorklet.addModule('/pcm-worklet.js');
-    const source = context.createMediaStreamSource(streamRef.current as MediaStream);
+    const source = context.createMediaStreamSource(stream);
     const worklet = new AudioWorkletNode(context, 'mysenpai-pcm');
     const gain = context.createGain();
     gain.gain.value = 0;
@@ -512,6 +584,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     worklet.connect(gain);
     gain.connect(context.destination);
     worklet.port.onmessage = (event: MessageEvent<Float32Array>) => {
+      lastAudioFrameRef.current = Date.now();
       if (!captureActiveRef.current) return;
       const pcm = floatToPcm16(event.data);
       pcmBuffersRef.current.push(pcm);
@@ -527,12 +600,75 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     sourceRef.current = source;
     workletRef.current = worklet;
     gainRef.current = gain;
-    await context.resume();
+    captureStreamRef.current = stream;
+    context.onstatechange = () => {
+      // A non-running context stops the worklet, which looks exactly like a
+      // dead mic. Chrome/Brave suspend it under autoplay or tab throttling.
+      if (context.state !== 'running' && stageRef.current === 'live') {
+        void context.resume().catch(() => undefined);
+      }
+    };
+    void context.resume().catch(() => undefined);
+  }
+
+  function startCaptureWatchdog() {
+    if (captureWatchdogRef.current) window.clearInterval(captureWatchdogRef.current);
+    captureWatchdogRef.current = window.setInterval(() => {
+      if (stageRef.current !== 'live' || sttProviderRef.current === 'browser') return;
+      if (!captureActiveRef.current) return;
+      const context = audioContextRef.current;
+      if (context && context.state !== 'running') {
+        void context.resume().catch(() => undefined);
+        return;
+      }
+      if (Date.now() - lastAudioFrameRef.current < 2500) return;
+      // The badge says listening but no PCM has arrived for 2.5 s. Rebuild the
+      // graph once; a permanently silent device is surfaced by the normal
+      // permission path instead of spinning here.
+      lastAudioFrameRef.current = Date.now();
+      try {
+        sourceRef.current?.disconnect();
+      } catch {
+        // Already disconnected.
+      }
+      try {
+        workletRef.current?.disconnect();
+      } catch {
+        // Already disconnected.
+      }
+      sourceRef.current = null;
+      workletRef.current = null;
+      gainRef.current = null;
+      captureStreamRef.current = null;
+      streamRef.current?.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+      void startListening(true);
+    }, 2500);
+  }
+
+  function scheduleRecognitionRestart(delay: number) {
+    if (recognitionRestartRef.current) window.clearTimeout(recognitionRestartRef.current);
+    recognitionRestartRef.current = window.setTimeout(() => {
+      recognitionRestartRef.current = null;
+      if (!browserMicWantedRef.current) return;
+      if (stageRef.current !== 'live' || endOpenRef.current) return;
+      startBrowserRecognition();
+    }, delay);
   }
 
   function startBrowserRecognition() {
+    const previous = recognitionRef.current;
+    recognitionRef.current = null;
+    if (previous) {
+      try {
+        previous.abort();
+      } catch {
+        // Already stopped.
+      }
+    }
     const recognition = createRecognizer(asAnswerLanguage(language));
     if (!recognition) {
+      browserMicWantedRef.current = false;
       setMicStatus('unsupported');
       setTypedOpen(true);
       setNotice('This browser does not support live speech recognition. Type your answer instead.');
@@ -540,19 +676,30 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     }
     recognitionRef.current = recognition;
     finalSentRef.current = false;
+    const isCurrent = () => recognitionRef.current === recognition;
     recognition.onstart = () => {
+      if (!isCurrent()) return;
+      recognitionFailuresRef.current = 0;
       setMicStatus('listening');
       setStatus('listening');
       listeningRef.current = true;
       startSilenceTimer();
     };
     recognition.onresult = (event) => {
+      if (!isCurrent()) return;
       let interim = '';
       for (let i = event.resultIndex; i < event.results.length; i += 1) {
         const result = event.results[i];
         const transcript = result[0]?.transcript ?? '';
         if (result.isFinal) {
           if (finalSentRef.current) continue;
+          if (speakingRef.current) {
+            // Senpai's own voice came back through the speakers. Cut the
+            // playback, but keep the recognizer alive so the child's next
+            // words are heard rather than silently ending the turn.
+            stopAllAudio();
+            continue;
+          }
           finalSentRef.current = true;
           setLiveTranscript('');
           finishListening();
@@ -567,53 +714,90 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       setLiveTranscript(interim);
     };
     recognition.onerror = (event) => {
+      if (!isCurrent()) return;
       const code = event.error;
-      if (code === 'no-speech' || code === 'aborted') return;
-      if (code === 'not-allowed' || code === 'service-not-allowed') {
+      if (code === 'aborted') return;
+      if (code === 'no-speech') {
+        scheduleRecognitionRestart(300);
+        return;
+      }
+      if (code === 'not-allowed' || code === 'service-not-allowed' || code === 'audio-capture') {
+        browserMicWantedRef.current = false;
         setMicStatus('denied');
         setNotice('The mic was blocked. Type your answer instead.');
         setTypedOpen(true);
-      } else {
-        setNotice('The mic had trouble. Tap to try again, or type your answer.');
+        return;
       }
-      stopCapture();
+      // A recognizer backend can disappear mid-session (Brave has no Google
+      // speech service). Retry with backoff instead of showing a dead mic.
+      recognitionFailuresRef.current += 1;
+      if (recognitionFailuresRef.current >= 4) {
+        browserMicWantedRef.current = false;
+        setMicStatus('unsupported');
+        setNotice('Live speech recognition stopped in this browser. Type your answer, or reload to retry voice.');
+        setTypedOpen(true);
+        return;
+      }
+      scheduleRecognitionRestart(Math.min(4000, 400 * 2 ** recognitionFailuresRef.current));
     };
     recognition.onend = () => {
-      if (!finalSentRef.current && listeningRef.current) {
-        listeningRef.current = false;
-        setMicStatus('idle');
+      if (!isCurrent()) return;
+      listeningRef.current = false;
+      if (browserMicWantedRef.current && stageRef.current === 'live' && !endOpenRef.current) {
+        // `continuous = false` means this fires after every utterance. Without
+        // this restart the mic badge goes idle right after Senpai speaks.
+        scheduleRecognitionRestart(250);
+        return;
       }
+      setMicStatus((current) =>
+        current === 'denied' || current === 'unsupported' ? current : 'idle',
+      );
     };
     try {
       recognition.start();
     } catch {
-      setNotice('The mic is already starting. Give it a moment.');
+      scheduleRecognitionRestart(400);
     }
   }
 
   async function startListening(force = false) {
     if (stageRef.current !== 'live' || summary) return;
+    if (force) {
+      // Keep the ref in step immediately. Waiting for the effect lets a
+      // concurrent auto-listen read `true` and bail out silently.
+      typedOpenRef.current = false;
+      setTypedOpen(false);
+    }
     if (!force && (typedOpenRef.current || endOpenRef.current)) {
       setStatus('ready');
       return;
     }
-    stopAllAudio();
     setNotice('');
-    if (force) setTypedOpen(false);
     try {
-      if (sttProvider === 'sarvam' || sttProvider === 'deepgram') {
+      const provider = sttProviderRef.current;
+      if (provider === 'sarvam' || provider === 'deepgram') {
+        browserMicWantedRef.current = false;
         const ready = await ensureMicrophone();
         if (!ready) {
           setStatus('ready');
           return;
         }
-        await ensurePcmCapture();
+        // Start accepting frames before the worklet module finishes loading.
         captureActiveRef.current = true;
+        await ensurePcmCapture();
+        if (audioContextRef.current && audioContextRef.current.state !== 'running') {
+          void audioContextRef.current.resume().catch(() => undefined);
+        }
         listeningRef.current = true;
         setMicStatus('listening');
         setStatus('listening');
+        lastAudioFrameRef.current = Date.now();
+        startCaptureWatchdog();
         startSilenceTimer();
       } else {
+        browserMicWantedRef.current = true;
+        setMicStatus('listening');
+        setStatus('listening');
         startBrowserRecognition();
       }
     } catch {
@@ -631,18 +815,14 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       void startListening(true);
       return;
     }
-    if (micStatus === 'listening') {
-      finishListening();
-      return;
-    }
-    void startListening(true);
+    // The mic is already open. Tapping again must never stop the recording;
+    // it only retries permission when the mic never started.
+    if (micStatus !== 'listening') void startListening(true);
   }
 
   function playServerAudio(base64: string, mime: string | null, fallbackText: string) {
-    // Never keep capturing while the tutor is speaking. The child can interrupt
-    // with the big mic, which stops playback and opens the microphone again.
-    stopRecognition();
-    stopCapture();
+    // The mic stays open: barge-in is handled by stopping playback, not by
+    // closing the capture stream.
     if (!base64) {
       speakFallback(fallbackText);
       return;
@@ -679,8 +859,6 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   }
 
   function speakFallback(text: string) {
-    stopRecognition();
-    stopCapture();
     speakingRef.current = true;
     setIsSpeaking(true);
     setStatus('speaking');
@@ -692,14 +870,9 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   }
 
   function handleEvent(event: RecitationEvent) {
-    if (event.type === 'assistant' || event.type === 'assistant.start' || event.type === 'assistant.end') {
-      if (hintFallbackTimerRef.current) {
-        hintHandledRef.current = true;
-        clearHintFallback();
-      }
-    }
     switch (event.type) {
       case 'ready':
+        sttProviderRef.current = event.stt_provider ?? 'browser';
         setVoiceProvider(event.voice_provider ?? 'browser');
         setSttProvider(event.stt_provider ?? 'browser');
         setStatus('ready');
@@ -709,18 +882,15 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         if (event.progress) setProgress(event.progress);
         if (typeof event.index === 'number') setIndex(event.index);
         if (typeof event.total === 'number') setTotal(event.total);
-        setHintOpen(false);
         setLiveTranscript('');
+        typedOpenRef.current = false;
         setTypedOpen(false);
         setDraft('');
         return;
       case 'assistant': {
         const text = event.text ?? '';
-        setAssistantText(text);
         addConversation('assistant', text);
         if (event.streaming) {
-          stopRecognition();
-          stopCapture();
           speakingRef.current = true;
           setIsSpeaking(true);
           setStatus('speaking');
@@ -739,8 +909,6 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         return;
       }
       case 'assistant.start':
-        stopRecognition();
-        stopCapture();
         speakingRef.current = true;
         setIsSpeaking(true);
         setStatus('speaking');
@@ -758,13 +926,11 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         // Speech is arriving, so this turn is not stalling.
         clearSilenceTimer();
         setLiveTranscript(event.text ?? '');
-        if (speakingRef.current) stopAllAudio();
         return;
       case 'transcript.final':
         if (event.text) addConversation('student', event.text);
         setLiveTranscript('');
         setStatus('thinking');
-        stopCapture();
         return;
       case 'progress':
         if (event.progress) setProgress(event.progress);
@@ -790,6 +956,10 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         return;
       case 'summary':
         if (event.summary) setSummary(event.summary);
+        // End the live loop immediately so a queued restart cannot reopen the
+        // mic after the session has finished.
+        stageRef.current = 'ended';
+        browserMicWantedRef.current = false;
         setStage('ended');
         setStatus('ready');
         stopRecognition();
@@ -805,6 +975,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
             'The speech provider had trouble. You can type your answer, or use the browser mic.',
         );
         if (event.fatal) {
+          sttProviderRef.current = 'browser';
           setSttProvider('browser');
           setVoiceProvider('browser');
           setTypedOpen(true);
@@ -825,6 +996,9 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     socket.onopen = () => {
       setStatus('ready');
       setNotice('');
+      // Duplex from the first frame: the child can interrupt the greeting or
+      // the question, and every second of mic audio is recorded.
+      void startListening(true);
     };
     socket.onmessage = (message) => {
       try {
@@ -835,18 +1009,30 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     };
     socket.onerror = () => {
       setNotice('The voice connection had trouble. You can still type your answers.');
-      setTypedOpen(true);
+      // Do not open the typed panel here: it also disables mic restarts, so a
+      // single transport hiccup would leave the session without a microphone.
     };
     socket.onclose = () => {
       if (stageRef.current === 'live') {
         setStatus('error');
+        browserMicWantedRef.current = false;
+        captureActiveRef.current = false;
+        stopCapture();
+        setNotice('The voice connection closed. Reload to start a new voice session.');
       }
     };
   }
 
   async function startSession() {
     if (!detail) return;
+    // Everything that needs a user activation happens here, synchronously,
+    // before the first await: unlock playback, unlock the 16 kHz capture
+    // context, and ask for the mic while the click is still live. Without
+    // this, Brave can leave the capture context suspended and the permission
+    // prompt unattached until the child presses the mic orb.
     primePlayback();
+    primeCaptureGraph();
+    void ensureMicrophone();
     setStage('live');
     setStatus('connecting');
     setNotice('');
@@ -869,6 +1055,9 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       );
       setVoiceProvider(created.voice_provider);
       setSttProvider(created.stt_provider);
+      // Set this before connect(): its onopen handler runs before React can
+      // re-render, and startListening must already know the real provider.
+      sttProviderRef.current = created.stt_provider;
       connect(created.session_id, created.stt_provider);
     } catch (err) {
       setStage('setup');
@@ -893,7 +1082,9 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   if (loadError) {
     return (
       <section className="page narrow-page centered-empty">
-        <span className="empty-illustration">🌱</span>
+        <span className="empty-illustration" aria-hidden="true">
+          <Sprout size={38} />
+        </span>
         <h1>That chapter is not ready</h1>
         <p className="muted">{loadError}</p>
         <Link to="/" className="button button-primary">
@@ -922,7 +1113,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         <section className="recite-setup-hero">
           <div>
             <p className="eyebrow">
-              <Sparkles size={15} /> {detail.assignment ? "Assigned by Meera ma'am" : 'Practice chapter'}
+              {detail.assignment ? "Assigned by Meera ma'am" : 'Practice chapter'}
             </p>
             <h1>
               Let&apos;s recite <span className="highlighter">{detail.chapter.title}.</span>
@@ -940,16 +1131,10 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
               </span>
             </div>
           </div>
-          <div className="recite-setup-art" aria-hidden="true">
-            <span className="chapter-emoji">{detail.chapter.emoji}</span>
-            <span className="recite-orbit" />
-            <span className="recite-spark">✦</span>
-          </div>
         </section>
 
         <section className="recite-language-card">
           <div>
-            <p className="eyebrow">How should we talk?</p>
             <h2>Choose your language</h2>
             <p className="muted">The question and feedback change language. You can still answer in another language.</p>
           </div>
@@ -977,11 +1162,10 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
 
         <section className="recite-start-card">
           <div>
-            <p className="eyebrow">Ready when you are</p>
             <h2>{detail.chapter.question_count} questions, one conversation.</h2>
             <p className="muted">
-              {TUTOR_NAME} will ask one question at a time, listen, and help you complete the answer. If
-              you are stuck, you can ask for a hint or type instead.
+              {TUTOR_NAME} will ask one question at a time, listen, and help you finish the answer.
+              You can talk over him at any point, or type instead.
             </p>
           </div>
           <button type="button" className="button button-primary button-large" onClick={() => void startSession()}>
@@ -1008,15 +1192,14 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   const currentNumber = Math.min(index + 1, total || detail.chapter.question_count);
   const progressPercent = total ? Math.round(((index + (progress?.complete ? 1 : 0)) / total) * 100) : 0;
   const prompt = question?.prompt ?? detail.questions[0]?.prompt ?? '';
-  const hint = localizedHint(question ?? detail.questions[0], language);
-  const landed = progress?.landed ?? [];
-  const missing = progress?.missing ?? [];
 
   return (
     <div className="recite-live-page">
       <header className="exam-topbar recite-topbar">
         <Link to="/" className="exam-brand" aria-label="MySenpai home">
-          <span className="mini-brand-mark">🌿</span>
+          <span className="mini-brand-mark" aria-hidden="true">
+            <Sprout size={18} />
+          </span>
           <span>
             <strong>MySenpai</strong>
             <small>recitation with you</small>
@@ -1056,12 +1239,11 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
               </span>
             ))}
           </div>
-          <span className="exam-answered-count">{landed.length} points landed</span>
         </div>
       </div>
 
       <div className="recite-layout">
-        <main className="recite-main" aria-live="polite">
+        <main className="recite-main">
           <article className={`exam-question-card recite-question-card ${isSpeaking ? 'tara-is-speaking' : ''}`}>
             <div className="question-speaker">
               <TaraAvatar size="medium" speaking={isSpeaking} />
@@ -1083,36 +1265,13 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
             </div>
 
             <div className="question-copy">
-              <p className="eyebrow">Say it in your own words</p>
               <h1 className="exam-question-text">{prompt}</h1>
               {isSpeaking && (
                 <p className="speaking-hint">
-                  Tap the mic to interrupt, or let me finish. There is no rush.
+                  Start speaking any time and I will stop.
                 </p>
               )}
             </div>
-
-            {hintOpen && (
-              <div className={`hint-callout is-spoken ${isSpeaking ? 'is-speaking' : ''}`}>
-                <Lightbulb size={20} />
-                <div>
-                  <strong>{isSpeaking ? `${TUTOR_NAME} is saying it…` : 'A small nudge'}</strong>
-                  <p className="hint-listen">
-                    {isSpeaking ? 'Listen once. You do not need to read.' : 'Listen once, then say it your way.'}
-                  </p>
-                  <details className="hint-words">
-                    <summary>Show the words</summary>
-                    <p>{hint}</p>
-                  </details>
-                  <button type="button" className="text-button" onClick={playHint}>
-                    <Volume2 size={14} /> Play again
-                  </button>
-                </div>
-                <button type="button" className="icon-button" onClick={toggleHint} aria-label="Hide hint">
-                  <X size={17} />
-                </button>
-              </div>
-            )}
 
             <div className="recite-voice-zone">
               <button
@@ -1120,16 +1279,16 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
                 className={`mic-orb ${micStatus === 'listening' ? 'is-listening' : ''}`}
                 onClick={bargeIn}
                 aria-label={
-                  micStatus === 'listening'
-                    ? 'Finish my answer'
-                    : isSpeaking
-                      ? 'Interrupt and speak'
+                  isSpeaking
+                    ? 'Interrupt and speak'
+                    : micStatus === 'listening'
+                      ? 'Listening'
                       : 'Start speaking'
                 }
               >
                 <span className="mic-ring ring-one" aria-hidden="true" />
                 <span className="mic-ring ring-two" aria-hidden="true" />
-                {micStatus === 'listening' ? <Square size={30} /> : <Mic size={36} />}
+                <Mic size={34} />
               </button>
               <div className="voice-copy">
                 <strong>
@@ -1138,12 +1297,12 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
                     : micStatus === 'listening'
                       ? 'Listening — speak naturally'
                       : isSpeaking
-                        ? 'Tap to interrupt'
+                        ? 'Speaking — talk over me any time'
                         : 'Tap to answer'}
                 </strong>
                 <p>
                   {micStatus === 'listening'
-                    ? `Tap the mic again when you are done. ${TUTOR_NAME} will respond.`
+                    ? 'Pause when you finish. The question stays open until you do.'
                     : 'You can also type below if the mic is not available.'}
                 </p>
                 {liveTranscript && (
@@ -1198,70 +1357,43 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
                   Hide typing
                 </button>
               )}
-              <button
-                type="button"
-                className={`button button-hint ${hintOpen ? 'is-on' : ''}`}
-                onClick={toggleHint}
-              >
-                <Lightbulb size={17} /> {hintOpen ? 'Hide hint' : 'Give me a hint'}
-              </button>
-              <button type="button" className="button button-ghost" onClick={sendSilence}>
-                <CircleHelp size={17} /> I&apos;m stuck
-              </button>
             </div>
             <p className="auto-listen-note">
               <ShieldCheck size={14} />
               {micStatus === 'unsupported'
                 ? 'This browser does not support live speech recognition. Typing is always available.'
-                : `${TUTOR_NAME} never talks over you. Tap the mic to interrupt at any time.`}
+                : `${TUTOR_NAME} never talks over you. Start speaking at any time and he will stop.`}
             </p>
           </article>
 
           <section className="recite-conversation" aria-label="Conversation">
             <div className="recite-conversation-head">
-              <p className="eyebrow">The conversation so far</p>
               <span className="soft-note">{conversation.length ? 'Saved to this session' : 'Your first question is waiting'}</span>
             </div>
-            {conversation.length === 0 ? (
-              <p className="muted">{TUTOR_NAME}&apos;s greeting and your answers will appear here.</p>
-            ) : (
-              conversation.map((turn, turnIndex) => (
-                <div key={`${turn.role}-${turnIndex}`} className={`recite-turn ${turn.role === 'student' ? 'is-student' : 'is-tutor'}`}>
-                  <span>{turn.role === 'student' ? user?.name ?? 'You' : TUTOR_NAME}</span>
-                  <p>{turn.text}</p>
-                </div>
-              ))
-            )}
+            <div
+              className="recite-conversation-body"
+              ref={transcriptRef}
+              role="log"
+              aria-live="polite"
+              aria-relevant="additions text"
+              aria-label="Conversation so far"
+              tabIndex={0}
+            >
+              {conversation.length === 0 ? (
+                <p className="muted">{TUTOR_NAME}&apos;s greeting and your answers will appear here.</p>
+              ) : (
+                conversation.map((turn, turnIndex) => (
+                  <div key={`${turn.role}-${turnIndex}`} className={`recite-turn ${turn.role === 'student' ? 'is-student' : 'is-tutor'}`}>
+                    <span>{turn.role === 'student' ? user?.name ?? 'You' : TUTOR_NAME}</span>
+                    <p>{turn.text}</p>
+                  </div>
+                ))
+              )}
+            </div>
           </section>
         </main>
 
         <aside className="recite-side">
-          <section className="recite-side-card">
-            <p className="eyebrow">What is landing</p>
-            <h2>{landed.length ? `${landed.length} point${landed.length === 1 ? '' : 's'} landed` : 'Start with what you know'}</h2>
-            {landed.length > 0 ? (
-              <div className="recite-chips">
-                {landed.map((label) => (
-                  <span key={label} className="recite-chip is-landed">
-                    <CheckCircle2 size={14} /> {label}
-                  </span>
-                ))}
-              </div>
-            ) : (
-              <p className="muted">No answer is marked wrong here. Say the part you remember and we will build from there.</p>
-            )}
-            {missing.length > 0 && (
-              <>
-                <p className="eyebrow recite-grow-label">Next to add</p>
-                <div className="recite-chips">
-                  {missing.slice(0, 3).map((label) => (
-                    <span key={label} className="recite-chip">{label}</span>
-                  ))}
-                </div>
-              </>
-            )}
-          </section>
-
           <section className="recite-side-card personal-card">
             <p className="eyebrow">Your tutor</p>
             <div className="recite-tutor-row">
@@ -1288,7 +1420,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
             </span>
             <div>
               <h3>No exam voice here</h3>
-              <p>You can stop, ask for a hint, or say “I don’t know” without losing the session.</p>
+              <p>You can stop, pause, or say “I don’t know” without losing the session.</p>
             </div>
           </section>
         </aside>
