@@ -163,7 +163,13 @@ export function StudentHomePage() {
           </span>
           <div>
             <strong>{user.xp} XP</strong>
-            <p>{data.recent_sessions.length ? `${data.recent_sessions.length} finished recitation${data.recent_sessions.length === 1 ? '' : 's'}` : 'Your first recitation earns XP'}</p>
+            <p>
+              {data.recent_sessions.length
+                ? `${data.recent_sessions.length} finished recitation${data.recent_sessions.length === 1 ? '' : 's'}`
+                : user.xp > 0
+                  ? 'Points from earlier practice'
+                  : 'Your first recitation earns XP'}
+            </p>
           </div>
         </div>
         <div className="stat-card stat-wide">
