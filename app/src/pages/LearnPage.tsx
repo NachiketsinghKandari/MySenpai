@@ -255,7 +255,9 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
             anything on this page.
           </p>
           <p className="learn-aside-note">
-            Answers are in English. In Practice you can answer in Hindi or Hinglish.
+            {chapter.language === 'hi'
+              ? 'Answers are in Hindi. In Practice you can answer in Hindi or Hinglish.'
+              : 'Answers are in English. In Practice you can answer in Hindi or Hinglish.'}
           </p>
         </aside>
       </div>

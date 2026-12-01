@@ -374,6 +374,194 @@ QUESTIONS: list[dict] = [
 ]
 
 
+# A Hindi-medium chapter. The prompts, answers and recognition chunks are all
+# Devanagari because a "hi" session runs Sarvam's HI_IN model, which returns
+# Devanagari; Roman chunks would never match it.
+HINDI_QUESTIONS: list[dict] = [
+    {
+        "id": "q-hindi-sangya-definition",
+        "number": 1,
+        "kind": "recall",
+        "prompt": "What is a noun?",
+        "prompt_hi": "संज्ञा किसे कहते हैं?",
+        "prompt_hinglish": "Sangya kise kehte hain?",
+        "hint": "Think of a name: a person, a place, a thing, or a feeling.",
+        "hint_hi": "किसी व्यक्ति, स्थान, वस्तु या भाव के नाम के बारे में सोचो।",
+        "hint_hinglish": "Kisi vyakti, jagah, cheez ya bhaav ke naam ke baare mein socho.",
+        "expected_answer": (
+            "संज्ञा वह शब्द है जो किसी व्यक्ति, स्थान, वस्तु या भाव का नाम बताता है।"
+        ),
+        "recall_chunks": _chunks(
+            (
+                "नाम बताने वाला शब्द",
+                ["नाम बताता है", "नाम बताने वाला", "नाम बताती है", "naam batata hai"],
+                "नाम बताने वाला शब्द",
+                "संज्ञा किस चीज़ का नाम बताती है?",
+            ),
+            (
+                "व्यक्ति स्थान वस्तु या भाव",
+                [
+                    "व्यक्ति स्थान वस्तु भाव",
+                    "व्यक्ति स्थान और वस्तु",
+                    "व्यक्ति जगह चीज़ भाव",
+                ],
+                "व्यक्ति, स्थान, वस्तु या भाव",
+                "संज्ञा किन-किन का नाम बताती है?",
+            ),
+        ),
+        "key_points": ["संज्ञा की परिभाषा", "नाम बताने वाला शब्द", "व्यक्ति स्थान वस्तु भाव"],
+        "traps": [
+            {
+                "wrong_claim": "संज्ञा काम बताती है।",
+                "accepts": ["काम बताती है", "क्रिया बताती है"],
+                "correction": "काम बताने वाले शब्द क्रिया कहलाते हैं। संज्ञा नाम बताती है।",
+            }
+        ],
+        "follow_up": "अपने आस-पास की किसी एक चीज़ का नाम बताओ।",
+    },
+    {
+        "id": "q-hindi-vyaktivachak",
+        "number": 2,
+        "kind": "recall",
+        "prompt": "What is a proper noun? Give one example.",
+        "prompt_hi": "व्यक्तिवाचक संज्ञा क्या है? एक उदाहरण दीजिए।",
+        "prompt_hinglish": "Vyaktivachak sangya kya hai? Ek udaharan dijiye.",
+        "hint": "Think of one particular person or place, not the whole group.",
+        "hint_hi": "किसी एक खास व्यक्ति या जगह के नाम के बारे में सोचो, पूरे समूह के नहीं।",
+        "hint_hinglish": "Kisi ek khaas vyakti ya jagah ke naam ke baare mein socho.",
+        "expected_answer": (
+            "किसी एक विशेष व्यक्ति, स्थान या वस्तु के नाम को व्यक्तिवाचक संज्ञा कहते हैं; "
+            "जैसे राम, दिल्ली या ताजमहल।"
+        ),
+        "recall_chunks": _chunks(
+            (
+                "एक विशेष का नाम",
+                ["एक विशेष का नाम", "विशेष व्यक्ति का नाम", "खास नाम", "vishesh naam"],
+                "एक विशेष का नाम",
+                "व्यक्तिवाचक संज्ञा किसका नाम बताती है?",
+            ),
+            (
+                "उदाहरण राम दिल्ली ताजमहल",
+                ["राम", "दिल्ली", "ताजमहल", "राम और दिल्ली"],
+                "राम, दिल्ली या ताजमहल",
+                "एक व्यक्तिवाचक नाम बताओ।",
+            ),
+        ),
+        "key_points": ["विशेष नाम", "एक व्यक्ति या स्थान", "उदाहरण"],
+        "traps": [
+            {
+                "wrong_claim": "पूरे वर्ग का नाम व्यक्तिवाचक संज्ञा है।",
+                "accepts": ["पूरे वर्ग का नाम", "पूरे समूह का नाम"],
+                "correction": (
+                    "पूरे वर्ग का नाम जातिवाचक संज्ञा होता है; व्यक्तिवाचक एक विशेष का नाम है।"
+                ),
+            }
+        ],
+        "follow_up": "तुम्हारे शहर का नाम कौन-सी संज्ञा है?",
+    },
+    {
+        "id": "q-hindi-jativachak",
+        "number": 3,
+        "kind": "recall",
+        "prompt": "What is a common noun? Give two examples.",
+        "prompt_hi": "जातिवाचक संज्ञा क्या है? दो उदाहरण दीजिए।",
+        "prompt_hinglish": "Jativachak sangya kya hai? Do udaharan dijiye.",
+        "hint": "It names the whole group: any boy, any river, any city.",
+        "hint_hi": "यह पूरे समूह का नाम बताती है: कोई भी लड़का, कोई भी नदी, कोई भी शहर।",
+        "hint_hinglish": "Ye poore samuh ka naam batati hai: koi bhi ladka, nadi ya shehar.",
+        "expected_answer": (
+            "जो शब्द किसी पूरे वर्ग का नाम बताए, वह जातिवाचक संज्ञा है; "
+            "जैसे लड़का, नदी और शहर।"
+        ),
+        "recall_chunks": _chunks(
+            (
+                "पूरे वर्ग का नाम",
+                ["पूरे वर्ग का नाम", "पूरे समूह का नाम", "सबका नाम", "poore varg ka naam"],
+                "पूरे वर्ग का नाम",
+                "जातिवाचक संज्ञा किसका नाम बताती है?",
+            ),
+            (
+                "उदाहरण लड़का नदी शहर",
+                ["लड़का", "नदी", "शहर", "ladka", "nadi", "shehar"],
+                "लड़का, नदी या शहर",
+                "एक जातिवाचक नाम बताओ।",
+            ),
+        ),
+        "key_points": ["पूरा वर्ग", "सामान्य नाम", "उदाहरण"],
+        "traps": [
+            {
+                "wrong_claim": "जातिवाचक संज्ञा एक खास व्यक्ति का नाम है।",
+                "accepts": ["एक खास व्यक्ति का नाम", "विशेष व्यक्ति का नाम"],
+                "correction": "एक खास व्यक्ति का नाम व्यक्तिवाचक होता है; जातिवाचक पूरे वर्ग का नाम है।",
+            }
+        ],
+        "follow_up": "“नदी” व्यक्तिवाचक है या जातिवाचक?",
+    },
+    {
+        "id": "q-hindi-bhaavvachak",
+        "number": 4,
+        "kind": "recall",
+        "prompt": "Which kind of noun is “sweetness” (मिठास), and which is “Delhi” (दिल्ली)?",
+        "prompt_hi": "“मिठास” और “दिल्ली” कौन-सी संज्ञाएँ हैं?",
+        "prompt_hinglish": "“Mithaas” aur “Delhi” kaun-si sangya hain?",
+        "hint": "One is a feeling you cannot touch; the other is one particular city.",
+        "hint_hi": "एक भाव है जिसे छू नहीं सकते; दूसरा एक खास शहर है।",
+        "hint_hinglish": "Ek bhaav hai jise chhoo nahi sakte; doosra ek khaas shehar hai.",
+        "expected_answer": "मिठास भाववाचक संज्ञा है और दिल्ली व्यक्तिवाचक संज्ञा है।",
+        "recall_chunks": _chunks(
+            (
+                "मिठास भाववाचक",
+                ["मिठास भाववाचक", "मिठास भाववाचक है", "मिठास भाव है"],
+                "मिठास भाववाचक संज्ञा",
+                "मिठास किस तरह का भाव है?",
+            ),
+            (
+                "दिल्ली व्यक्तिवाचक",
+                ["दिल्ली व्यक्तिवाचक", "दिल्ली व्यक्तिवाचक है", "दिल्ली एक शहर है"],
+                "दिल्ली व्यक्तिवाचक संज्ञा",
+                "दिल्ली किस तरह का नाम है?",
+            ),
+        ),
+        "key_points": ["भाववाचक", "व्यक्तिवाचक", "भाव और विशेष नाम"],
+        "traps": [
+            {
+                "wrong_claim": "मिठास व्यक्तिवाचक संज्ञा है।",
+                "accepts": ["मिठास व्यक्तिवाचक", "मिठास खास नाम है"],
+                "correction": "मिठास एक भाव है, इसलिए भाववाचक संज्ञा है; दिल्ली व्यक्तिवाचक है।",
+            }
+        ],
+        "follow_up": "“सुंदरता” कौन-सी संज्ञा है?",
+    },
+]
+
+
+def _upsert_questions(db: Session, chapter: Chapter, questions: list[dict]) -> None:
+    """Write the seed questions for one chapter.
+
+    Updating an existing row is what carries new cues and accepts into a
+    database that was created before they were authored.
+    """
+    for data in questions:
+        question = db.get(Question, data["id"])
+        if question is None:
+            question = Question(id=data["id"], chapter_id=chapter.id)
+            db.add(question)
+        question.chapter_id = chapter.id
+        question.number = data["number"]
+        question.kind = data["kind"]
+        question.prompt = data["prompt"]
+        question.prompt_hi = data.get("prompt_hi")
+        question.prompt_hinglish = data.get("prompt_hinglish")
+        question.hint = data["hint"]
+        question.hint_hi = data.get("hint_hi")
+        question.hint_hinglish = data.get("hint_hinglish")
+        question.expected_answer = data["expected_answer"]
+        question.recall_chunks = data["recall_chunks"]
+        question.key_points = data["key_points"]
+        question.traps = data["traps"]
+        question.follow_up = data.get("follow_up")
+
+
 def _subject(session: Session, subject_id: str, name: str, code: str, *, is_language: bool, order: int) -> Subject:
     subject = session.get(Subject, subject_id)
     if subject:
@@ -481,28 +669,31 @@ def seed_demo_data() -> None:
             chapter.subject_id = "sub-science-7"
             chapter.language = chapter.language or "en"
 
-        for data in QUESTIONS:
-            # The seed is the source of truth for the demo chapter. Updating an
-            # existing row is what carries new cues and accepts into a database
-            # that was created before they were authored.
-            question = db.get(Question, data["id"])
-            if question is None:
-                question = Question(id=data["id"], chapter_id=chapter.id)
-                db.add(question)
-            question.chapter_id = chapter.id
-            question.number = data["number"]
-            question.kind = data["kind"]
-            question.prompt = data["prompt"]
-            question.prompt_hi = data.get("prompt_hi")
-            question.prompt_hinglish = data.get("prompt_hinglish")
-            question.hint = data["hint"]
-            question.hint_hi = data.get("hint_hi")
-            question.hint_hinglish = data.get("hint_hinglish")
-            question.expected_answer = data["expected_answer"]
-            question.recall_chunks = data["recall_chunks"]
-            question.key_points = data["key_points"]
-            question.traps = data["traps"]
-            question.follow_up = data.get("follow_up")
+        _upsert_questions(db, chapter, QUESTIONS)
+
+        hindi_chapter = db.get(Chapter, "chp-hindi-sangya")
+        if not hindi_chapter:
+            hindi_chapter = Chapter(
+                id="chp-hindi-sangya",
+                subject_id="sub-hindi-7",
+                class_level="Class 7",
+                title="संज्ञा और उसके भेद",
+                summary=(
+                    "नाम बताने वाले शब्द संज्ञा कहलाते हैं। इस पाठ में संज्ञा के भेद "
+                    "और उनके उदाहरण याद करेंगे।"
+                ),
+                language="hi",
+                ncert_ref="Class 7 Hindi · व्याकरण",
+                emoji="",
+                published=True,
+                sort_order=2,
+            )
+            db.add(hindi_chapter)
+            db.flush()
+        else:
+            hindi_chapter.subject_id = "sub-hindi-7"
+            hindi_chapter.language = "hi"
+        _upsert_questions(db, hindi_chapter, HINDI_QUESTIONS)
 
         assignment = db.get(Assignment, "asg-nutrition-7b")
         if not assignment:
