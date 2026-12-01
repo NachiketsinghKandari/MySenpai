@@ -126,10 +126,27 @@ _COPY: dict[str, dict[str, str]] = {
         "complete": "सही है — आपने पूरा समझाया।",
         "stop": "ठीक है। यहीं रुकते हैं।",
     },
+    "mr": {
+        "rung1": "तुमच्याकडे {items} आहे. {term}? {cue}",
+        "cue_only": "{cue}",
+        "rung2": "{term}?",
+        "rung3": "माझ्यासोबत म्हणा: {model}.",
+        "repeat": "तुम्ही {term} म्हणालात. {cue}",
+        "retell_ask": "तुमच्याकडे सर्व {count} भाग आहेत. आता पूर्ण उत्तर तुमच्या शब्दांत सांगा.",
+        "retell": "तुमच्याकडे सर्व {count} भाग आहेत. पूर्ण उत्तर एकदम सांगा.",
+        "retell_done": "इतके पुरेसे आहे. पुढे जाऊया.",
+        "advance": "पुढे जाऊया. पुढच्या वेळी {items} चा सराव करा.",
+        "advance_generic": "पुढे जाऊया. हे पुढच्या वेळी पुन्हा करू.",
+        "too_short": "{term}?",
+        "remaining": "तुमच्याकडे {items} आहे. {term}?",
+        "remaining_bare": "{term}?",
+        "complete": "बरोबर — तुम्ही पूर्ण समजावून सांगितले.",
+        "stop": "ठीक आहे. इथे थांबूया.",
+    },
 }
 
-# Marathi has no authored templates yet. English is read with the Marathi voice,
-# which handles the science loanwords; full Marathi copy is separate work.
+# Marathi templates are authored, not translated word-for-word: the tutor's
+# voice and the child's answer both run through Sarvam's MR_IN model.
 
 
 @dataclass(slots=True)
@@ -178,6 +195,9 @@ _STOP_VERBS = frozenset(
         "रोको",
         "बंद",
         "बस",
+        "थांब",
+        "थांबा",
+        "पुरे",
     }
 )
 _STOP_FILLER = frozenset(
@@ -211,6 +231,9 @@ _STOP_FILLER = frozenset(
         "we",
         "will",
         "would",
+        "आता",
+        "कृपया",
+        "झाले",
         "you",
     }
 )

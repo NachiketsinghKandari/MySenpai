@@ -124,7 +124,7 @@ export function StudentHomePage() {
               <CheckCircle2 size={16} /> Speak or type
             </span>
             <span>
-              <CheckCircle2 size={16} /> English, Hindi, Hinglish
+              <CheckCircle2 size={16} /> English, Hindi, Marathi
             </span>
             <span>
               <CheckCircle2 size={16} /> No timer pressure

@@ -47,9 +47,11 @@ export interface ApiQuestion {
   prompt: string;
   prompt_hi: string | null;
   prompt_hinglish: string | null;
+  prompt_mr: string | null;
   hint: string;
   hint_hi: string | null;
   hint_hinglish: string | null;
+  hint_mr: string | null;
   follow_up: string | null;
 }
 
@@ -355,6 +357,7 @@ export interface ApiStudyQuestion {
   prompt: string;
   prompt_hi: string | null;
   prompt_hinglish: string | null;
+  prompt_mr: string | null;
   answer: string;
   points: string[];
 }

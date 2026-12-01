@@ -58,9 +58,11 @@ class QuestionOut(ORMModel):
     prompt: str
     prompt_hi: str | None = None
     prompt_hinglish: str | None = None
+    prompt_mr: str | None = None
     hint: str
     hint_hi: str | None = None
     hint_hinglish: str | None = None
+    hint_mr: str | None = None
     follow_up: str | None = None
 
 
@@ -72,6 +74,7 @@ class StudyQuestionOut(BaseModel):
     prompt: str
     prompt_hi: str | None = None
     prompt_hinglish: str | None = None
+    prompt_mr: str | None = None
     answer: str
     points: list[str]
 

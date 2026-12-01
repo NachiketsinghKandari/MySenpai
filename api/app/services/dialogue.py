@@ -81,6 +81,8 @@ def question_text(question: Question, language: str = "en") -> str:
         return question.prompt_hi
     if language == "hinglish" and question.prompt_hinglish:
         return question.prompt_hinglish
+    if language == "mr" and question.prompt_mr:
+        return question.prompt_mr
     return question.prompt
 
 
@@ -89,6 +91,8 @@ def hint_text(question: Question, language: str = "en") -> str:
         return question.hint_hi
     if language == "hinglish" and question.hint_hinglish:
         return question.hint_hinglish
+    if language == "mr" and question.hint_mr:
+        return question.hint_mr
     return question.hint
 
 

@@ -48,6 +48,7 @@ def study_question_out(question: Question) -> StudyQuestionOut:
         prompt=question.prompt,
         prompt_hi=question.prompt_hi,
         prompt_hinglish=question.prompt_hinglish,
+        prompt_mr=question.prompt_mr,
         answer=question.expected_answer or "",
         points=points,
     )

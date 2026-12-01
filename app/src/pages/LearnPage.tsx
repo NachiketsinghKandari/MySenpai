@@ -164,6 +164,8 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
   }
 
   const { chapter, subject, questions } = detail;
+  const answerLanguageName =
+    chapter.language === 'hi' ? 'Hindi' : chapter.language === 'mr' ? 'Marathi' : 'English';
 
   return (
     <div className="page learn-page">
@@ -203,9 +205,11 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
                 const isSpeaking = speakingId === question.id;
                 const isPreparing = preparingId === question.id;
                 const prompt =
-                  chapter.language === 'hi' && question.prompt_hi
-                    ? question.prompt_hi
-                    : question.prompt;
+                  chapter.language === 'mr' && question.prompt_mr
+                    ? question.prompt_mr
+                    : chapter.language === 'hi' && question.prompt_hi
+                      ? question.prompt_hi
+                      : question.prompt;
                 return (
                 <li className="learn-sheet" key={question.id}>
                   <div className="learn-sheet-top">
@@ -267,9 +271,7 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
             anything on this page.
           </p>
           <p className="learn-aside-note">
-            {chapter.language === 'hi'
-              ? 'Answers are in Hindi. In Practice you can answer in Hindi or Hinglish.'
-              : 'Answers are in English. In Practice you can answer in Hindi or Hinglish.'}
+            {`Answers are in ${answerLanguageName}. Practice asks the same questions in ${answerLanguageName}.`}
           </p>
         </aside>
       </div>

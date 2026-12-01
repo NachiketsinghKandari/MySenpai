@@ -70,6 +70,29 @@ def init_db() -> None:
     Base.metadata.create_all(bind=engine)
     _ensure_session_audio_columns()
     _ensure_chapter_language_column()
+    _ensure_question_language_columns()
+
+
+def _ensure_question_language_columns() -> None:
+    """Add the Marathi prompt and hint to older databases.
+
+    Like the chapter-language column, this is additive and there is no
+    migration runner; Turso and SQLite both accept the idempotent ALTER.
+    """
+    additions = {
+        "prompt_mr": "TEXT",
+        "hint_mr": "TEXT",
+    }
+    with engine.begin() as connection:
+        existing = {
+            row[1]
+            for row in connection.execute(text("PRAGMA table_info('questions')")).all()
+        }
+        for column, ddl in additions.items():
+            if column not in existing:
+                connection.execute(
+                    text(f"ALTER TABLE questions ADD COLUMN {column} {ddl}")
+                )
 
 
 def _ensure_chapter_language_column() -> None:

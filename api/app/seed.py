@@ -517,6 +517,131 @@ HINDI_QUESTIONS: list[dict] = [
         "follow_up": "तुम अपनों के लिए क्या त्याग कर सकते हो?",
     },
 ]
+# A Marathi prose chapter. The story is original; the questions are ours. A
+# "mr" session runs Sarvam's MR_IN model, which returns Devanagari, so the
+# recognition chunks are Devanagari too.
+MARATHI_QUESTIONS: list[dict] = [
+    {
+        "id": "q-marathi-bhitra-name",
+        "number": 1,
+        "kind": "recall",
+        "prompt": "What was the dog's name in the story?",
+        "prompt_hi": "कहानी में कुत्ते का नाम क्या था?",
+        "prompt_mr": "गोष्टीतील कुत्र्याचे नाव काय होते?",
+        "hint": "It is a short, common name for a dog.",
+        "hint_hi": "यह कुत्ते का छोटा और आम नाम है।",
+        "hint_mr": "हे कुत्र्याचे छोटे आणि सोपे नाव आहे.",
+        "expected_answer": "गोष्टीतील कुत्र्याचे नाव भुलू होते.",
+        "recall_chunks": _chunks(
+            (
+                "कुत्र्याचे नाव भुलू",
+                ["भुलू", "नाव भुलू", "bhulu"],
+                "भुलू",
+                "कुत्र्याला काय म्हणतात?",
+            ),
+        ),
+        "key_points": ["भुलू", "कुत्र्याचे नाव"],
+        "traps": [],
+        "follow_up": "भुलू कुठे राहत होता?",
+    },
+    {
+        "id": "q-marathi-bhitra-fear",
+        "number": 2,
+        "kind": "recall",
+        "prompt": "What was Bhulu afraid of?",
+        "prompt_hi": "भुलू को किस बात का डर था?",
+        "prompt_mr": "भुलूला कशाची भीती वाटत होती?",
+        "hint": "Two things: a loud sound and bad weather.",
+        "hint_hi": "दो चीज़ें: तेज़ आवाज़ और खराब मौसम।",
+        "hint_mr": "दोन गोष्टी: मोठा आवाज आणि वाईट हवामान.",
+        "expected_answer": "भुलूला मोठ्या आवाजाची आणि वादळाची भीती वाटत होती.",
+        "recall_chunks": _chunks(
+            (
+                "मोठ्या आवाजाची भीती",
+                ["मोठ्या आवाजाची", "आवाजाची भीती", "मोठा आवाज"],
+                "मोठा आवाज",
+                "कोणत्या आवाजाची भीती?",
+            ),
+            (
+                "वादळाची भीती",
+                ["वादळ", "वादळाची भीती", "पाऊस"],
+                "वादळ",
+                "हवामान कसे होते?",
+            ),
+        ),
+        "key_points": ["मोठा आवाज", "वादळ", "भीती"],
+        "traps": [],
+        "follow_up": "भुलू भीतीपुढे काय करायचा?",
+    },
+    {
+        "id": "q-marathi-bhitra-rain",
+        "number": 3,
+        "kind": "recall",
+        "prompt": "What did Bhulu do on the rainy night?",
+        "prompt_hi": "बारिश की रात भुलू ने क्या किया?",
+        "prompt_mr": "पावसाळी रात्री भुलूने काय केले?",
+        "hint": "He stopped hiding and went towards the stream.",
+        "hint_hi": "उसने छिपना छोड़ा और नाले की ओर दौड़ा।",
+        "hint_mr": "त्याने लपणे सोडले आणि ओढ्याकडे धावले.",
+        "expected_answer": (
+            "पावसाळी रात्री भुलू ओढ्याकडे धावला आणि पाण्यात अडकलेल्या मुलांना सुरक्षित बाहेर काढले."
+        ),
+        "recall_chunks": _chunks(
+            (
+                "ओढ्याकडे धावला",
+                ["ओढ्याकडे", "धावला", "पाण्याकडे गेला"],
+                "ओढ्याकडे धावला",
+                "भुलू कुठे गेला?",
+            ),
+            (
+                "मुलांना वाचवले",
+                ["मुलांना वाचवले", "मुलांना बाहेर काढले", "लहान मुलांना"],
+                "मुलांना वाचवले",
+                "भुलूने कुणाला मदत केली?",
+            ),
+        ),
+        "key_points": ["ओढा", "पूर", "मुलांना वाचवणे"],
+        "traps": [
+            {
+                "wrong_claim": "भुलू पळून गेला.",
+                "accepts": ["पळून गेला", "लपून बसला"],
+                "correction": "भुलू पळाला नाही; तो धावला आणि मुलांना वाचवले.",
+            }
+        ],
+        "follow_up": "गावातील लोकांनी भुलूला काय दिले?",
+    },
+    {
+        "id": "q-marathi-bhitra-lesson",
+        "number": 4,
+        "kind": "recall",
+        "prompt": "What does the story teach us?",
+        "prompt_hi": "कहानी से हमें क्या सीख मिलती है?",
+        "prompt_mr": "गोष्टीतून काय शिकायला मिळते?",
+        "hint": "Being afraid is not the same as being useless.",
+        "hint_hi": "डरना और बेकार होना एक बात नहीं है।",
+        "hint_mr": "भिणे आणि निरुपयोगी असणे वेगळे आहे.",
+        "expected_answer": (
+            "भीती असली तरी योग्य वेळी धाडस दाखवावे आणि दुसऱ्यांना मदत करावी."
+        ),
+        "recall_chunks": _chunks(
+            (
+                "भीती असली तरी धाडस",
+                ["भीती असली तरी", "धाडस", "हिंमत"],
+                "भीती असली तरी धाडस",
+                "भीती असताना काय करावे?",
+            ),
+            (
+                "दुसऱ्यांना मदत",
+                ["दुसऱ्यांना मदत", "मदत करावी", "मदत"],
+                "दुसऱ्यांना मदत",
+                "कुणाला मदत करावी?",
+            ),
+        ),
+        "key_points": ["धाडस", "मदत", "भीतीवर मात"],
+        "traps": [],
+        "follow_up": "तुम्ही भीतीवर मात कशी कराल?",
+    },
+]
 
 def _upsert_questions(db: Session, chapter: Chapter, questions: list[dict]) -> None:
     """Write the seed questions for one chapter.
@@ -535,9 +660,11 @@ def _upsert_questions(db: Session, chapter: Chapter, questions: list[dict]) -> N
         question.prompt = data["prompt"]
         question.prompt_hi = data.get("prompt_hi")
         question.prompt_hinglish = data.get("prompt_hinglish")
+        question.prompt_mr = data.get("prompt_mr")
         question.hint = data["hint"]
         question.hint_hi = data.get("hint_hi")
         question.hint_hinglish = data.get("hint_hinglish")
+        question.hint_mr = data.get("hint_mr")
         question.expected_answer = data["expected_answer"]
         question.recall_chunks = data["recall_chunks"]
         question.key_points = data["key_points"]
@@ -677,6 +804,30 @@ def seed_demo_data() -> None:
             hindi_chapter.subject_id = "sub-hindi-7"
             hindi_chapter.language = "hi"
         _upsert_questions(db, hindi_chapter, HINDI_QUESTIONS)
+
+        marathi_chapter = db.get(Chapter, "chp-marathi-bhitra-kutra")
+        if not marathi_chapter:
+            marathi_chapter = Chapter(
+                id="chp-marathi-bhitra-kutra",
+                subject_id="sub-marathi-7",
+                class_level="Class 7",
+                title="भित्रा कुत्रा",
+                summary=(
+                    "एका गावात भुलू नावाचा भित्रा कुत्रा राहत होता. पावसाळी रात्री त्याने "
+                    "आपली भीती बाजूला ठेवली आणि मुलांना वाचवले."
+                ),
+                language="mr",
+                ncert_ref="Class 7 Marathi · गद्य",
+                emoji="",
+                published=True,
+                sort_order=3,
+            )
+            db.add(marathi_chapter)
+            db.flush()
+        else:
+            marathi_chapter.subject_id = "sub-marathi-7"
+            marathi_chapter.language = "mr"
+        _upsert_questions(db, marathi_chapter, MARATHI_QUESTIONS)
 
         # The first Hindi draft was a grammar chapter. Remove it from databases
         # that already seeded it, but never touch a chapter a student used or a
