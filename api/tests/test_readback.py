@@ -3,6 +3,10 @@ from __future__ import annotations
 import asyncio
 from types import SimpleNamespace
 
+import pytest
+
+from app.models import QuestionProgress
+from app.seed import HINDI_QUESTIONS, MARATHI_QUESTIONS
 from app.services.pipecat_tutor import TutorProcessor
 
 
@@ -131,6 +135,117 @@ def test_readback_ignores_text_while_senpai_is_speaking():
 
     assert tutor._readback_text == ""
     assert tutor.sent == []
+
+
+def _seeded_question(language: str):
+    """A production Hindi/Marathi question, chunks and all."""
+    source = HINDI_QUESTIONS if language == "hi" else MARATHI_QUESTIONS
+    data = source[0]
+    return SimpleNamespace(
+        id=data["id"],
+        expected_answer=data["expected_answer"],
+        recall_chunks=data["recall_chunks"],
+        follow_up=data.get("follow_up"),
+    )
+
+
+def _readback_harness(language: str):
+    tutor = _tutor()
+    question = _seeded_question(language)
+    progress = QuestionProgress(
+        id="prg-test",
+        session_id="ses-test",
+        question_id=question.id,
+        stage="retell",
+        attempts=1,
+        landed_labels=[],
+        missing_labels=[],
+        complete=False,
+    )
+    tutor.session = SimpleNamespace(
+        id="ses-test", status="active", language=language
+    )
+    tutor.index = 0
+    tutor.questions = [question]
+    tutor.progress = {question.id: progress}
+    tutor.lock = asyncio.Lock()
+    tutor._pending_turns = []
+    tutor._pending_obs = []
+    tutor._graded_turn_text = ""
+    tutor._graded_turn_at = 0.0
+    closed: list[bool] = []
+
+    def close_and_advance(q, p, *, complete):
+        closed.append(complete)
+
+    async def advance(*args, **kwargs):
+        return None
+
+    tutor._close_and_advance = close_and_advance  # type: ignore[method-assign]
+    tutor._advance = advance  # type: ignore[method-assign]
+    return tutor, question, progress, closed
+
+
+@pytest.mark.parametrize("language", ["hi", "mr"])
+def test_seeded_readback_completes_in_hindi_and_marathi(language):
+    """The child reads the model answer back; STT supplies Devanagari.
+
+    Deepgram runs Hindi/Marathi on Nova-3 with the base ``hi``/``mr`` language
+    tag, so the read-along text is Devanagari exactly like the seeded chunks.
+    """
+    tutor, question, progress, closed = _readback_harness(language)
+    expected = question.expected_answer
+    words = expected.split()
+    split = len(words) // 2
+
+    assert asyncio.run(tutor._start_readback(question, progress)) is True
+    assert tutor.spoken == [(expected, False)]
+
+    # Deepgram commits a segment at each pause, so the read-along arrives in
+    # pieces; every piece must be kept.
+    asyncio.run(
+        tutor.handle_student_text(" ".join(words[:split]), source="deepgram")
+    )
+    asyncio.run(
+        tutor.handle_student_text(" ".join(words[split:]), source="deepgram")
+    )
+    heard = [message for message in tutor.sent if message["type"] == "readback.result"]
+    assert heard[-1]["text"] == expected
+
+    asyncio.run(tutor.handle_readback_done(""))
+
+    labels = [str(chunk["label"]) for chunk in question.recall_chunks]
+    assert closed == [True]
+    assert progress.complete is True
+    assert progress.missing_labels == []
+    assert progress.landed_labels == labels
+    assert tutor.sent[-2]["type"] == "transcript.final"
+    assert tutor.sent[-2]["source"] == "readback"
+    assert tutor.sent[-2]["text"] == expected
+
+
+@pytest.mark.parametrize(
+    "language,partial,landed_count",
+    [
+        # Hindi has two points; "हामिद" covers only the first.
+        ("hi", "हामिद", 1),
+        # Marathi's first question has one point; "गोष्टी" is not it.
+        ("mr", "गोष्टी", 0),
+    ],
+)
+def test_partial_readback_advances_without_credit(language, partial, landed_count):
+    """Saying only part of the answer does not fake the missing points."""
+    tutor, question, progress, closed = _readback_harness(language)
+
+    assert asyncio.run(tutor._start_readback(question, progress)) is True
+    asyncio.run(tutor.handle_student_text(partial, source="deepgram"))
+    asyncio.run(tutor.handle_readback_done(""))
+
+    labels = [str(chunk["label"]) for chunk in question.recall_chunks]
+    assert closed == [False]
+    assert progress.complete is False
+    assert progress.landed_labels == labels[:landed_count]
+    assert progress.missing_labels == labels[landed_count:]
 
 
 def test_speak_stops_the_rest_of_a_line_after_a_barge_in():

@@ -57,8 +57,10 @@ def test_non_finalizing_deepgram_still_handles_start_frames():
 
 def test_deepgram_language_is_mapped_per_session_language():
     assert DEEPGRAM_LANGUAGES["en"] is Language.EN_IN
-    assert DEEPGRAM_LANGUAGES["hi"] is Language.HI_IN
-    assert DEEPGRAM_LANGUAGES["mr"] is Language.MR_IN
+    # Nova-3 rejects the region-tagged "hi-IN"/"mr-IN" tags on the streaming
+    # handshake; its supported streaming tags are the base "hi" and "mr".
+    assert DEEPGRAM_LANGUAGES["hi"] is Language.HI
+    assert DEEPGRAM_LANGUAGES["mr"] is Language.MR
     # Hinglish is Roman script; hi-IN would return Devanagari and break grading.
     assert DEEPGRAM_LANGUAGES["hinglish"] is Language.EN_IN
 

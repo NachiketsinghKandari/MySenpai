@@ -53,11 +53,13 @@ STT_LANGUAGES = {
 
 # Deepgram needs an explicit language per session. Hinglish stays on en-IN:
 # the grader expects Roman-script tokens, and hi-IN would return Devanagari.
+# Nova-3 streams Hindi and Marathi under the base tags ("hi", "mr"); the
+# region-tagged "hi-IN" variant is rejected at the WebSocket handshake.
 DEEPGRAM_LANGUAGES = {
     "en": Language.EN_IN,
-    "hi": Language.HI_IN,
+    "hi": Language.HI,
     "hinglish": Language.EN_IN,
-    "mr": Language.MR_IN,
+    "mr": Language.MR,
 }
 
 TTS_LANGUAGES = {
