@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 import asyncio
+import time
 from types import SimpleNamespace
 
 import pytest
 
 from app.models import QuestionProgress
 from app.seed import HINDI_QUESTIONS, MARATHI_QUESTIONS
+from app.services.dialogue import evaluate_answer
 from app.services.pipecat_tutor import TutorProcessor
 
 
@@ -14,6 +16,7 @@ def _tutor() -> TutorProcessor:
     tutor = object.__new__(TutorProcessor)
     tutor._readback_mode = False
     tutor._readback_text = ""
+    tutor._readback_target = ""
     tutor._awaiting_echo = False
     tutor._echo_reference = "old line"
     tutor._assistant_speaking = False
@@ -59,9 +62,20 @@ def test_readback_models_the_whole_answer_and_waits():
     assert tutor._echo_reference == ""
 
 
-def test_readback_without_a_written_answer_falls_back():
+def test_readback_without_a_written_answer_uses_the_key_points():
     tutor = _tutor()
     started = asyncio.run(tutor._start_readback(_question(""), SimpleNamespace()))
+
+    assert started is True
+    assert tutor._readback_mode is True
+    assert tutor.spoken == [("plants make food", False)]
+    assert tutor.sent[0]["answer"] == "plants make food"
+
+
+def test_readback_with_no_target_at_all_falls_back():
+    tutor = _tutor()
+    question = SimpleNamespace(id="q1", expected_answer="", recall_chunks=[])
+    started = asyncio.run(tutor._start_readback(question, SimpleNamespace()))
 
     assert started is False
     assert tutor._readback_mode is False
@@ -143,8 +157,17 @@ def _seeded_question(language: str):
     data = source[0]
     return SimpleNamespace(
         id=data["id"],
+        prompt=data.get("prompt", ""),
+        prompt_hi=data.get("prompt_hi"),
+        prompt_hinglish=data.get("prompt_hinglish"),
+        prompt_mr=data.get("prompt_mr"),
+        hint=data.get("hint", ""),
+        hint_hi=data.get("hint_hi"),
+        hint_hinglish=data.get("hint_hinglish"),
+        hint_mr=data.get("hint_mr"),
         expected_answer=data["expected_answer"],
         recall_chunks=data["recall_chunks"],
+        traps=data.get("traps", []),
         follow_up=data.get("follow_up"),
     )
 
@@ -246,6 +269,331 @@ def test_partial_readback_advances_without_credit(language, partial, landed_coun
     assert progress.complete is False
     assert progress.landed_labels == labels[:landed_count]
     assert progress.missing_labels == labels[landed_count:]
+
+
+def _handler_harness(language: str):
+    """A tutor wired for handle_student_text(), with the DB/grader stubbed.
+
+    This is the missing link between evaluate_answer() returning
+    awaiting_echo and the live handler actually opening the readback.
+    """
+    tutor = _tutor()
+    question = _seeded_question(language)
+    progress = QuestionProgress(
+        id="prg-test",
+        session_id="ses-test",
+        question_id=question.id,
+        stage="collect",
+        attempts=0,
+        landed_labels=[],
+        missing_labels=[str(chunk["label"]) for chunk in question.recall_chunks],
+        complete=False,
+    )
+    tutor.session = SimpleNamespace(
+        id="ses-test", status="active", language=language
+    )
+    tutor.index = 0
+    tutor.questions = [question]
+    tutor.progress = {question.id: progress}
+    tutor.lock = asyncio.Lock()
+    tutor._pending_turns = []
+    tutor._pending_obs = []
+    tutor._graded_turn_text = ""
+    tutor._graded_turn_at = 0.0
+    tutor._coach_task = None
+    tutor._idle_timer = None
+    tutor._grade_epoch = 0
+    tutor._pending_stt = ""
+    tutor._last_interim = ""
+    tutor._turn_started_at = None
+    tutor._segment_count = 0
+    tutor._coach_steps = {question.id: 0}
+    tutor._said_lines = set()
+    tutor._last_coach_line = ""
+    tutor._pause_nudge_at = 0.0
+    tutor._last_student_text = ""
+    tutor._awaiting_echo = False
+
+    async def run_db(work):
+        return work()
+
+    def apply(question_, progress_, text, source, semantic_landed=None):
+        result = evaluate_answer(
+            question_,
+            text,
+            landed=list(progress_.landed_labels or []),
+            stage=progress_.stage,
+            attempts=progress_.attempts,
+            awaiting_echo=tutor._awaiting_echo,
+            language=language,
+        )
+        progress_.stage = result.stage
+        progress_.attempts = int(result.meta.get("attempts", progress_.attempts + 1))
+        progress_.landed_labels = result.landed
+        progress_.missing_labels = result.missing
+        tutor._awaiting_echo = bool(result.meta.get("awaiting_echo"))
+        return result, {
+            "stage": progress_.stage,
+            "landed_labels": progress_.landed_labels,
+            "missing_labels": progress_.missing_labels,
+            "complete": False,
+        }
+
+    tutor._run_db = run_db  # type: ignore[method-assign]
+    tutor._apply_student_turn = apply  # type: ignore[method-assign]
+    return tutor, question, progress
+
+
+@pytest.mark.parametrize("language", ["hi", "mr"])
+def test_explicit_help_on_the_voice_path_opens_readback(language, monkeypatch):
+    """The live handler, not just evaluate_answer, must start the readback."""
+    tutor, question, progress = _handler_harness(language)
+    help_text = "मुझे नहीं पता" if language == "hi" else "मला माहीत नाही"
+
+    async def no_coverage(*args, **kwargs):
+        return []
+
+    monkeypatch.setattr(
+        "app.services.pipecat_tutor.check_coverage", no_coverage
+    )
+
+    asyncio.run(tutor.handle_student_text(help_text, source="typed"))
+
+    assert tutor._readback_mode is True
+    assert tutor._awaiting_echo is True
+    assert tutor._echo_reference == ""
+    reveal = [m for m in tutor.sent if m["type"] == "answer.reveal"]
+    assert reveal and reveal[-1]["mode"] == "say"
+    assert reveal[-1]["answer"] == question.expected_answer
+    assert tutor.spoken == [(question.expected_answer, False)]
+    # The partial model rung must not be spoken before the full answer, and no
+    # question may follow it in the same turn.
+    assert not any("?" in text for text, _ in tutor.spoken)
+    assert not any(text != question.expected_answer for text, _ in tutor.spoken)
+
+
+def test_partial_readback_keeps_missing_points_after_the_real_close():
+    """The real close must not erase what the child missed."""
+    tutor, question, progress, _ = _readback_harness("hi")
+    tutor.db = SimpleNamespace(commit=lambda: None)
+    tutor._pending_turns = []
+    tutor._pending_obs = []
+    tutor._coach_steps = {question.id: 0}
+    tutor.session.current_question_index = 0
+    labels = [str(chunk["label"]) for chunk in question.recall_chunks]
+    progress.landed_labels = labels[:1]
+    progress.missing_labels = labels[1:]
+    progress.complete = False
+
+    TutorProcessor._close_and_advance(tutor, question, progress, complete=False)
+
+    assert progress.complete is False
+    assert progress.missing_labels == labels[1:]
+    assert tutor.index == 1
+    assert tutor._awaiting_echo is False
+
+
+def test_complete_readback_clears_the_missing_points():
+    tutor, question, progress, _ = _readback_harness("hi")
+    tutor.db = SimpleNamespace(commit=lambda: None)
+    tutor._pending_turns = []
+    tutor._pending_obs = []
+    tutor._coach_steps = {question.id: 0}
+    tutor.session.current_question_index = 0
+    progress.complete = True
+    progress.missing_labels = ["stale"]
+
+    TutorProcessor._close_and_advance(tutor, question, progress, complete=True)
+
+    assert progress.missing_labels == []
+
+
+def test_readback_fallback_target_credits_a_verbatim_read():
+    """Spoken and label may differ; reading the model target still counts."""
+    tutor = _tutor()
+    question = SimpleNamespace(
+        id="q-fallback",
+        expected_answer="",
+        follow_up=None,
+        recall_chunks=[
+            {
+                "label": "plants make their own food",
+                "accepts": [],
+                "spoken": "leaves cook sugar",
+            }
+        ],
+    )
+    progress = QuestionProgress(
+        id="prg-fallback",
+        session_id="ses-test",
+        question_id=question.id,
+        stage="collect",
+        attempts=1,
+        landed_labels=[],
+        missing_labels=["plants make their own food"],
+        complete=False,
+    )
+    tutor.session = SimpleNamespace(
+        id="ses-test", status="active", language="en"
+    )
+    tutor.index = 0
+    tutor.questions = [question]
+    tutor.progress = {question.id: progress}
+    tutor.lock = asyncio.Lock()
+    tutor._pending_turns = []
+    tutor._pending_obs = []
+    tutor._graded_turn_text = ""
+    tutor._graded_turn_at = 0.0
+    closed: list[bool] = []
+    tutor._close_and_advance = (  # type: ignore[method-assign]
+        lambda q, p, *, complete: closed.append(complete)
+    )
+
+    async def advance(*args, **kwargs):
+        return None
+
+    tutor._advance = advance  # type: ignore[method-assign]
+    target = "leaves cook sugar"
+
+    assert asyncio.run(tutor._start_readback(question, progress)) is True
+    assert tutor._readback_target == target
+    asyncio.run(tutor.handle_readback_done(target))
+
+    assert progress.landed_labels == ["plants make their own food"]
+    assert closed == [True]
+
+
+def test_silence_with_no_attempts_does_not_arm_the_echo_flag():
+    """An unattended child must not return to a forced echo advance."""
+    tutor = _tutor()
+    question = SimpleNamespace(
+        id="q-silence",
+        expected_answer="Plants make food.",
+        hint="",
+        hint_hi=None,
+        hint_hinglish=None,
+        hint_mr=None,
+        recall_chunks=[{"label": "plants make food", "spoken": "plants make food"}],
+        follow_up=None,
+    )
+    progress = SimpleNamespace(
+        stage="collect",
+        attempts=0,
+        landed_labels=[],
+        missing_labels=["plants make food"],
+        complete=False,
+    )
+    tutor.session = SimpleNamespace(id="ses-test", status="active", language="en")
+    tutor.index = 0
+    tutor.questions = [question]
+    tutor.progress = {question.id: progress}
+    tutor.lock = asyncio.Lock()
+    tutor._coach_steps = {question.id: 2}
+    tutor._nudge_key = None
+    tutor._nudge_at = 0.0
+    tutor._said_lines = set()
+    tutor._last_coach_line = ""
+    tutor._pending_obs = []
+    tutor._pending_turns = []
+    tutor._readback_mode = False
+    readback_called = []
+
+    async def run_db(work):
+        return work()
+
+    tutor._run_db = run_db  # type: ignore[method-assign]
+
+    async def speak(text, *, echo_reference=True, pause_s=0.0):
+        tutor.spoken.append((text, echo_reference))
+
+    tutor.speak = speak  # type: ignore[method-assign]
+
+    async def start_readback(q, p):
+        readback_called.append(True)
+        return True
+
+    tutor._start_readback = start_readback  # type: ignore[method-assign]
+
+    asyncio.run(tutor._coach_on_silence_body())
+
+    assert readback_called == []
+    assert tutor._awaiting_echo is False
+
+
+def test_apply_student_turn_propagates_explicit_help():
+    """The real grading step must arm the echo flag the handler reads."""
+    tutor = _tutor()
+    question = _seeded_question("hi")
+    labels = [str(chunk["label"]) for chunk in question.recall_chunks]
+    progress = QuestionProgress(
+        id="prg-test",
+        session_id="ses-test",
+        question_id=question.id,
+        stage="collect",
+        attempts=0,
+        landed_labels=[],
+        missing_labels=labels,
+        complete=False,
+    )
+    tutor.session = SimpleNamespace(
+        id="ses-test", status="active", language="hi"
+    )
+    tutor.index = 0
+    tutor.questions = [question]
+    tutor._pending_turns = []
+    tutor._pending_obs = []
+    tutor._coach_steps = {question.id: 0}
+    tutor._last_student_text = ""
+    tutor._nudge_key = None
+    tutor._nudge_at = 0.0
+    tutor._awaiting_echo = False
+
+    result, _ = TutorProcessor._apply_student_turn(
+        tutor, question, progress, "मुझे नहीं पता", "typed"
+    )
+
+    assert result.meta["coach_reason"] == "explicit_help"
+    assert result.meta["awaiting_echo"] is True
+    assert tutor._awaiting_echo is True
+    assert progress.landed_labels == []
+
+
+def test_apply_student_turn_escalates_after_a_named_nudge():
+    """If the pause nudge just named the point, do not ask its cue next."""
+    tutor = _tutor()
+    question = _seeded_question("hi")
+    labels = [str(chunk["label"]) for chunk in question.recall_chunks]
+    progress = QuestionProgress(
+        id="prg-test",
+        session_id="ses-test",
+        question_id=question.id,
+        stage="collect",
+        attempts=1,
+        landed_labels=labels[1:],
+        missing_labels=[labels[0]],
+        complete=False,
+    )
+    tutor.session = SimpleNamespace(
+        id="ses-test", status="active", language="hi"
+    )
+    tutor.index = 0
+    tutor.questions = [question]
+    tutor._pending_turns = []
+    tutor._pending_obs = []
+    tutor._coach_steps = {question.id: 0}
+    tutor._last_student_text = ""
+    tutor._nudge_key = (labels[0], len(labels[1:]))
+    tutor._nudge_at = time.monotonic()
+    tutor._awaiting_echo = False
+
+    result, _ = TutorProcessor._apply_student_turn(
+        tutor, question, progress, "कहानी में एक बच्चा है", "typed"
+    )
+
+    assert result.meta["coach_step"] == 3
+    assert result.meta["awaiting_echo"] is True
+    assert result.assistant_text.startswith("मेरे साथ कहो")
+    assert "?" not in result.assistant_text
 
 
 def test_speak_stops_the_rest_of_a_line_after_a_barge_in():

@@ -365,6 +365,7 @@ class TutorProcessor(FrameProcessor):
         # the client confirms the read-along is finished.
         self._readback_mode = False
         self._readback_text = ""
+        self._readback_target = ""
         # Duplicate guard for Deepgram's interim final plus polished final for
         # the same child turn.
         self._graded_turn_text = ""
@@ -701,13 +702,27 @@ class TutorProcessor(FrameProcessor):
     ) -> tuple[Any, dict]:
         """Grade one turn and persist everything it changed. Runs in a thread."""
         self._turn("student", text)
+        landed_before = list(progress.landed_labels or [])
+        missing_before = [
+            label for label in chunk_labels(question) if label not in landed_before
+        ]
+        coach_step = self.coach_step(question.id)
+        # The 1.5 s pause nudge may already have named this point ("चिमटा?").
+        # Asking its cue immediately afterwards would repeat the answer-then-
+        # question contradiction across two turns. Escalate to the model instead.
+        if (
+            missing_before
+            and self._nudge_key == (missing_before[0], len(landed_before))
+            and time.monotonic() - self._nudge_at < 30
+        ):
+            coach_step = max(coach_step, 2)
         result = evaluate_answer(
             question,
             text,
-            landed=list(progress.landed_labels or []),
+            landed=landed_before,
             stage=progress.stage,
             attempts=progress.attempts,
-            coach_step=self.coach_step(question.id),
+            coach_step=coach_step,
             previous_text=self._last_student_text,
             awaiting_echo=self._awaiting_echo,
             language=self.session.language,
@@ -1558,9 +1573,15 @@ class TutorProcessor(FrameProcessor):
         """
         answer = str(getattr(question, "expected_answer", "") or "").strip()
         if not answer:
+            # Uploaded chapters sometimes have no written answer. The key
+            # points are still a usable read-along target, and a child who says
+            # "I don't know" must not be left without the model.
+            answer = " ".join(spoken_points(question)).strip()
+        if not answer:
             return False
         self._readback_mode = True
         self._readback_text = ""
+        self._readback_target = answer
         self._awaiting_echo = True
         # A delayed duplicate of the turn that triggered this readback must not
         # be mistaken for the child reading.
@@ -1597,9 +1618,15 @@ class TutorProcessor(FrameProcessor):
         # partial was only the final clause; prefer the fuller transcript.
         text = merge_transcript(self._readback_text, text).strip()
         if not text:
+            self._readback_mode = False
+            self._readback_text = ""
+            self._readback_target = ""
+            self._awaiting_echo = False
             return
         self._readback_mode = False
         self._readback_text = ""
+        target = self._readback_target
+        self._readback_target = ""
         self._awaiting_echo = False
         async with self.lock:
             current = self._current()
@@ -1608,7 +1635,7 @@ class TutorProcessor(FrameProcessor):
             question, progress = current
             labels = chunk_labels(question)
             covered = set(matched_labels(question.recall_chunks, text))
-            if answer_matches_expected(
+            if normalize(text) == normalize(target) or answer_matches_expected(
                 text, getattr(question, "expected_answer", "")
             ):
                 covered = set(labels)
@@ -1650,9 +1677,18 @@ class TutorProcessor(FrameProcessor):
         await self._advance("", advanced=True)
 
     def _close_progress(
-        self, question: Question, progress: QuestionProgress, *, commit: bool = True
+        self,
+        question: Question,
+        progress: QuestionProgress,
+        *,
+        complete: bool = False,
+        commit: bool = True,
     ) -> None:
-        progress.missing_labels = []
+        # A partial readback still closes the question, but the summary must
+        # remember what was missed. Clearing it unconditionally made an
+        # incomplete readback look complete in the saved session.
+        if complete:
+            progress.missing_labels = []
         self._awaiting_echo = False
         self._coach_steps[question.id] = 0
         if commit:
@@ -1669,7 +1705,7 @@ class TutorProcessor(FrameProcessor):
         if complete:
             progress.complete = True
         self._flush_pending(commit=False)
-        self._close_progress(question, progress, commit=False)
+        self._close_progress(question, progress, complete=complete, commit=False)
         self._advance_index(commit=False)
         self.db.commit()
 
@@ -1758,7 +1794,6 @@ class TutorProcessor(FrameProcessor):
             self._nudge_key = first_key
             self._nudge_at = time.monotonic()
             self._coach_steps[question.id] = decision.step
-            self._awaiting_echo = decision.awaiting_echo
             self._last_coach_line = decision.text
             await self._run_db(lambda: self._record_coach(question, decision))
             logger.info(
@@ -1769,11 +1804,14 @@ class TutorProcessor(FrameProcessor):
                 len(missing),
                 len(landed),
             )
-            if (
-                decision.awaiting_echo
-                and silence_may_advance(progress.attempts)
-                and await self._start_readback(question, progress)
-            ):
+            readback_started = False
+            if decision.awaiting_echo and silence_may_advance(progress.attempts):
+                readback_started = await self._start_readback(question, progress)
+            # Only an actually-open read-along may leave the echo flag armed. A
+            # child who never attempted keeps the question open; treating their
+            # return as a failed echo would force-advance them.
+            self._awaiting_echo = readback_started
+            if readback_started:
                 # The child has tried and is stuck: model the whole answer and
                 # keep the turn open for the read-along.
                 return

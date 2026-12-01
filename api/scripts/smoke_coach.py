@@ -82,52 +82,71 @@ async def main() -> None:
         intro = await next_event(socket, ASSISTANT)
         check("intro names the question", "photosynthesis" in intro["text"].lower(), intro["text"])
 
-        # 1. The child says nothing at all. The server nudges after ~6 s.
+        # 1. Silence gets the cue for the first missing point, not a recap or
+        # the answer word.
         silence = await next_event(socket, ASSISTANT, timeout=20)
         check(
-            "silence starts the ladder",
-            "one part" in silence["text"].lower() or "still missing" in silence["text"].lower(),
+            "silence asks the cue",
+            silence["text"].rstrip().endswith("?")
+            and "still missing" not in silence["text"].lower()
+            and "one part" not in silence["text"].lower(),
             silence["text"],
         )
 
-        # 2. A partial answer names the missing point.
+        # 2. A partial answer asks the next cue without naming its answer.
         partial = await say(socket, "Plants make their own food using sunlight.")
-        check("partial answer names the gap", "still missing" in partial["text"].lower(), partial["text"])
-        check("partial answer asks a cue", partial["text"].rstrip().endswith("?"), partial["text"])
-
-        # 3. The same sentence again escalates instead of looping.
-        again = await say(socket, "Plants make their own food using sunlight.")
         check(
-            "repeat escalates instead of looping",
-            again["text"] != partial["text"] and again["text"].lower().startswith("the next part is"),
-            again["text"],
+            "partial asks the next cue",
+            partial["text"].rstrip().endswith("?")
+            and "carbon dioxide" not in partial["text"].lower(),
+            partial["text"],
         )
 
-        # 4. A third stall models the answer and asks for the echo.
-        model = await say(socket, "I don't know.")
-        check("third stall models the answer", "whole answer" in model["text"].lower(), model["text"])
-
-        # 5. An incomplete echo advances with the gaps recorded.
+        # 3. "I don't know" models the whole answer and opens the read-along.
         await socket.send(
             json.dumps(
                 {
                     "type": TRANSCRIPT,
-                    "text": "Plants use sunlight.",
+                    "text": "I don't know.",
                     "final": True,
                     "source": "typed",
                 }
             )
         )
-        advance = await next_event(socket, ASSISTANT)
-        check("echo with a gap moves on", advance["text"].lower().startswith("let's move on"), advance["text"])
-        following = await next_event(socket, ASSISTANT)
-        check("the next question follows", "chlorophyll" in following["text"].lower(), following["text"])
+        reveal = None
+        model = None
+        while reveal is None or model is None:
+            event = json.loads(await asyncio.wait_for(socket.recv(), timeout=30))
+            if event.get("type") == "answer.reveal":
+                reveal = event
+            elif event.get("type") == ASSISTANT:
+                model = event
+        print(f"  you: I don't know.\n  senpai: {model['text']}\n")
+        check(
+            "explicit help models the whole answer",
+            "photosynthesis is the process" in model["text"].lower(),
+            model["text"],
+        )
+        check(
+            "explicit help opens a say readback",
+            reveal.get("mode") == "say",
+            str(reveal.get("mode")),
+        )
 
-        # 6. On a fresh question, asking for help gives the next part immediately.
+        # 4. Reading it back closes the question and moves on.
+        await socket.send(json.dumps({"type": "readback", "text": model["text"]}))
+        following = await next_event(socket, ASSISTANT, timeout=20)
+        check(
+            "the next question follows the readback",
+            "chlorophyll" in following["text"].lower(),
+            following["text"],
+        )
+
+        # 5. The same help works on the fresh question.
         helped = await say(socket, "I don't know.")
         check(
-            "explicit help skips to the next part",
-            helped["text"].lower().startswith("the next part is"),
+            "explicit help models the next answer too",
+            "chlorophyll is the green pigment" in helped["text"].lower(),
             helped["text"],
         )
 

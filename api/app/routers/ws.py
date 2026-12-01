@@ -38,6 +38,7 @@ from ..services.dialogue import (
 )
 from ..services.coaching import copy_for
 from ..services.sarvam import SarvamError, SarvamSTT, SarvamTTS
+from ..services.text import merge_transcript, normalize
 
 router = APIRouter(tags=["voice"])
 logger = logging.getLogger(__name__)
@@ -90,6 +91,7 @@ class VoiceRunner:
             self.stt = SarvamSTT(settings)
         self._readback_mode = False
         self._readback_text = ""
+        self._readback_target = ""
         self._coach_steps: dict[str, int] = {}
         self._last_student_text = ""
 
@@ -186,9 +188,12 @@ class VoiceRunner:
     async def _start_readback(self, question: Question, progress: QuestionProgress) -> bool:
         answer = str(getattr(question, "expected_answer", "") or "").strip()
         if not answer:
+            answer = " ".join(spoken_points(question)).strip()
+        if not answer:
             return False
         self._readback_mode = True
         self._readback_text = ""
+        self._readback_target = answer
         await self.send(
             {
                 "type": "answer.reveal",
@@ -204,14 +209,22 @@ class VoiceRunner:
     async def handle_readback_done(self, text: str) -> None:
         logger.info("readback.done mode=%s text=%r", self._readback_mode, text[:80])
         if not self._readback_mode:
-            if text.strip():
-                await self.handle_student_text(text, source="readback")
+            # Mirror the live path: a queued model answer must never be filed
+            # as the child's answer to the next question.
+            logger.info("Ignored readback message outside read-along mode.")
             return
-        text = (text or self._readback_text or "").strip()
+        text = merge_transcript(self._readback_text, text).strip()
         if not text:
+            # A client that reports "done" with no heard text must not leave the
+            # session swallowing every later answer as readback.
+            self._readback_mode = False
+            self._readback_text = ""
+            self._readback_target = ""
             return
         self._readback_mode = False
         self._readback_text = ""
+        target = self._readback_target
+        self._readback_target = ""
         async with self.lock:
             current = self._current()
             if not current:
@@ -219,7 +232,7 @@ class VoiceRunner:
             question, progress = current
             labels = chunk_labels(question)
             covered = set(matched_labels(question.recall_chunks, text))
-            if answer_matches_expected(
+            if normalize(text) == normalize(target) or answer_matches_expected(
                 text, getattr(question, "expected_answer", "")
             ):
                 covered = set(labels)
@@ -244,7 +257,8 @@ class VoiceRunner:
                 )
             progress_payload = progress_out(progress).model_dump(mode="json")
             closed_index = self.index
-            progress.missing_labels = []
+            if progress.complete:
+                progress.missing_labels = []
             self._coach_steps[question.id] = 0
             self._last_student_text = ""
             self._commit()
@@ -261,7 +275,11 @@ class VoiceRunner:
             }
         )
         if self.index < len(self.questions):
-            await self.ask_current(intro="Next question.")
+            await self.ask_current(
+                intro=copy_for(self.session.language).get(
+                    "next_question", "Next question."
+                )
+            )
         else:
             await self.finalize()
 
@@ -272,7 +290,7 @@ class VoiceRunner:
         if not text:
             return
         if self._readback_mode:
-            self._readback_text = text
+            self._readback_text = merge_transcript(self._readback_text, text)
             await self.send({"type": "readback.result", "text": text})
             return
         async with self.lock:
@@ -388,7 +406,11 @@ class VoiceRunner:
                 self.session.current_question_index = self.index
                 self._commit()
                 if self.index < len(self.questions):
-                    await self.ask_current(intro="Next question.")
+                    await self.ask_current(
+                        intro=copy_for(self.session.language).get(
+                            "next_question", "Next question."
+                        )
+                    )
                 else:
                     await self.finalize()
             else:
@@ -481,6 +503,8 @@ class VoiceRunner:
                                 question,
                                 landed=list(progress.landed_labels or []),
                                 stage=progress.stage,
+                                step=self._coach_steps.get(question.id, 0),
+                                language=self.session.language,
                             )
                         )
                 elif kind == "hint":

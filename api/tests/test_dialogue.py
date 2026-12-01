@@ -52,8 +52,9 @@ def test_trap_wins_over_keywords():
 
 
 def test_partial_gets_next_phrase_not_full_answer():
+    q = question()
     result = evaluate_answer(
-        question(),
+        q,
         "Plants use sunlight.",
         landed=[],
         stage="ask",
@@ -62,6 +63,7 @@ def test_partial_gets_next_phrase_not_full_answer():
     assert result.landed == ["uses sunlight"]
     assert result.complete is False
     assert "carbon dioxide" in result.assistant_text
+    assert q.expected_answer not in result.assistant_text
 
 
 def test_full_answer_asks_for_independent_retell_then_follow_up():
@@ -127,7 +129,7 @@ def test_meaning_matches_when_the_words_differ():
         "examples are candles, bulbs and the sun",
     ]
     assert result.complete is True
-    assert "Next:" not in result.assistant_text
+    assert result.assistant_text == "That's right — you explained it fully."
 
 
 def test_written_answer_is_accepted_by_recall_without_the_model():
@@ -136,7 +138,7 @@ def test_written_answer_is_accepted_by_recall_without_the_model():
     result = evaluate_answer(q, q.expected_answer, landed=[], stage="collect", attempts=0)
     assert result.missing == []
     assert result.stage == "followup"
-    assert "Next:" not in result.assistant_text
+    assert "One more question: Which gas is released?" in result.assistant_text
 
 
 def test_unrelated_answer_is_not_accepted_by_recall():
@@ -156,7 +158,7 @@ def test_fluent_full_answer_closes_without_a_retell():
     full = "Plants use sunlight, carbon dioxide and water to make food and release oxygen."
     result = evaluate_answer(q, full, landed=[], stage="collect", attempts=0)
     assert result.stage == "followup"
-    assert "One more thought" in result.assistant_text
+    assert "One more question" in result.assistant_text
 
 
 def test_semantic_hit_must_be_a_question_label():

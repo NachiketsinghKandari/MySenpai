@@ -2,11 +2,12 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from app.seed import QUESTIONS
+from app.seed import HINDI_QUESTIONS, MARATHI_QUESTIONS, QUESTIONS
 from app.services.coaching import (
     BANNED_PHRASES,
     MAX_LINE_WORDS,
     advance_message,
+    copy_for,
     copy_violations,
     decide,
     find_repetition,
@@ -18,7 +19,7 @@ from app.services.coaching import (
     too_short_message,
 )
 from app.services.dialogue import evaluate_answer, silence_message
-from app.services.text import count_words
+from app.services.text import count_words, natural_list
 
 PHOTOSYNTHESIS = QUESTIONS[0]
 
@@ -27,9 +28,13 @@ def question(data: dict = PHOTOSYNTHESIS) -> SimpleNamespace:
     return SimpleNamespace(
         id=data["id"],
         prompt=data["prompt"],
+        prompt_hi=data.get("prompt_hi"),
+        prompt_hinglish=data.get("prompt_hinglish"),
+        prompt_mr=data.get("prompt_mr"),
         hint=data["hint"],
         hint_hi=data.get("hint_hi"),
         hint_hinglish=data.get("hint_hinglish"),
+        hint_mr=data.get("hint_mr"),
         follow_up=data.get("follow_up"),
         expected_answer=data["expected_answer"],
         recall_chunks=data["recall_chunks"],
@@ -44,7 +49,7 @@ def labels(data: dict = PHOTOSYNTHESIS) -> list[str]:
 # --- signals ---------------------------------------------------------------
 
 
-def test_two_landed_points_name_the_first_missing_term_and_its_cue():
+def test_a_cued_nudge_asks_the_question_without_naming_the_answer():
     q = question()
     landed = ["plants make their own food", "uses sunlight", "takes in carbon dioxide"]
     decision = decide(
@@ -54,10 +59,11 @@ def test_two_landed_points_name_the_first_missing_term_and_its_cue():
         stage="collect",
         step=0,
     )
-    assert "sunlight" in decision.text
-    assert "carbon dioxide" in decision.text
-    assert "What about Water" in decision.text
-    assert "What comes up from the roots?" in decision.text
+    # The cue is the ask. It must not also name the missing answer ("Water?")
+    # in the same breath: that gives the answer and asks for it at once.
+    assert decision.text == "What comes up from the roots?"
+    assert "Water" not in decision.text
+    assert "You have" not in decision.text
     assert decision.step == 1
     assert not decision.awaiting_echo
 
@@ -84,7 +90,7 @@ def test_ladder_is_one_rung_per_stalled_turn_then_the_model():
     assert third.awaiting_echo is True
     assert third.advance is False
     assert "plants making their own food" in third.text
-    assert q.expected_answer not in third.text
+    assert "?" not in third.text
 
 
 def test_explicit_help_goes_straight_to_the_model_and_readback():
@@ -110,7 +116,7 @@ def test_capped_ladder_stays_and_repeats_instead_of_moving_on():
     assert decision.awaiting_echo is True
     assert decision.text.startswith("Say it with me")
     assert "plants making their own food" in decision.text
-    assert q.expected_answer not in decision.text
+    assert "?" not in decision.text
 
 
 def test_explicit_help_during_echo_opens_the_full_readback():
@@ -124,7 +130,7 @@ def test_explicit_help_during_echo_opens_the_full_readback():
         attempts=1,
         awaiting_echo=True,
     )
-    assert result.assistant_text == ""
+    assert result.assistant_text.startswith("Say it with me")
     assert result.meta["awaiting_echo"] is True
     assert result.meta["coach_reason"] == "explicit_help"
     assert result.advance is False
@@ -142,7 +148,9 @@ def test_a_two_word_fragment_does_not_start_the_ladder():
     )
     assert result.meta["coach_step"] == 0
     assert result.meta.get("coach_reason") is None
-    assert "still missing" not in result.assistant_text
+    # It answers gently with the next point instead of starting the ladder.
+    assert result.stage == "collect"
+    assert result.assistant_text == "What about plants making their own food?"
 
 
 def test_a_landed_point_resets_the_ladder():
@@ -158,7 +166,8 @@ def test_a_landed_point_resets_the_ladder():
     )
     assert result.landed == ["uses sunlight"]
     assert result.meta["coach_step"] == 1
-    assert result.assistant_text.startswith("You have")
+    # The reset asks the next cue, without naming the missing answer.
+    assert result.assistant_text == "What do plants make for themselves?"
 
 
 # --- repetition ------------------------------------------------------------
@@ -192,7 +201,8 @@ def test_a_repeat_gets_one_line_then_the_next_rung():
         previous_text=sentence,
     )
     assert repeat.meta["coach_reason"] == "repeated"
-    assert repeat.assistant_text.startswith("You said")
+    assert repeat.assistant_text.startswith("You said that twice")
+    assert "chlorophyll" not in repeat.assistant_text.lower()
     assert repeat.meta["coach_step"] == 1
 
     again = evaluate_answer(
@@ -249,7 +259,7 @@ def test_retell_has_to_contain_the_points_on_its_own():
     q = question()
     result = evaluate_answer(
         q,
-        "I cannot remember now.",
+        "It happens in the leaf.",
         landed=labels(),
         stage="retell",
         attempts=2,
@@ -265,7 +275,7 @@ def test_second_stalled_retell_closes_the_question():
     q = question()
     result = evaluate_answer(
         q,
-        "I cannot remember now.",
+        "It happens in the leaf.",
         landed=labels(),
         stage="retell",
         attempts=3,
@@ -273,6 +283,67 @@ def test_second_stalled_retell_closes_the_question():
     )
     assert result.complete is True
     assert result.advance is True
+
+
+def test_explicit_help_at_retell_models_the_answer_and_opens_readback():
+    """"I don't know" at the retell must not ask for the retell again."""
+    q = question()
+    result = evaluate_answer(
+        q,
+        "I can't remember.",
+        landed=labels(),
+        stage="retell",
+        attempts=2,
+        coach_step=0,
+    )
+    assert result.stage == "retell"
+    assert result.complete is False
+    assert result.advance is False
+    assert result.meta["coach_reason"] == "explicit_help"
+    assert result.meta["coach_step"] == 3
+    assert result.meta["awaiting_echo"] is True
+    if result.missing:
+        assert result.assistant_text.startswith("Say it with me")
+    assert "Say the whole answer" not in result.assistant_text
+    assert "?" not in result.assistant_text
+
+
+def test_explicit_help_wins_over_a_trap_and_still_models():
+    """Help plus a wrong guess should model, not bounce into a correction loop."""
+    q = question()
+    result = evaluate_answer(
+        q,
+        "I don't know, maybe food from soil",
+        landed=[],
+        stage="collect",
+        attempts=1,
+        coach_step=0,
+    )
+    assert result.trap is None
+    assert result.meta["coach_reason"] == "explicit_help"
+    assert result.meta["awaiting_echo"] is True
+    assert result.assistant_text.startswith("Say it with me")
+    assert "food from soil" not in result.assistant_text.lower()
+    assert "?" not in result.assistant_text
+
+
+def test_followup_help_closes_in_language_without_readback():
+    """A follow-up has no prepared answer, so help closes it in-language.
+
+    Reading back the previous answer would use the wrong target. This is the
+    documented exception to "help opens the read-along".
+    """
+    result = evaluate_answer(
+        question(),
+        "मुझे नहीं पता",
+        landed=[],
+        stage="followup",
+        attempts=1,
+        language="hi",
+    )
+    assert "thought" not in result.assistant_text.lower()
+    assert "ठीक है" in result.assistant_text
+    assert result.meta.get("awaiting_echo") is None
 
 
 # --- silence ---------------------------------------------------------------
@@ -295,9 +366,7 @@ def test_spoken_lines_stay_under_the_word_cap_and_free_of_banned_copy():
         decide(q, landed=[], missing=labels(), stage="collect", step=0).text,
         decide(q, landed=["uses sunlight"], missing=labels()[2:], stage="collect", step=0).text,
         decide(q, landed=labels()[:2], missing=labels()[2:], stage="collect", step=1).text,
-        decide(q, landed=labels()[:2], missing=labels()[2:], stage="collect", step=2).text.replace(
-            q.expected_answer, ""
-        ),
+        decide(q, landed=labels()[:2], missing=labels()[2:], stage="collect", step=2).text,
         decide(q, landed=["uses sunlight"], missing=labels()[1:], stage="collect", step=0, repeated="sunlight").text,
         decide(q, landed=labels(), missing=["takes in water"], stage="retell", step=0).text,
         decide(q, landed=labels(), missing=["takes in water"], stage="retell", step=1).text,
@@ -309,6 +378,16 @@ def test_spoken_lines_stay_under_the_word_cap_and_free_of_banned_copy():
         assert line, "a spoken line must not be empty"
         assert count_words(line) <= MAX_LINE_WORDS, line
         assert copy_violations(line) == [], line
+
+    model = decide(
+        q,
+        landed=labels()[:2],
+        missing=labels()[2:],
+        stage="collect",
+        step=2,
+    ).text
+    assert q.expected_answer not in model
+    assert "?" not in model
 
 
 def test_banned_phrases_cover_the_old_silence_copy():
@@ -345,6 +424,328 @@ def test_signals_are_cheap_and_explicit():
     assert is_explicit_help("मला माहीत नाही") is True
     assert is_explicit_help("मला आठवत नाही") is True
     assert is_explicit_help("plants use sunlight") is False
+    for phrase in (
+        "I have no idea",
+        "I do not know",
+        "I cant remember",
+        "no idea",
+        "not sure",
+        "mujhe nahi malum",
+        "mujhe pata nahi",
+        "mujhe malum nahi",
+        "bhool gaya",
+        "forgot",
+        "pata nahi",
+        "pata nahi hai",
+        "pata nahi yaar",
+        "yaad nahi yaar",
+        "bhool gaya yaar",
+        "मुझे नहीं मालूम",
+        "मुझे पता नहीं",
+        "मुझे मालूम नहीं",
+        "पता नहीं है",
+        "कुछ समझ नहीं आया यार",
+        "माहित नाही",
+        "माहित नाही हो",
+        "मला ठाऊक नाही",
+        "मला नाही माहित",
+        "आठवत नाही गं",
+        "विसरले",
+    ):
+        assert is_explicit_help(phrase) is True, phrase
+
+
+def test_third_person_narration_is_not_mistaken_for_help():
+    """Bare forms are help only when they are the whole turn, not a clause."""
+    for phrase in (
+        "भुलूला पोहता येत नाही",
+        "भुलू भीती विसरले",
+        "उसे तैरना नहीं आता",
+        "उसको पता नहीं",
+        "she forgot the way home",
+        "she had no idea",
+        "the villagers don't know",
+        "he was not sure",
+        "they don't know",
+        "usko pata nahi",
+        "he forgot his fear",
+    ):
+        assert is_explicit_help(phrase) is False, phrase
+
+
+def test_a_cued_nudge_never_names_the_answer_term_and_asks_its_question():
+    """The chimta/chlorophyll bug: "Chimta? What did he buy?" is two asks."""
+    cases = (
+        (next(q for q in HINDI_QUESTIONS if q["id"] == "q-hindi-eidgah-chimta"), "hi"),
+        (next(q for q in QUESTIONS if q["id"] == "q-chlorophyll"), "en"),
+        (next(q for q in MARATHI_QUESTIONS if q["id"] == "q-marathi-bhitra-fear"), "mr"),
+    )
+    for data, language in cases:
+        q = question(data)
+        chunk_labels_ = [chunk["label"] for chunk in data["recall_chunks"]]
+        first, *rest = chunk_labels_
+        line = decide(
+            q,
+            landed=rest,
+            missing=[first],
+            stage="collect",
+            step=0,
+            language=language,
+        ).text
+        chunk = data["recall_chunks"][0]
+        assert chunk["cue"] in line, (data["id"], line)
+        assert chunk["spoken"] not in line, (data["id"], line)
+
+
+def test_a_repeated_answer_word_is_not_named_before_the_question():
+    data = next(q for q in QUESTIONS if q["id"] == "q-chlorophyll")
+    q = question(data)
+    line = decide(
+        q,
+        landed=[],
+        missing=[chunk["label"] for chunk in data["recall_chunks"]],
+        stage="collect",
+        step=0,
+        repeated="chlorophyll",
+    ).text
+    assert "chlorophyll" not in line.lower()
+    assert "What colour is it inside the leaf?" in line
+
+
+def test_explicit_help_speaks_in_the_chapter_language():
+    for language, marker in (("hi", "मेरे साथ कहो"), ("mr", "माझ्यासोबत म्हणा")):
+        result = evaluate_answer(
+            question(),
+            "I don't know",
+            landed=[],
+            stage="collect",
+            attempts=0,
+            language=language,
+        )
+        assert marker in result.assistant_text, (language, result.assistant_text)
+        assert "Say it with me" not in result.assistant_text
+        assert result.meta["awaiting_echo"] is True
+
+
+def test_followup_closes_in_the_chapter_language_without_praise():
+    for language in ("hi", "mr", "hinglish"):
+        result = evaluate_answer(
+            question(),
+            "anything",
+            landed=[],
+            stage="followup",
+            attempts=1,
+            language=language,
+        )
+        expected = copy_for(language)["followup_done"]
+        assert result.assistant_text == expected, (language, result.assistant_text)
+        assert copy_violations(expected) == []
+        lowered = result.assistant_text.lower()
+        assert "thought" not in lowered
+        assert "great" not in lowered
+        assert "good job" not in lowered
+        assert "well done" not in lowered
+    for language in ("hi", "mr"):
+        result = evaluate_answer(
+            question(),
+            "anything",
+            landed=[],
+            stage="followup",
+            attempts=1,
+            language=language,
+        )
+        import re
+
+        assert not re.search(r"[A-Za-z]{3,}", result.assistant_text)
+
+
+def test_followup_intro_stays_in_the_chapter_language():
+    import re
+
+    cases = (
+        (next(q for q in HINDI_QUESTIONS if q["id"] == "q-hindi-eidgah-chimta"), "hi"),
+        (next(q for q in MARATHI_QUESTIONS if q["id"] == "q-marathi-bhitra-rain"), "mr"),
+    )
+    for data, language in cases:
+        q = question(data)
+        result = evaluate_answer(
+            q,
+            q.expected_answer,
+            landed=[],
+            stage="collect",
+            attempts=0,
+            language=language,
+        )
+        expected = copy_for(language)["followup_intro"].format(
+            follow_up=q.follow_up
+        )
+        assert expected in result.assistant_text, (language, result.assistant_text)
+        assert "One more question" not in result.assistant_text
+        assert not re.search(r"[A-Za-z]{3,}", result.assistant_text)
+
+
+def test_a_correct_chimta_answer_is_not_a_trap():
+    """The Hindi trap must not fire on the correct answer's shared words."""
+    data = next(q for q in HINDI_QUESTIONS if q["id"] == "q-hindi-eidgah-chimta")
+    q = question(data)
+    result = evaluate_answer(
+        q,
+        data["expected_answer"],
+        landed=[],
+        stage="collect",
+        attempts=0,
+        language="hi",
+    )
+    assert result.trap is None
+    assert result.landed == [chunk["label"] for chunk in data["recall_chunks"]]
+    assert "खिलौना" not in result.assistant_text
+
+    wrong = evaluate_answer(
+        q,
+        "हामिद ने खिलौना खरीदा",
+        landed=[],
+        stage="collect",
+        attempts=0,
+        language="hi",
+    )
+    assert wrong.trap is not None
+
+
+def test_trap_correction_is_spoken_in_the_chapter_language():
+    data = next(q for q in HINDI_QUESTIONS if q["id"] == "q-hindi-eidgah-chimta")
+    result = evaluate_answer(
+        question(data),
+        "हामिद ने अपने लिए खिलौना खरीदा",
+        landed=[],
+        stage="collect",
+        attempts=0,
+        language="hi",
+    )
+    assert result.trap is not None
+    assert "Let's try that again" not in result.assistant_text
+    assert "चलो फिर से कोशिश करें" in result.assistant_text
+
+
+def test_natural_list_uses_the_chapter_language_conjunction():
+    assert natural_list(["चिमटा", "दीया"], "hi") == "चिमटा और दीया"
+    assert natural_list(["चिमटा", "दीया"], "mr") == "चिमटा आणि दीया"
+    assert natural_list(["sunlight", "water"], "en") == "sunlight and water"
+
+
+def test_no_seeded_question_names_the_missing_term_and_asks_its_cue():
+    """One act per line, across every authored question in all languages."""
+    for group, language in (
+        (QUESTIONS, "en"),
+        (QUESTIONS, "hinglish"),
+        (HINDI_QUESTIONS, "hi"),
+        (MARATHI_QUESTIONS, "mr"),
+    ):
+        for data in group:
+            q = question(data)
+            all_labels = [chunk["label"] for chunk in data["recall_chunks"]]
+            for chunk in data["recall_chunks"]:
+                spoken = chunk.get("spoken") or ""
+                cue = chunk.get("cue") or ""
+                if not spoken or not cue:
+                    continue
+                landed = [label for label in all_labels if label != chunk["label"]]
+                ask = decide(
+                    q,
+                    landed=landed,
+                    missing=[chunk["label"]],
+                    stage="collect",
+                    step=0,
+                    language=language,
+                ).text
+                name = decide(
+                    q,
+                    landed=landed,
+                    missing=[chunk["label"]],
+                    stage="collect",
+                    step=1,
+                    language=language,
+                ).text
+                assert cue in ask, (data["id"], "ask lost the cue", ask)
+                assert spoken not in ask, (data["id"], "ask named the answer", ask)
+                assert spoken in name, (data["id"], "name lost the point", name)
+                assert cue not in name, (data["id"], "name asked the cue", name)
+                model = decide(
+                    q,
+                    landed=landed,
+                    missing=[chunk["label"]],
+                    stage="collect",
+                    step=2,
+                    language=language,
+                ).text
+                assert "?" not in model, (data["id"], "model asked a question", model)
+                assert cue not in model, (data["id"], "model re-asked the cue", model)
+                assert " ".join(spoken.split()[:6]) in model, (
+                    data["id"],
+                    "model lost the answer",
+                    model,
+                )
+                repeated = decide(
+                    q,
+                    landed=landed,
+                    missing=[chunk["label"]],
+                    stage="collect",
+                    step=0,
+                    language=language,
+                    repeated=spoken,
+                ).text
+                assert spoken not in repeated, (
+                    data["id"],
+                    "repeat named the answer",
+                    repeated,
+                )
+                assert cue in repeated, (data["id"], "repeat lost the cue", repeated)
+
+
+def test_hindi_and_marathi_coaching_lines_are_not_english():
+    import re
+
+    cases = (
+        (next(q for q in HINDI_QUESTIONS if q["id"] == "q-hindi-eidgah-chimta"), "hi", "मुझे नहीं पता"),
+        (next(q for q in MARATHI_QUESTIONS if q["id"] == "q-marathi-bhitra-fear"), "mr", "मला माहीत नाही"),
+    )
+    for data, language, help_text in cases:
+        q = question(data)
+        labels_ = [chunk["label"] for chunk in data["recall_chunks"]]
+        lines = [
+            decide(q, landed=[], missing=labels_, stage="collect", step=0, language=language).text,
+            decide(q, landed=[], missing=labels_, stage="collect", step=1, language=language).text,
+            decide(q, landed=[], missing=labels_, stage="collect", step=2, language=language).text,
+            decide(q, landed=labels_[1:], missing=labels_[:1], stage="collect", step=0, language=language).text,
+            decide(
+                q,
+                landed=labels_[1:],
+                missing=labels_[:1],
+                stage="collect",
+                step=0,
+                language=language,
+                repeated=labels_[0],
+            ).text,
+            evaluate_answer(
+                q,
+                help_text,
+                landed=[],
+                stage="collect",
+                attempts=0,
+                language=language,
+            ).assistant_text,
+            decide(q, landed=labels_[1:], missing=labels_[:1], stage="collect", step=3, language=language).text,
+            decide(q, landed=labels_[1:], missing=labels_[:1], stage="retell", step=0, language=language).text,
+            decide(q, landed=labels_[1:], missing=labels_[:1], stage="retell", step=1, language=language).text,
+            advance_message(q, missing=labels_[:2], language=language),
+            remaining_message(q, landed=labels_[1:], missing=labels_[:1], language=language),
+            too_short_message(q, missing=labels_, language=language),
+            copy_for(language)["followup_done"],
+            copy_for(language)["followup_intro"].format(
+                follow_up=data.get("follow_up") or "प्रश्न"
+            ),
+        ]
+        for line in lines:
+            assert not re.search(r"[A-Za-z]{3,}", line), (data["id"], line)
 
 
 def test_stop_request_is_not_confused_with_content():
@@ -424,5 +825,5 @@ def test_the_hint_is_not_attached_to_a_later_missing_point():
     )
     assert decision.text.lower().count("do not produce light") == 1
     assert decision.text == (
-        "You have do not produce light. What about No light of their own?"
+        "You have do not produce light. What about no light of their own?"
     )

@@ -71,9 +71,34 @@ def matched_labels(chunks: list[dict], text: str) -> list[str]:
 def find_trap(traps: list[dict], text: str) -> dict | None:
     for trap in traps:
         accepts = [str(item) for item in trap.get("accepts", [])]
-        if any(phrase_present(text, phrase) for phrase in accepts):
+        if any(_trap_phrase_present(text, phrase) for phrase in accepts):
             return trap
     return None
+
+
+def _trap_phrase_present(text: str, phrase: str) -> bool:
+    """A misconception must be stated, not merely share words with the answer.
+
+    The 75% overlap used for key points is too loose for traps: on the Hindi
+    chimta question, a correct "हामिद ने चिमटा खरीदा" shares "हामिद", "ने" and
+    "खरीदा" with the wrong "हामिद ने खिलौना खरीदा" and was corrected as if the
+    child had said "toy". Traps therefore need the phrase itself, or a near-
+    exact overlap, so a correct answer is never mistaken for a misconception.
+    """
+    normalized_text = normalize(text)
+    normalized_phrase = normalize(phrase)
+    if not normalized_phrase:
+        return False
+    if normalized_phrase in normalized_text:
+        return True
+    phrase_tokens = [
+        token for token in normalized_phrase.split() if token not in STOPWORDS
+    ]
+    if len(phrase_tokens) < 2:
+        return False
+    text_tokens = set(normalized_text.split())
+    hits = sum(1 for token in phrase_tokens if token in text_tokens)
+    return hits / len(phrase_tokens) >= 0.9
 
 
 def question_text(question: Question, language: str = "en") -> str:
@@ -173,10 +198,14 @@ def _close_question(
     attempts: int,
     language: str,
 ) -> DialogueResult:
-    completed = copy_for(language)["complete"]
+    copy = copy_for(language)
+    completed = copy["complete"]
     if question.follow_up:
         return DialogueResult(
-            assistant_text=f"{completed} One more thought: {question.follow_up}",
+            assistant_text=(
+                f"{completed} "
+                f"{copy['followup_intro'].format(follow_up=question.follow_up)}"
+            ),
             stage="followup",
             landed=merged,
             missing=[],
@@ -212,27 +241,14 @@ def evaluate_answer(
     semantic_landed: list[str] | None = None,
 ) -> DialogueResult:
     labels = chunk_labels(question)
-    trap = find_trap(question.traps or [], text)
-
-    if trap:
-        correction = str(trap.get("correction", "")).strip()
-        return DialogueResult(
-            assistant_text=(
-                f"{correction} Let's try that again. {hint_text(question, language)}"
-                if correction
-                else f"Let's try that again. {hint_text(question, language)}"
-            ),
-            stage="collect" if stage != "retell" else "retell",
-            landed=landed,
-            missing=[label for label in labels if label not in landed],
-            complete=False,
-            trap=trap,
-            meta={"attempts": attempts, "coach_step": coach_step},
-        )
+    copy = copy_for(language)
 
     if stage == "followup":
+        # A follow-up has no modelled answer to read back, so any answer closes
+        # it. Say so in the chapter's language: a Marathi child must not hear
+        # "good thought" in English.
         return DialogueResult(
-            assistant_text="Thank you — that is a good thought. Let's move to the next question.",
+            assistant_text=copy["followup_done"],
             stage="complete",
             landed=landed,
             missing=[],
@@ -242,26 +258,58 @@ def evaluate_answer(
 
     attempts += 1
 
+    if is_explicit_help(text):
+        # "I don't know" is never a reason to ask the same question again. In
+        # every stage — first try, retell, or mid-echo — model the whole answer
+        # and hand over to the read-along. The caller starts the readback when
+        # `awaiting_echo` is set and there is a written answer; the model line
+        # is the fallback for questions that have none.
+        missing = [label for label in labels if label not in landed]
+        decision = decide(
+            question,
+            landed=list(landed),
+            missing=missing,
+            stage=stage,
+            step=3,
+            language=language,
+            default_cue=hint_text(question, language),
+            reason="explicit_help",
+        )
+        return DialogueResult(
+            assistant_text=decision.text,
+            stage=stage,
+            landed=list(landed),
+            missing=missing,
+            complete=False,
+            meta={
+                "attempts": attempts,
+                "coach_step": 3,
+                "coach_reason": "explicit_help",
+                "awaiting_echo": True,
+            },
+        )
+
+    # A wrong claim is still worth correcting, but only after help has been
+    # ruled out: "I don't know, maybe food from soil" should model the answer,
+    # not bounce the child into a correction loop with no read-along.
+    trap = find_trap(question.traps or [], text)
+    if trap:
+        correction = str(trap.get("correction", "")).strip()
+        return DialogueResult(
+            assistant_text=(
+                f"{correction} {copy['try_again']}" if correction else copy["try_again"]
+            ),
+            stage="collect" if stage != "retell" else "retell",
+            landed=landed,
+            missing=[label for label in labels if label not in landed],
+            complete=False,
+            trap=trap,
+            meta={"attempts": attempts, "coach_step": coach_step},
+        )
+
     # The child heard the model answer and was asked to say it back. Whatever
     # comes next closes the question: recitation pedagogy, not a loop.
     if awaiting_echo:
-        if is_explicit_help(text):
-            # "I don't know" is not a failed repeat. Model the whole answer and
-            # open the read-along instead of silently moving to the next
-            # question.
-            return DialogueResult(
-                assistant_text="",
-                stage="collect",
-                landed=landed,
-                missing=[label for label in labels if label not in landed],
-                complete=False,
-                meta={
-                    "attempts": attempts,
-                    "coach_step": 3,
-                    "coach_reason": "explicit_help",
-                    "awaiting_echo": True,
-                },
-            )
         merged = _merge_labels(
             labels, landed, _covered_labels(question, text, semantic_landed)
         )
@@ -351,7 +399,7 @@ def evaluate_answer(
 
     # A cough, a single word, or a fragment is not a stall. Answer gently and
     # leave the ladder where it was.
-    if not newly and is_too_short(text) and not is_explicit_help(text):
+    if not newly and is_too_short(text):
         return DialogueResult(
             assistant_text=too_short_message(question, missing=missing, language=language),
             stage="collect",
@@ -361,8 +409,7 @@ def evaluate_answer(
             meta={"attempts": attempts, "coach_step": coach_step},
         )
 
-    helping = is_explicit_help(text)
-    repeated = None if (newly or helping) else find_repetition(text, previous_text)
+    repeated = None if newly else find_repetition(text, previous_text)
     # A new point resets the ladder: the child is making progress, not stuck.
     effective_step = 0 if newly else coach_step
     decision = decide(
@@ -374,7 +421,7 @@ def evaluate_answer(
         repeated=repeated,
         language=language,
         default_cue=hint_text(question, language),
-        reason="explicit_help" if helping else "stalled",
+        reason="stalled",
     )
     return DialogueResult(
         assistant_text=decision.text,

@@ -189,15 +189,24 @@ def merge_transcript(committed: str, interim: str) -> str:
     return f"{committed} {interim}"
 
 
-def natural_list(items: list[str]) -> str:
+_CONJUNCTIONS = {
+    "en": "and",
+    "hinglish": "aur",
+    "hi": "और",
+    "mr": "आणि",
+}
+
+
+def natural_list(items: list[str], language: str = "en") -> str:
     clean = [item.strip() for item in items if item and item.strip()]
     if not clean:
         return ""
     if len(clean) == 1:
         return clean[0]
+    conjunction = _CONJUNCTIONS.get((language or "en").strip().lower(), "and")
     if len(clean) == 2:
-        return f"{clean[0]} and {clean[1]}"
-    return f"{', '.join(clean[:-1])}, and {clean[-1]}"
+        return f"{clean[0]} {conjunction} {clean[1]}"
+    return f"{', '.join(clean[:-1])}, {conjunction} {clean[-1]}"
 
 
 __all__ = [
