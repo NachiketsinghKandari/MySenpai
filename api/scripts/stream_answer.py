@@ -113,6 +113,7 @@ async def stream(
     timeline: Timeline,
     pause_at: float | None = None,
     pause_ms: int = 0,
+    tail_ms: int = 0,
 ) -> float:
     started = time.monotonic()
     paused = False
@@ -124,6 +125,14 @@ async def stream(
             await asyncio.sleep(pause_ms / 1000)
         await socket.send(
             json.dumps({"type": "audio", "data": base64.b64encode(chunk).decode("ascii")})
+        )
+        await asyncio.sleep(CHUNK_MS / 1000)
+    # A real microphone keeps streaming silence after the answer. Without this
+    # the provider's endpointing has no trailing audio to close the utterance.
+    silence = b"\x00\x00" * (SAMPLE_RATE * CHUNK_MS // 1000)
+    for _ in range(max(0, tail_ms) // CHUNK_MS):
+        await socket.send(
+            json.dumps({"type": "audio", "data": base64.b64encode(silence).decode("ascii")})
         )
         await asyncio.sleep(CHUNK_MS / 1000)
     return time.monotonic() - started
@@ -268,7 +277,9 @@ async def main(args: argparse.Namespace) -> int:
             await asyncio.sleep(args.lead_in)
 
         print("speaking answer", flush=True)
-        spoken_s = await stream(socket, chunks, timeline, args.pause_at, args.pause_ms)
+        spoken_s = await stream(
+            socket, chunks, timeline, args.pause_at, args.pause_ms, args.tail_ms
+        )
         print(f"sent {spoken_s:.1f}s of audio", flush=True)
 
         end = await wait_for(timeline, "speech.end", 10)
@@ -356,6 +367,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--audio", help="use this WAV instead of synthesizing")
     parser.add_argument("--pause-at", type=float, help="seconds into the answer to pause")
     parser.add_argument("--pause-ms", type=int, default=1200)
+    parser.add_argument(
+        "--tail-ms", type=int, default=1500, help="silence to stream after the answer"
+    )
     parser.add_argument("--barge-text", help="interrupt Tara with this before answering")
     parser.add_argument(
         "--end", action="store_true", help="close the session when the check finishes"
