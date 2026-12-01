@@ -1,6 +1,7 @@
 import { useEffect, useRef, type RefObject } from 'react';
 import { ArrowRight, Keyboard, Loader2, Mic, RotateCcw } from 'lucide-react';
 import { alignReadback, readbackWords } from '../lib/readback';
+import { recitationCopy, type RecitationCopy } from '../lib/recitationCopy';
 
 const CONFETTI_MS = 1500;
 
@@ -83,6 +84,7 @@ export function Readback({
   typedOpen,
   micUnsupported,
   nextLabel,
+  copy = recitationCopy('en'),
   sectionRef,
   onHeard,
   onSubmit,
@@ -96,6 +98,7 @@ export function Readback({
   typedOpen: boolean;
   micUnsupported: boolean;
   nextLabel: string;
+  copy?: RecitationCopy;
   sectionRef?: RefObject<HTMLElement | null>;
   onHeard: (text: string) => void;
   onSubmit: (text: string) => void;
@@ -124,16 +127,13 @@ export function Readback({
     <section
       ref={sectionRef}
       className={`sayback${done ? ' is-checked' : ''}`}
-      aria-label="Now you say it"
+      aria-label={copy.readbackAria}
       tabIndex={-1}
     >
       <canvas ref={confettiRef} className="sayback-confetti" aria-hidden="true" />
       <div className="sayback-head">
-        <h2>Now you say it.</h2>
-        <p className="sayback-lead">
-          Read the answer back to me, out loud, at your own pace. Each word you say
-          turns ink; a word you skip gets a mark.
-        </p>
+        <h2>{copy.readbackHeading}</h2>
+        <p className="sayback-lead">{copy.readbackLead}</p>
       </div>
 
       <p className="sayback-text" aria-label={answer}>
@@ -162,24 +162,24 @@ export function Readback({
       <p className="sayback-status" role="status" aria-live="polite">
         {!heard.trim()
           ? micUnsupported
-            ? 'Your browser cannot hear you here. Type the answer instead.'
-            : 'Start reading when you are ready.'
+            ? copy.readbackMicUnsupported
+            : copy.readbackStart
           : done
             ? alignment.complete
-              ? 'Every word matched.'
-              : `${alignment.missed} ${alignment.missed === 1 ? 'word' : 'words'} missed.`
-            : `${alignment.matched} of ${alignment.total} words matched.`}
+              ? copy.readbackEveryWord
+              : copy.readbackMissed(alignment.missed)
+            : copy.readbackMatched(alignment.matched, alignment.total)}
       </p>
 
       {(typedOpen || micUnsupported) && (
         <div className="typing-fallback sayback-typed">
-          <label htmlFor="sayback-typed">Type what you said instead</label>
+          <label htmlFor="sayback-typed">{copy.readbackTypedLabel}</label>
           <textarea
             id="sayback-typed"
             value={heard}
             onChange={(event) => onHeard(event.target.value)}
             rows={3}
-            placeholder="Type the answer as you said it…"
+            placeholder={copy.readbackTypedPlaceholder}
           />
         </div>
       )}
@@ -187,13 +187,13 @@ export function Readback({
       <div className="sayback-actions">
         {(hasWords || done) && (
           <button type="button" className="button button-secondary" onClick={onRetry} disabled={busy}>
-            <RotateCcw size={16} /> {done ? 'Say it again' : 'Start over'}
+            <RotateCcw size={16} /> {done ? copy.readbackSayAgain : copy.readbackStartOver}
           </button>
         )}
         {!micUnsupported && (
           <button type="button" className="button button-ghost" onClick={onToggleTyping}>
             {typedOpen ? <Mic size={16} /> : <Keyboard size={16} />}{' '}
-            {typedOpen ? 'Use my voice' : 'Type instead'}
+            {typedOpen ? copy.readbackUseVoice : copy.readbackTypeInstead}
           </button>
         )}
         <button
@@ -203,7 +203,7 @@ export function Readback({
           disabled={!canSubmit}
         >
           {busy ? <Loader2 size={16} className="spin" /> : null}
-          {busy ? 'Saving…' : nextLabel}
+          {busy ? copy.saving : nextLabel}
           {!busy && <ArrowRight size={16} />}
         </button>
       </div>

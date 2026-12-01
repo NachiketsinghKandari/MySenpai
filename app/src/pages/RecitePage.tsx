@@ -46,6 +46,7 @@ import {
 import type { AnswerLanguage } from '../types';
 import { estimateWordStarts, wordStartsFromPcm } from '../lib/wordTiming';
 import { mergeHeard } from '../lib/readback';
+import { recitationCopy } from '../lib/recitationCopy';
 
 type ReciteStage = 'setup' | 'live' | 'ended';
 type VoiceStatus = 'connecting' | 'ready' | 'speaking' | 'listening' | 'thinking' | 'error';
@@ -174,6 +175,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   const [loadError, setLoadError] = useState('');
   const [stage, setStage] = useState<ReciteStage>('setup');
   const [language, setLanguage] = useState<AnswerLanguage>('en');
+  const copy = recitationCopy(language);
   const [session, setSession] = useState<ApiSessionCreated | null>(null);
   const [question, setQuestion] = useState<ApiQuestion | null>(null);
   const [progress, setProgress] = useState<ApiProgress | null>(null);
@@ -283,7 +285,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         setLanguage(asAnswerLanguage(result.chapter.language));
       })
       .catch((err) => {
-        if (!cancelled) setLoadError(err instanceof Error ? err.message : 'Chapter not found.');
+        if (!cancelled) setLoadError(err instanceof Error ? err.message : copy.notices.chapterNotFound);
       });
     return () => {
       cancelled = true;
@@ -443,17 +445,13 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       playbackContextRef.current = context;
       await context.resume();
       if (context.state !== 'running') {
-        reportVoiceIssue(
-          'The browser is still holding the audio. Check the site sound settings, or type your answer.',
-        );
+        reportVoiceIssue(copy.notices.voiceHolding);
         return;
       }
       setVoiceNotice('');
       send({ type: 'repeat' });
     } catch {
-      reportVoiceIssue(
-        'The browser is still holding the audio. Check the site sound settings, or type your answer.',
-      );
+      reportVoiceIssue(copy.notices.voiceHolding);
     }
   }
 
@@ -468,15 +466,11 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         if (context.state === 'running') {
           markVoiceStarted();
         } else {
-          reportVoiceIssue(
-            "Your browser is holding Tara's voice. Tap the page to allow sound, or type your answer.",
-          );
+          reportVoiceIssue(copy.notices.voiceHolding);
         }
       })
       .catch(() => {
-        reportVoiceIssue(
-          "Your browser is holding Tara's voice. Tap the page to allow sound, or type your answer.",
-        );
+        reportVoiceIssue(copy.notices.voiceHolding);
       });
   }
 
@@ -488,9 +482,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     voiceWatchdogRef.current = window.setTimeout(() => {
       voiceWatchdogRef.current = null;
       if (voiceHeardRef.current) return;
-      reportVoiceIssue(
-        "Tara's voice did not start. Her words are on screen — you can type your answer, or tap the mic to speak.",
-      );
+      reportVoiceIssue(copy.notices.voiceDidNotStart);
       speakingRef.current = false;
       setIsSpeaking(false);
       setStatus('ready');
@@ -667,14 +659,10 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       const context = playbackContextRef.current ?? openPlaybackContext();
       playbackContextRef.current = context;
       void context.resume().catch(() => {
-        reportVoiceIssue(
-          "Your browser is holding Tara's voice. Tap the page to allow sound, or type your answer.",
-        );
+        reportVoiceIssue(copy.notices.voiceHolding);
       });
     } catch {
-      reportVoiceIssue(
-        "Your browser could not open the audio player. Reload the page, or type your answer.",
-      );
+      reportVoiceIssue(copy.notices.voiceCouldNotOpen);
     }
   }
 
@@ -708,7 +696,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       setStatus('speaking');
     } catch {
       reportVoiceIssue(
-        "Tara's voice could not play. You can still read the question and type your answer.",
+        copy.notices.voiceCouldNotPlay,
       );
     }
   }
@@ -858,7 +846,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     } catch {
       playbackSourceRef.current = null;
       reportVoiceIssue(
-        "Tara's voice could not play. You can still read the question and type your answer.",
+        copy.notices.voiceCouldNotPlay,
       );
       if (isReveal && revealRef.current && !revealStartedRef.current) {
         revealStartedRef.current = true;
@@ -983,9 +971,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
 
   function explainInsecureOrigin(): void {
     setMicStatus('denied');
-    setNotice(
-      'Voice needs a secure connection. Open this page over https:// (or on localhost), or type your answer.',
-    );
+    setNotice(copy.notices.micSecure);
     setTypedOpen(true);
   }
 
@@ -1029,7 +1015,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
           // when playback starts. `mute` is temporary; `ended` re-acquires.
           track.onmute = () => {
             if (stageRef.current === 'live') {
-              setNotice('The mic paused while the device switched. It resumes on its own.');
+              setNotice(copy.notices.micPaused);
             }
           };
           track.onunmute = () => setNotice('');
@@ -1048,7 +1034,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         if (settled) return null;
         settled = true;
         setMicStatus('denied');
-        setNotice('Mic access was not granted. You can still type your answer.');
+        setNotice(copy.notices.micDenied);
         setTypedOpen(true);
         return null;
       })
@@ -1062,7 +1048,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       settled = true;
       micPromiseRef.current = null;
       setMicStatus('idle');
-      setNotice('No microphone permission was shown. Tap the mic to try again.');
+      setNotice(copy.notices.micNoPrompt);
     }, 20000);
     micPromiseRef.current = raw.finally(() => window.clearTimeout(timeout));
     return micPromiseRef.current;
@@ -1207,7 +1193,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       browserMicWantedRef.current = false;
       setMicStatus('unsupported');
       setTypedOpen(true);
-      setNotice('This browser does not support live speech recognition. Type your answer instead.');
+      setNotice(copy.notices.sttUnsupported);
       return;
     }
     recognitionRef.current = recognition;
@@ -1288,7 +1274,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       if (code === 'not-allowed' || code === 'service-not-allowed' || code === 'audio-capture') {
         browserMicWantedRef.current = false;
         setMicStatus('denied');
-        setNotice('The mic was blocked. Type your answer instead.');
+        setNotice(copy.notices.micBlocked);
         setTypedOpen(true);
         return;
       }
@@ -1298,7 +1284,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       if (recognitionFailuresRef.current >= 4) {
         browserMicWantedRef.current = false;
         setMicStatus('unsupported');
-        setNotice('Live speech recognition stopped in this browser. Type your answer, or reload to retry voice.');
+        setNotice(copy.notices.sttStopped);
         setTypedOpen(true);
         return;
       }
@@ -1372,7 +1358,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         startBrowserRecognition();
       }
     } catch {
-      setNotice('The mic could not start. Type your answer instead.');
+      setNotice(copy.notices.micCouldNotStart);
       setTypedOpen(true);
       setMicStatus('idle');
       setStatus('ready');
@@ -1452,21 +1438,21 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       };
       audio.onerror = () => {
         reportVoiceIssue(
-          "Tara's voice could not play. You can still read the question and type your answer.",
+          copy.notices.voiceCouldNotPlay,
         );
         stopAllAudio();
         speakFallback(fallbackText, isReveal);
       };
       void audio.play().catch(() => {
         reportVoiceIssue(
-          "Your browser blocked Tara's voice. Tap the page to allow sound, or type your answer.",
+          copy.notices.voiceBlocked,
         );
         stopAllAudio();
         speakFallback(fallbackText, isReveal);
       });
     } catch {
       reportVoiceIssue(
-        "Tara's voice could not play. You can still read the question and type your answer.",
+        copy.notices.voiceCouldNotPlay,
       );
       speakFallback(fallbackText, isReveal);
     }
@@ -1475,7 +1461,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   function speakFallback(text: string, isReveal = false) {
     if (!isTtsSupported()) {
       reportVoiceIssue(
-        "This browser cannot play Tara's voice. You can still read the question and type every answer.",
+        copy.notices.browserCannotPlay,
       );
     }
     if (isReveal && revealRef.current && !revealStartedRef.current) {
@@ -1485,10 +1471,13 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     speakingRef.current = true;
     setIsSpeaking(true);
     setStatus('speaking');
+    // Browser fallback follows the same rule as the server voice: English
+    // keeps its faster classroom pace, Hindi/Marathi speak at natural speed.
+    const fallbackRate = language === 'hi' || language === 'mr' ? 1.0 : 1.2;
     speakText(
       text,
       asAnswerLanguage(language),
-      1.2,
+      fallbackRate,
       () => {
         clearVoiceWatchdog();
         speakingRef.current = false;
@@ -1502,7 +1491,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       () => {
         clearVoiceWatchdog();
         reportVoiceIssue(
-          "Tara's voice could not play. You can still read the question and type your answer.",
+          copy.notices.voiceCouldNotPlay,
         );
       },
       () => {
@@ -1549,9 +1538,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
           playServerAudio(event.audio, event.mime ?? null, text, isReveal);
         } else {
           if (event.tts_error) {
-            setNotice(
-              `${TUTOR_NAME}'s voice is unavailable, so your browser voice is reading the question.`,
-            );
+            setNotice(copy.notices.voiceUnavailable(TUTOR_NAME));
           }
           armVoiceWatchdog();
           speakFallback(text, isReveal);
@@ -1673,7 +1660,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         stopAllAudio();
         return;
       case 'trap':
-        setNotice('Let’s fix one answer. Read the correction and try again.');
+        setNotice(copy.notices.fixOneAnswer);
         return;
       case 'summary':
         clearReveal();
@@ -1692,14 +1679,8 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         }
         return;
       case 'provider.error':
-        setNotice(
-          event.message ??
-            'The speech provider had trouble. You can type your answer, or use the browser mic.',
-        );
-        reportVoiceIssue(
-          event.message ??
-            'The speech provider had trouble. You can type your answer, or use the browser mic.',
-        );
+        setNotice(event.message ?? copy.notices.speechProviderTrouble);
+        reportVoiceIssue(event.message ?? copy.notices.speechProviderTrouble);
         if (event.fatal) {
           sttProviderRef.current = 'browser';
           setSttProvider('browser');
@@ -1709,8 +1690,8 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         return;
       case 'error':
       case 'provider_error':
-        setNotice(event.message ?? 'Something went wrong. Type your answer or try again.');
-        reportVoiceIssue(event.message ?? 'The voice connection failed. Type your answer or reload.');
+        setNotice(event.message ?? copy.notices.somethingWentWrong);
+        reportVoiceIssue(event.message ?? copy.notices.voiceConnectionFailed);
         return;
       default:
         return;
@@ -1752,8 +1733,8 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       }
     };
     socket.onerror = () => {
-      setNotice('The voice connection had trouble. You can still type your answers.');
-      reportVoiceIssue('The voice connection had trouble. You can still type your answers.');
+      setNotice(copy.notices.voiceConnectionTrouble);
+      reportVoiceIssue(copy.notices.voiceConnectionTrouble);
       // Do not open the typed panel here: it also disables mic restarts, so a
       // single transport hiccup would leave the session without a microphone.
     };
@@ -1766,8 +1747,8 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         stopRecognition();
         stopAllAudio();
         releaseVoiceCapture();
-        setNotice('The voice connection closed. Reload to start a new voice session.');
-        reportVoiceIssue('The voice connection closed. Reload to start a new voice session.');
+        setNotice(copy.notices.voiceConnectionClosed);
+        reportVoiceIssue(copy.notices.voiceConnectionClosed);
       }
     };
   }
@@ -1817,7 +1798,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       connect(created.session_id, created.stt_provider);
     } catch (err) {
       setStage('setup');
-      setLoadError(err instanceof Error ? err.message : 'Could not start the session.');
+      setLoadError(err instanceof Error ? err.message : copy.notices.sessionCouldNotStart);
     }
   }
 
@@ -1841,10 +1822,10 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         <span className="empty-illustration" aria-hidden="true">
           <Sprout size={38} />
         </span>
-        <h1>That chapter is not ready</h1>
+        <h1>{copy.notices.chapterNotReady}</h1>
         <p className="muted">{loadError}</p>
         <Link to="/" className="button button-primary">
-          Back home
+          {copy.notices.backHome}
         </Link>
       </section>
     );
@@ -1865,28 +1846,32 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       <div className="page recite-setup-page">
         <div className="chapter-mode-row">
           <Link to="/" className="back-link">
-            <ArrowLeft size={17} /> Back home
+            <ArrowLeft size={17} /> {copy.notices.backHome}
           </Link>
-          <ChapterModes chapterId={detail.chapter.id} active="practice" />
+          <ChapterModes chapterId={detail.chapter.id} active="practice" copy={copy} />
         </div>
         <section className="recite-setup-hero">
           <div>
             <p className="eyebrow">
-              {detail.assignment ? "Assigned by Meera ma'am" : 'Practice chapter'}
+              {detail.assignment ? copy.assignedBy(copy.teacherName) : copy.practiceChapter}
             </p>
             <h1>
-              Let&apos;s practise <span className="highlighter">{detail.chapter.title}.</span>
+              {copy.letsPractiseBefore}
+              <span className="highlighter">
+                {detail.chapter.title}
+                {copy.letsPractiseAfter}
+              </span>
             </h1>
             <p className="page-lead">{detail.chapter.summary}</p>
             <div className="meta-row">
               <span>
-                <Headphones size={15} /> {detail.chapter.question_count} questions
+                <Headphones size={15} /> {copy.questionsCount(detail.chapter.question_count)}
               </span>
               <span>
-                <Mic size={15} /> Voice-first
+                <Mic size={15} /> {copy.voiceFirst}
               </span>
               <span>
-                <ShieldCheck size={15} /> No timer
+                <ShieldCheck size={15} /> {copy.noTimer}
               </span>
             </div>
           </div>
@@ -1894,17 +1879,14 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
 
         <section className="recite-start-card">
           <div>
-            <h2>{detail.chapter.question_count} questions, one conversation.</h2>
-            <p className="muted">
-              {TUTOR_NAME} will ask one question at a time, listen, and help you finish the answer.
-              You can talk over him at any point, or type instead.
-            </p>
+            <h2>{copy.startCardTitle(detail.chapter.question_count)}</h2>
+            <p className="muted">{copy.startCardBody(TUTOR_NAME)}</p>
           </div>
           <button type="button" className="button button-primary button-large" onClick={() => void startSession()}>
-            <Mic size={20} /> Start practice <ArrowRight size={18} />
+            <Mic size={20} /> {copy.startPractice} <ArrowRight size={18} />
           </button>
           <p className="tiny-print">
-            {session ? 'Continuing your open session.' : 'Your browser may ask for microphone permission.'}
+            {session ? copy.continuingSession : copy.micPermission}
           </p>
         </section>
 
@@ -1938,7 +1920,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
           </span>
           <span>
             <strong>MySenpai</strong>
-            <small>practice with you</small>
+            <small>{copy.notices.topbarTagline}</small>
           </span>
         </Link>
         <div className="exam-title">
@@ -1950,7 +1932,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
             <Headphones size={14} /> {languageLabel(language)}
           </span>
           <button type="button" className="button button-quiet button-small" onClick={() => setEndOpen(true)}>
-            <Square size={15} /> End session
+            <Square size={15} /> {copy.endSession}
           </button>
         </div>
       </header>
@@ -1964,13 +1946,13 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
             className="voice-notice-action"
             onClick={() => void retryVoice()}
           >
-            Try sound again
+            {copy.notices.trySoundAgain}
           </button>
           <button
             type="button"
             className="voice-notice-close"
             onClick={() => setVoiceNotice('')}
-            aria-label="Dismiss voice message"
+            aria-label={copy.notices.dismissVoice}
           >
             <X size={15} />
           </button>
@@ -1984,12 +1966,12 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
           aria-valuemin={0}
           aria-valuemax={total || detail.chapter.question_count}
           aria-valuenow={currentNumber}
-          aria-label={`Question ${currentNumber} of ${total || detail.chapter.question_count}`}
+          aria-label={copy.questionOf(currentNumber, total || detail.chapter.question_count)}
         >
           <span style={{ width: `${progressPercent}%` }} />
         </div>
         <div className="exam-progress-meta">
-          <strong>Question {currentNumber} of {total || detail.chapter.question_count}</strong>
+          <strong>{copy.questionOf(currentNumber, total || detail.chapter.question_count)}</strong>
           <div className="progress-dots" aria-hidden="true">
             {Array.from({ length: total || detail.chapter.question_count }, (_, dot) => (
               <span key={dot} className={`progress-dot ${dot < index ? 'is-done' : ''} ${dot === index ? 'is-current' : ''}`}>
@@ -2009,12 +1991,12 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
                 <span className="speaker-name">{TUTOR_NAME}</span>
                 <span className="speaker-status">
                   {status === 'speaking'
-                    ? 'Speaking'
+                    ? copy.statusSpeaking
                     : status === 'listening'
-                      ? 'Listening'
+                      ? copy.statusListening
                       : status === 'thinking'
-                        ? 'Thinking'
-                        : 'Ready'}
+                        ? copy.statusThinking
+                        : copy.statusReady}
                 </span>
               </div>
               <span className="soft-note">
@@ -2033,9 +2015,10 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
                   micUnsupported={micStatus === 'unsupported' || micStatus === 'denied'}
                   nextLabel={
                     currentNumber >= (total || detail.chapter.question_count)
-                      ? 'Finish'
-                      : 'Next question'
+                      ? copy.finish
+                      : copy.nextQuestion
                   }
+                  copy={copy}
                   sectionRef={revealSectionRef}
                   onHeard={updateReadbackHeard}
                   onSubmit={submitReadback}
@@ -2048,17 +2031,14 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
                   points={reveal.points}
                   activeWord={reveal.activeWord}
                   exiting={reveal.exiting}
+                  copy={copy}
                   sectionRef={revealSectionRef}
                 />
               )
             ) : (
               <div className="question-copy">
                 <h1 className="exam-question-text">{prompt}</h1>
-                {isSpeaking && (
-                  <p className="speaking-hint">
-                    Start speaking any time and I will stop.
-                  </p>
-                )}
+                {isSpeaking && <p className="speaking-hint">{copy.speakingHint}</p>}
               </div>
             )}
 
@@ -2071,10 +2051,10 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
                 tabIndex={reveal ? -1 : 0}
                 aria-label={
                   isSpeaking
-                    ? 'Interrupt and speak'
+                    ? copy.interruptAndSpeakAria
                     : micStatus === 'listening'
-                      ? 'Listening'
-                      : 'Start speaking'
+                      ? copy.statusListening
+                      : copy.startSpeakingAria
                 }
               >
                 <span className="mic-ring ring-one" aria-hidden="true" />
@@ -2085,17 +2065,17 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
                 <div className="voice-copy">
                   <strong>
                     {micStatus === 'requesting'
-                      ? 'Opening the mic…'
+                      ? copy.openingMic
                       : micStatus === 'listening'
-                        ? 'Listening — speak naturally'
+                        ? copy.listeningSpeakNaturally
                         : isSpeaking
-                          ? 'Speaking — talk over me any time'
-                          : 'Tap to answer'}
+                          ? copy.speakingTalkOver
+                          : copy.tapToAnswer}
                   </strong>
                   <p>
                     {micStatus === 'listening'
-                      ? 'Pause when you finish. The question stays open until you do.'
-                      : 'You can also type below if the mic is not available.'}
+                      ? copy.pauseWhenDone
+                      : copy.typeBelowHint}
                   </p>
                   {liveTranscript && (
                     <div className="live-transcript" aria-live="polite">
@@ -2105,7 +2085,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
                   )}
                   {status === 'thinking' && (
                     <span className="recite-thinking">
-                      <Loader2 size={15} className="spin" /> Let me think with you…
+                      <Loader2 size={15} className="spin" /> {copy.thinkingWithYou}
                     </span>
                   )}
                 </div>
@@ -2123,20 +2103,20 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
 
                 {typedOpen && (
                   <div className="typing-fallback">
-                    <label htmlFor="recite-typed">Type your answer instead</label>
+                    <label htmlFor="recite-typed">{copy.typeInsteadLabel}</label>
                     <textarea
                       id="recite-typed"
                       value={draft}
                       onChange={(event) => setDraft(event.target.value)}
-                      placeholder="Say what you remember, in your own words…"
+                      placeholder={copy.answerPlaceholder}
                       rows={4}
                     />
                     <div className="typing-actions">
                       <span className="soft-note">
-                        <ShieldCheck size={14} /> The answer matters, not spelling or accent.
+                        <ShieldCheck size={14} /> {copy.answerMattersNote}
                       </span>
                       <button type="button" className="button button-primary" onClick={submitTyped}>
-                        <Send size={16} /> Send answer
+                        <Send size={16} /> {copy.sendAnswer}
                       </button>
                     </div>
                   </div>
@@ -2145,27 +2125,29 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
                 <div className="exam-controls recite-controls">
                   {!typedOpen ? (
                     <button type="button" className="button button-secondary" onClick={() => setTypedOpen(true)}>
-                      <Mic size={17} /> Type instead
+                      <Mic size={17} /> {copy.typeInstead}
                     </button>
                   ) : (
                     <button type="button" className="button button-ghost" onClick={() => setTypedOpen(false)}>
-                      Hide typing
+                      {copy.hideTyping}
                     </button>
                   )}
                 </div>
                 <p className="auto-listen-note">
                   <ShieldCheck size={14} />
                   {micStatus === 'unsupported'
-                    ? 'This browser does not support live speech recognition. Typing is always available.'
-                    : `${TUTOR_NAME} never talks over you. Start speaking at any time and he will stop.`}
+                    ? copy.micUnsupportedNote
+                    : copy.autoListenNote(TUTOR_NAME)}
                 </p>
               </>
             )}
           </article>
 
-          <section className="recite-conversation" aria-label="Conversation">
+          <section className="recite-conversation" aria-label={copy.conversationLabel}>
             <div className="recite-conversation-head">
-              <span className="soft-note">{conversation.length ? 'Saved to this session' : 'Your first question is waiting'}</span>
+              <span className="soft-note">
+                {conversation.length ? copy.savedToSession : copy.firstQuestionWaiting}
+              </span>
             </div>
             <div
               className="recite-conversation-body"
@@ -2173,11 +2155,11 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
               role="log"
               aria-live="polite"
               aria-relevant="additions text"
-              aria-label="Conversation so far"
+              aria-label={copy.conversationSoFar}
               tabIndex={0}
             >
               {conversation.length === 0 ? (
-                <p className="muted">{TUTOR_NAME}&apos;s greeting and your answers will appear here.</p>
+                <p className="muted">{copy.conversationEmpty(TUTOR_NAME)}</p>
               ) : (
                 conversation.map((turn, turnIndex) => (
                   <div key={`${turn.role}-${turnIndex}`} className={`recite-turn ${turn.role === 'student' ? 'is-student' : 'is-tutor'}`}>
@@ -2192,22 +2174,22 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
 
         <aside className="recite-side">
           <section className="recite-side-card personal-card">
-            <p className="eyebrow">Your tutor</p>
+            <p className="eyebrow">{copy.yourTutor}</p>
             <div className="recite-tutor-row">
               <TaraAvatar size="small" speaking={isSpeaking} />
               <div>
                 <strong>{TUTOR_NAME}</strong>
-                <p className="muted">Patient, curious, and on your side.</p>
+                <p className="muted">{copy.tutorBlurb}</p>
               </div>
             </div>
             <p className="muted">
               {sttProvider === 'deepgram'
-                ? 'Deepgram is listening. Sarvam is speaking.'
+                ? copy.providerDeepgram
                 : sttProvider === 'sarvam'
-                  ? 'Sarvam is listening and speaking.'
+                  ? copy.providerSarvamBoth
                   : voiceProvider === 'sarvam'
-                    ? 'Sarvam voice is connected.'
-                    : 'Browser voice is active for this session.'}
+                    ? copy.providerSarvamVoice
+                    : copy.providerBrowser}
             </p>
           </section>
 
@@ -2216,31 +2198,32 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
               <ShieldCheck size={21} />
             </span>
             <div>
-              <h3>No exam voice here</h3>
-              <p>You can stop, pause, or say “I don’t know” without losing the session.</p>
+              <h3>{copy.noExamVoice}</h3>
+              <p>{copy.noExamVoiceBody}</p>
             </div>
           </section>
         </aside>
       </div>
 
-      <Modal open={endOpen} onClose={() => setEndOpen(false)} title="End this practice?">
-        <p className="muted">
-          We will save the answers you gave and show you a short summary. You can continue the
-          chapter another time.
-        </p>
+      <Modal
+        open={endOpen}
+        onClose={() => setEndOpen(false)}
+        title={copy.notices.endPracticeTitle}
+      >
+        <p className="muted">{copy.notices.endPracticeBody}</p>
         <div className="modal-actions">
           <button type="button" className="button button-secondary" onClick={() => setEndOpen(false)}>
-            Keep going
+            {copy.notices.keepGoing}
           </button>
           <button type="button" className="button button-primary" onClick={requestEnd}>
-            End and see my summary
+            {copy.notices.endAndSummary}
           </button>
         </div>
       </Modal>
 
       {summary && (
         <div className="recite-summary-toast" role="status">
-          <CheckCircle2 size={18} /> Saved. Opening your summary…
+          <CheckCircle2 size={18} /> {copy.notices.summarySaved}
         </div>
       )}
     </div>

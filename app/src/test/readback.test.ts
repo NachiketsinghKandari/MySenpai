@@ -55,6 +55,28 @@ describe('readback alignment', () => {
     expect(result.matched).toBe(4);
   });
 
+  it('treats Devanagari vowel signs as part of the word', () => {
+    const target = words('कुत्र्याचे नाव भुलू होते');
+    const result = alignReadback(target, 'कुत्र्याच नाव भुलू होते', true);
+    expect(result.states[0]).toBe('missed');
+    expect(result.missed).toBe(1);
+    expect(result.complete).toBe(false);
+  });
+
+  it('completes a full Hindi and Marathi answer', () => {
+    const hindi = words('हामिद और उसकी दादी अमीना इस कहानी के मुख्य पात्र हैं');
+    const marathi = words('भुलूला मोठ्या आवाजाची आणि वादळाची भीती वाटत होती');
+
+    expect(
+      alignReadback(hindi, 'हामिद और उसकी दादी अमीना इस कहानी के मुख्य पात्र हैं', true)
+        .complete,
+    ).toBe(true);
+    expect(
+      alignReadback(marathi, 'भुलूला मोठ्या आवाजाची आणि वादळाची भीती वाटत होती', true)
+        .complete,
+    ).toBe(true);
+  });
+
   it('returns an empty alignment for an empty answer', () => {
     const result = alignReadback([], 'anything');
     expect(result.total).toBe(0);

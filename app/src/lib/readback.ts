@@ -26,7 +26,9 @@ function clean(word: string): string {
     .toLowerCase()
     .normalize('NFKD')
     .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^\p{L}\p{N}]/gu, '');
+    // Keep combining marks. Devanagari vowel signs are marks, not letters;
+    // dropping them would make "कुत्र्याचे" and "कुत्र्याच" compare equal.
+    .replace(/[^\p{L}\p{M}\p{N}]/gu, '');
 }
 
 function heardWords(text: string): string[] {

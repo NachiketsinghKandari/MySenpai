@@ -12,6 +12,7 @@ import { Link } from '../lib/router';
 import { studyRequest, ttsUrl, type ApiChapterStudy, type ApiStudyQuestion } from '../lib/api';
 import { isTtsSupported, speakText, stopSpeaking } from '../lib/speech';
 import { TUTOR_NAME } from '../lib/tutor';
+import { recitationCopy } from '../lib/recitationCopy';
 import type { AnswerLanguage } from '../types';
 
 export function LearnPage({ chapterId }: { chapterId: string }) {
@@ -24,6 +25,7 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
   const requestRef = useRef(0);
   // The server voice is primary; the browser voice is only a fallback.
   const canSpeak = isTtsSupported();
+  const copy = recitationCopy(detail?.chapter.language ?? 'en');
 
   useEffect(() => {
     let cancelled = false;
@@ -33,7 +35,7 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
       })
       .catch((err) => {
         if (!cancelled) {
-          setLoadError(err instanceof Error ? err.message : 'Chapter not found.');
+          setLoadError(err instanceof Error ? err.message : copy.notices.chapterNotFound);
         }
       });
     return () => {
@@ -73,17 +75,17 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
     setPreparingId(null);
     if (!canSpeak) {
       setSpeakingId(null);
-      setVoiceError('This browser cannot play audio.');
+      setVoiceError(copy.learnVoiceCannotPlay);
       return;
     }
     speakText(
       question.answer,
       readbackLanguage(),
-      0.95,
+      readbackLanguage() === 'en' ? 0.95 : 1.0,
       () => setSpeakingId((current) => (current === question.id ? null : current)),
       () => {
         setSpeakingId(null);
-        setVoiceError('Could not play the answer. Try again.');
+        setVoiceError(copy.learnVoiceCouldNotPlay);
       },
     );
   }
@@ -119,7 +121,7 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
       if (started) {
         setPreparingId(null);
         setSpeakingId(null);
-        setVoiceError('The answer stopped playing. Try again.');
+        setVoiceError(copy.learnVoiceStopped);
         return;
       }
       playBrowserVoice(question);
@@ -143,10 +145,10 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
         <span className="empty-illustration" aria-hidden="true">
           <BookOpen size={38} />
         </span>
-        <h1>That chapter is not ready</h1>
+        <h1>{copy.notices.chapterNotReady}</h1>
         <p className="muted">{loadError}</p>
         <Link to="/" className="button button-secondary">
-          Back home
+          {copy.notices.backHome}
         </Link>
       </section>
     );
@@ -165,15 +167,19 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
 
   const { chapter, subject, questions } = detail;
   const answerLanguageName =
-    chapter.language === 'hi' ? 'Hindi' : chapter.language === 'mr' ? 'Marathi' : 'English';
+    chapter.language === 'hi'
+      ? copy.answerHindi
+      : chapter.language === 'mr'
+        ? copy.answerMarathi
+        : copy.answerEnglish;
 
   return (
     <div className="page learn-page">
       <div className="learn-top">
         <Link to="/" className="back-link">
-          <ArrowLeft size={17} /> Back home
+          <ArrowLeft size={17} /> {copy.notices.backHome}
         </Link>
-        <ChapterModes chapterId={chapter.id} active="learn" />
+        <ChapterModes chapterId={chapter.id} active="learn" copy={copy} />
       </div>
 
       <header className="learn-head">
@@ -183,7 +189,7 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
         <h1>{chapter.title}</h1>
         <p className="learn-summary">{chapter.summary}</p>
         {detail.assignment && (
-          <p className="learn-assignment">Assigned: {detail.assignment.title}</p>
+          <p className="learn-assignment">{copy.learnAssigned(detail.assignment.title)}</p>
         )}
       </header>
 
@@ -196,8 +202,8 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
           )}
           {questions.length === 0 ? (
             <section className="learn-empty">
-              <h2>No questions in this chapter yet</h2>
-              <p className="muted">When the chapter has questions, their answers will appear here.</p>
+              <h2>{copy.learnEmptyTitle}</h2>
+              <p className="muted">{copy.learnEmptyBody}</p>
             </section>
           ) : (
             <ol className="learn-list">
@@ -213,7 +219,7 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
                 return (
                 <li className="learn-sheet" key={question.id}>
                   <div className="learn-sheet-top">
-                    <span className="learn-number">Question {question.number}</span>
+                    <span className="learn-number">{copy.learnQuestionNumber(question.number)}</span>
                     {question.answer ? (
                       <button
                         type="button"
@@ -221,10 +227,10 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
                         onClick={() => hearAnswer(question)}
                         aria-label={
                           isPreparing
-                            ? `Cancel preparing the answer to question ${question.number}`
+                            ? copy.preparingAria(question.number)
                             : isSpeaking
-                              ? `Stop reading the answer to question ${question.number}`
-                              : `Hear the answer to question ${question.number}`
+                              ? copy.stopReadingAria(question.number)
+                              : copy.hearAnswerAria(question.number)
                         }
                       >
                         {isSpeaking || isPreparing ? (
@@ -232,16 +238,20 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
                         ) : (
                           <Volume2 size={16} aria-hidden="true" />
                         )}
-                        {isPreparing ? 'Preparing…' : isSpeaking ? 'Stop' : 'Hear the answer'}
+                        {isPreparing
+                          ? copy.preparing
+                          : isSpeaking
+                            ? copy.stopReading
+                            : copy.hearAnswer}
                       </button>
                     ) : null}
                   </div>
                   <h2>{prompt}</h2>
                   <p className="learn-answer">
-                    {question.answer || 'No model answer is saved for this question yet.'}
+                    {question.answer || copy.learnNoAnswer}
                   </p>
                   {question.points.length > 0 && (
-                    <ul className="learn-points" aria-label="Key points">
+                    <ul className="learn-points" aria-label={copy.keyPoints}>
                       {question.points.map((point) => (
                         <li key={point}>{point}</li>
                       ))}
@@ -255,23 +265,20 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
 
           <div className="learn-finish">
             <div>
-              <strong>Ready to say them?</strong>
-              <p>Practice asks the same questions, one at a time.</p>
+              <strong>{copy.learnReadyTitle}</strong>
+              <p>{copy.learnReadyBody}</p>
             </div>
             <Link to={`/recite/${chapter.id}`} className="button button-primary">
-              <Mic size={18} /> Practice these questions <ArrowRight size={17} />
+              <Mic size={18} /> {copy.learnPracticeCta} <ArrowRight size={17} />
             </Link>
           </div>
         </main>
 
         <aside className="learn-aside">
-          <h2>Read it, then say it</h2>
-          <p>
-            Read one answer. Cover it and say it in your own words. {TUTOR_NAME} does not mark
-            anything on this page.
-          </p>
+          <h2>{copy.learnAsideTitle}</h2>
+          <p>{copy.learnAsideBody(TUTOR_NAME)}</p>
           <p className="learn-aside-note">
-            {`Answers are in ${answerLanguageName}. Practice asks the same questions in ${answerLanguageName}.`}
+            {copy.learnAsideLanguage(answerLanguageName)}
           </p>
         </aside>
       </div>

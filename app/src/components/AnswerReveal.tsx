@@ -1,16 +1,19 @@
 import type { RefObject } from 'react';
+import { recitationCopy, type RecitationCopy } from '../lib/recitationCopy';
 
 export function AnswerReveal({
   answer,
   points,
   activeWord,
   exiting,
+  copy = recitationCopy('en'),
   sectionRef,
 }: {
   answer: string;
   points: string[];
   activeWord: number;
   exiting?: boolean;
+  copy?: RecitationCopy;
   sectionRef?: RefObject<HTMLElement | null>;
 }) {
   const words = answer.split(/\s+/).filter(Boolean);
@@ -20,7 +23,7 @@ export function AnswerReveal({
     <section
       ref={sectionRef}
       className={`answer-reveal${complete ? ' is-complete' : ''}${exiting ? ' is-exiting' : ''}`}
-      aria-label="The answer Tara read"
+      aria-label={copy.revealAria}
       tabIndex={-1}
     >
       <p className="answer-reveal-text">
@@ -32,7 +35,7 @@ export function AnswerReveal({
         ))}
       </p>
       {points.length > 0 && (
-        <ul className="answer-reveal-points" aria-label="Key points">
+        <ul className="answer-reveal-points" aria-label={copy.keyPoints}>
           {points.map((point) => (
             <li key={point}>{point}</li>
           ))}
