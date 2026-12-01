@@ -2,11 +2,16 @@ from __future__ import annotations
 
 import shutil
 import wave
+from array import array
 from pathlib import Path
 
 import pytest
 
-from app.services.session_recorder import RecordedAudio, SessionAudioRecorder
+from app.services.session_recorder import (
+    QuestionAudioMixer,
+    RecordedAudio,
+    SessionAudioRecorder,
+)
 
 
 class FakeStorage:
@@ -104,3 +109,77 @@ async def test_empty_recording_produces_no_object(tmp_path):
     assert result is None
     assert not recorder.path.exists()
     assert not any((tmp_path / "objects").rglob("*.wav"))
+
+
+def _mixer(tmp_path, now: list[float]) -> QuestionAudioMixer:
+    return QuestionAudioMixer(
+        session_id="ses-test",
+        storage=FakeStorage(tmp_path / "objects"),
+        spool_dir=tmp_path / "spool",
+        clock=lambda: now[0],
+    )
+
+
+def test_back_to_back_tts_clips_are_both_mixed(tmp_path):
+    now = [0.0]
+    mixer = _mixer(tmp_path, now)
+    mixer.start_question("q-1", 1)
+
+    clip_a = array("h", [1000] * 8)
+    clip_b = array("h", [2000] * 8)
+
+    now[0] = 0.1
+    mixer.tts_started()
+    mixer.tts_audio(clip_a.tobytes(), 16000)
+
+    # A second clip starts before the first one stopped. The first must be
+    # flushed, not overwritten.
+    now[0] = 0.2
+    mixer.tts_started()
+    mixer.tts_audio(clip_b.tobytes(), 16000)
+
+    now[0] = 0.3
+    mixer.tts_stopped()
+
+    pcm = mixer._segment.pcm
+    assert pcm[1600:1608] == clip_a
+    assert pcm[3200:3208] == clip_b
+
+
+@pytest.mark.asyncio
+async def test_tts_clip_started_before_boundary_stays_in_previous_segment(
+    tmp_path, monkeypatch
+):
+    now = [0.0]
+    mixer = _mixer(tmp_path, now)
+    sealed = []
+
+    async def fake_finish(segment):
+        sealed.append(segment)
+
+    monkeypatch.setattr(mixer, "_finish_segment", fake_finish)
+
+    mixer.start_question("q-1", 1)
+    clip = array("h", [1000] * 8)
+
+    now[0] = 0.1
+    mixer.tts_started()
+    mixer.tts_audio(clip.tobytes(), 16000)
+
+    # The question changes while the clip is still in flight. The partial clip
+    # belongs to q-1 and must be flushed there before the segment is sealed.
+    now[0] = 0.2
+    mixer.start_question("q-2", 2)
+
+    # A late TTSStopped must not append to the sealed segment or the new one.
+    now[0] = 0.3
+    mixer.tts_stopped()
+
+    assert 1000 not in mixer._segment.pcm
+
+    await mixer.finalize()
+
+    assert len(sealed) == 1
+    previous = sealed[0]
+    assert previous.question_id == "q-1"
+    assert previous.pcm[1600:1608] == clip

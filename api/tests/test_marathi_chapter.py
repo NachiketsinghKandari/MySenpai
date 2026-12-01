@@ -6,6 +6,14 @@ recognition chunks have to be Devanagari too.
 
 from __future__ import annotations
 
+import re
+
+_DEVANAGARI = re.compile(r"[\u0900-\u097F]")
+
+
+def _is_devanagari(text: str | None) -> bool:
+    return bool(text) and bool(_DEVANAGARI.search(text))
+
 
 def test_marathi_chapter_is_published(client, headers):
     response = client.get("/api/chapters/chp-marathi-bhitra-kutra", headers=headers)
@@ -18,6 +26,16 @@ def test_marathi_chapter_is_published(client, headers):
     assert len(body["questions"]) == 4
     assert all(question["prompt_mr"] for question in body["questions"])
     assert "कुत्र्याचे" in body["questions"][0]["prompt_mr"]
+
+    for question in body["questions"]:
+        # The canonical fields are what the API and voice loop read, so they
+        # must carry the Marathi text, not the old English authoring copy.
+        assert question["prompt"] == question["prompt_mr"]
+        assert question["hint"] == question["hint_mr"]
+        assert _is_devanagari(question["prompt"])
+        assert _is_devanagari(question["hint"])
+        assert _is_devanagari(question["follow_up"])
+        assert question["follow_up"].strip()
 
 
 def test_marathi_study_page_carries_the_marathi_answer(client, headers):

@@ -7,7 +7,11 @@ from pipecat.frames.frames import VADUserStoppedSpeakingFrame
 from pipecat.processors.frame_processor import FrameDirection
 from pipecat.services.deepgram.stt import DeepgramSTTService
 
-from app.routers.pipecat_ws import DEEPGRAM_LANGUAGES
+from app.routers.pipecat_ws import (
+    DEEPGRAM_LANGUAGES,
+    STT_LANGUAGES,
+    TTS_LANGUAGES,
+)
 from app.services.deepgram_stt import (
     MAX_KEYTERMS,
     NonFinalizingDeepgramSTT,
@@ -63,6 +67,22 @@ def test_deepgram_language_is_mapped_per_session_language():
     assert DEEPGRAM_LANGUAGES["mr"] is Language.MR
     # Hinglish is Roman script; hi-IN would return Devanagari and break grading.
     assert DEEPGRAM_LANGUAGES["hinglish"] is Language.EN_IN
+
+
+def test_per_session_language_maps_are_explicit_and_correct():
+    # Deepgram (Nova-3 streaming) uses the base hi/mr tags; the Sarvam maps use
+    # the region-tagged variants for their own API.
+    assert DEEPGRAM_LANGUAGES["hi"] is Language.HI
+    assert DEEPGRAM_LANGUAGES["mr"] is Language.MR
+    assert DEEPGRAM_LANGUAGES["hinglish"] is Language.EN_IN
+
+    assert STT_LANGUAGES["hi"] is Language.HI_IN
+    assert STT_LANGUAGES["mr"] is Language.MR_IN
+    assert STT_LANGUAGES["hinglish"] is Language.HI_IN
+
+    assert TTS_LANGUAGES["hi"] == "hi-IN"
+    assert TTS_LANGUAGES["mr"] == "mr-IN"
+    assert TTS_LANGUAGES["hinglish"] == "hi-IN"
 
 
 def test_keyterms_split_answer_fragments_and_dedupe():

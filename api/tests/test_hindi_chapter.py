@@ -6,6 +6,14 @@ recognition chunks therefore have to be Devanagari too or nothing lands.
 
 from __future__ import annotations
 
+import re
+
+_DEVANAGARI = re.compile(r"[\u0900-\u097F]")
+
+
+def _is_devanagari(text: str | None) -> bool:
+    return bool(text) and bool(_DEVANAGARI.search(text))
+
 
 def test_hindi_chapter_is_published(client, headers):
     response = client.get("/api/chapters/chp-hindi-eidgah", headers=headers)
@@ -18,6 +26,16 @@ def test_hindi_chapter_is_published(client, headers):
     assert len(body["questions"]) == 4
     assert all(question["prompt_hi"] for question in body["questions"])
     assert "ईदगाह" in body["questions"][0]["prompt_hi"]
+
+    for question in body["questions"]:
+        # The canonical fields are what the API and voice loop read, so they
+        # must carry the Hindi text, not the old English authoring copy.
+        assert question["prompt"] == question["prompt_hi"]
+        assert question["hint"] == question["hint_hi"]
+        assert _is_devanagari(question["prompt"])
+        assert _is_devanagari(question["hint"])
+        assert _is_devanagari(question["follow_up"])
+        assert question["follow_up"].strip()
 
 
 def test_hindi_study_page_carries_the_hindi_answer(client, headers):

@@ -643,6 +643,28 @@ MARATHI_QUESTIONS: list[dict] = [
     },
 ]
 
+
+def _canonicalize_indic_questions(questions: list[dict], language: str) -> None:
+    """Make the canonical prompt/hint fields the chapter-language text.
+
+    The API and the voice loop read ``prompt``/``hint``. For a Hindi or Marathi
+    chapter those must be Devanagari, not the English authoring copy. The
+    language-specific duplicates stay populated for clients that ask for them
+    explicitly.
+    """
+    for question in questions:
+        prompt = question.get(f"prompt_{language}")
+        if prompt:
+            question["prompt"] = prompt
+        hint = question.get(f"hint_{language}")
+        if hint:
+            question["hint"] = hint
+
+
+_canonicalize_indic_questions(HINDI_QUESTIONS, "hi")
+_canonicalize_indic_questions(MARATHI_QUESTIONS, "mr")
+
+
 def _upsert_questions(db: Session, chapter: Chapter, questions: list[dict]) -> None:
     """Write the seed questions for one chapter.
 

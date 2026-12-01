@@ -261,6 +261,10 @@ class QuestionAudioMixer:
         self.spool_dir.mkdir(parents=True, exist_ok=True)
 
         self._segment: _MixSegment | None = None
+        # The segment a pending TTS clip belongs to. Pinned at ``tts_started``
+        # so frames that arrive after a question boundary still land in the
+        # question where the clip began.
+        self._tts_segment: _MixSegment | None = None
         self._uploads: set[asyncio.Task] = set()
         self._finalized = False
         self._lock = asyncio.Lock()
@@ -269,6 +273,10 @@ class QuestionAudioMixer:
 
     def start_question(self, question_id: str, question_number: int) -> None:
         """Close the previous question's file and begin the next one."""
+        # A clip can still be in flight when the question changes. Flush what
+        # has arrived into the segment where it started, then clear it so the
+        # rest of that clip is never appended to a sealed (or the next) file.
+        self._flush_pending_tts()
         self._seal_segment()
         self._segment = _MixSegment(
             recording_id=new_id("aud"),
@@ -291,6 +299,7 @@ class QuestionAudioMixer:
             if self._finalized:
                 return
             self._finalized = True
+            self._flush_pending_tts()
             self._seal_segment()
             while self._uploads:
                 await asyncio.gather(*list(self._uploads), return_exceptions=True)
@@ -308,25 +317,35 @@ class QuestionAudioMixer:
         self._mix(segment, self._offset(segment), samples)
 
     def tts_started(self) -> None:
-        if self._segment is not None:
-            self._segment.tts_pcm = array("h")
-            self._segment.tts_started_at = self._offset(self._segment)
+        # A new clip beginning before the previous one stopped must not discard
+        # the earlier clip.
+        self._flush_pending_tts()
+        segment = self._segment
+        if segment is None:
+            return
+        segment.tts_pcm = array("h")
+        segment.tts_started_at = self._offset(segment)
+        self._tts_segment = segment
 
     def tts_audio(self, audio: bytes, sample_rate: int | None) -> None:
-        segment = self._segment
+        segment = self._tts_segment
         if segment is None or segment.tts_pcm is None or not audio:
             return
         segment.tts_rate = int(sample_rate or segment.tts_rate or 24000)
         segment.tts_pcm.extend(self._to_array(audio))
 
     def tts_stopped(self) -> None:
-        segment = self._segment
+        self._flush_pending_tts()
+
+    def _flush_pending_tts(self) -> None:
+        segment = self._tts_segment
         if segment is None:
             return
         samples = segment.tts_pcm
         started_at = segment.tts_started_at
         segment.tts_pcm = None
         segment.tts_started_at = None
+        self._tts_segment = None
         if not samples:
             return
         if segment.tts_rate != self.sample_rate:
@@ -342,9 +361,11 @@ class QuestionAudioMixer:
 
     def interrupt(self) -> None:
         """Speech was cut before the browser could play it."""
-        if self._segment is not None:
-            self._segment.tts_pcm = None
-            self._segment.tts_started_at = None
+        segment = self._tts_segment
+        if segment is not None:
+            segment.tts_pcm = None
+            segment.tts_started_at = None
+        self._tts_segment = None
 
     def _offset(self, segment: _MixSegment) -> int:
         elapsed = max(0.0, self._clock() - segment.started_at)

@@ -164,6 +164,14 @@ class SarvamTTS:
             "kn": "kn-IN",
         }.get(language, self.settings.sarvam_tts_language)
 
+    def pace_for(self, language: str) -> float:
+        """Hindi/Marathi stay at natural speed; English keeps its tuned pace."""
+        return (
+            self.settings.sarvam_tts_pace_indic
+            if language in {"hi", "mr"}
+            else self.settings.sarvam_tts_pace
+        )
+
     async def synthesize(self, text: str, language: str = "en") -> tuple[bytes, str]:
         text = (text or "").strip()
         if not text:
@@ -174,7 +182,7 @@ class SarvamTTS:
             "model": self.settings.sarvam_tts_model,
             "speaker": self.speaker_for(language),
             "language_code": self.language_code_for(language),
-            "pace": self.settings.sarvam_tts_pace,
+            "pace": self.pace_for(language),
             "output_audio_codec": "mp3",
             "speech_sample_rate": 22050,
             "enable_preprocessing": True,

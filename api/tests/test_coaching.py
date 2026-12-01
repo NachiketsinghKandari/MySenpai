@@ -113,6 +113,23 @@ def test_capped_ladder_stays_and_repeats_instead_of_moving_on():
     assert q.expected_answer not in decision.text
 
 
+def test_explicit_help_during_echo_opens_the_full_readback():
+    """Saying "I don't know" while repeating must not skip the question."""
+    q = question()
+    result = evaluate_answer(
+        q,
+        "I don't know",
+        landed=[],
+        stage="collect",
+        attempts=1,
+        awaiting_echo=True,
+    )
+    assert result.assistant_text == ""
+    assert result.meta["awaiting_echo"] is True
+    assert result.meta["coach_reason"] == "explicit_help"
+    assert result.advance is False
+
+
 def test_a_two_word_fragment_does_not_start_the_ladder():
     q = question()
     result = evaluate_answer(
@@ -325,6 +342,8 @@ def test_signals_are_cheap_and_explicit():
     assert is_too_short("plants use sunlight") is False
     assert is_explicit_help("I don't know") is True
     assert is_explicit_help("yaad nahi") is True
+    assert is_explicit_help("मला माहीत नाही") is True
+    assert is_explicit_help("मला आठवत नाही") is True
     assert is_explicit_help("plants use sunlight") is False
 
 

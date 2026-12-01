@@ -42,17 +42,24 @@ class DeepgramTTS:
             return configured
         return VOICE_BY_LANGUAGE.get(language, VOICE_BY_LANGUAGE["en"])
 
-    def speed(self) -> float:
-        # Flux accepts 0.5-1.5 in 0.05 steps.
-        raw = self.settings.deepgram_tts_speed or 1.0
-        return round(min(1.5, max(0.5, raw)) / 0.05) * 0.05
+    def speed(self, language: str = "en") -> float:
+        # Flux accepts 0.5-1.5 in 0.05 steps. Hindi/Marathi read at natural
+        # speed; English keeps the faster classroom pace.
+        if hasattr(self.settings, "deepgram_speed_for"):
+            raw = self.settings.deepgram_speed_for(language)
+        elif language in {"hi", "mr"}:
+            raw = getattr(self.settings, "deepgram_tts_speed_indic", 1.0)
+        else:
+            raw = self.settings.deepgram_tts_speed
+        raw = raw or 1.0
+        return round(round(min(1.5, max(0.5, raw)) / 0.05) * 0.05, 2)
 
     def _params(self, language: str) -> dict[str, str]:
         # Leave the encoding unspecified: the default is already mp3, while an
         # explicit encoding=mp3 goes through a slow transcode.
         return {
             "model": self.model_for(language),
-            "speed": f"{self.speed():.2f}",
+            "speed": f"{self.speed(language):.2f}",
         }
 
     def _headers(self) -> dict[str, str]:

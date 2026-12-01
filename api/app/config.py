@@ -85,6 +85,9 @@ class Settings(BaseSettings):
     # without leaving the browser's inconsistent speechSynthesis.
     deepgram_tts_model: str = "flux-priya-en"
     deepgram_tts_speed: float = 1.2
+    # Devanagari voices are harder to follow at the English classroom pace.
+    # Keep Hindi/Marathi at natural speed; English keeps its faster pace.
+    deepgram_tts_speed_indic: float = 1.0
     # Endpointing is the real turn boundary on the English path. Deepgram sets
     # speech_final when it fires. A real Class 7 turn measured on 2026-11-30
     # paused for at most 1.35 s mid-answer, so 2.0 s ends the turn at the last
@@ -126,6 +129,9 @@ class Settings(BaseSettings):
     sarvam_tts_speaker: str = "aparna_en_edtech"
     sarvam_tts_language: str = "en-IN"
     sarvam_tts_pace: float = 1.2
+    # Hindi and Marathi are easier to follow at natural speed. English keeps
+    # the 1.2x classroom pace that was tuned for it.
+    sarvam_tts_pace_indic: float = 1.0
 
     log_level: str = "INFO"
 
@@ -356,6 +362,18 @@ class Settings(BaseSettings):
     def resolve_voice_providers(self, language: str) -> tuple[str, str]:
         """Return (tts_provider, stt_provider) for a session language."""
         return self.resolve_tts_provider(), self.resolve_stt_provider(language)
+
+    def sarvam_pace_for(self, language: str) -> float:
+        """TTS pace for one language. English keeps its tuned classroom pace."""
+        return self.sarvam_tts_pace_indic if language in {"hi", "mr"} else self.sarvam_tts_pace
+
+    def deepgram_speed_for(self, language: str) -> float:
+        """One-shot read-back speed. Hindi/Marathi read at natural speed."""
+        return (
+            self.deepgram_tts_speed_indic
+            if language in {"hi", "mr"}
+            else self.deepgram_tts_speed
+        )
 
     def voice_config_errors(self) -> list[str]:
         """Every provider problem the operator needs to fix, deduplicated."""

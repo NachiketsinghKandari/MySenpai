@@ -245,6 +245,23 @@ def evaluate_answer(
     # The child heard the model answer and was asked to say it back. Whatever
     # comes next closes the question: recitation pedagogy, not a loop.
     if awaiting_echo:
+        if is_explicit_help(text):
+            # "I don't know" is not a failed repeat. Model the whole answer and
+            # open the read-along instead of silently moving to the next
+            # question.
+            return DialogueResult(
+                assistant_text="",
+                stage="collect",
+                landed=landed,
+                missing=[label for label in labels if label not in landed],
+                complete=False,
+                meta={
+                    "attempts": attempts,
+                    "coach_step": 3,
+                    "coach_reason": "explicit_help",
+                    "awaiting_echo": True,
+                },
+            )
         merged = _merge_labels(
             labels, landed, _covered_labels(question, text, semantic_landed)
         )

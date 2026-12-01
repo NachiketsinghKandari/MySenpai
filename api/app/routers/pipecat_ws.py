@@ -181,12 +181,13 @@ async def pipecat_voice_session(
         return
 
     logger.info(
-        "Voice session %s: language=%s stt=%s tts=%s vad=%s",
+        "Voice session %s: language=%s stt=%s tts=%s vad=%s tts_pace=%.2f",
         session_id,
         language,
         stt_provider,
         tts_provider,
         settings.vad_provider,
+        settings.sarvam_pace_for(language),
     )
 
     await websocket.accept()
@@ -249,7 +250,7 @@ async def pipecat_voice_session(
             model=settings.sarvam_tts_model,
             voice=TTS_VOICES[language],
             language=TTS_LANGUAGES[language],
-            pace=settings.sarvam_tts_pace,
+            pace=settings.sarvam_pace_for(language),
             min_buffer_size=30,
             max_chunk_length=150,
             enable_preprocessing=True,
