@@ -6,7 +6,16 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .db import SessionLocal
-from .models import Assignment, Chapter, Classroom, Enrollment, Question, Subject, User
+from .models import (
+    Assignment,
+    Chapter,
+    Classroom,
+    Enrollment,
+    LearningSession,
+    Question,
+    Subject,
+    User,
+)
 from .security import hash_password
 
 DEMO_PASSWORD = "mysenpai123"
@@ -374,166 +383,140 @@ QUESTIONS: list[dict] = [
 ]
 
 
-# A Hindi-medium chapter. The prompts, answers and recognition chunks are all
+# A Hindi-medium prose chapter. The story is Premchand's "ईदगाह" (public
+# domain); the questions are ours. Prompts, answers and recognition chunks are
 # Devanagari because a "hi" session runs Sarvam's HI_IN model, which returns
-# Devanagari; Roman chunks would never match it.
+# Devanagari.
 HINDI_QUESTIONS: list[dict] = [
     {
-        "id": "q-hindi-sangya-definition",
+        "id": "q-hindi-eidgah-characters",
         "number": 1,
         "kind": "recall",
-        "prompt": "What is a noun?",
-        "prompt_hi": "संज्ञा किसे कहते हैं?",
-        "prompt_hinglish": "Sangya kise kehte hain?",
-        "hint": "Think of a name: a person, a place, a thing, or a feeling.",
-        "hint_hi": "किसी व्यक्ति, स्थान, वस्तु या भाव के नाम के बारे में सोचो।",
-        "hint_hinglish": "Kisi vyakti, jagah, cheez ya bhaav ke naam ke baare mein socho.",
-        "expected_answer": (
-            "संज्ञा वह शब्द है जो किसी व्यक्ति, स्थान, वस्तु या भाव का नाम बताता है।"
-        ),
+        "prompt": "Who are the two main characters in the story “Eidgah”?",
+        "prompt_hi": "“ईदगाह” कहानी के दो मुख्य पात्र कौन हैं?",
+        "prompt_hinglish": "Eidgah kahani ke do mukhya patra kaun hain?",
+        "hint": "One is a small boy; the other is the grandmother who raises him.",
+        "hint_hi": "एक छोटा लड़का है; दूसरी वह दादी है जो उसे पालती है।",
+        "hint_hinglish": "Ek chhota ladka hai; doosri woh dadi hai jo use paalti hai.",
+        "expected_answer": "हामिद और उसकी दादी अमीना इस कहानी के मुख्य पात्र हैं।",
         "recall_chunks": _chunks(
             (
-                "नाम बताने वाला शब्द",
-                ["नाम बताता है", "नाम बताने वाला", "नाम बताती है", "naam batata hai"],
-                "नाम बताने वाला शब्द",
-                "संज्ञा किस चीज़ का नाम बताती है?",
+                "हामिद",
+                ["हामिद", "हामिद है", "haamid"],
+                "हामिद",
+                "कहानी का बच्चा कौन है?",
             ),
             (
-                "व्यक्ति स्थान वस्तु या भाव",
-                [
-                    "व्यक्ति स्थान वस्तु भाव",
-                    "व्यक्ति स्थान और वस्तु",
-                    "व्यक्ति जगह चीज़ भाव",
-                ],
-                "व्यक्ति, स्थान, वस्तु या भाव",
-                "संज्ञा किन-किन का नाम बताती है?",
+                "दादी अमीना",
+                ["दादी अमीना", "अमीना", "दादी"],
+                "दादी अमीना",
+                "हामिद के साथ कौन रहती है?",
             ),
         ),
-        "key_points": ["संज्ञा की परिभाषा", "नाम बताने वाला शब्द", "व्यक्ति स्थान वस्तु भाव"],
-        "traps": [
-            {
-                "wrong_claim": "संज्ञा काम बताती है।",
-                "accepts": ["काम बताती है", "क्रिया बताती है"],
-                "correction": "काम बताने वाले शब्द क्रिया कहलाते हैं। संज्ञा नाम बताती है।",
-            }
-        ],
-        "follow_up": "अपने आस-पास की किसी एक चीज़ का नाम बताओ।",
+        "key_points": ["हामिद", "दादी अमीना", "मुख्य पात्र"],
+        "traps": [],
+        "follow_up": "हामिद की उम्र कितनी थी?",
     },
     {
-        "id": "q-hindi-vyaktivachak",
+        "id": "q-hindi-eidgah-chimta",
         "number": 2,
         "kind": "recall",
-        "prompt": "What is a proper noun? Give one example.",
-        "prompt_hi": "व्यक्तिवाचक संज्ञा क्या है? एक उदाहरण दीजिए।",
-        "prompt_hinglish": "Vyaktivachak sangya kya hai? Ek udaharan dijiye.",
-        "hint": "Think of one particular person or place, not the whole group.",
-        "hint_hi": "किसी एक खास व्यक्ति या जगह के नाम के बारे में सोचो, पूरे समूह के नहीं।",
-        "hint_hinglish": "Kisi ek khaas vyakti ya jagah ke naam ke baare mein socho.",
+        "prompt": "What did Hamid buy at the fair, and why?",
+        "prompt_hi": "हामिद ने मेले से क्या खरीदा और क्यों?",
+        "prompt_hinglish": "Hamid ne mele se kya kharida aur kyun?",
+        "hint": "It was not a toy. It was something his grandmother needed in the kitchen.",
+        "hint_hi": "वह कोई खिलौना नहीं था। वह चीज़ दादी को रसोई में काम आती थी।",
+        "hint_hinglish": "Woh koi khilona nahi tha. Woh cheez dadi ko rasoi mein kaam aati thi.",
         "expected_answer": (
-            "किसी एक विशेष व्यक्ति, स्थान या वस्तु के नाम को व्यक्तिवाचक संज्ञा कहते हैं; "
-            "जैसे राम, दिल्ली या ताजमहल।"
+            "हामिद ने मेले से चिमटा खरीदा क्योंकि दादी अमीना के हाथ रोटी बनाते समय जल जाते थे।"
         ),
         "recall_chunks": _chunks(
             (
-                "एक विशेष का नाम",
-                ["एक विशेष का नाम", "विशेष व्यक्ति का नाम", "खास नाम", "vishesh naam"],
-                "एक विशेष का नाम",
-                "व्यक्तिवाचक संज्ञा किसका नाम बताती है?",
+                "चिमटा खरीदा",
+                ["चिमटा", "चिमटा खरीदा", "chimta"],
+                "चिमटा",
+                "हामिद ने क्या खरीदा?",
             ),
             (
-                "उदाहरण राम दिल्ली ताजमहल",
-                ["राम", "दिल्ली", "ताजमहल", "राम और दिल्ली"],
-                "राम, दिल्ली या ताजमहल",
-                "एक व्यक्तिवाचक नाम बताओ।",
+                "दादी के हाथ जलते थे",
+                ["दादी के हाथ जलते", "हाथ जल जाते", "रोटी बनाते समय हाथ"],
+                "दादी के हाथ जल जाते थे",
+                "चिमटा क्यों खरीदा?",
             ),
         ),
-        "key_points": ["विशेष नाम", "एक व्यक्ति या स्थान", "उदाहरण"],
+        "key_points": ["चिमटा", "दादी के लिए", "हाथ जलना"],
         "traps": [
             {
-                "wrong_claim": "पूरे वर्ग का नाम व्यक्तिवाचक संज्ञा है।",
-                "accepts": ["पूरे वर्ग का नाम", "पूरे समूह का नाम"],
+                "wrong_claim": "हामिद ने अपने लिए खिलौना खरीदा।",
+                "accepts": ["अपने लिए खिलौना", "हामिद ने खिलौना खरीदा"],
                 "correction": (
-                    "पूरे वर्ग का नाम जातिवाचक संज्ञा होता है; व्यक्तिवाचक एक विशेष का नाम है।"
+                    "हामिद ने अपने लिए कुछ नहीं खरीदा; उसने दादी के लिए चिमटा खरीदा।"
                 ),
             }
         ],
-        "follow_up": "तुम्हारे शहर का नाम कौन-सी संज्ञा है?",
+        "follow_up": "दादी ने चिमटा देखकर क्या कहा?",
     },
     {
-        "id": "q-hindi-jativachak",
+        "id": "q-hindi-eidgah-friends",
         "number": 3,
         "kind": "recall",
-        "prompt": "What is a common noun? Give two examples.",
-        "prompt_hi": "जातिवाचक संज्ञा क्या है? दो उदाहरण दीजिए।",
-        "prompt_hinglish": "Jativachak sangya kya hai? Do udaharan dijiye.",
-        "hint": "It names the whole group: any boy, any river, any city.",
-        "hint_hi": "यह पूरे समूह का नाम बताती है: कोई भी लड़का, कोई भी नदी, कोई भी शहर।",
-        "hint_hinglish": "Ye poore samuh ka naam batati hai: koi bhi ladka, nadi ya shehar.",
-        "expected_answer": (
-            "जो शब्द किसी पूरे वर्ग का नाम बताए, वह जातिवाचक संज्ञा है; "
-            "जैसे लड़का, नदी और शहर।"
-        ),
+        "prompt": "What do Hamid's friends buy at the fair?",
+        "prompt_hi": "हामिद के साथी मेले में क्या खरीदते हैं?",
+        "prompt_hinglish": "Hamid ke saathi mele mein kya kharidte hain?",
+        "hint": "The other children spend their money on toys and sweets, not on need.",
+        "hint_hi": "बाकी बच्चे अपने पैसे खेल-खिलौनों और मिठाई पर खर्च करते हैं।",
+        "hint_hinglish": "Baaki bachche apne paise khilono aur mithai par kharch karte hain.",
+        "expected_answer": "हामिद के साथी मेले से खिलौने और मिठाई खरीदते हैं।",
         "recall_chunks": _chunks(
             (
-                "पूरे वर्ग का नाम",
-                ["पूरे वर्ग का नाम", "पूरे समूह का नाम", "सबका नाम", "poore varg ka naam"],
-                "पूरे वर्ग का नाम",
-                "जातिवाचक संज्ञा किसका नाम बताती है?",
+                "खिलौने",
+                ["खिलौने", "खिलौना", "khilone"],
+                "खिलौने",
+                "साथी क्या खरीदते हैं?",
             ),
             (
-                "उदाहरण लड़का नदी शहर",
-                ["लड़का", "नदी", "शहर", "ladka", "nadi", "shehar"],
-                "लड़का, नदी या शहर",
-                "एक जातिवाचक नाम बताओ।",
+                "मिठाई",
+                ["मिठाई", "मिठाइयाँ", "mithai"],
+                "मिठाई",
+                "साथी और क्या खरीदते हैं?",
             ),
         ),
-        "key_points": ["पूरा वर्ग", "सामान्य नाम", "उदाहरण"],
-        "traps": [
-            {
-                "wrong_claim": "जातिवाचक संज्ञा एक खास व्यक्ति का नाम है।",
-                "accepts": ["एक खास व्यक्ति का नाम", "विशेष व्यक्ति का नाम"],
-                "correction": "एक खास व्यक्ति का नाम व्यक्तिवाचक होता है; जातिवाचक पूरे वर्ग का नाम है।",
-            }
-        ],
-        "follow_up": "“नदी” व्यक्तिवाचक है या जातिवाचक?",
+        "key_points": ["खिलौने", "मिठाई", "मेला"],
+        "traps": [],
+        "follow_up": "हामिद के पास पैसे क्यों कम थे?",
     },
     {
-        "id": "q-hindi-bhaavvachak",
+        "id": "q-hindi-eidgah-lesson",
         "number": 4,
         "kind": "recall",
-        "prompt": "Which kind of noun is “sweetness” (मिठास), and which is “Delhi” (दिल्ली)?",
-        "prompt_hi": "“मिठास” और “दिल्ली” कौन-सी संज्ञाएँ हैं?",
-        "prompt_hinglish": "“Mithaas” aur “Delhi” kaun-si sangya hain?",
-        "hint": "One is a feeling you cannot touch; the other is one particular city.",
-        "hint_hi": "एक भाव है जिसे छू नहीं सकते; दूसरा एक खास शहर है।",
-        "hint_hinglish": "Ek bhaav hai jise chhoo nahi sakte; doosra ek khaas shehar hai.",
-        "expected_answer": "मिठास भाववाचक संज्ञा है और दिल्ली व्यक्तिवाचक संज्ञा है।",
+        "prompt": "What does the story teach us?",
+        "prompt_hi": "कहानी से हमें क्या सीख मिलती है?",
+        "prompt_hinglish": "Kahani se humein kya seekh milti hai?",
+        "hint": "Hamid thinks of his grandmother before himself.",
+        "hint_hi": "हामिद अपने बारे में सोचने से पहले दादी के बारे में सोचता है।",
+        "hint_hinglish": "Hamid apne baare mein sochne se pehle dadi ke baare mein sochta hai.",
+        "expected_answer": (
+            "कहानी सिखाती है कि हमें बड़ों का ख्याल रखना चाहिए और अपनों के लिए त्याग करना चाहिए।"
+        ),
         "recall_chunks": _chunks(
             (
-                "मिठास भाववाचक",
-                ["मिठास भाववाचक", "मिठास भाववाचक है", "मिठास भाव है"],
-                "मिठास भाववाचक संज्ञा",
-                "मिठास किस तरह का भाव है?",
+                "बड़ों का ख्याल",
+                ["बड़ों का ख्याल", "दादी का ख्याल", "अपनों का ख्याल"],
+                "बड़ों का ख्याल",
+                "हामिद किसका ख्याल रखता है?",
             ),
             (
-                "दिल्ली व्यक्तिवाचक",
-                ["दिल्ली व्यक्तिवाचक", "दिल्ली व्यक्तिवाचक है", "दिल्ली एक शहर है"],
-                "दिल्ली व्यक्तिवाचक संज्ञा",
-                "दिल्ली किस तरह का नाम है?",
+                "अपनों के लिए त्याग",
+                ["त्याग", "कुर्बानी", "अपने लिए कुछ नहीं"],
+                "अपनों के लिए त्याग",
+                "हामिद क्या करता है?",
             ),
         ),
-        "key_points": ["भाववाचक", "व्यक्तिवाचक", "भाव और विशेष नाम"],
-        "traps": [
-            {
-                "wrong_claim": "मिठास व्यक्तिवाचक संज्ञा है।",
-                "accepts": ["मिठास व्यक्तिवाचक", "मिठास खास नाम है"],
-                "correction": "मिठास एक भाव है, इसलिए भाववाचक संज्ञा है; दिल्ली व्यक्तिवाचक है।",
-            }
-        ],
-        "follow_up": "“सुंदरता” कौन-सी संज्ञा है?",
+        "key_points": ["बड़ों का ख्याल", "त्याग", "अपनों के लिए प्यार"],
+        "traps": [],
+        "follow_up": "तुम अपनों के लिए क्या त्याग कर सकते हो?",
     },
 ]
-
 
 def _upsert_questions(db: Session, chapter: Chapter, questions: list[dict]) -> None:
     """Write the seed questions for one chapter.
@@ -671,19 +654,19 @@ def seed_demo_data() -> None:
 
         _upsert_questions(db, chapter, QUESTIONS)
 
-        hindi_chapter = db.get(Chapter, "chp-hindi-sangya")
+        hindi_chapter = db.get(Chapter, "chp-hindi-eidgah")
         if not hindi_chapter:
             hindi_chapter = Chapter(
-                id="chp-hindi-sangya",
+                id="chp-hindi-eidgah",
                 subject_id="sub-hindi-7",
                 class_level="Class 7",
-                title="संज्ञा और उसके भेद",
+                title="ईदगाह",
                 summary=(
-                    "नाम बताने वाले शब्द संज्ञा कहलाते हैं। इस पाठ में संज्ञा के भेद "
-                    "और उनके उदाहरण याद करेंगे।"
+                    "प्रेमचंद की कहानी। ईद के मेले में हामिद अपने लिए कुछ नहीं खरीदता; "
+                    "वह दादी अमीना के लिए चिमटा लेकर लौटता है।"
                 ),
                 language="hi",
-                ncert_ref="Class 7 Hindi · व्याकरण",
+                ncert_ref="Class 7 Hindi · गद्य",
                 emoji="",
                 published=True,
                 sort_order=2,
@@ -694,6 +677,29 @@ def seed_demo_data() -> None:
             hindi_chapter.subject_id = "sub-hindi-7"
             hindi_chapter.language = "hi"
         _upsert_questions(db, hindi_chapter, HINDI_QUESTIONS)
+
+        # The first Hindi draft was a grammar chapter. Remove it from databases
+        # that already seeded it, but never touch a chapter a student used or a
+        # teacher assigned.
+        retired = db.get(Chapter, "chp-hindi-sangya")
+        if retired:
+            used = db.scalar(
+                select(LearningSession.id)
+                .where(LearningSession.chapter_id == retired.id)
+                .limit(1)
+            )
+            assigned = db.scalar(
+                select(Assignment.id)
+                .where(Assignment.chapter_id == retired.id)
+                .limit(1)
+            )
+            if not used and not assigned:
+                for question in db.scalars(
+                    select(Question).where(Question.chapter_id == retired.id)
+                ):
+                    db.delete(question)
+                db.delete(retired)
+                db.flush()
 
         assignment = db.get(Assignment, "asg-nutrition-7b")
         if not assignment:
