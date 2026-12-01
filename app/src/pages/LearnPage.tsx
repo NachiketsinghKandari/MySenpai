@@ -12,6 +12,7 @@ import { Link } from '../lib/router';
 import { studyRequest, ttsUrl, type ApiChapterStudy, type ApiStudyQuestion } from '../lib/api';
 import { isTtsSupported, speakText, stopSpeaking } from '../lib/speech';
 import { TUTOR_NAME } from '../lib/tutor';
+import type { AnswerLanguage } from '../types';
 
 export function LearnPage({ chapterId }: { chapterId: string }) {
   const [detail, setDetail] = useState<ApiChapterStudy | null>(null);
@@ -61,6 +62,13 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
     };
   }, []);
 
+  // A Hindi-medium chapter's answer must be read in Hindi; the one-shot voice
+  // and the browser fallback both follow the chapter, not the UI language.
+  function readbackLanguage(): AnswerLanguage {
+    const language = detail?.chapter.language;
+    return language === 'hi' || language === 'mr' ? language : 'en';
+  }
+
   function playBrowserVoice(question: ApiStudyQuestion) {
     setPreparingId(null);
     if (!canSpeak) {
@@ -70,7 +78,7 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
     }
     speakText(
       question.answer,
-      'en',
+      readbackLanguage(),
       0.95,
       () => setSpeakingId((current) => (current === question.id ? null : current)),
       () => {
@@ -96,7 +104,7 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
     // starts inside the click, so mobile browsers keep the gesture.
     const audio = new Audio();
     audioRef.current = audio;
-    audio.src = ttsUrl(question.answer, 'en');
+    audio.src = ttsUrl(question.answer, readbackLanguage());
     let fellBack = false;
     let started = false;
     const fallBack = () => {
@@ -194,6 +202,10 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
               {questions.map((question) => {
                 const isSpeaking = speakingId === question.id;
                 const isPreparing = preparingId === question.id;
+                const prompt =
+                  chapter.language === 'hi' && question.prompt_hi
+                    ? question.prompt_hi
+                    : question.prompt;
                 return (
                 <li className="learn-sheet" key={question.id}>
                   <div className="learn-sheet-top">
@@ -220,7 +232,7 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
                       </button>
                     ) : null}
                   </div>
-                  <h2>{question.prompt}</h2>
+                  <h2>{prompt}</h2>
                   <p className="learn-answer">
                     {question.answer || 'No model answer is saved for this question yet.'}
                   </p>
