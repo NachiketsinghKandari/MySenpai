@@ -33,3 +33,11 @@ def test_hindi_chapter_appears_on_the_student_home(client, headers):
     body = client.get("/api/home", headers=headers).json()
     ids = [item["chapter"]["id"] for item in body["chapters"]]
     assert "chp-hindi-eidgah" in ids
+
+
+def test_hindi_greeting_is_hindi():
+    from app.services.coaching import copy_for
+
+    greet = copy_for("hi")["greet"].format(name="Aryan", tutor="Tara", chapter="ईदगाह")
+    assert "नमस्ते" in greet
+    assert "ईदगाह" in greet

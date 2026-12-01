@@ -36,6 +36,7 @@ from ..services.dialogue import (
     silence_message,
     spoken_points,
 )
+from ..services.coaching import copy_for
 from ..services.sarvam import SarvamError, SarvamSTT, SarvamTTS
 
 router = APIRouter(tags=["voice"])
@@ -436,10 +437,10 @@ class VoiceRunner:
             # starts streaming PCM frames.
             await asyncio.sleep(0.2)
 
-        intro = (
-            f"Hi {self.user.name}. I am {self.settings.tutor_name}. "
-            f"Let's recite {self.chapter.title}. "
-            "Take your time. I will help you build the answer."
+        intro = copy_for(self.session.language)["greet"].format(
+            name=self.user.name,
+            tutor=self.settings.tutor_name,
+            chapter=self.chapter.title,
         )
         await self.speak(intro)
         await self.ask_current()

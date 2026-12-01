@@ -149,7 +149,7 @@ class SarvamTTS:
     def speaker_for(self, language: str) -> str:
         return {
             "en": self.settings.sarvam_tts_speaker,
-            "hi": "ishita_hi_edtech",
+            "hi": "aparna_hi_customer",
             "hinglish": "ishita_enhi_companion",
             "mr": "ishita_mr_conversational",
             "kn": "chaitra_kn_conversation",

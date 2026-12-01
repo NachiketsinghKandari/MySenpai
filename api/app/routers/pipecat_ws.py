@@ -69,7 +69,7 @@ TTS_LANGUAGES = {
 
 TTS_VOICES = {
     "en": "aparna_en_edtech",
-    "hi": "ishita_hi_edtech",
+    "hi": "aparna_hi_customer",
     "hinglish": "ishita_enhi_companion",
     "mr": "ishita_mr_conversational",
 }

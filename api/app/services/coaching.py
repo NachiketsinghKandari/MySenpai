@@ -76,6 +76,10 @@ _HELP_PATTERNS = tuple(
 
 _COPY: dict[str, dict[str, str]] = {
     "en": {
+        "greet": (
+            "Hi {name}. I am {tutor}. Let's recite {chapter}. "
+            "Take your time. I will help you build the answer."
+        ),
         "rung1": "You have {items}. What about {term}? {cue}",
         "cue_only": "{cue}",
         "rung2": "What about {term}?",
@@ -93,6 +97,10 @@ _COPY: dict[str, dict[str, str]] = {
         "stop": "Okay. Let's stop here.",
     },
     "hinglish": {
+        "greet": (
+            "Hi {name}. Main {tutor} hoon. Chalo {chapter} dohrate hain. "
+            "Aaram se bolo, main madad karungi."
+        ),
         "rung1": "Aapne {items} kaha. {term} bhi bolo. {cue}",
         "cue_only": "{cue}",
         "rung2": "{term}?",
@@ -110,6 +118,10 @@ _COPY: dict[str, dict[str, str]] = {
         "stop": "Theek hai. Yahan rukte hain.",
     },
     "hi": {
+        "greet": (
+            "नमस्ते {name}। मैं {tutor} हूँ। चलो {chapter} दोहराते हैं। "
+            "आराम से बोलो, मैं मदद करूँगी।"
+        ),
         "rung1": "आपके पास {items} है। {term}? {cue}",
         "cue_only": "{cue}",
         "rung2": "{term}?",
@@ -127,6 +139,10 @@ _COPY: dict[str, dict[str, str]] = {
         "stop": "ठीक है। यहीं रुकते हैं।",
     },
     "mr": {
+        "greet": (
+            "नमस्कार {name}. मी {tutor} आहे. चला {chapter} वाचूया. "
+            "घाई नको, मी मदत करते."
+        ),
         "rung1": "तुमच्याकडे {items} आहे. {term}? {cue}",
         "cue_only": "{cue}",
         "rung2": "{term}?",

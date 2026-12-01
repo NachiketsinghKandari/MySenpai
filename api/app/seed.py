@@ -393,7 +393,7 @@ HINDI_QUESTIONS: list[dict] = [
         "number": 1,
         "kind": "recall",
         "prompt": "Who are the two main characters in the story “Eidgah”?",
-        "prompt_hi": "“ईदगाह” कहानी के दो मुख्य पात्र कौन हैं?",
+        "prompt_hi": "ईदगाह कहानी के दो मुख्य पात्र कौन हैं?",
         "prompt_hinglish": "Eidgah kahani ke do mukhya patra kaun hain?",
         "hint": "One is a small boy; the other is the grandmother who raises him.",
         "hint_hi": "एक छोटा लड़का है; दूसरी वह दादी है जो उसे पालती है।",

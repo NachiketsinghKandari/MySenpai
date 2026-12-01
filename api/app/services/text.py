@@ -98,11 +98,25 @@ _FILLER = STOPWORDS | {
 }
 
 
+def _is_word_character(character: str) -> bool:
+    """Keep letters, digits and combining marks; drop punctuation.
+
+    `\\w` is not enough for Indic scripts: a vowel sign (matra) or virama is a
+    combining mark, not a letter, so stripping it turned "कुत्र्याचे" into
+    consonant fragments and made unrelated Marathi words look alike.
+    """
+    if character.isspace() or character in {"\u200c", "\u200d"}:
+        return True
+    return unicodedata.category(character)[0] in {"L", "M", "N"}
+
+
 def normalize(text: str) -> str:
     text = unicodedata.normalize("NFKC", text or "").casefold()
     text = text.replace("co 2", "co2").replace("o 2", "o2")
-    text = re.sub(r"[^\w\s]+", " ", text, flags=re.UNICODE)
-    return re.sub(r"\s+", " ", text).strip()
+    spaced = "".join(
+        character if _is_word_character(character) else " " for character in text
+    )
+    return re.sub(r"\s+", " ", spaced).strip()
 
 
 def tokens(text: str) -> list[str]:

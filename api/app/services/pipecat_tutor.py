@@ -637,10 +637,10 @@ class TutorProcessor(FrameProcessor):
             return
         self.started = True
         await self.send_ready()
-        intro = (
-            f"Hi {self.user.name}. I am {self.tutor_name}. "
-            f"Let's recite {self.chapter.title}. "
-            "Take your time. I will help you build the answer."
+        intro = copy_for(self.session.language)["greet"].format(
+            name=self.user.name,
+            tutor=self.tutor_name,
+            chapter=self.chapter.title,
         )
         await self.ask_current(intro=intro)
 
