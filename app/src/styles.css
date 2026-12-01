@@ -7768,13 +7768,6 @@ textarea {
   border-radius: 12px;
 }
 
-.auth-footnote {
-  margin: 1.1rem 0 0;
-  color: var(--muted);
-  font-size: 0.72rem;
-  line-height: 1.5;
-}
-
 .form-error {
   margin: 0;
   padding: 9px 12px;

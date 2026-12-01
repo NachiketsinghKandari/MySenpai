@@ -54,7 +54,7 @@ export function LoginPage() {
         </div>
         <p className="eyebrow">A voice-first study companion</p>
         <h1>
-          The best way to know it is to <span className="highlighter">say it.</span>
+          The best way to learn is to <span className="highlighter">say it out loud.</span>
         </h1>
         <div className="auth-proof">
           <span>
@@ -145,10 +145,6 @@ export function LoginPage() {
               );
             })}
           </div>
-          <p className="auth-footnote">
-            This is a local prototype. Accounts and session data are stored in SQLite/Turso, not
-            shared with a real teacher.
-          </p>
         </div>
       </section>
     </div>
