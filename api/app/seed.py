@@ -748,13 +748,19 @@ def seed_demo_data() -> None:
         subjects = [
             _subject(db, "sub-english-7", "English", "ENG", is_language=True, order=1),
             _subject(db, "sub-hindi-7", "Hindi", "HIN", is_language=True, order=2),
-            _subject(db, "sub-marathi-7", "Third Language — Marathi", "MAR", is_language=True, order=3),
+            _subject(db, "sub-marathi-7", "Marathi", "MAR", is_language=True, order=3),
             _subject(db, "sub-maths-7", "Mathematics", "MAT", is_language=False, order=4),
             _subject(db, "sub-science-7", "Science", "SCI", is_language=False, order=5),
             _subject(db, "sub-social-7", "Social Science", "SST", is_language=False, order=6),
             _subject(db, "sub-computer-7", "Computer / IT", "CIT", is_language=False, order=7),
         ]
         db.flush()
+
+        # The first seed called this "Third Language — Marathi". Keep existing
+        # demo databases on the plain subject name.
+        marathi_subject = db.get(Subject, "sub-marathi-7")
+        if marathi_subject and marathi_subject.name != "Marathi":
+            marathi_subject.name = "Marathi"
 
         chapter = db.get(Chapter, "chp-nutrition")
         if not chapter:
