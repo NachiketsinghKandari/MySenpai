@@ -102,6 +102,17 @@ function asAnswerLanguage(language: string | undefined): AnswerLanguage {
     : 'en';
 }
 
+function localizedPrompt(
+  question: ApiQuestion | null | undefined,
+  language: AnswerLanguage,
+): string {
+  if (!question) return '';
+  if (language === 'hi' && question.prompt_hi) return question.prompt_hi;
+  if (language === 'mr' && question.prompt_mr) return question.prompt_mr;
+  if (language === 'hinglish' && question.prompt_hinglish) return question.prompt_hinglish;
+  return question.prompt;
+}
+
 function floatToPcm16(input: Float32Array): Int16Array {
   const output = new Int16Array(input.length);
   for (let index = 0; index < input.length; index += 1) {
@@ -1915,7 +1926,8 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   const prompt =
     progress?.stage === 'followup' && question?.follow_up
       ? question.follow_up
-      : question?.prompt ?? detail.questions[0]?.prompt ?? '';
+      : localizedPrompt(question, language) ||
+        localizedPrompt(detail.questions[0], language);
 
   return (
     <div className="recite-live-page">

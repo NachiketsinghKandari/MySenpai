@@ -1410,6 +1410,15 @@ p {
   font-size: 1.15rem;
 }
 
+.home-language-note {
+  margin: 0 0 12px;
+  padding: 8px 0 8px 12px;
+  border-left: 3px solid var(--coral);
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
 .chapter-list {
   list-style: none;
   padding: 0;

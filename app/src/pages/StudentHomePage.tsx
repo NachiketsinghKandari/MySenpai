@@ -124,7 +124,7 @@ export function StudentHomePage() {
               <CheckCircle2 size={16} /> Speak or type
             </span>
             <span>
-              <CheckCircle2 size={16} /> English, Hindi, Marathi
+              <CheckCircle2 size={16} /> English for now
             </span>
             <span>
               <CheckCircle2 size={16} /> No timer pressure
@@ -236,6 +236,10 @@ export function StudentHomePage() {
                 Add your own questions
               </Link>
             </div>
+            <p className="home-language-note">
+              Phase one is English only. The Hindi and Marathi chapters are here, but their voice
+              support is still unstable. Use the English chapter for now.
+            </p>
             <ul className="chapter-list">
               {data.chapters.map((item) => {
                 const href = `/recite/${item.chapter.id}${
