@@ -42,6 +42,15 @@ class Classroom(Base):
     subject: Mapped[str] = mapped_column(String(80))
     join_code: Mapped[str] = mapped_column(String(20), unique=True, index=True)
     teacher_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    # The link token is a long-lived, unguessable alternative to the spoken
+    # join code. It is stored in the clear for the same reason join_code is:
+    # the teacher must be able to copy the link again from the class page.
+    invite_token: Mapped[str | None] = mapped_column(
+        String(64), unique=True, nullable=True, index=True
+    )
+    invite_expires_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
@@ -52,6 +61,11 @@ class Enrollment(Base):
     id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("enr"))
     classroom_id: Mapped[str] = mapped_column(ForeignKey("classrooms.id"), index=True)
     student_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    status: Mapped[str] = mapped_column(String(20), default="active")  # active | removed
+    source: Mapped[str] = mapped_column(String(20), default="join_code")  # join_code | link | seed
+    removed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
@@ -79,6 +93,16 @@ class Chapter(Base):
     ncert_ref: Mapped[str | None] = mapped_column(String(160), nullable=True)
     emoji: Mapped[str] = mapped_column(String(16), default="")
     published: Mapped[bool] = mapped_column(Boolean, default=True)
+    # Content is scoped by its owner. `visibility` decides who may read it:
+    # library = everyone, class = the owner teacher's students, personal = the
+    # student who uploaded it. A library chapter has no teacher_id.
+    teacher_id: Mapped[str | None] = mapped_column(
+        ForeignKey("users.id"), nullable=True, index=True
+    )
+    created_by: Mapped[str | None] = mapped_column(
+        ForeignKey("users.id"), nullable=True, index=True
+    )
+    visibility: Mapped[str] = mapped_column(String(20), default="library")
     sort_order: Mapped[int] = mapped_column(Integer, default=0)
 
     subject: Mapped[Subject] = relationship()

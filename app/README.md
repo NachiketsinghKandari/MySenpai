@@ -33,7 +33,8 @@ Open http://localhost:5173.
 Demo accounts:
 
 - Student: `aryan@mysenpai.app` / `mysenpai123`
-- Teacher: `meera@mysenpai.app` / `mysenpai123`
+- Teacher (Science): `meera@mysenpai.app` / `mysenpai123`
+- Teacher (Hindi / Marathi): `lata@mysenpai.app` / `mysenpai123`
 
 ## Voice modes
 

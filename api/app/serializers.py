@@ -29,6 +29,7 @@ from .schemas import (
     SubjectOut,
     UserOut,
 )
+from .services import access
 from .timeutil import to_local
 
 
@@ -177,7 +178,7 @@ def current_classroom(db: Session, user: User) -> Classroom | None:
     return db.scalar(
         select(Classroom)
         .join(Enrollment, Enrollment.classroom_id == Classroom.id)
-        .where(Enrollment.student_id == user.id)
+        .where(Enrollment.student_id == user.id, Enrollment.status == "active")
         .order_by(Enrollment.created_at)
     )
 
@@ -199,10 +200,19 @@ def home_out(db: Session, user: User) -> HomeOut:
 
     focus_chapter: Chapter | None = None
     if assignment:
-        focus_chapter = db.get(Chapter, assignment.chapter_id)
+        focus_chapter = db.scalar(
+            select(Chapter).where(
+                Chapter.id == assignment.chapter_id,
+                Chapter.published.is_(True),
+                access.content_clause(db, user),
+            )
+        )
     if not focus_chapter:
         focus_chapter = db.scalar(
-            select(Chapter).where(Chapter.published.is_(True)).order_by(Chapter.sort_order).limit(1)
+            select(Chapter)
+            .where(Chapter.published.is_(True), access.content_clause(db, user))
+            .order_by(Chapter.sort_order)
+            .limit(1)
         )
 
     focus = None
@@ -255,7 +265,7 @@ def home_out(db: Session, user: User) -> HomeOut:
     chapters: list[HomeChapter] = []
     for chapter in db.scalars(
         select(Chapter)
-        .where(Chapter.published.is_(True))
+        .where(Chapter.published.is_(True), access.content_clause(db, user))
         .order_by(Chapter.sort_order, Chapter.title)
     ).all():
         chapter_subject = db.get(Subject, chapter.subject_id)

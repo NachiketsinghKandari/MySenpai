@@ -16,13 +16,14 @@ from ..serializers import (
     study_question_out,
     subject_out,
 )
+from ..services import access
 
 router = APIRouter(prefix="/api", tags=["catalog"])
 
 
-def _published_chapter(chapter_id: str, db: Session) -> tuple[Chapter, Subject]:
-    chapter = db.get(Chapter, chapter_id)
-    if not chapter or not chapter.published:
+def _published_chapter(chapter_id: str, db: Session, user: User) -> tuple[Chapter, Subject]:
+    chapter = access.visible_chapter(db, user, chapter_id)
+    if not chapter:
         raise HTTPException(status_code=404, detail="Chapter not found.")
     subject = db.get(Subject, chapter.subject_id)
     if not subject:
@@ -56,7 +57,7 @@ def subjects(user: CurrentUser, db: DbSession) -> list[SubjectOut]:
 
 @router.get("/chapters/{chapter_id}", response_model=ChapterDetail)
 def chapter_detail(chapter_id: str, user: CurrentUser, db: DbSession) -> ChapterDetail:
-    chapter, subject = _published_chapter(chapter_id, db)
+    chapter, subject = _published_chapter(chapter_id, db, user)
     questions = db.scalars(
         select(Question).where(Question.chapter_id == chapter.id).order_by(Question.number)
     ).all()
@@ -77,7 +78,7 @@ def chapter_study(chapter_id: str, user: CurrentUser, db: DbSession) -> ChapterS
     payload must never carry the answer key; the learn surface is the one place
     where seeing the answer is the point.
     """
-    chapter, subject = _published_chapter(chapter_id, db)
+    chapter, subject = _published_chapter(chapter_id, db, user)
     questions = db.scalars(
         select(Question).where(Question.chapter_id == chapter.id).order_by(Question.number)
     ).all()

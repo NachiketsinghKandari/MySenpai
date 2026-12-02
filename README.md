@@ -16,13 +16,14 @@ The working product is split into:
 docker compose up --build
 ```
 
-Open <http://localhost:5173>. Log in with either demo account — the login screen
-lists both, and you can click either one:
+Open <http://localhost:5173>. Log in with any demo account. The login screen
+lists Aryan and Meera; Lata signs in with the same password.
 
-| Role | Email | Password |
-|---|---|---|
-| Student | `aryan@mysenpai.app` | `mysenpai123` |
-| Teacher | `meera@mysenpai.app` | `mysenpai123` |
+| Role | Email | Password | Sees |
+|---|---|---|---|
+| Student | `aryan@mysenpai.app` | `mysenpai123` | both classes |
+| Teacher (Science) | `meera@mysenpai.app` | `mysenpai123` | her class, her chapters |
+| Teacher (Hindi / Marathi) | `lata@mysenpai.app` | `mysenpai123` | her class, her chapters |
 
 This is the keyless path the submission rules ask for, and it is the path to
 check after any change: the database seeds itself, the student can finish a

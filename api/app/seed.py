@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import secrets
 from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import select
@@ -740,6 +741,21 @@ def seed_demo_data() -> None:
                 xp=240,
             )
             db.add(student)
+
+        # A second teacher exists so the scoping rule is visible in the demo:
+        # Meera owns Science, Lata owns Hindi and Marathi, and each sees only
+        # the recitations of her own chapters.
+        language_teacher = db.get(User, "usr-lata")
+        if not language_teacher:
+            language_teacher = User(
+                id="usr-lata",
+                name="Lata ma'am",
+                email="lata@mysenpai.app",
+                password_hash=hash_password(DEMO_PASSWORD),
+                role="teacher",
+                avatar_tone="sage",
+            )
+            db.add(language_teacher)
         db.flush()
 
         classroom = db.get(Classroom, "cls-7b")
@@ -758,14 +774,48 @@ def seed_demo_data() -> None:
             classroom.name = "Meera ma'am's class"
         db.flush()
 
-        enrollment = db.scalar(
-            select(Enrollment).where(
-                Enrollment.classroom_id == classroom.id,
-                Enrollment.student_id == student.id,
+        language_class = db.get(Classroom, "cls-7b-hindi")
+        if not language_class:
+            language_class = Classroom(
+                id="cls-7b-hindi",
+                name="Lata ma'am's language class",
+                class_level="Class 7",
+                subject="Hindi / Marathi",
+                join_code="LANG-7B-24",
+                teacher_id=language_teacher.id,
             )
-        )
-        if not enrollment:
-            db.add(Enrollment(id="enr-aryan-7b", classroom_id=classroom.id, student_id=student.id))
+            db.add(language_class)
+            db.flush()
+
+        # A generated token, not a fixed demo string: a seeded database may be
+        # reachable on a public host, and a guessable invite is a free seat.
+        for room in (classroom, language_class):
+            if not room.invite_token:
+                room.invite_token = secrets.token_urlsafe(32)
+
+        for enrolment_id, room in (
+            ("enr-aryan-7b", classroom),
+            ("enr-aryan-7b-hindi", language_class),
+        ):
+            enrollment = db.scalar(
+                select(Enrollment).where(
+                    Enrollment.classroom_id == room.id,
+                    Enrollment.student_id == student.id,
+                )
+            )
+            if not enrollment:
+                db.add(
+                    Enrollment(
+                        id=enrolment_id,
+                        classroom_id=room.id,
+                        student_id=student.id,
+                        status="active",
+                        source="seed",
+                    )
+                )
+            elif not enrollment.source:
+                enrollment.source = "seed"
+        db.flush()
 
         subjects = [
             _subject(db, "sub-english-7", "English", "ENG", is_language=True, order=1),
@@ -806,6 +856,8 @@ def seed_demo_data() -> None:
         else:
             chapter.subject_id = "sub-science-7"
             chapter.language = chapter.language or "en"
+        chapter.teacher_id = teacher.id
+        chapter.visibility = "class"
 
         _upsert_questions(db, chapter, QUESTIONS)
 
@@ -831,6 +883,8 @@ def seed_demo_data() -> None:
         else:
             hindi_chapter.subject_id = "sub-hindi-7"
             hindi_chapter.language = "hi"
+        hindi_chapter.teacher_id = language_teacher.id
+        hindi_chapter.visibility = "class"
         _upsert_questions(db, hindi_chapter, HINDI_QUESTIONS)
 
         marathi_chapter = db.get(Chapter, "chp-marathi-bhitra-kutra")
@@ -855,6 +909,8 @@ def seed_demo_data() -> None:
         else:
             marathi_chapter.subject_id = "sub-marathi-7"
             marathi_chapter.language = "mr"
+        marathi_chapter.teacher_id = language_teacher.id
+        marathi_chapter.visibility = "class"
         _upsert_questions(db, marathi_chapter, MARATHI_QUESTIONS)
 
         # The first Hindi draft was a grammar chapter. Remove it from databases
