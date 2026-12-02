@@ -20,6 +20,16 @@ from sqlalchemy.orm import Session
 from ..models import Assignment, Chapter, Classroom, Enrollment, LearningSession, User
 
 
+def teacher_class(db: Session, user: User, class_id: str) -> Classroom | None:
+    """A class this teacher owns, or None (the caller turns it into a 404)."""
+    if user.role != "teacher":
+        return None
+    classroom = db.get(Classroom, class_id)
+    if not classroom or classroom.teacher_id != user.id:
+        return None
+    return classroom
+
+
 def teacher_class_ids(db: Session, user: User) -> list[str]:
     if user.role != "teacher":
         return []

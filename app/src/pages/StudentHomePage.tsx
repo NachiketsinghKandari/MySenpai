@@ -78,13 +78,37 @@ export function StudentHomePage() {
 
   const focus = data.focus;
   if (!focus) {
+    if (!data.classroom) {
+      return (
+        <section className="page narrow-page centered-empty">
+          <span className="empty-illustration" aria-hidden="true">
+            <BookOpen size={38} />
+          </span>
+          <h1>Join your class</h1>
+          <p className="muted">
+            Your teacher will give you a class code or a link.
+          </p>
+          <div className="hero-actions">
+            <Link to="/join" className="button button-primary button-large">
+              Join a class
+              <ArrowRight size={18} />
+            </Link>
+            <Link to="/upload" className="text-link">
+              Add your own chapter
+            </Link>
+          </div>
+        </section>
+      );
+    }
     return (
       <section className="page narrow-page centered-empty">
         <span className="empty-illustration" aria-hidden="true">
           <BookOpen size={38} />
         </span>
         <h1>Your chapters are being prepared</h1>
-        <p className="muted">Meera ma&apos;am has not assigned a chapter yet. Check back in a moment.</p>
+        <p className="muted">
+          {data.classroom.name} has no chapter ready yet. Check back in a moment.
+        </p>
       </section>
     );
   }

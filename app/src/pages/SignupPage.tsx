@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ArrowLeft, Loader2, Sprout } from 'lucide-react';
 import { useAuth } from '../lib/auth';
+import { readPendingJoin } from '../lib/join';
 import { Link, navigate } from '../lib/router';
 
 const CLASS_LEVELS = ['Class 6', 'Class 7', 'Class 8'];
@@ -26,7 +27,14 @@ export function SignupPage() {
         role,
         class_level: role === 'student' ? classLevel : null,
       });
-      navigate(user.role === 'teacher' ? '/teacher' : '/', { replace: true });
+      navigate(
+        user.role === 'teacher'
+          ? '/teacher'
+          : readPendingJoin()
+            ? '/join'
+            : '/',
+        { replace: true },
+      );
     } catch (err) {
       setError(
         err instanceof Error ? err.message : 'Could not create your account.',

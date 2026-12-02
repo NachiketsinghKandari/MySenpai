@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ArrowRight, Flame, GraduationCap, Loader2, Mic, Sprout } from 'lucide-react';
 import { useAuth } from '../lib/auth';
+import { readPendingJoin } from '../lib/join';
 import { Link, navigate } from '../lib/router';
 
 const DEMO_ACCOUNTS = [
@@ -32,7 +33,7 @@ export function LoginPage() {
     setError('');
     try {
       await signIn(nextEmail, nextPassword);
-      navigate('/', { replace: true });
+      navigate(readPendingJoin() ? '/join' : '/', { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not sign in.');
     } finally {

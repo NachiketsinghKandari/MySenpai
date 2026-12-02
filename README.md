@@ -30,6 +30,11 @@ check after any change: the database seeds itself, the student can finish a
 typed answer, and the teacher class view loads. No `.env` file and no account
 setup are needed for the demo.
 
+A teacher can make a class in the studio. The class page gives a short code and
+an invite link; a student who opens the link, or types the code at `/join`,
+joins that class and only then appears on the roster. Each teacher sees only the
+recitations of chapters she owns.
+
 With no keys, voice falls back to the browser (`speechSynthesis` +
 `SpeechRecognition`) and coaching falls back to the deterministic templates.
 With keys, the same screens use Sarvam voice, Deepgram listening and the

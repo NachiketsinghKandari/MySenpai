@@ -57,6 +57,78 @@ class ClassroomOut(ORMModel):
     teacher_id: str
 
 
+class MyClassOut(BaseModel):
+    id: str
+    name: str
+    class_level: str
+    subject: str
+    teacher_name: str
+
+
+class JoinClassRequest(BaseModel):
+    code: str | None = Field(default=None, max_length=40)
+    token: str | None = Field(default=None, max_length=128)
+
+
+class ClassroomJoined(BaseModel):
+    classroom: MyClassOut
+    already_member: bool = False
+
+
+class CreateClassRequest(BaseModel):
+    name: str = Field(min_length=2, max_length=120)
+    class_level: str = Field(default="Class 7", max_length=30)
+    subject: str = Field(min_length=2, max_length=80)
+
+
+class TeacherClassCreated(BaseModel):
+    classroom: ClassroomOut
+    invite_path: str
+    invite_expires_at: datetime | None = None
+
+
+class JoinCodeOut(BaseModel):
+    join_code: str
+
+
+class InviteOut(BaseModel):
+    join_code: str
+    invite_path: str | None = None
+    invite_expires_at: datetime | None = None
+
+
+class CreateInviteRequest(BaseModel):
+    expires_in_days: int | None = Field(default=None, ge=1, le=365)
+
+
+class AddStudentRequest(BaseModel):
+    email: EmailStr
+
+
+class AddedStudentOut(BaseModel):
+    student_id: str
+    name: str
+    email: str
+
+
+class RemovedStudentOut(BaseModel):
+    removed: str
+
+
+class CreateAssignmentRequest(BaseModel):
+    chapter_id: str = Field(min_length=1, max_length=64)
+    title: str | None = Field(default=None, max_length=180)
+    instructions: str = Field(default="", max_length=2000)
+    due_at: datetime | None = None
+
+
+class UpdateAssignmentRequest(BaseModel):
+    active: bool | None = None
+    due_at: datetime | None = None
+    title: str | None = Field(default=None, max_length=180)
+    instructions: str | None = Field(default=None, max_length=2000)
+
+
 class SubjectOut(ORMModel):
     id: str
     name: str
@@ -229,12 +301,21 @@ class TeacherSessionSummary(BaseModel):
     duration_ms: int = 0
 
 
+class TeacherChapterOption(BaseModel):
+    id: str
+    title: str
+    subject_id: str
+    question_count: int = 0
+
+
 class TeacherClassCard(BaseModel):
     id: str
     name: str
     class_level: str
     subject: str
     join_code: str
+    invite_path: str | None = None
+    invite_expires_at: datetime | None = None
     student_count: int = 0
     active_assignments: int = 0
     sessions_total: int = 0

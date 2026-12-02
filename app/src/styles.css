@@ -9944,3 +9944,85 @@ textarea {
     display: none;
   }
 }
+
+/* Classrooms: invite, join, roster ---------------------------------- */
+.join-actions {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.4rem;
+}
+
+.link-button {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--teal);
+  cursor: pointer;
+}
+
+.link-button:hover {
+  text-decoration: underline;
+}
+
+.link-button:focus-visible {
+  outline: 3px solid rgba(182, 74, 53, 0.62);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.studio-section-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.studio-hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 0.9rem;
+}
+
+.studio-confirm {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.modal-form {
+  display: grid;
+  gap: 1rem;
+}
+
+.copy-row {
+  display: flex;
+  gap: 8px;
+}
+
+.copy-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.copy-row .button {
+  flex: 0 0 auto;
+}
+
+.modal-actions-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.modal-rule {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 0.25rem 0;
+}
+
+.small-note {
+  font-size: 0.85rem;
+}

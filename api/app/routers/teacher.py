@@ -13,7 +13,7 @@ from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import FileResponse, RedirectResponse
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from ..deps import CurrentUser, DbSession
@@ -33,6 +33,7 @@ from ..schemas import (
     ClassroomOut,
     TeacherAssignmentSummary,
     TeacherAudioOut,
+    TeacherChapterOption,
     TeacherClassCard,
     TeacherClassDetail,
     TeacherOverview,
@@ -220,6 +221,10 @@ def _class_card(
         class_level=classroom.class_level,
         subject=classroom.subject,
         join_code=classroom.join_code,
+        invite_path=(
+            f"/join/{classroom.invite_token}" if classroom.invite_token else None
+        ),
+        invite_expires_at=to_local(classroom.invite_expires_at),
         student_count=student_count,
         active_assignments=int(active_assignments),
         sessions_total=len(sessions),
@@ -356,6 +361,39 @@ def overview(user: CurrentUser, db: DbSession) -> TeacherOverview:
         sessions_this_week=this_week,
         recent_sessions=summaries[:12],
     )
+
+
+@router.get("/chapters", response_model=list[TeacherChapterOption])
+def chapters(user: CurrentUser, db: DbSession) -> list[TeacherChapterOption]:
+    """Chapters this teacher can assign: her own plus the shared library."""
+    _require_teacher(user)
+    rows = list(
+        db.scalars(
+            select(Chapter)
+            .where(
+                or_(Chapter.teacher_id == user.id, Chapter.visibility == "library")
+            )
+            .order_by(Chapter.sort_order, Chapter.title)
+        ).all()
+    )
+    if not rows:
+        return []
+    counts = dict(
+        db.execute(
+            select(Question.chapter_id, func.count(Question.id))
+            .where(Question.chapter_id.in_([row.id for row in rows]))
+            .group_by(Question.chapter_id)
+        ).all()
+    )
+    return [
+        TeacherChapterOption(
+            id=row.id,
+            title=row.title,
+            subject_id=row.subject_id,
+            question_count=int(counts.get(row.id, 0)),
+        )
+        for row in rows
+    ]
 
 
 @router.get("/classes/{class_id}", response_model=TeacherClassDetail)

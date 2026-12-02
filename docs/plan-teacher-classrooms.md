@@ -1,7 +1,22 @@
 # Plan: real student/teacher accounts, classrooms, and teacher-scoped recitals
 
-Status: proposed, not implemented.
+Status: Phase 0 committed as `d0a6cc5`; Phase 1 as `10bb19b`; Phase 2 built (commit follows). Phase 3 next.
 Date: 2 Dec 2026.
+
+## 0. Progress
+
+| Phase | State |
+|---|---|
+| 0 — schema, chapter ownership, teacher recital scope | **done** (`d0a6cc5`) |
+| 1 — accounts and open signup | **done** (`10bb19b`) |
+| 2 — classrooms, invite links, roster, assignments | **done** |
+| 3 — scoped views and teacher authoring | not started |
+| 4 — hardening, rate limiting, docs | not started |
+
+The Phase 1 build changed one decision: teacher signup is **open**, not
+invite-only. There is no `TEACHER_SIGNUP_CODE`. The code in this plan is the
+**classroom code a teacher hands to a student**, never a teacher gate. Phase 1
+does not ask for a code at signup; joining happens in Phase 2.
 
 ## 1. Why this is smaller than it sounds
 
@@ -26,9 +41,9 @@ So this is an **extension of the existing model**, not a new multi-tenant system
 
 ## 2. Decisions (confirmed)
 
-1. **Enrollment:** invite link **and** join code. No email provider in the stack, so links are copy/paste, not emailed.
+1. **Enrollment:** a classroom invite link **and** a short join code. No email provider in the stack, so links are copy/paste, not emailed. The teacher hands these to students; they are never a teacher-signup gate.
 2. **Chapter ownership:** a chapter belongs to **one teacher** (`chapters.teacher_id`).
-3. **Signup:** students self-serve; teacher signup is **invite-only**.
+3. **Signup:** open for students **and** teachers. A new teacher account sees nothing until a student joins one of her classes, so the role choice is not a privilege boundary. (Superseded the earlier "invite-only" decision on 2 Dec 2026.)
 
 ## 3. The authorization rule (the heart of the feature)
 
@@ -133,13 +148,16 @@ This makes `session.classroom_id` trustworthy for display, without using it for 
 
 | Method | Path | Behaviour |
 |---|---|---|
-| `POST` | `/api/auth/register` | `{name, email, password, role, class_level?, teacher_code?, join_code?}` → `TokenResponse`, auto signed in. 409 on duplicate email, 403 on wrong/missing teacher code, 400 on weak password. |
+| `POST` | `/api/auth/register` | `{name, email, password, role, class_level?}` → `TokenResponse`, auto signed in. 201 on success, 409 on duplicate email, 400 on weak password or blank name. **No teacher code and no join code**; open to both roles. |
 | `POST` | `/api/auth/login` | unchanged |
 | `GET` | `/api/auth/me` | unchanged |
 
-Teacher gate: allowed if **no teacher exists yet** (bootstrap, matters when `SEED_DEMO=false`) **or** `teacher_code` matches `Settings.teacher_signup_code` (new, default `None` = disabled). Students are always open.
+Password: minimum 8 characters, checked in the route so the error is a sentence
+(`api/app/routers/auth.py`), using the existing Argon2 helper.
 
-Password: minimum 8 characters, matching the existing Argon2 helper in `security.py`.
+The teacher gate is deliberately removed. The mitigation is structural: a
+teacher can read nothing until a student joins her class, and a student only
+joins with a code she was given. Add signup rate limiting in Phase 4.
 
 ### 5.2 Classrooms — new `api/app/routers/classrooms.py`
 
@@ -158,7 +176,7 @@ Teacher-facing (all require `role == teacher` and ownership):
 | `POST` | `/api/teacher/classes/{id}/rotate-code` | new `join_code` |
 | `POST` | `/api/teacher/classes/{id}/invite` | generate/rotate `invite_token`, optional `expires_in_days` |
 | `DELETE` | `/api/teacher/classes/{id}/invite` | revoke (null the token) |
-| `POST` | `/api/teacher/classes/{id}/students/{student_id}` | add an existing student by email (fallback when a link is impractical) |
+| `POST` | `/api/teacher/classes/{id}/students` | `{email}`: add an existing student by email (fallback when a link is impractical). 404 if no such student, 409 if already enrolled. |
 | `DELETE` | `/api/teacher/classes/{id}/students/{student_id}` | `status='removed'` |
 | `POST` | `/api/teacher/classes/{id}/assignments` | `{chapter_id, title?, due_at?}`; chapter must be owned or library |
 | `PATCH` | `/api/teacher/assignments/{id}` | toggle `active`, change `due_at` |
@@ -217,22 +235,24 @@ Routes added to `app/src/App.tsx` (hand-rolled router; keep the same pattern):
 
 Existing teacher routes keep their URLs. No new teacher route is required; invite and roster management live on `/teacher/classes/:id`.
 
-### 6.1 `SignupPage`
+### 6.1 `SignupPage` (built in Phase 1)
 
-One viewport, one gold action.
+One viewport, one action.
 
-- Fields: name, email, password, class level.
+- Fields: name, email, password, class level (students only).
 - Role: a two-option segmented control (Student / Teacher), jade-on-paper, **not** gold.
-- Teacher adds an invite-code field; student adds an optional "Class code" field.
-- Primary gold button: "Create account". Secondary text link: "I already have an account".
-- Errors inline, sentence case: "That email is already in use.", "Ask your school for the teacher code."
-- Satisfies the contract: no second gold element, no emoji, no Sparkles, 44px targets, 16px inputs, 320px width.
+- No invite-code field and no class-code field. Joining happens in Phase 2.
+- Primary button: "Create account". Secondary text link: "I already have an account".
+- Errors inline, sentence case: "That email is already in use."
+- Satisfies the contract: no second action colour, no emoji, no Sparkles, 44px targets, 16px inputs, 320px width.
 
 ### 6.2 `JoinPage`
 
-- `GET /join/:token`: if signed in, show the class name and one gold "Join this class". If signed out, show the class name (fetched from a public, non-sensitive preview endpoint or the code itself) with "Create an account" and "Sign in", preserving the token.
-- Token is kept in component state and `sessionStorage` so a refresh does not lose it; cleared after a successful join.
-- Join success → student home with the class attached.
+- `/join` accepts a typed code; `/join/:token` carries the long link token.
+- If signed in: show the class name and one "Join this class" action.
+- If signed out: show "Sign in to join" and "Create an account", keeping the token in `sessionStorage` so auth does not lose it.
+- No public class preview by token: the class name is revealed only to a signed-in caller, so a leaked URL shows nothing.
+- Join success → student home with the class attached; the pending token is cleared.
 
 ### 6.3 Teacher studio and class pages
 
@@ -257,32 +277,32 @@ No Redis, no gateway. Add a small in-process limiter for `POST /api/auth/registe
 
 Estimates assume one developer, tests included.
 
-### Phase 0 — schema and the scope rule (1.5 days)
+### Phase 0 — schema and the scope rule (1.5 days) — **done**
 
 1. `models.py`: `chapters.teacher_id/created_by/visibility`; `classrooms.invite_token/invite_expires_at`; `enrollments.status/source/removed_at`.
-2. `db.py`: two `_ensure_*` helpers called from `init_db()`, idempotent.
+2. `db.py`: three `_ensure_*` helpers called from `init_db()`, idempotent.
 3. `seed.py`: ownership, visibility, invite token, `source='seed'`.
-4. `teacher.py`: `_visible_chapter_ids` + `_active_student_ids`; apply to all five reads and `_access_session`.
+4. `teacher.py`: chapter-ownership + active-enrollment scope applied to all five reads and `_access_session`.
 5. `catalog.py` / `serializers.home_out`: visibility predicate.
 6. `sessions.py`: `classroom_for_chapter`, explicit/derived `classroom_id`, validate `assignment_id`.
-7. Tests: `test_teacher_scope.py` (two teachers, cross-recital invisibility, library recitals invisible, removed enrollments excluded); update `test_teacher.py` for the tightened scope.
-8. Verify the demo teacher still sees her class after the seed change.
+7. Tests: `test_teacher_scope.py`, `test_schema_migrations.py`; `test_teacher.py` updated.
+8. Verified: demo teacher still sees her class; smoke 7/7.
 
-### Phase 1 — accounts (1 day)
+### Phase 1 — accounts (1 day) — **done**
 
-9. `Settings.teacher_signup_code` + `.env.example` docs.
-10. `POST /api/auth/register` with the teacher gate and password rules.
+9. ~~`Settings.teacher_signup_code`~~ — removed by the 2 Dec decision.
+10. `POST /api/auth/register`, open to both roles, password rules, 409 on duplicate.
 11. `SignupPage`, `/signup` route, `signUp` in the auth context, login-page link.
-12. Tests: `test_signup.py` (student, duplicate, weak password, teacher without code, teacher with code, bootstrap when no teachers exist, login after register).
+12. Tests: `test_signup.py` (both roles, duplicate, short password, blank name, invalid email, re-login).
 
-### Phase 2 — classrooms and invites (2 days)
+### Phase 2 — classrooms and invites (2 days) — **done**
 
 13. `routers/classrooms.py`: join, mine, create, rotate code, invite, revoke, add/remove student, create/patch assignment.
-14. Server-side code generation with a collision retry loop.
-15. `JoinPage` + `/join` and `/join/:token`; pending-token resume across sign-in/sign-up.
-16. Teacher create-class modal; invite sheet; roster remove; assign form.
-17. Mount `ToastProvider`.
-18. Tests: `test_classrooms.py` (code join, link join, expired, revoked, double join, student cannot create a class, non-owner cannot read another class, assignment validation, removal + re-join).
+14. Server-side code generation with a collision retry loop (`generate_join_code`).
+15. `JoinPage` + `/join` and `/join/:token`; the pending token survives sign-in and sign-up in the same tab.
+16. Teacher create-class modal; invite sheet; roster remove; assign form. `ToastProvider` is now mounted.
+17. `GET /api/teacher/chapters` exists early because the assign form needs it.
+18. Tests: `test_classrooms.py` (code join, link join, expired, revoked, double join, teacher cannot join, non-owner isolation, add by email, removal + re-join, assignment limits).
 
 ### Phase 3 — scoped views and authoring (1.5 days)
 
@@ -315,7 +335,6 @@ Backend:
 - `api/app/routers/sessions.py` — class attribution + assignment validation.
 - `api/app/serializers.py` — `home_out` predicate, `current_classroom` → active enrollments.
 - `api/app/schemas.py` — `RegisterRequest`, classroom/invite/assignment DTOs.
-- `api/app/config.py` — `teacher_signup_code`.
 - `api/app/main.py` — register the new router.
 - `api/app/security.py` — `generate_join_code`, `generate_invite_token`, constant-time compare.
 - `api/tests/` — signup, classrooms, scope; update `test_teacher.py`.
@@ -337,11 +356,10 @@ Frontend:
 
 | Test | Asserts |
 |---|---|
-| student register + login | 200, token works on `/api/auth/me` |
+| student register + login | 201, token works on `/api/auth/me` |
 | duplicate email | 409 |
-| teacher without code | 403 |
-| teacher with code | 200, `role='teacher'` |
-| teacher bootstrap | allowed only when zero teachers |
+| teacher register, no code | 201, `role='teacher'`, empty studio |
+| blank name / short password | 400 with a sentence |
 | create class | teacher 200, student 403 |
 | join by code / link | enrollment created, appears in `/api/classes/mine` |
 | join expired / revoked / unknown | 404 |
@@ -358,13 +376,14 @@ Frontend:
 
 1. **Seed ownership / demo.** Strict chapter ownership means the demo only *shows* scoping with two teachers. Default: Meera owns `chp-nutrition`; add a second demo teacher (Hindi/Marathi) and re-own those two chapters; update the README table to three accounts. If you want to keep exactly two demo accounts, assign all three chapters to Meera and accept that scoping is only demonstrable through the API/tests.
 2. **Library chapters.** Default: unowned library content produces no teacher-visible recital. Alternative: a teacher also sees recitals of library chapters she has assigned to her class. The alternative is friendlier for shared NCERT content but blurs "only my chapters".
-3. **Teacher signup code.** Default: `TEACHER_SIGNUP_CODE` is unset, so teacher signup works only for the very first teacher (bootstrap) or when an operator sets the code. The demo teacher covers the keyless path.
+3. **Teacher signup code — resolved.** Open signup for both roles; no code. The code is the classroom code a teacher hands to students (Phase 2).
 
 ## 11. Risks
 
 - **Tightening teacher reads can empty the demo UI.** Mitigated by assigning seed chapters in Phase 0 and re-running the smoke test.
 - **No FK enforcement on SQLite.** Orphaned enrollments are possible if a user is deleted; no delete path exists, but roster queries must join through `User` anyway.
 - **`session.classroom_id` is currently the first enrollment.** Fixed at creation in Phase 0; any code still reading it for authorization is replaced by the chapter/roster join.
+- **Open teacher signup is an abuse surface.** Anyone can register as a teacher, but sees no students until one joins, and joining requires a code. Mitigation: signup and join rate limiting in Phase 4.
 - **Short join codes are brute-forceable.** Mitigated by the in-process rate limiter and by preferring the long link token.
 - **Invite tokens in URLs leak via referrer.** Set `Referrer-Policy: no-referrer` for the app or pass the token in the fragment.
 - **No email.** No verification, no password reset, no emailed invites. Password reset stays out of scope; say so in the README rather than half-building it.
