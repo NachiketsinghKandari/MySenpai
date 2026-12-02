@@ -27,8 +27,8 @@ lists Aryan and Meera; Lata signs in with the same password.
 
 This is the keyless path the submission rules ask for, and it is the path to
 check after any change: the database seeds itself, the student can finish a
-typed answer, and the teacher class view loads. No `.env` file, no account, no
-signup.
+typed answer, and the teacher class view loads. No `.env` file and no account
+setup are needed for the demo.
 
 With no keys, voice falls back to the browser (`speechSynthesis` +
 `SpeechRecognition`) and coaching falls back to the deterministic templates.

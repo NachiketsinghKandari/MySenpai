@@ -455,6 +455,24 @@ export function loginRequest(email: string, password: string) {
   );
 }
 
+export interface RegisterInput {
+  name: string;
+  email: string;
+  password: string;
+  role: 'student' | 'teacher';
+  class_level?: string | null;
+}
+
+export function registerRequest(input: RegisterInput) {
+  return api<{ access_token: string; token_type: string; expires_in: number; user: ApiUser }>(
+    '/api/auth/register',
+    {
+      method: 'POST',
+      body: JSON.stringify(input),
+    },
+  );
+}
+
 export function meRequest() {
   return api<ApiUser>('/api/auth/me');
 }

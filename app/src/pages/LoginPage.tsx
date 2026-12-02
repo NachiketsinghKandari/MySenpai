@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ArrowRight, Flame, GraduationCap, Loader2, Mic, Sprout } from 'lucide-react';
 import { useAuth } from '../lib/auth';
-import { navigate } from '../lib/router';
+import { Link, navigate } from '../lib/router';
 
 const DEMO_ACCOUNTS = [
   {
@@ -74,7 +74,7 @@ export function LoginPage() {
           <p className="eyebrow">Welcome back</p>
           <h2>Start reciting</h2>
           <p className="muted">
-            Use a demo account for now. Google login and real classrooms are on the way.
+            Sign in to pick up where you left off.
           </p>
 
           <form
@@ -114,6 +114,10 @@ export function LoginPage() {
               {!busy && <ArrowRight size={18} />}
             </button>
           </form>
+
+          <p className="auth-foot">
+            New here? <Link to="/signup">Create an account</Link>
+          </p>
 
           <div className="auth-divider">
             <span>or use a demo account</span>

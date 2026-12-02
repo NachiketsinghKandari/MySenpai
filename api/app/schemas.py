@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
@@ -13,6 +13,21 @@ class ORMModel(BaseModel):
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=1)
+
+
+class RegisterRequest(BaseModel):
+    """Open signup for both roles.
+
+    A teacher account sees nothing until a student joins one of her classes, so
+    the role choice is not a privilege boundary by itself. Password length is
+    checked in the route to return a sentence, not a Pydantic field error.
+    """
+
+    name: str = Field(min_length=1, max_length=120)
+    email: EmailStr
+    password: str = Field(min_length=1, max_length=128)
+    role: Literal["student", "teacher"] = "student"
+    class_level: str | None = Field(default=None, max_length=30)
 
 
 class UserOut(ORMModel):

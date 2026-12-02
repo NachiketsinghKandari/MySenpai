@@ -67,6 +67,7 @@ Windows.
 ## Current screens
 
 - `/login` — student/teacher sign-in and demo accounts
+- `/signup` — open account creation for students and teachers
 - `/` — student home: streak, XP, assigned chapter, recent summary
 - `/recite/:chapterId` — language setup and the live recitation conversation
 - `/report/session/:sessionId` — what landed, what to revisit, next step

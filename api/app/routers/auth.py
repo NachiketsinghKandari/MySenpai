@@ -2,13 +2,65 @@ from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 
 from ..deps import CurrentUser, DbSession
 from ..models import User
-from ..schemas import LoginRequest, TokenResponse, UserOut
-from ..security import create_access_token, verify_password
+from ..schemas import LoginRequest, RegisterRequest, TokenResponse, UserOut
+from ..security import create_access_token, hash_password, verify_password
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
+
+MIN_PASSWORD_LENGTH = 8
+
+
+@router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
+def register(payload: RegisterRequest, db: DbSession) -> TokenResponse:
+    email = payload.email.lower().strip()
+    name = payload.name.strip()
+    if not name:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Enter your name.",
+        )
+    if len(payload.password) < MIN_PASSWORD_LENGTH:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Use at least {MIN_PASSWORD_LENGTH} characters for the password.",
+        )
+    if db.scalar(select(User.id).where(User.email == email)):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="That email is already in use.",
+        )
+
+    user = User(
+        name=name,
+        email=email,
+        password_hash=hash_password(payload.password),
+        role=payload.role,
+        avatar_tone="amber" if payload.role == "teacher" else "teal",
+        class_level=(payload.class_level or "").strip() or None,
+    )
+    db.add(user)
+    try:
+        db.commit()
+    except IntegrityError:
+        # The unique index is the real arbiter; two requests can race past the
+        # check above.
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="That email is already in use.",
+        ) from None
+    db.refresh(user)
+
+    token, expires_in = create_access_token(user.id, user.role)
+    return TokenResponse(
+        access_token=token,
+        expires_in=expires_in,
+        user=UserOut.model_validate(user),
+    )
 
 
 @router.post("/login", response_model=TokenResponse)

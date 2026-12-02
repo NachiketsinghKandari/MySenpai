@@ -5,6 +5,7 @@ import { AuthProvider, useAuth } from './lib/auth';
 import { Link, navigate, useLocation } from './lib/router';
 import { primeVoices } from './lib/speech';
 import { LoginPage } from './pages/LoginPage';
+import { SignupPage } from './pages/SignupPage';
 import { StudentHomePage } from './pages/StudentHomePage';
 import { LearnPage } from './pages/LearnPage';
 import { RecitePage } from './pages/RecitePage';
@@ -70,6 +71,10 @@ function AppRoutes() {
 
   if (pathname === '/login') {
     return user ? <RedirectHome /> : <LoginPage />;
+  }
+
+  if (pathname === '/signup') {
+    return user ? <RedirectHome /> : <SignupPage />;
   }
 
   if (!user) {
