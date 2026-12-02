@@ -14,8 +14,10 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from ..config import get_settings
 from ..deps import CurrentUser, DbSession
 from ..models import Assignment, Chapter, Classroom, Enrollment, User
+from ..ratelimit import check_rate_limit
 from ..schemas import (
     AddedStudentOut,
     AddStudentRequest,
@@ -86,13 +88,18 @@ def _owned_class(db: Session, user: User, class_id: str) -> Classroom:
 
 @student_router.post("/join", response_model=ClassroomJoined)
 def join_class(
-    payload: JoinClassRequest, user: CurrentUser, db: DbSession
+    payload: JoinClassRequest,
+    user: CurrentUser,
+    db: DbSession,
 ) -> ClassroomJoined:
     if user.role != "student":
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Student account required.",
         )
+
+    # Per account, not per IP: a class joins from one school network.
+    check_rate_limit("join", user.id, get_settings().join_rate_limit)
 
     code = (payload.code or "").strip().upper()
     token = (payload.token or "").strip()

@@ -1,6 +1,6 @@
 # Plan: real student/teacher accounts, classrooms, and teacher-scoped recitals
 
-Status: Phase 0 committed as `d0a6cc5`; Phase 1 as `10bb19b`; Phase 2 as `659ef91`; Phase 3 built (commit follows). Phase 4 next.
+Status: all four phases built. Phase 0 `d0a6cc5`, Phase 1 `10bb19b`, Phase 2 `659ef91`, Phase 3 `15e7b91`; Phase 4 commit follows.
 Date: 2 Dec 2026.
 
 ## 0. Progress
@@ -11,7 +11,7 @@ Date: 2 Dec 2026.
 | 1 — accounts and open signup | **done** (`10bb19b`) |
 | 2 — classrooms, invite links, roster, assignments | **done** (`659ef91`) |
 | 3 — scoped views, teacher authoring, multi-class | **done** |
-| 4 — hardening, rate limiting, docs | not started |
+| 4 — hardening, rate limiting, docs | **done** |
 
 Multi-class is explicit: `enrollments` has always been many-to-many, but the
 home payload used to expose only the first class. Phase 3 adds
@@ -278,7 +278,16 @@ Add to `app/src/lib/api.ts`: `registerRequest`, `joinClassRequest`, `myClassesRe
 
 ### 6.5 Rate limiting
 
-No Redis, no gateway. Add a small in-process limiter for `POST /api/auth/register` and `POST /api/classes/join` (per-IP, e.g. 10 attempts / 10 minutes, a dict with timestamps). It resets on restart and is per-worker; that is honest for a single-container deploy and is enough to make 8-character codes non-brute-forceable. Note it in the README's deploy section.
+No Redis, no gateway. `api/app/ratelimit.py` is a module-level sliding window:
+
+- `register` — 30 per client IP per 10 minutes. Generous on purpose: a class may
+  sign up through one school NAT.
+- `join` — 10 per **account** per 10 minutes. Keying by IP would punish that same
+  classroom; keying by student still stops code guessing.
+- `RATE_LIMIT_WINDOW_SECONDS=600`; a limit of 0 disables the bucket.
+
+It resets on restart and is per worker. That is honest for a single container;
+a multi-replica deploy would need a shared store. Says so in the README.
 
 ## 7. Work plan
 
@@ -321,12 +330,16 @@ Estimates assume one developer, tests included.
 
 Not built: per-question coverage aggregation (`GET /api/teacher/chapters/{id}/coverage`). It is an addition, not a prerequisite.
 
-### Phase 4 — hardening and definition of done (1 day)
+### Phase 4 — hardening and definition of done (1 day) — **done**
 
-23. Rate limiter; `Referrer-Policy: no-referrer` on join responses or use a fragment; invite expiry copy.
-24. Edge states: expired invite, removed student, student in two classes, 320px signup, 200% text, reduced motion, muted.
-25. `cd api && pytest -q`; `cd app && npm run build`; `python3 scripts/smoke.py`; screenshots at 390/1440; `node .opencode/skills/interface-craft/scripts/audit-ui.mjs`.
-26. README: demo accounts table, teacher signup env var, invite flow, and the changed scope rule.
+23. In-process limiter: registration 30/IP, joining 10/account, 10-minute window; `Retry-After` on 429.
+24. `Referrer-Policy: no-referrer` and `X-Content-Type-Options: nosniff` on every response. Invite tokens are no longer exposed as referrers.
+25. Edge states verified: expired/revoked/unknown invite, removed student and re-join, student in two classes, 320px join/signup, 200% text on signup and class page, reduced motion (no new motion), muted (no new sound).
+26. Removed stale "English only" copy on the student home.
+27. `pytest`, `npm run build`, `smoke.py`, and the UI audit all pass; README and `.env.example` document the limits and the referrer policy.
+
+Known gap, stated rather than hidden: login is not rate-limited. A per-account
+failure counter would be the next step if this leaves the demo.
 
 Total: ~7 working days.
 

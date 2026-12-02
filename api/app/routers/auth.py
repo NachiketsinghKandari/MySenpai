@@ -1,21 +1,28 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
+from ..config import get_settings
 from ..deps import CurrentUser, DbSession
 from ..models import User
+from ..ratelimit import rate_limit
 from ..schemas import LoginRequest, RegisterRequest, TokenResponse, UserOut
 from ..security import create_access_token, hash_password, verify_password
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 MIN_PASSWORD_LENGTH = 8
+_register_limit = rate_limit("register", get_settings().register_rate_limit)
 
 
 @router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
-def register(payload: RegisterRequest, db: DbSession) -> TokenResponse:
+def register(
+    payload: RegisterRequest,
+    db: DbSession,
+    _: None = Depends(_register_limit),
+) -> TokenResponse:
     email = payload.email.lower().strip()
     name = payload.name.strip()
     if not name:

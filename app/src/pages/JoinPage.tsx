@@ -54,8 +54,9 @@ export function JoinPage({ token }: { token?: string }) {
           {!user ? (
             <>
               <p className="muted">
-                Your teacher gave you this link. Sign in or make an account to
-                join the class.
+                {pendingToken
+                  ? 'Your teacher gave you this link. Sign in or make an account to join the class.'
+                  : 'Sign in or make an account, then enter the class code your teacher gave you.'}
               </p>
               <div className="join-actions">
                 <Link

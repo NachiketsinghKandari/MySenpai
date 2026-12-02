@@ -7712,6 +7712,28 @@ textarea {
 
 .auth-page.auth-page-single .auth-panel {
   border-left: 0;
+  min-width: 0;
+  padding: min(1.2rem, 5vw);
+}
+
+.auth-page.auth-page-single .auth-card {
+  min-width: 0;
+  padding: min(1.5rem, 7vw);
+}
+
+.auth-page.auth-page-single .auth-card form,
+.auth-page.auth-page-single .field,
+.auth-page.auth-page-single .field input,
+.auth-page.auth-page-single .field select,
+.auth-page.auth-page-single .role-choice,
+.auth-page.auth-page-single .role-choice button {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.auth-page.auth-page-single .field input,
+.auth-page.auth-page-single .field select {
+  width: 100%;
 }
 
 .auth-page-single .auth-card .auth-brand {
@@ -7752,7 +7774,6 @@ textarea {
   color: var(--ink-soft);
   font: inherit;
   font-weight: 600;
-  white-space: nowrap;
   cursor: pointer;
 }
 
