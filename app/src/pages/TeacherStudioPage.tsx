@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react';
 import { ArrowRight, ClipboardCopy, Headphones, Plus, Users } from 'lucide-react';
 import {
   createClassRequest,
+  teacherChaptersRequest,
   teacherOverviewRequest,
+  type ApiTeacherChapter,
   type TeacherOverview,
 } from '../lib/api';
 import { navigate, Link } from '../lib/router';
@@ -22,6 +24,7 @@ const CLASS_LEVELS = ['Class 6', 'Class 7', 'Class 8'];
 export function TeacherStudioPage() {
   const toast = useToast();
   const [overview, setOverview] = useState<TeacherOverview | null>(null);
+  const [chapters, setChapters] = useState<ApiTeacherChapter[]>([]);
   const [error, setError] = useState('');
 
   const [creating, setCreating] = useState(false);
@@ -33,9 +36,12 @@ export function TeacherStudioPage() {
 
   useEffect(() => {
     let cancelled = false;
-    teacherOverviewRequest()
-      .then((result) => {
-        if (!cancelled) setOverview(result);
+    Promise.all([teacherOverviewRequest(), teacherChaptersRequest()])
+      .then(([nextOverview, nextChapters]) => {
+        if (!cancelled) {
+          setOverview(nextOverview);
+          setChapters(nextChapters);
+        }
       })
       .catch((err) => {
         if (!cancelled) {
@@ -92,6 +98,7 @@ export function TeacherStudioPage() {
   const latest =
     overview.recent_sessions.find((session) => session.status === 'completed') ??
     overview.recent_sessions[0];
+  const ownedChapters = chapters.filter((chapter) => chapter.owned);
 
   return (
     <div className="page studio-page">
@@ -194,6 +201,44 @@ export function TeacherStudioPage() {
                   >
                     Open class
                   </Link>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="studio-section" aria-labelledby="chapters-heading">
+        <div className="studio-section-head">
+          <h2 id="chapters-heading">Your chapters</h2>
+          <button
+            type="button"
+            className="button button-ghost button-small"
+            onClick={() => navigate('/teacher/upload')}
+          >
+            <Plus size={16} aria-hidden="true" />
+            Add a chapter
+          </button>
+        </div>
+        {ownedChapters.length === 0 ? (
+          <p className="studio-empty">
+            No chapter of your own yet. Add one from your notes and it appears
+            here.
+          </p>
+        ) : (
+          <div className="studio-work-list">
+            {ownedChapters.map((chapter) => (
+              <article key={chapter.id} className="studio-work-row">
+                <div className="studio-work-copy">
+                  <h3>{chapter.title}</h3>
+                  <p>
+                    {chapter.question_count} question
+                    {chapter.question_count === 1 ? '' : 's'},{' '}
+                    {chapter.assignment_count} assignment
+                    {chapter.assignment_count === 1 ? '' : 's'},{' '}
+                    {chapter.recital_count} recitation
+                    {chapter.recital_count === 1 ? '' : 's'}
+                  </p>
                 </div>
               </article>
             ))}

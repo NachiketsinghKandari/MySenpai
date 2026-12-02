@@ -8,9 +8,9 @@ from ..deps import CurrentUser, DbSession
 from ..models import Assignment, Chapter, Question, Subject, User
 from ..schemas import ChapterDetail, ChapterStudy, HomeOut, SubjectOut
 from ..serializers import (
+    assignment_for_chapter,
     assignment_out,
     chapter_summary,
-    current_classroom,
     home_out,
     question_out,
     study_question_out,
@@ -32,16 +32,7 @@ def _published_chapter(chapter_id: str, db: Session, user: User) -> tuple[Chapte
 
 
 def _assignment_for(db: Session, user: User, chapter_id: str) -> Assignment | None:
-    classroom = current_classroom(db, user)
-    if not classroom:
-        return None
-    return db.scalar(
-        select(Assignment).where(
-            Assignment.classroom_id == classroom.id,
-            Assignment.chapter_id == chapter_id,
-            Assignment.active.is_(True),
-        )
-    )
+    return assignment_for_chapter(db, user, chapter_id)
 
 
 @router.get("/home", response_model=HomeOut)

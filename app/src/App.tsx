@@ -109,6 +109,8 @@ function AppRoutes() {
     let teacherPage = <NotFound />;
     if (pathname === '/teacher') {
       teacherPage = <TeacherStudioPage />;
+    } else if (pathname === '/teacher/upload') {
+      teacherPage = <UploadPage />;
     } else if (teacherClassMatch) {
       teacherPage = (
         <TeacherClassPage classId={decodeURIComponent(teacherClassMatch[1])} />

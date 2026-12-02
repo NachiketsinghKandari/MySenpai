@@ -115,7 +115,11 @@ export function UploadPage() {
         upload_id: result.upload_id || undefined,
         questions: result.questions,
       });
-      navigate(`/recite/${encodeURIComponent(imported.chapter_id)}`);
+      navigate(
+        user?.role === 'teacher'
+          ? '/teacher'
+          : `/recite/${encodeURIComponent(imported.chapter_id)}`,
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : 'That chapter could not be saved.');
       setImporting(false);
@@ -124,18 +128,27 @@ export function UploadPage() {
 
   return (
     <div className="page upload-page">
-      <Link to="/" className="back-link">
-        <ArrowLeft size={17} /> Home
+      <Link to={user?.role === 'teacher' ? '/teacher' : '/'} className="back-link">
+        <ArrowLeft size={17} /> {user?.role === 'teacher' ? 'Studio' : 'Home'}
       </Link>
 
       <header className="upload-hero">
         <div>
           <h1>
-            Add your own <span className="highlighter">questions.</span>
+            {user?.role === 'teacher' ? (
+              <>
+                Add a <span className="highlighter">chapter.</span>
+              </>
+            ) : (
+              <>
+                Add your own <span className="highlighter">questions.</span>
+              </>
+            )}
           </h1>
           <p className="page-lead">
-            Paste the questions or photograph the page. We pull out each question and answer, then
-            you recite them one at a time.
+            {user?.role === 'teacher'
+              ? 'Paste the questions or photograph the page. Students recite them one at a time.'
+              : 'Paste the questions or photograph the page. We pull out each question and answer, then you recite them one at a time.'}
           </p>
         </div>
       </header>

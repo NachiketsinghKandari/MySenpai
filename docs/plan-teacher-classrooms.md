@@ -1,6 +1,6 @@
 # Plan: real student/teacher accounts, classrooms, and teacher-scoped recitals
 
-Status: Phase 0 committed as `d0a6cc5`; Phase 1 as `10bb19b`; Phase 2 built (commit follows). Phase 3 next.
+Status: Phase 0 committed as `d0a6cc5`; Phase 1 as `10bb19b`; Phase 2 as `659ef91`; Phase 3 built (commit follows). Phase 4 next.
 Date: 2 Dec 2026.
 
 ## 0. Progress
@@ -9,9 +9,15 @@ Date: 2 Dec 2026.
 |---|---|
 | 0 — schema, chapter ownership, teacher recital scope | **done** (`d0a6cc5`) |
 | 1 — accounts and open signup | **done** (`10bb19b`) |
-| 2 — classrooms, invite links, roster, assignments | **done** |
-| 3 — scoped views and teacher authoring | not started |
+| 2 — classrooms, invite links, roster, assignments | **done** (`659ef91`) |
+| 3 — scoped views, teacher authoring, multi-class | **done** |
 | 4 — hardening, rate limiting, docs | not started |
+
+Multi-class is explicit: `enrollments` has always been many-to-many, but the
+home payload used to expose only the first class. Phase 3 adds
+`HomeOut.classrooms`, picks the focus from the newest assignment across all
+classes, and gives every chapter its own assignment. A student can join any
+number of teachers' classes, and recitals stay with the chapter's owner.
 
 The Phase 1 build changed one decision: teacher signup is **open**, not
 invite-only. There is no `TEACHER_SIGNUP_CODE`. The code in this plan is the
@@ -64,6 +70,7 @@ Consequences, stated plainly:
 
 - The Hindi teacher sees Hindi recitals and nothing else, even when the same student recites Science in another class.
 - A teacher cannot see a student who is not in one of her classes, even if that student recited her chapter.
+- A student may belong to several teachers' classes. Each recital is attributed to the class that set the work (assignment first, then the chapter owner's class), and each teacher's view is filtered by chapter ownership.
 - Library chapters (owner `NULL`) produce **no** teacher-visible recital. That is intentional: a teacher sees work she set. See §10 for the alternative.
 
 The scope is resolved through `Chapter.teacher_id` + `Enrollment`, never through `session.classroom_id`. `session.classroom_id` is unreliable today because `serializers.current_classroom()` returns the student's *first* enrollment.
@@ -304,12 +311,15 @@ Estimates assume one developer, tests included.
 17. `GET /api/teacher/chapters` exists early because the assign form needs it.
 18. Tests: `test_classrooms.py` (code join, link join, expired, revoked, double join, teacher cannot join, non-owner isolation, add by email, removal + re-join, assignment limits).
 
-### Phase 3 — scoped views and authoring (1.5 days)
+### Phase 3 — scoped views, authoring, multi-class (1.5 days) — **done**
 
-19. `GET /api/teacher/chapters` (+ optional coverage endpoint).
-20. Teacher content upload: reuse `materials.extract/import` with teacher stamping; add an "Add a chapter" entry on the studio that points at the existing upload flow in teacher mode.
-21. Studio "Your chapters" section; class page assignment chapter picker limited to owned/library.
-22. Copy pass: "your chapters", "students in this class", invite wording (no "classroom" as a second noun for class).
+19. `GET /api/teacher/chapters` now also reports `owned`, `assignment_count` and `recital_count`.
+20. Teacher content upload reuses `materials.extract/import` with the teacher stamp; `/teacher/upload` renders the same page with teacher copy, and returns to the studio after import.
+21. Studio "Your chapters" section lists owned chapters with question, assignment and recital counts, plus "Add a chapter". The class assignment picker still offers owned + library chapters.
+22. Multi-class: `HomeOut.classrooms`, focus from the newest assignment across classes, per-chapter assignment, and a "Join another class" link on the student home.
+23. Copy pass: "your chapters", class names and teacher names on the home.
+
+Not built: per-question coverage aggregation (`GET /api/teacher/chapters/{id}/coverage`). It is an addition, not a prerequisite.
 
 ### Phase 4 — hardening and definition of done (1 day)
 

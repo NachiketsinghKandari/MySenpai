@@ -378,19 +378,53 @@ def chapters(user: CurrentUser, db: DbSession) -> list[TeacherChapterOption]:
     )
     if not rows:
         return []
-    counts = dict(
+
+    chapter_ids = [row.id for row in rows]
+    owned_ids = set(access.teacher_chapter_ids(db, user))
+    question_counts = dict(
         db.execute(
             select(Question.chapter_id, func.count(Question.id))
-            .where(Question.chapter_id.in_([row.id for row in rows]))
+            .where(Question.chapter_id.in_(chapter_ids))
             .group_by(Question.chapter_id)
         ).all()
     )
+    assignment_counts = dict(
+        db.execute(
+            select(Assignment.chapter_id, func.count(Assignment.id))
+            .join(Classroom, Classroom.id == Assignment.classroom_id)
+            .where(
+                Classroom.teacher_id == user.id,
+                Assignment.chapter_id.in_(chapter_ids),
+                Assignment.active.is_(True),
+            )
+            .group_by(Assignment.chapter_id)
+        ).all()
+    )
+    student_ids = access.teacher_student_ids(db, user)
+    recital_counts = (
+        dict(
+            db.execute(
+                select(LearningSession.chapter_id, func.count(LearningSession.id))
+                .where(
+                    LearningSession.chapter_id.in_(chapter_ids),
+                    LearningSession.student_id.in_(student_ids),
+                )
+                .group_by(LearningSession.chapter_id)
+            ).all()
+        )
+        if student_ids
+        else {}
+    )
+
     return [
         TeacherChapterOption(
             id=row.id,
             title=row.title,
             subject_id=row.subject_id,
-            question_count=int(counts.get(row.id, 0)),
+            question_count=int(question_counts.get(row.id, 0)),
+            owned=row.id in owned_ids,
+            assignment_count=int(assignment_counts.get(row.id, 0)),
+            recital_count=int(recital_counts.get(row.id, 0)),
         )
         for row in rows
     ]

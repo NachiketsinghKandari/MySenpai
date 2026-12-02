@@ -262,9 +262,21 @@ class HomeChapter(BaseModel):
     active_session_id: str | None = None
 
 
+class HomeClassroom(BaseModel):
+    id: str
+    name: str
+    class_level: str
+    subject: str
+    teacher_id: str
+    teacher_name: str
+
+
 class HomeOut(BaseModel):
     user: UserOut
     classroom: ClassroomOut | None = None
+    # A student can be in several teachers' classes. `classroom` stays the
+    # first one for older clients; `classrooms` is the whole set.
+    classrooms: list[HomeClassroom] = Field(default_factory=list)
     subjects: list[SubjectOut]
     focus: HomeChapter | None = None
     # Every published chapter, including ones the student uploaded, so the
@@ -306,6 +318,9 @@ class TeacherChapterOption(BaseModel):
     title: str
     subject_id: str
     question_count: int = 0
+    owned: bool = False
+    assignment_count: int = 0
+    recital_count: int = 0
 
 
 class TeacherClassCard(BaseModel):

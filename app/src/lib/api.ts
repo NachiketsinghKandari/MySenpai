@@ -55,6 +55,9 @@ export interface ApiTeacherChapter {
   title: string;
   subject_id: string;
   question_count: number;
+  owned: boolean;
+  assignment_count: number;
+  recital_count: number;
 }
 
 export interface ApiSubject {
@@ -327,6 +330,7 @@ export interface TeacherOverview {
 export interface ApiHome {
   user: ApiUser;
   classroom: ApiClassroom | null;
+  classrooms: ApiMyClass[];
   subjects: ApiSubject[];
   focus: ApiHomeChapter | null;
   chapters: ApiHomeChapter[];

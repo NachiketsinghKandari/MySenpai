@@ -21,6 +21,7 @@ from .schemas import (
     ChapterSummary,
     ClassroomOut,
     HomeChapter,
+    HomeClassroom,
     HomeOut,
     ProgressOut,
     QuestionOut,
@@ -174,12 +175,39 @@ def session_state(db: Session, session: LearningSession) -> SessionState:
     )
 
 
+def enrolled_classrooms(db: Session, user: User) -> list[Classroom]:
+    """Every class the student is actively in, oldest enrollment first."""
+    return list(
+        db.scalars(
+            select(Classroom)
+            .join(Enrollment, Enrollment.classroom_id == Classroom.id)
+            .where(Enrollment.student_id == user.id, Enrollment.status == "active")
+            .order_by(Enrollment.created_at)
+        ).all()
+    )
+
+
 def current_classroom(db: Session, user: User) -> Classroom | None:
-    return db.scalar(
-        select(Classroom)
-        .join(Enrollment, Enrollment.classroom_id == Classroom.id)
-        .where(Enrollment.student_id == user.id, Enrollment.status == "active")
-        .order_by(Enrollment.created_at)
+    rooms = enrolled_classrooms(db, user)
+    return rooms[0] if rooms else None
+
+
+def active_assignments(
+    db: Session, classrooms: list[Classroom]
+) -> list[Assignment]:
+    if not classrooms:
+        return []
+    return list(
+        db.scalars(
+            select(Assignment)
+            .where(
+                Assignment.classroom_id.in_(
+                    [classroom.id for classroom in classrooms]
+                ),
+                Assignment.active.is_(True),
+            )
+            .order_by(Assignment.created_at.desc())
+        ).all()
     )
 
 
@@ -193,16 +221,41 @@ def active_assignment(db: Session, classroom: Classroom | None) -> Assignment | 
     )
 
 
-def home_out(db: Session, user: User) -> HomeOut:
-    classroom = current_classroom(db, user)
-    subjects = db.scalars(select(Subject).order_by(Subject.sort_order, Subject.name)).all()
-    assignment = active_assignment(db, classroom)
+def assignment_for_chapter(
+    db: Session, user: User, chapter_id: str
+) -> Assignment | None:
+    """The active assignment for a chapter in any of the student's classes."""
+    for classroom in enrolled_classrooms(db, user):
+        assignment = db.scalar(
+            select(Assignment).where(
+                Assignment.classroom_id == classroom.id,
+                Assignment.chapter_id == chapter_id,
+                Assignment.active.is_(True),
+            )
+        )
+        if assignment:
+            return assignment
+    return None
 
+
+def home_out(db: Session, user: User) -> HomeOut:
+    classrooms = enrolled_classrooms(db, user)
+    classroom = classrooms[0] if classrooms else None
+    subjects = db.scalars(select(Subject).order_by(Subject.sort_order, Subject.name)).all()
+
+    # The newest assignment across every class the student is in decides the
+    # focus; each chapter keeps its own assignment, not just the focus one.
+    assignments = active_assignments(db, classrooms)
+    assignment_by_chapter: dict[str, Assignment] = {}
+    for item in assignments:
+        assignment_by_chapter.setdefault(item.chapter_id, item)
+
+    focus_assignment = assignments[0] if assignments else None
     focus_chapter: Chapter | None = None
-    if assignment:
+    if focus_assignment:
         focus_chapter = db.scalar(
             select(Chapter).where(
-                Chapter.id == assignment.chapter_id,
+                Chapter.id == focus_assignment.chapter_id,
                 Chapter.published.is_(True),
                 access.content_clause(db, user),
             )
@@ -237,7 +290,11 @@ def home_out(db: Session, user: User) -> HomeOut:
                 is_language=False,
                 configurable=True,
             ),
-            assignment=assignment_out(assignment) if assignment and assignment.chapter_id == focus_chapter.id else None,
+            assignment=(
+                assignment_out(assignment_by_chapter[focus_chapter.id])
+                if focus_chapter.id in assignment_by_chapter
+                else None
+            ),
             active_session_id=active_session.id if active_session else None,
         )
 
@@ -276,17 +333,32 @@ def home_out(db: Session, user: User) -> HomeOut:
                 chapter=chapter_summary(db, chapter),
                 subject=subject_out(chapter_subject),
                 assignment=(
-                    assignment_out(assignment)
-                    if assignment and assignment.chapter_id == chapter.id
+                    assignment_out(assignment_by_chapter[chapter.id])
+                    if chapter.id in assignment_by_chapter
                     else None
                 ),
                 active_session_id=active_by_chapter.get(chapter.id),
             )
         )
 
+    home_classrooms: list[HomeClassroom] = []
+    for room in classrooms:
+        teacher = db.get(User, room.teacher_id)
+        home_classrooms.append(
+            HomeClassroom(
+                id=room.id,
+                name=room.name,
+                class_level=room.class_level,
+                subject=room.subject,
+                teacher_id=room.teacher_id,
+                teacher_name=teacher.name if teacher else "Teacher",
+            )
+        )
+
     return HomeOut(
         user=UserOut.model_validate(user),
         classroom=classroom_out(classroom) if classroom else None,
+        classrooms=home_classrooms,
         subjects=[subject_out(subject) for subject in subjects],
         focus=focus,
         chapters=chapters,
