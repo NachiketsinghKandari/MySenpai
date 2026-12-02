@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
@@ -13,6 +13,21 @@ class ORMModel(BaseModel):
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=1)
+
+
+class RegisterRequest(BaseModel):
+    """Open signup for both roles.
+
+    A teacher account sees nothing until a student joins one of her classes, so
+    the role choice is not a privilege boundary by itself. Password length is
+    checked in the route to return a sentence, not a Pydantic field error.
+    """
+
+    name: str = Field(min_length=1, max_length=120)
+    email: EmailStr
+    password: str = Field(min_length=1, max_length=128)
+    role: Literal["student", "teacher"] = "student"
+    class_level: str | None = Field(default=None, max_length=30)
 
 
 class UserOut(ORMModel):
@@ -40,6 +55,78 @@ class ClassroomOut(ORMModel):
     subject: str
     join_code: str
     teacher_id: str
+
+
+class MyClassOut(BaseModel):
+    id: str
+    name: str
+    class_level: str
+    subject: str
+    teacher_name: str
+
+
+class JoinClassRequest(BaseModel):
+    code: str | None = Field(default=None, max_length=40)
+    token: str | None = Field(default=None, max_length=128)
+
+
+class ClassroomJoined(BaseModel):
+    classroom: MyClassOut
+    already_member: bool = False
+
+
+class CreateClassRequest(BaseModel):
+    name: str = Field(min_length=2, max_length=120)
+    class_level: str = Field(default="Class 7", max_length=30)
+    subject: str = Field(min_length=2, max_length=80)
+
+
+class TeacherClassCreated(BaseModel):
+    classroom: ClassroomOut
+    invite_path: str
+    invite_expires_at: datetime | None = None
+
+
+class JoinCodeOut(BaseModel):
+    join_code: str
+
+
+class InviteOut(BaseModel):
+    join_code: str
+    invite_path: str | None = None
+    invite_expires_at: datetime | None = None
+
+
+class CreateInviteRequest(BaseModel):
+    expires_in_days: int | None = Field(default=None, ge=1, le=365)
+
+
+class AddStudentRequest(BaseModel):
+    email: EmailStr
+
+
+class AddedStudentOut(BaseModel):
+    student_id: str
+    name: str
+    email: str
+
+
+class RemovedStudentOut(BaseModel):
+    removed: str
+
+
+class CreateAssignmentRequest(BaseModel):
+    chapter_id: str = Field(min_length=1, max_length=64)
+    title: str | None = Field(default=None, max_length=180)
+    instructions: str = Field(default="", max_length=2000)
+    due_at: datetime | None = None
+
+
+class UpdateAssignmentRequest(BaseModel):
+    active: bool | None = None
+    due_at: datetime | None = None
+    title: str | None = Field(default=None, max_length=180)
+    instructions: str | None = Field(default=None, max_length=2000)
 
 
 class SubjectOut(ORMModel):
@@ -175,9 +262,21 @@ class HomeChapter(BaseModel):
     active_session_id: str | None = None
 
 
+class HomeClassroom(BaseModel):
+    id: str
+    name: str
+    class_level: str
+    subject: str
+    teacher_id: str
+    teacher_name: str
+
+
 class HomeOut(BaseModel):
     user: UserOut
     classroom: ClassroomOut | None = None
+    # A student can be in several teachers' classes. `classroom` stays the
+    # first one for older clients; `classrooms` is the whole set.
+    classrooms: list[HomeClassroom] = Field(default_factory=list)
     subjects: list[SubjectOut]
     focus: HomeChapter | None = None
     # Every published chapter, including ones the student uploaded, so the
@@ -214,12 +313,24 @@ class TeacherSessionSummary(BaseModel):
     duration_ms: int = 0
 
 
+class TeacherChapterOption(BaseModel):
+    id: str
+    title: str
+    subject_id: str
+    question_count: int = 0
+    owned: bool = False
+    assignment_count: int = 0
+    recital_count: int = 0
+
+
 class TeacherClassCard(BaseModel):
     id: str
     name: str
     class_level: str
     subject: str
     join_code: str
+    invite_path: str | None = None
+    invite_expires_at: datetime | None = None
     student_count: int = 0
     active_assignments: int = 0
     sessions_total: int = 0

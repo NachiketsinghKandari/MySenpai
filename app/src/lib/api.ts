@@ -31,6 +31,35 @@ export interface ApiClassroom {
   teacher_id: string;
 }
 
+export interface ApiMyClass {
+  id: string;
+  name: string;
+  class_level: string;
+  subject: string;
+  teacher_name: string;
+}
+
+export interface ApiJoinResult {
+  classroom: ApiMyClass;
+  already_member: boolean;
+}
+
+export interface ApiInvite {
+  join_code: string;
+  invite_path: string | null;
+  invite_expires_at: string | null;
+}
+
+export interface ApiTeacherChapter {
+  id: string;
+  title: string;
+  subject_id: string;
+  question_count: number;
+  owned: boolean;
+  assignment_count: number;
+  recital_count: number;
+}
+
 export interface ApiSubject {
   id: string;
   name: string;
@@ -159,6 +188,8 @@ export interface TeacherClassCard {
   class_level: string;
   subject: string;
   join_code: string;
+  invite_path: string | null;
+  invite_expires_at: string | null;
   student_count: number;
   active_assignments: number;
   sessions_total: number;
@@ -299,6 +330,7 @@ export interface TeacherOverview {
 export interface ApiHome {
   user: ApiUser;
   classroom: ApiClassroom | null;
+  classrooms: ApiMyClass[];
   subjects: ApiSubject[];
   focus: ApiHomeChapter | null;
   chapters: ApiHomeChapter[];
@@ -455,6 +487,24 @@ export function loginRequest(email: string, password: string) {
   );
 }
 
+export interface RegisterInput {
+  name: string;
+  email: string;
+  password: string;
+  role: 'student' | 'teacher';
+  class_level?: string | null;
+}
+
+export function registerRequest(input: RegisterInput) {
+  return api<{ access_token: string; token_type: string; expires_in: number; user: ApiUser }>(
+    '/api/auth/register',
+    {
+      method: 'POST',
+      body: JSON.stringify(input),
+    },
+  );
+}
+
 export function meRequest() {
   return api<ApiUser>('/api/auth/me');
 }
@@ -537,6 +587,108 @@ export function teacherStudentRequest(studentId: string) {
 
 export function teacherSessionRequest(sessionId: string) {
   return api<TeacherSessionDetail>(`/api/teacher/sessions/${encodeURIComponent(sessionId)}`);
+}
+
+export function teacherChaptersRequest() {
+  return api<ApiTeacherChapter[]>('/api/teacher/chapters');
+}
+
+export function myClassesRequest() {
+  return api<ApiMyClass[]>('/api/classes/mine');
+}
+
+export function joinClassRequest(input: { code?: string; token?: string }) {
+  return api<ApiJoinResult>('/api/classes/join', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+export function createClassRequest(input: {
+  name: string;
+  class_level?: string;
+  subject: string;
+}) {
+  return api<{
+    classroom: ApiClassroom;
+    invite_path: string;
+    invite_expires_at: string | null;
+  }>('/api/teacher/classes', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+export function rotateCodeRequest(classId: string) {
+  return api<{ join_code: string }>(
+    `/api/teacher/classes/${encodeURIComponent(classId)}/rotate-code`,
+    { method: 'POST' },
+  );
+}
+
+export function createInviteRequest(classId: string, expiresInDays?: number | null) {
+  return api<ApiInvite>(
+    `/api/teacher/classes/${encodeURIComponent(classId)}/invite`,
+    {
+      method: 'POST',
+      body: JSON.stringify({ expires_in_days: expiresInDays ?? null }),
+    },
+  );
+}
+
+export function revokeInviteRequest(classId: string) {
+  return api<ApiInvite>(
+    `/api/teacher/classes/${encodeURIComponent(classId)}/invite`,
+    { method: 'DELETE' },
+  );
+}
+
+export function addStudentRequest(classId: string, email: string) {
+  return api<{ student_id: string; name: string; email: string }>(
+    `/api/teacher/classes/${encodeURIComponent(classId)}/students`,
+    {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    },
+  );
+}
+
+export function removeStudentRequest(classId: string, studentId: string) {
+  return api<{ removed: string }>(
+    `/api/teacher/classes/${encodeURIComponent(classId)}/students/${encodeURIComponent(studentId)}`,
+    { method: 'DELETE' },
+  );
+}
+
+export function createAssignmentRequest(
+  classId: string,
+  input: {
+    chapter_id: string;
+    title?: string | null;
+    instructions?: string;
+    due_at?: string | null;
+  },
+) {
+  return api<ApiAssignment>(
+    `/api/teacher/classes/${encodeURIComponent(classId)}/assignments`,
+    {
+      method: 'POST',
+      body: JSON.stringify(input),
+    },
+  );
+}
+
+export function updateAssignmentRequest(
+  assignmentId: string,
+  input: { active?: boolean; due_at?: string | null; title?: string; instructions?: string },
+) {
+  return api<ApiAssignment>(
+    `/api/teacher/assignments/${encodeURIComponent(assignmentId)}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    },
+  );
 }
 
 export function recitationSocketUrl(

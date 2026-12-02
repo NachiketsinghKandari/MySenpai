@@ -78,13 +78,38 @@ export function StudentHomePage() {
 
   const focus = data.focus;
   if (!focus) {
+    if (data.classrooms.length === 0) {
+      return (
+        <section className="page narrow-page centered-empty">
+          <span className="empty-illustration" aria-hidden="true">
+            <BookOpen size={38} />
+          </span>
+          <h1>Join your class</h1>
+          <p className="muted">
+            Your teacher will give you a class code or a link.
+          </p>
+          <div className="hero-actions">
+            <Link to="/join" className="button button-primary button-large">
+              Join a class
+              <ArrowRight size={18} />
+            </Link>
+            <Link to="/upload" className="text-link">
+              Add your own chapter
+            </Link>
+          </div>
+        </section>
+      );
+    }
     return (
       <section className="page narrow-page centered-empty">
         <span className="empty-illustration" aria-hidden="true">
           <BookOpen size={38} />
         </span>
         <h1>Your chapters are being prepared</h1>
-        <p className="muted">Meera ma&apos;am has not assigned a chapter yet. Check back in a moment.</p>
+        <p className="muted">
+          {data.classrooms.map((room) => room.name).join(', ')} has no chapter
+          ready yet. Check back in a moment.
+        </p>
       </section>
     );
   }
@@ -94,6 +119,9 @@ export function StudentHomePage() {
   const recent = data.recent_sessions[0];
   const recentComplete = recent?.summary?.completed_questions ?? 0;
   const recentTotal = recent?.summary?.total_questions ?? chapter.question_count;
+  const assignmentRoom = assignment
+    ? data.classrooms.find((room) => room.id === assignment.classroom_id)
+    : undefined;
 
   return (
     <div className="page home-page">
@@ -180,11 +208,19 @@ export function StudentHomePage() {
             <Sprout size={22} />
           </span>
           <div>
-            <strong>You&apos;re in {data.classroom?.name ?? 'your class'}</strong>
+            <strong>
+              {data.classrooms.length
+                ? data.classrooms.map((room) => room.name).join(' · ')
+                : 'No class yet'}
+            </strong>
             <p>
-              {data.classroom?.class_level ?? chapter.class_level} ·{' '}
-              {data.classroom?.subject ?? subject.name} · progress saved across your devices
+              {data.classrooms.length
+                ? data.classrooms.map((room) => room.teacher_name).join(' · ')
+                : 'Your teacher will give you a code or a link.'}
             </p>
+            <Link to="/join" className="text-link">
+              {data.classrooms.length ? 'Join another class' : 'Join a class'}
+            </Link>
           </div>
         </div>
       </section>
@@ -195,7 +231,7 @@ export function StudentHomePage() {
             <article className="assignment-card">
               <div className="assignment-ribbon">
                 <CalendarDays size={15} />
-                {assignment.due_at ? `Due ${friendlyDate(assignment.due_at)}` : "From Meera ma'am"}
+                {assignment.due_at ? `Due ${friendlyDate(assignment.due_at)}` : assignmentRoom ? `From ${assignmentRoom.teacher_name}` : "From your class"}
               </div>
               <div className="assignment-content">
                 <div>
@@ -209,7 +245,7 @@ export function StudentHomePage() {
                     <span>
                       <Mic size={15} /> Voice-first
                     </span>
-                    <span>{data.classroom?.class_level ?? 'Class 7'}</span>
+                    <span>{assignmentRoom?.class_level ?? chapter.class_level}</span>
                   </div>
                 </div>
                 <Link to={startHref} className="button button-amber">
@@ -236,10 +272,6 @@ export function StudentHomePage() {
                 Add your own questions
               </Link>
             </div>
-            <p className="home-language-note">
-              Phase one is English only. The Hindi and Marathi chapters are here, but their voice
-              support is still unstable. Use the English chapter for now.
-            </p>
             <ul className="chapter-list">
               {data.chapters.map((item) => {
                 const href = `/recite/${item.chapter.id}${

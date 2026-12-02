@@ -1,30 +1,47 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, ClipboardCopy, Headphones, Users } from 'lucide-react';
+import { ArrowRight, ClipboardCopy, Headphones, Plus, Users } from 'lucide-react';
 import {
+  createClassRequest,
+  teacherChaptersRequest,
   teacherOverviewRequest,
+  type ApiTeacherChapter,
   type TeacherOverview,
 } from '../lib/api';
-import { Link } from '../lib/router';
+import { navigate, Link } from '../lib/router';
 import {
   StudioError,
   StudioLoading,
   SessionList,
   Points,
 } from '../components/StudioBits';
+import { Modal } from '../components/Modal';
 import { copyToClipboard } from '../lib/clipboard';
 import { useToast } from '../components/Toast';
 import { formatRelativeIST } from '../lib/time';
 
+const CLASS_LEVELS = ['Class 6', 'Class 7', 'Class 8'];
+
 export function TeacherStudioPage() {
   const toast = useToast();
   const [overview, setOverview] = useState<TeacherOverview | null>(null);
+  const [chapters, setChapters] = useState<ApiTeacherChapter[]>([]);
   const [error, setError] = useState('');
+
+  const [creating, setCreating] = useState(false);
+  const [className, setClassName] = useState('');
+  const [classSubject, setClassSubject] = useState('Science');
+  const [classLevel, setClassLevel] = useState('Class 7');
+  const [formError, setFormError] = useState('');
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
-    teacherOverviewRequest()
-      .then((result) => {
-        if (!cancelled) setOverview(result);
+    Promise.all([teacherOverviewRequest(), teacherChaptersRequest()])
+      .then(([nextOverview, nextChapters]) => {
+        if (!cancelled) {
+          setOverview(nextOverview);
+          setChapters(nextChapters);
+        }
       })
       .catch((err) => {
         if (!cancelled) {
@@ -44,6 +61,27 @@ export function TeacherStudioPage() {
     );
   }
 
+  async function createClass() {
+    setSaving(true);
+    setFormError('');
+    try {
+      const created = await createClassRequest({
+        name: className,
+        class_level: classLevel,
+        subject: classSubject,
+      });
+      setCreating(false);
+      setClassName('');
+      navigate(`/teacher/classes/${created.classroom.id}`);
+    } catch (err) {
+      setFormError(
+        err instanceof Error ? err.message : 'Could not create the class.',
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
   if (error) {
     return (
       <StudioError
@@ -60,6 +98,7 @@ export function TeacherStudioPage() {
   const latest =
     overview.recent_sessions.find((session) => session.status === 'completed') ??
     overview.recent_sessions[0];
+  const ownedChapters = chapters.filter((chapter) => chapter.owned);
 
   return (
     <div className="page studio-page">
@@ -92,18 +131,31 @@ export function TeacherStudioPage() {
       <section className="studio-section" aria-labelledby="classes-heading">
         <div className="studio-section-head">
           <h2 id="classes-heading">Classes</h2>
-          {overview.classes.length > 0 && (
-            <span className="soft-note">
-              {overview.classes[0].last_activity
-                ? `Last recitation ${formatRelativeIST(overview.classes[0].last_activity)}`
-                : 'No recitations yet'}
-            </span>
-          )}
+          <div className="studio-section-actions">
+            {overview.classes.length > 0 && (
+              <span className="soft-note">
+                {overview.classes[0].last_activity
+                  ? `Last recitation ${formatRelativeIST(overview.classes[0].last_activity)}`
+                  : 'No recitations yet'}
+              </span>
+            )}
+            <button
+              type="button"
+              className="button button-ghost button-small"
+              onClick={() => {
+                setFormError('');
+                setCreating(true);
+              }}
+            >
+              <Plus size={16} aria-hidden="true" />
+              New class
+            </button>
+          </div>
         </div>
         {overview.classes.length === 0 ? (
           <p className="studio-empty">
-            No class is linked to this account yet. Ask an admin to add you as the
-            teacher of a class.
+            No class yet. Make one, then share its code or link with your
+            students.
           </p>
         ) : (
           <div className="studio-class-list">
@@ -149,6 +201,44 @@ export function TeacherStudioPage() {
                   >
                     Open class
                   </Link>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="studio-section" aria-labelledby="chapters-heading">
+        <div className="studio-section-head">
+          <h2 id="chapters-heading">Your chapters</h2>
+          <button
+            type="button"
+            className="button button-ghost button-small"
+            onClick={() => navigate('/teacher/upload')}
+          >
+            <Plus size={16} aria-hidden="true" />
+            Add a chapter
+          </button>
+        </div>
+        {ownedChapters.length === 0 ? (
+          <p className="studio-empty">
+            No chapter of your own yet. Add one from your notes and it appears
+            here.
+          </p>
+        ) : (
+          <div className="studio-work-list">
+            {ownedChapters.map((chapter) => (
+              <article key={chapter.id} className="studio-work-row">
+                <div className="studio-work-copy">
+                  <h3>{chapter.title}</h3>
+                  <p>
+                    {chapter.question_count} question
+                    {chapter.question_count === 1 ? '' : 's'},{' '}
+                    {chapter.assignment_count} assignment
+                    {chapter.assignment_count === 1 ? '' : 's'},{' '}
+                    {chapter.recital_count} recitation
+                    {chapter.recital_count === 1 ? '' : 's'}
+                  </p>
                 </div>
               </article>
             ))}
@@ -222,6 +312,80 @@ export function TeacherStudioPage() {
           emptyCopy="No recitation has been saved yet. When a student finishes a chapter, it appears here with the recording and transcript."
         />
       </section>
+
+      <Modal
+        open={creating}
+        onClose={() => setCreating(false)}
+        title="New class"
+        footer={
+          <>
+            <button
+              type="button"
+              className="button button-ghost"
+              onClick={() => setCreating(false)}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="button button-primary"
+              onClick={() => void createClass()}
+              disabled={saving || !className.trim() || !classSubject.trim()}
+            >
+              {saving ? 'Making the class…' : 'Create class'}
+            </button>
+          </>
+        }
+      >
+        <div className="modal-form">
+          <label className="field">
+            <span>Class name</span>
+            <input
+              type="text"
+              value={className}
+              onChange={(event) => setClassName(event.target.value)}
+              placeholder="Class 7 Science"
+              maxLength={120}
+              required
+            />
+          </label>
+          <div className="field-row">
+            <label className="field">
+              <span>Class</span>
+              <select
+                value={classLevel}
+                onChange={(event) => setClassLevel(event.target.value)}
+              >
+                {CLASS_LEVELS.map((level) => (
+                  <option key={level} value={level}>
+                    {level}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="field">
+              <span>Subject</span>
+              <input
+                type="text"
+                value={classSubject}
+                onChange={(event) => setClassSubject(event.target.value)}
+                placeholder="Science"
+                maxLength={80}
+                required
+              />
+            </label>
+          </div>
+          {formError && (
+            <p className="form-error" role="alert">
+              {formError}
+            </p>
+          )}
+          <p className="muted small-note">
+            We make a code and a link as soon as the class exists. You can share
+            either one.
+          </p>
+        </div>
+      </Modal>
     </div>
   );
 }

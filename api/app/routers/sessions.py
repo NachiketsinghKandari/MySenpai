@@ -18,7 +18,8 @@ from ..models import (
     User,
 )
 from ..schemas import ProgressOut, SessionCreated, SessionCreateRequest, SessionState
-from ..serializers import chapter_summary, current_classroom, question_out, session_state
+from ..serializers import chapter_summary, question_out, session_state
+from ..services import access
 from ..services.dialogue import build_summary, chunk_labels, is_question_covered
 from ..services.object_storage import get_object_storage
 
@@ -98,8 +99,8 @@ def create_session(
     from ..config import VOICE_LANGUAGES, get_settings
 
     settings = get_settings()
-    chapter = db.get(Chapter, payload.chapter_id)
-    if not chapter or not chapter.published:
+    chapter = access.visible_chapter(db, user, payload.chapter_id)
+    if not chapter:
         raise HTTPException(status_code=404, detail="Chapter not found.")
     # The chapter decides the recitation language. The request field stays for
     # older clients, but it is intentionally ignored: an English chapter is
@@ -107,6 +108,15 @@ def create_session(
     chapter_language = (chapter.language or "en").strip().lower()
     if chapter_language not in VOICE_LANGUAGES:
         chapter_language = "en"
+
+    assignment = None
+    if payload.assignment_id:
+        assignment = access.assignment_for_student(
+            db, user, payload.assignment_id, chapter.id
+        )
+        if not assignment:
+            raise HTTPException(status_code=404, detail="Assignment not found.")
+
     existing = db.scalar(
         select(LearningSession)
         .where(
@@ -118,17 +128,29 @@ def create_session(
     )
     if existing:
         session = existing
+        changed = False
         if session.language != chapter_language:
             session.language = chapter_language
+            changed = True
+        # Starting the same chapter from a class assignment should move the
+        # open session to that class, not leave it on the first enrollment.
+        if assignment and session.assignment_id != assignment.id:
+            session.assignment_id = assignment.id
+            session.classroom_id = assignment.classroom_id
+            changed = True
+        if changed:
             db.commit()
     else:
-        classroom = current_classroom(db, user)
+        if assignment:
+            classroom = db.get(Classroom, assignment.classroom_id)
+        else:
+            classroom = access.classroom_for_chapter(db, user, chapter.id)
         session = LearningSession(
             student_id=user.id,
             chapter_id=chapter.id,
             classroom_id=classroom.id if classroom else None,
             language=chapter_language,
-            assignment_id=payload.assignment_id,
+            assignment_id=assignment.id if assignment else None,
             current_question_index=0,
             status="active",
         )
@@ -222,9 +244,8 @@ def _authorized_session(session_id: str, user: User, db: DbSession) -> LearningS
         raise HTTPException(status_code=404, detail="Session not found.")
 
     allowed = session.student_id == user.id
-    if not allowed and user.role == "teacher" and session.classroom_id:
-        classroom = db.get(Classroom, session.classroom_id)
-        allowed = bool(classroom and classroom.teacher_id == user.id)
+    if not allowed and user.role == "teacher":
+        allowed = access.teacher_can_read_session(db, user, session)
     if not allowed:
         raise HTTPException(status_code=404, detail="Session not found.")
     return session

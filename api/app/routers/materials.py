@@ -179,6 +179,11 @@ def import_material(
         title=payload.title.strip(),
         summary=f"{len(payload.questions)} questions from your notes.",
         published=True,
+        # A teacher's upload is her class content. A student's upload is their
+        # own; it must not join the global catalog the way it used to.
+        teacher_id=user.id if user.role == "teacher" else None,
+        created_by=user.id,
+        visibility="class" if user.role == "teacher" else "personal",
         sort_order=int(next_order),
     )
     db.add(chapter)

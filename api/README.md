@@ -15,9 +15,11 @@ uvicorn app.main:app --reload --port 8010
 
 The API creates `api/data/mysenpai.db` on first start and seeds:
 
-- Teacher: `meera@mysenpai.app` / `mysenpai123`
-- Student: `aryan@mysenpai.app` / `mysenpai123`
+- Teacher: `meera@mysenpai.app` / `mysenpai123` (Science, owns Nutrition in Plants)
+- Teacher: `lata@mysenpai.app` / `mysenpai123` (Hindi / Marathi, owns those chapters)
+- Student: `aryan@mysenpai.app` / `mysenpai123` (enrolled in both classes)
 - Class: Meera ma'am's class, join code `SUN-7B-24`
+- Class: Lata ma'am's language class, join code `LANG-7B-24`
 - Chapter: Class 7 Science — Nutrition in Plants, 6 questions
 - Assignment: Nutrition in Plants · recitation
 

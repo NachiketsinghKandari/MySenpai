@@ -4,8 +4,10 @@ import {
   getToken,
   loginRequest,
   meRequest,
+  registerRequest,
   setToken,
   type ApiUser,
+  type RegisterInput,
 } from './api';
 
 interface AuthContextValue {
@@ -13,6 +15,7 @@ interface AuthContextValue {
   loading: boolean;
   error: string;
   signIn: (email: string, password: string) => Promise<void>;
+  signUp: (input: RegisterInput) => Promise<ApiUser>;
   signOut: () => void;
   refresh: () => Promise<void>;
 }
@@ -57,14 +60,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const signUp = useCallback(async (input: RegisterInput) => {
+    setError('');
+    try {
+      const result = await registerRequest(input);
+      setToken(result.access_token);
+      setUser(result.user);
+      return result.user;
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Could not create your account.';
+      setError(message);
+      throw err;
+    }
+  }, []);
+
   const signOut = useCallback(() => {
     setToken(null);
     setUser(null);
   }, []);
 
   const value = useMemo(
-    () => ({ user, loading, error, signIn, signOut, refresh }),
-    [user, loading, error, signIn, signOut, refresh],
+    () => ({ user, loading, error, signIn, signUp, signOut, refresh }),
+    [user, loading, error, signIn, signUp, signOut, refresh],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

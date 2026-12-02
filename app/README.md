@@ -33,7 +33,8 @@ Open http://localhost:5173.
 Demo accounts:
 
 - Student: `aryan@mysenpai.app` / `mysenpai123`
-- Teacher: `meera@mysenpai.app` / `mysenpai123`
+- Teacher (Science): `meera@mysenpai.app` / `mysenpai123`
+- Teacher (Hindi / Marathi): `lata@mysenpai.app` / `mysenpai123`
 
 ## Voice modes
 
@@ -66,13 +67,20 @@ Windows.
 ## Current screens
 
 - `/login` — student/teacher sign-in and demo accounts
+- `/signup` — open account creation for students and teachers
+- `/join`, `/join/:token` — join a class by code or invite link
 - `/` — student home: streak, XP, assigned chapter, recent summary
+- `/upload` — add your own chapter from notes or photos
+- `/learn/:chapterId` — read the answers first
 - `/recite/:chapterId` — language setup and the live recitation conversation
 - `/report/session/:sessionId` — what landed, what to revisit, next step
-- `/teacher` — teacher studio scaffold (class, assignment and review are next)
+- `/teacher` — teacher studio: classes, roster, recent recitations
+- `/teacher/classes/:classId` — invite link and code, roster, assignments
+- `/teacher/students/:studentId` — one student's chapters and recitations
+- `/teacher/sessions/:sessionId` — transcript, progress and audio review
 
-The old `/practice`, `/exam`, `/upload`, `/teacher/classes/:id` implementation is
-still in the tree for reference, but the MySenpai routes above are the live product.
+The old `/practice`, `/exam` and `TeacherOverviewPage` implementation is still in
+the tree for reference, but the routes above are the live product.
 
 ## What works
 

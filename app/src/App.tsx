@@ -1,10 +1,14 @@
 import { useEffect } from 'react';
 import { AppHeader } from './components/AppChrome';
 import { ConfigNotice } from './components/ConfigNotice';
+import { ToastProvider } from './components/Toast';
 import { AuthProvider, useAuth } from './lib/auth';
 import { Link, navigate, useLocation } from './lib/router';
 import { primeVoices } from './lib/speech';
 import { LoginPage } from './pages/LoginPage';
+import { SignupPage } from './pages/SignupPage';
+import { JoinPage } from './pages/JoinPage';
+import { readPendingJoin } from './lib/join';
 import { StudentHomePage } from './pages/StudentHomePage';
 import { LearnPage } from './pages/LearnPage';
 import { RecitePage } from './pages/RecitePage';
@@ -72,8 +76,21 @@ function AppRoutes() {
     return user ? <RedirectHome /> : <LoginPage />;
   }
 
+  if (pathname === '/signup') {
+    return user ? <RedirectHome /> : <SignupPage />;
+  }
+
+  const joinMatch = pathname.match(/^\/join(?:\/([^/]+))?$/);
+  if (joinMatch) {
+    return <JoinPage token={joinMatch[1] ? decodeURIComponent(joinMatch[1]) : undefined} />;
+  }
+
   if (!user) {
     return <LoginPage />;
+  }
+
+  if (pathname === '/' && readPendingJoin()) {
+    return <RedirectTo to="/join" />;
   }
 
   if (user.role === 'teacher') {
@@ -92,6 +109,8 @@ function AppRoutes() {
     let teacherPage = <NotFound />;
     if (pathname === '/teacher') {
       teacherPage = <TeacherStudioPage />;
+    } else if (pathname === '/teacher/upload') {
+      teacherPage = <UploadPage />;
     } else if (teacherClassMatch) {
       teacherPage = (
         <TeacherClassPage classId={decodeURIComponent(teacherClassMatch[1])} />
@@ -158,8 +177,10 @@ function AppRoutes() {
 export default function App() {
   return (
     <AuthProvider>
-      <ConfigNotice />
-      <AppRoutes />
+      <ToastProvider>
+        <ConfigNotice />
+        <AppRoutes />
+      </ToastProvider>
     </AuthProvider>
   );
 }

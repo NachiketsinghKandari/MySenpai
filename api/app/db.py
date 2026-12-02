@@ -71,6 +71,9 @@ def init_db() -> None:
     _ensure_session_audio_columns()
     _ensure_chapter_language_column()
     _ensure_question_language_columns()
+    _ensure_chapter_ownership_columns()
+    _ensure_classroom_invite_columns()
+    _ensure_enrollment_state_columns()
 
 
 def _ensure_question_language_columns() -> None:
@@ -145,5 +148,100 @@ def _ensure_session_audio_columns() -> None:
                 "UPDATE session_audio SET track = 'assistant' "
                 "WHERE (track IS NULL OR track = 'mic') "
                 "AND object_key LIKE '%-assistant.wav'"
+            )
+        )
+
+
+def _ensure_chapter_ownership_columns() -> None:
+    """Add the content owner to chapters created before ownership existed.
+
+    Existing rows become library content, which is what they were: visible to
+    every signed-in student. New uploads are stamped by ``materials.import``.
+    ``ALTER TABLE ... ADD COLUMN`` cannot carry a UNIQUE constraint on SQLite,
+    which is why no index is declared here; these columns are never unique.
+    """
+    additions = {
+        "teacher_id": "VARCHAR(64)",
+        "created_by": "VARCHAR(64)",
+        "visibility": "VARCHAR(20) DEFAULT 'library'",
+    }
+    with engine.begin() as connection:
+        existing = {
+            row[1]
+            for row in connection.execute(text("PRAGMA table_info('chapters')")).all()
+        }
+        for column, ddl in additions.items():
+            if column not in existing:
+                connection.execute(
+                    text(f"ALTER TABLE chapters ADD COLUMN {column} {ddl}")
+                )
+        connection.execute(
+            text(
+                "UPDATE chapters SET visibility = 'library' "
+                "WHERE visibility IS NULL OR visibility = ''"
+            )
+        )
+
+
+def _ensure_classroom_invite_columns() -> None:
+    """Add the copyable invite link to classrooms created before it.
+
+    The unique index is created separately because SQLite cannot add a UNIQUE
+    column. Multiple NULLs are allowed in a SQLite unique index, so the
+    "no invite yet" state is fine.
+    """
+    additions = {
+        "invite_token": "VARCHAR(64)",
+        "invite_expires_at": "DATETIME",
+    }
+    with engine.begin() as connection:
+        existing = {
+            row[1]
+            for row in connection.execute(text("PRAGMA table_info('classrooms')")).all()
+        }
+        for column, ddl in additions.items():
+            if column not in existing:
+                connection.execute(
+                    text(f"ALTER TABLE classrooms ADD COLUMN {column} {ddl}")
+                )
+        connection.execute(
+            text(
+                "CREATE UNIQUE INDEX IF NOT EXISTS ix_classrooms_invite_token "
+                "ON classrooms (invite_token)"
+            )
+        )
+
+
+def _ensure_enrollment_state_columns() -> None:
+    """Add soft-removal state to enrollments created before it.
+
+    Rows are kept when a student leaves a class so the sessions and audio they
+    produced stay explainable. Roster queries filter on ``status``.
+    """
+    additions = {
+        "status": "VARCHAR(20) DEFAULT 'active'",
+        "source": "VARCHAR(20) DEFAULT 'join_code'",
+        "removed_at": "DATETIME",
+    }
+    with engine.begin() as connection:
+        existing = {
+            row[1]
+            for row in connection.execute(text("PRAGMA table_info('enrollments')")).all()
+        }
+        for column, ddl in additions.items():
+            if column not in existing:
+                connection.execute(
+                    text(f"ALTER TABLE enrollments ADD COLUMN {column} {ddl}")
+                )
+        connection.execute(
+            text(
+                "UPDATE enrollments SET status = 'active' "
+                "WHERE status IS NULL OR status = ''"
+            )
+        )
+        connection.execute(
+            text(
+                "UPDATE enrollments SET source = 'join_code' "
+                "WHERE source IS NULL OR source = ''"
             )
         )

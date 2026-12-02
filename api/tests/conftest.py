@@ -31,6 +31,14 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
+from app.ratelimit import reset_rate_limits
+
+
+@pytest.fixture(autouse=True)
+def _clear_rate_limits():
+    """The limiter is process-global; each test starts with empty windows."""
+    reset_rate_limits()
+    yield
 
 
 @pytest.fixture(scope="session")

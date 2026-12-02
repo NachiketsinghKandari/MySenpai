@@ -3,12 +3,22 @@ from __future__ import annotations
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from .config import get_settings
 from .db import init_db
-from .routers import auth, catalog, materials, pipecat_ws, sessions, teacher, voice, ws
+from .routers import (
+    auth,
+    catalog,
+    classrooms,
+    materials,
+    pipecat_ws,
+    sessions,
+    teacher,
+    voice,
+    ws,
+)
 from .schemas import VoiceConfig
 from .seed import seed_demo_data
 from .services.audio_maintenance import maintain_audio_store
@@ -88,10 +98,25 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    """Keep invite tokens out of referrers and stop MIME sniffing.
+
+    A class link carries its token in the path. Without this header, any
+    outbound click from the join page would hand that token to a third party.
+    """
+    response = await call_next(request)
+    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    return response
+
 app.include_router(auth.router)
 app.include_router(catalog.router)
 app.include_router(sessions.router)
 app.include_router(teacher.router)
+app.include_router(classrooms.student_router)
+app.include_router(classrooms.teacher_router)
 app.include_router(materials.router)
 app.include_router(voice.router)
 app.include_router(ws.router)

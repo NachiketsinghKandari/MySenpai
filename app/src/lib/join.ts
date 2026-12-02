@@ -1,0 +1,30 @@
+const KEY = 'mysenpai:pending-join';
+
+/** Keep a class-link token across sign-in or sign-up in the same tab. */
+export function rememberJoinToken(token: string) {
+  try {
+    window.sessionStorage.setItem(KEY, token);
+  } catch {
+    // Private mode with storage disabled: the URL still carries the token.
+  }
+}
+
+export function readPendingJoin(): string {
+  try {
+    return window.sessionStorage.getItem(KEY) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+export function clearPendingJoin() {
+  try {
+    window.sessionStorage.removeItem(KEY);
+  } catch {
+    // Nothing to clear.
+  }
+}
+
+export function absoluteInviteUrl(path: string): string {
+  return `${window.location.origin}${path}`;
+}

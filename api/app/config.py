@@ -65,6 +65,13 @@ class Settings(BaseSettings):
     jwt_secret: str = "dev-only-change-me-please-use-a-64-char-secret"
     jwt_expires_minutes: int = 60 * 24 * 7
 
+    # Open signup and short class codes are the two brute-force surfaces. The
+    # limiter is in-process (no Redis) and per container; that is enough for
+    # the single-container deployment this project targets.
+    register_rate_limit: int = 30
+    join_rate_limit: int = 10
+    rate_limit_window_seconds: int = 600
+
     voice_provider: str = "auto"
     stt_provider: str = "auto"
     tts_provider: str | None = None

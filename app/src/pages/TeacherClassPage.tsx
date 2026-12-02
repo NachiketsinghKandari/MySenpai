@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import type { FormEvent } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -6,21 +7,49 @@ import {
   ChevronDown,
   ClipboardCopy,
   Headphones,
+  UserPlus,
 } from 'lucide-react';
 import {
+  addStudentRequest,
+  createAssignmentRequest,
+  createInviteRequest,
+  removeStudentRequest,
+  revokeInviteRequest,
+  rotateCodeRequest,
+  teacherChaptersRequest,
   teacherClassRequest,
+  type ApiTeacherChapter,
+  type TeacherClassCard,
   type TeacherClassDetail,
 } from '../lib/api';
 import { Link } from '../lib/router';
 import { StudioError, StudioLoading, SessionList } from '../components/StudioBits';
+import { Modal } from '../components/Modal';
 import { copyToClipboard } from '../lib/clipboard';
+import { absoluteInviteUrl } from '../lib/join';
 import { useToast } from '../components/Toast';
-import { formatRelativeIST } from '../lib/time';
+import { formatDateIST, formatRelativeIST } from '../lib/time';
 
 export function TeacherClassPage({ classId }: { classId: string }) {
   const toast = useToast();
   const [detail, setDetail] = useState<TeacherClassDetail | null>(null);
   const [error, setError] = useState('');
+
+  const [inviting, setInviting] = useState(false);
+  const [inviteBusy, setInviteBusy] = useState(false);
+  const [inviteError, setInviteError] = useState('');
+  const [studentEmail, setStudentEmail] = useState('');
+
+  const [assigning, setAssigning] = useState(false);
+  const [assignBusy, setAssignBusy] = useState(false);
+  const [assignError, setAssignError] = useState('');
+  const [chapters, setChapters] = useState<ApiTeacherChapter[]>([]);
+  const [chapterId, setChapterId] = useState('');
+  const [assignTitle, setAssignTitle] = useState('');
+  const [dueDate, setDueDate] = useState('');
+
+  const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -38,12 +67,165 @@ export function TeacherClassPage({ classId }: { classId: string }) {
     };
   }, [classId]);
 
-  async function copyCode(code: string) {
-    const copied = await copyToClipboard(code);
-    toast(
-      copied ? `Join code ${code} copied.` : `Join code: ${code}`,
-      copied ? 'success' : 'info',
+  async function refresh() {
+    try {
+      setDetail(await teacherClassRequest(classId));
+    } catch {
+      // The page keeps the last good payload; the next action will retry.
+    }
+  }
+
+  function patchClassroom(patch: Partial<TeacherClassCard>) {
+    setDetail((current) =>
+      current
+        ? { ...current, classroom: { ...current.classroom, ...patch } }
+        : current,
     );
+  }
+
+  async function copyText(value: string, label: string) {
+    const copied = await copyToClipboard(value);
+    toast(copied ? `${label} copied.` : value, copied ? 'success' : 'info');
+  }
+
+  async function copyInviteLink() {
+    if (!detail?.classroom.invite_path) return;
+    await copyText(
+      absoluteInviteUrl(detail.classroom.invite_path),
+      'Invite link',
+    );
+  }
+
+  async function newInvite() {
+    setInviteBusy(true);
+    setInviteError('');
+    try {
+      const result = await createInviteRequest(classId);
+      patchClassroom({
+        join_code: result.join_code,
+        invite_path: result.invite_path,
+        invite_expires_at: result.invite_expires_at,
+      });
+      toast('New invite link ready.');
+    } catch (err) {
+      setInviteError(
+        err instanceof Error ? err.message : 'Could not make an invite link.',
+      );
+    } finally {
+      setInviteBusy(false);
+    }
+  }
+
+  async function revokeInvite() {
+    setInviteBusy(true);
+    setInviteError('');
+    try {
+      const result = await revokeInviteRequest(classId);
+      patchClassroom({
+        join_code: result.join_code,
+        invite_path: result.invite_path,
+        invite_expires_at: result.invite_expires_at,
+      });
+      toast('Invite link revoked.', 'info');
+    } catch (err) {
+      setInviteError(
+        err instanceof Error ? err.message : 'Could not revoke the link.',
+      );
+    } finally {
+      setInviteBusy(false);
+    }
+  }
+
+  async function rotateCode() {
+    setInviteBusy(true);
+    setInviteError('');
+    try {
+      const result = await rotateCodeRequest(classId);
+      patchClassroom({ join_code: result.join_code });
+      toast('New class code ready.');
+    } catch (err) {
+      setInviteError(
+        err instanceof Error ? err.message : 'Could not make a new code.',
+      );
+    } finally {
+      setInviteBusy(false);
+    }
+  }
+
+  async function addStudent(event: FormEvent) {
+    event.preventDefault();
+    setInviteBusy(true);
+    setInviteError('');
+    try {
+      await addStudentRequest(classId, studentEmail.trim());
+      setStudentEmail('');
+      await refresh();
+      toast('Student added to this class.');
+    } catch (err) {
+      setInviteError(
+        err instanceof Error ? err.message : 'Could not add that student.',
+      );
+    } finally {
+      setInviteBusy(false);
+    }
+  }
+
+  async function removeStudent(studentId: string) {
+    setRemoving(studentId);
+    try {
+      await removeStudentRequest(classId, studentId);
+      setConfirmRemove(null);
+      await refresh();
+      toast('Student removed from this class.', 'info');
+    } catch (err) {
+      toast(
+        err instanceof Error ? err.message : 'Could not remove the student.',
+        'error',
+      );
+    } finally {
+      setRemoving(null);
+    }
+  }
+
+  async function openAssign() {
+    setAssigning(true);
+    setAssignError('');
+    setAssignBusy(true);
+    try {
+      const list = await teacherChaptersRequest();
+      setChapters(list);
+      setChapterId((current) => current || list[0]?.id || '');
+    } catch (err) {
+      setAssignError(
+        err instanceof Error ? err.message : 'Could not load your chapters.',
+      );
+    } finally {
+      setAssignBusy(false);
+    }
+  }
+
+  async function setAssignment() {
+    if (!chapterId) return;
+    setAssignBusy(true);
+    setAssignError('');
+    try {
+      await createAssignmentRequest(classId, {
+        chapter_id: chapterId,
+        title: assignTitle.trim() || null,
+        due_at: dueDate ? `${dueDate}T23:59:00+05:30` : null,
+      });
+      setAssigning(false);
+      setAssignTitle('');
+      setDueDate('');
+      await refresh();
+      toast('Assignment set.');
+    } catch (err) {
+      setAssignError(
+        err instanceof Error ? err.message : 'Could not set the assignment.',
+      );
+    } finally {
+      setAssignBusy(false);
+    }
   }
 
   if (error) {
@@ -63,6 +245,9 @@ export function TeacherClassPage({ classId }: { classId: string }) {
   const latest =
     recent_sessions.find((session) => session.status === 'completed') ??
     recent_sessions[0];
+  const inviteUrl = classroom.invite_path
+    ? absoluteInviteUrl(classroom.invite_path)
+    : '';
 
   return (
     <div className="page studio-page">
@@ -84,14 +269,27 @@ export function TeacherClassPage({ classId }: { classId: string }) {
             {classroom.active_assignments} active assignment
             {classroom.active_assignments === 1 ? '' : 's'}
           </p>
-          <button
-            type="button"
-            className="studio-join-code"
-            onClick={() => void copyCode(classroom.join_code)}
-          >
-            <ClipboardCopy size={14} aria-hidden="true" />
-            {classroom.join_code}
-          </button>
+          <div className="studio-hero-actions">
+            <button
+              type="button"
+              className="studio-join-code"
+              onClick={() => void copyText(classroom.join_code, 'Join code')}
+            >
+              <ClipboardCopy size={14} aria-hidden="true" />
+              {classroom.join_code}
+            </button>
+            <button
+              type="button"
+              className="button button-ghost button-small"
+              onClick={() => {
+                setInviteError('');
+                setInviting(true);
+              }}
+            >
+              <UserPlus size={16} aria-hidden="true" />
+              Invite students
+            </button>
+          </div>
         </div>
         {latest && (
           <Link
@@ -108,14 +306,12 @@ export function TeacherClassPage({ classId }: { classId: string }) {
       <section className="studio-section" aria-labelledby="roster-heading">
         <div className="studio-section-head">
           <h2 id="roster-heading">Students</h2>
-          <span className="soft-note">
-            {students.length} on the roster
-          </span>
+          <span className="soft-note">{students.length} on the roster</span>
         </div>
         {students.length === 0 ? (
           <p className="studio-empty">
-            No student has joined this class yet. Share the join code,{' '}
-            {classroom.join_code}, when they sign in.
+            No student has joined this class yet. Share the code,{' '}
+            {classroom.join_code}, or the invite link when they sign in.
           </p>
         ) : (
           <div className="studio-roster-wrap">
@@ -127,6 +323,9 @@ export function TeacherClassPage({ classId }: { classId: string }) {
                   <th scope="col">Progress</th>
                   <th scope="col">
                     <span className="sr-only">Open student</span>
+                  </th>
+                  <th scope="col">
+                    <span className="sr-only">Remove from class</span>
                   </th>
                 </tr>
               </thead>
@@ -184,6 +383,36 @@ export function TeacherClassPage({ classId }: { classId: string }) {
                           View student
                         </Link>
                       </td>
+                      <td>
+                        {confirmRemove === student.id ? (
+                          <span className="studio-confirm">
+                            <button
+                              type="button"
+                              className="button button-danger button-small"
+                              onClick={() => void removeStudent(student.id)}
+                              disabled={removing === student.id}
+                            >
+                              {removing === student.id ? 'Removing…' : 'Remove'}
+                            </button>
+                            <button
+                              type="button"
+                              className="button button-ghost button-small"
+                              onClick={() => setConfirmRemove(null)}
+                              disabled={removing === student.id}
+                            >
+                              Keep
+                            </button>
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            className="button button-quiet button-small"
+                            onClick={() => setConfirmRemove(student.id)}
+                          >
+                            Remove
+                          </button>
+                        )}
+                      </td>
                     </tr>
                   );
                 })}
@@ -196,6 +425,13 @@ export function TeacherClassPage({ classId }: { classId: string }) {
       <section className="studio-section" aria-labelledby="work-heading">
         <div className="studio-section-head">
           <h2 id="work-heading">Assignments</h2>
+          <button
+            type="button"
+            className="button button-ghost button-small"
+            onClick={() => void openAssign()}
+          >
+            Set an assignment
+          </button>
         </div>
         {assignments.length === 0 ? (
           <p className="studio-empty">
@@ -252,6 +488,199 @@ export function TeacherClassPage({ classId }: { classId: string }) {
           />
         </div>
       </details>
+
+      <Modal
+        open={inviting}
+        onClose={() => setInviting(false)}
+        title="Invite students"
+        footer={
+          <button
+            type="button"
+            className="button button-ghost"
+            onClick={() => setInviting(false)}
+          >
+            Done
+          </button>
+        }
+      >
+        <div className="modal-form">
+          <p className="muted">
+            A student can join with the code or the link. Both take them to this
+            class.
+          </p>
+
+          <label className="field">
+            <span>Class code</span>
+            <div className="copy-row">
+              <input readOnly value={classroom.join_code} />
+              <button
+                type="button"
+                className="button button-secondary"
+                onClick={() => void copyText(classroom.join_code, 'Class code')}
+              >
+                Copy
+              </button>
+            </div>
+          </label>
+
+          <label className="field">
+            <span>Invite link</span>
+            <div className="copy-row">
+              <input
+                readOnly
+                value={inviteUrl}
+                placeholder="No link right now"
+                onFocus={(event) => event.currentTarget.select()}
+              />
+              <button
+                type="button"
+                className="button button-secondary"
+                onClick={() => void copyInviteLink()}
+                disabled={!inviteUrl}
+              >
+                Copy
+              </button>
+            </div>
+          </label>
+
+          <p className="muted small-note">
+            {classroom.invite_expires_at
+              ? `This link expires ${formatDateIST(classroom.invite_expires_at)}.`
+              : 'This link does not expire. Revoke it if it spreads.'}
+          </p>
+
+          <div className="modal-actions-row">
+            <button
+              type="button"
+              className="button button-ghost button-small"
+              onClick={() => void newInvite()}
+              disabled={inviteBusy}
+            >
+              New link
+            </button>
+            <button
+              type="button"
+              className="button button-ghost button-small"
+              onClick={() => void rotateCode()}
+              disabled={inviteBusy}
+            >
+              New code
+            </button>
+            {classroom.invite_path && (
+              <button
+                type="button"
+                className="button button-danger button-small"
+                onClick={() => void revokeInvite()}
+                disabled={inviteBusy}
+              >
+                Revoke link
+              </button>
+            )}
+          </div>
+
+          <hr className="modal-rule" />
+
+          <form className="modal-form" onSubmit={(event) => void addStudent(event)}>
+            <label className="field">
+              <span>Add a student by email</span>
+              <input
+                type="email"
+                value={studentEmail}
+                onChange={(event) => setStudentEmail(event.target.value)}
+                placeholder="student@example.com"
+                autoComplete="off"
+                required
+              />
+            </label>
+            <button
+              type="submit"
+              className="button button-secondary"
+              disabled={inviteBusy || !studentEmail.trim()}
+            >
+              Add student
+            </button>
+          </form>
+
+          {inviteError && (
+            <p className="form-error" role="alert">
+              {inviteError}
+            </p>
+          )}
+        </div>
+      </Modal>
+
+      <Modal
+        open={assigning}
+        onClose={() => setAssigning(false)}
+        title="Set an assignment"
+        footer={
+          <>
+            <button
+              type="button"
+              className="button button-ghost"
+              onClick={() => setAssigning(false)}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="button button-primary"
+              onClick={() => void setAssignment()}
+              disabled={assignBusy || !chapterId}
+            >
+              {assignBusy ? 'Setting…' : 'Set assignment'}
+            </button>
+          </>
+        }
+      >
+        <div className="modal-form">
+          <label className="field">
+            <span>Chapter</span>
+            <select
+              value={chapterId}
+              onChange={(event) => setChapterId(event.target.value)}
+              disabled={assignBusy && chapters.length === 0}
+            >
+              {chapters.length === 0 && (
+                <option value="">
+                  {assignBusy ? 'Loading your chapters…' : 'No chapter available'}
+                </option>
+              )}
+              {chapters.map((chapter) => (
+                <option key={chapter.id} value={chapter.id}>
+                  {chapter.title} ({chapter.question_count} questions)
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="field">
+            <span>Title (optional)</span>
+            <input
+              type="text"
+              value={assignTitle}
+              onChange={(event) => setAssignTitle(event.target.value)}
+              placeholder="Use the chapter title"
+              maxLength={180}
+            />
+          </label>
+
+          <label className="field">
+            <span>Due date (optional)</span>
+            <input
+              type="date"
+              value={dueDate}
+              onChange={(event) => setDueDate(event.target.value)}
+            />
+          </label>
+
+          {assignError && (
+            <p className="form-error" role="alert">
+              {assignError}
+            </p>
+          )}
+        </div>
+      </Modal>
     </div>
   );
 }

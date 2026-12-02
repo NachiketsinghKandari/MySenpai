@@ -13,7 +13,7 @@ from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import FileResponse, RedirectResponse
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from ..deps import CurrentUser, DbSession
@@ -33,6 +33,7 @@ from ..schemas import (
     ClassroomOut,
     TeacherAssignmentSummary,
     TeacherAudioOut,
+    TeacherChapterOption,
     TeacherClassCard,
     TeacherClassDetail,
     TeacherOverview,
@@ -47,6 +48,7 @@ from ..schemas import (
     UserOut,
 )
 from ..security import decode_access_token
+from ..services import access
 from ..services.object_storage import get_object_storage
 from ..timeutil import to_local
 
@@ -67,7 +69,7 @@ def _teacher_class(db: Session, user: User, class_id: str) -> Classroom:
 
 
 def _teacher_class_ids(db: Session, user: User) -> list[str]:
-    return list(db.scalars(select(Classroom.id).where(Classroom.teacher_id == user.id)).all())
+    return access.teacher_class_ids(db, user)
 
 
 def _enrolled_student_ids(db: Session, class_ids: list[str]) -> list[str]:
@@ -75,28 +77,21 @@ def _enrolled_student_ids(db: Session, class_ids: list[str]) -> list[str]:
         return []
     return list(
         db.scalars(
-            select(Enrollment.student_id).where(Enrollment.classroom_id.in_(class_ids))
+            select(Enrollment.student_id)
+            .where(
+                Enrollment.classroom_id.in_(class_ids),
+                Enrollment.status == "active",
+            )
+            .distinct()
         ).all()
     )
 
 
 def _access_session(db: Session, user: User, session_id: str) -> LearningSession:
-    """A teacher may review a session of a student on their roster."""
+    """A teacher may review a session of her chapter, for a student on her roster."""
     _require_teacher(user)
     session = db.get(LearningSession, session_id)
-    if not session:
-        raise HTTPException(status_code=404, detail="Session not found.")
-
-    enrolled = db.scalar(
-        select(Enrollment.id)
-        .join(Classroom, Classroom.id == Enrollment.classroom_id)
-        .where(
-            Classroom.teacher_id == user.id,
-            Enrollment.student_id == session.student_id,
-        )
-        .limit(1)
-    )
-    if not enrolled:
+    if not session or not access.teacher_can_read_session(db, user, session):
         raise HTTPException(status_code=404, detail="Session not found.")
     return session
 
@@ -226,6 +221,10 @@ def _class_card(
         class_level=classroom.class_level,
         subject=classroom.subject,
         join_code=classroom.join_code,
+        invite_path=(
+            f"/join/{classroom.invite_token}" if classroom.invite_token else None
+        ),
+        invite_expires_at=to_local(classroom.invite_expires_at),
         student_count=student_count,
         active_assignments=int(active_assignments),
         sessions_total=len(sessions),
@@ -250,16 +249,20 @@ def overview(user: CurrentUser, db: DbSession) -> TeacherOverview:
         else []
     )
     student_ids = sorted(set(_enrolled_student_ids(db, class_ids)))
+    chapter_ids = access.teacher_chapter_ids(db, user)
 
     sessions = (
         list(
             db.scalars(
                 select(LearningSession)
-                .where(LearningSession.student_id.in_(student_ids))
+                .where(
+                    LearningSession.student_id.in_(student_ids),
+                    LearningSession.chapter_id.in_(chapter_ids),
+                )
                 .order_by(LearningSession.started_at.desc())
             ).all()
         )
-        if student_ids
+        if student_ids and chapter_ids
         else []
     )
 
@@ -278,7 +281,8 @@ def overview(user: CurrentUser, db: DbSession) -> TeacherOverview:
         count = (
             db.scalar(
                 select(func.count(Enrollment.id)).where(
-                    Enrollment.classroom_id == classroom.id
+                    Enrollment.classroom_id == classroom.id,
+                    Enrollment.status == "active",
                 )
             )
             or 0
@@ -307,7 +311,10 @@ def overview(user: CurrentUser, db: DbSession) -> TeacherOverview:
     student_class: dict[str, Classroom] = {}
     for enrollment in db.scalars(
         select(Enrollment)
-        .where(Enrollment.classroom_id.in_(class_ids))
+        .where(
+            Enrollment.classroom_id.in_(class_ids),
+            Enrollment.status == "active",
+        )
         .order_by(Enrollment.created_at)
     ).all():
         classroom = class_by_id.get(enrollment.classroom_id)
@@ -356,6 +363,73 @@ def overview(user: CurrentUser, db: DbSession) -> TeacherOverview:
     )
 
 
+@router.get("/chapters", response_model=list[TeacherChapterOption])
+def chapters(user: CurrentUser, db: DbSession) -> list[TeacherChapterOption]:
+    """Chapters this teacher can assign: her own plus the shared library."""
+    _require_teacher(user)
+    rows = list(
+        db.scalars(
+            select(Chapter)
+            .where(
+                or_(Chapter.teacher_id == user.id, Chapter.visibility == "library")
+            )
+            .order_by(Chapter.sort_order, Chapter.title)
+        ).all()
+    )
+    if not rows:
+        return []
+
+    chapter_ids = [row.id for row in rows]
+    owned_ids = set(access.teacher_chapter_ids(db, user))
+    question_counts = dict(
+        db.execute(
+            select(Question.chapter_id, func.count(Question.id))
+            .where(Question.chapter_id.in_(chapter_ids))
+            .group_by(Question.chapter_id)
+        ).all()
+    )
+    assignment_counts = dict(
+        db.execute(
+            select(Assignment.chapter_id, func.count(Assignment.id))
+            .join(Classroom, Classroom.id == Assignment.classroom_id)
+            .where(
+                Classroom.teacher_id == user.id,
+                Assignment.chapter_id.in_(chapter_ids),
+                Assignment.active.is_(True),
+            )
+            .group_by(Assignment.chapter_id)
+        ).all()
+    )
+    student_ids = access.teacher_student_ids(db, user)
+    recital_counts = (
+        dict(
+            db.execute(
+                select(LearningSession.chapter_id, func.count(LearningSession.id))
+                .where(
+                    LearningSession.chapter_id.in_(chapter_ids),
+                    LearningSession.student_id.in_(student_ids),
+                )
+                .group_by(LearningSession.chapter_id)
+            ).all()
+        )
+        if student_ids
+        else {}
+    )
+
+    return [
+        TeacherChapterOption(
+            id=row.id,
+            title=row.title,
+            subject_id=row.subject_id,
+            question_count=int(question_counts.get(row.id, 0)),
+            owned=row.id in owned_ids,
+            assignment_count=int(assignment_counts.get(row.id, 0)),
+            recital_count=int(recital_counts.get(row.id, 0)),
+        )
+        for row in rows
+    ]
+
+
 @router.get("/classes/{class_id}", response_model=TeacherClassDetail)
 def class_detail(class_id: str, user: CurrentUser, db: DbSession) -> TeacherClassDetail:
     classroom = _teacher_class(db, user, class_id)
@@ -363,16 +437,27 @@ def class_detail(class_id: str, user: CurrentUser, db: DbSession) -> TeacherClas
         db.scalars(
             select(User)
             .join(Enrollment, Enrollment.student_id == User.id)
-            .where(Enrollment.classroom_id == classroom.id)
+            .where(
+                Enrollment.classroom_id == classroom.id,
+                Enrollment.status == "active",
+            )
             .order_by(User.name)
         ).all()
     )
-    sessions = list(
-        db.scalars(
-            select(LearningSession)
-            .where(LearningSession.classroom_id == classroom.id)
-            .order_by(LearningSession.started_at.desc())
-        ).all()
+    chapter_ids = access.teacher_chapter_ids(db, user)
+    sessions = (
+        list(
+            db.scalars(
+                select(LearningSession)
+                .where(
+                    LearningSession.classroom_id == classroom.id,
+                    LearningSession.chapter_id.in_(chapter_ids),
+                )
+                .order_by(LearningSession.started_at.desc())
+            ).all()
+        )
+        if chapter_ids
+        else []
     )
     summaries = _session_summaries(db, sessions)
     by_student: dict[str, list[TeacherSessionSummary]] = {}
@@ -407,7 +492,11 @@ def class_detail(class_id: str, user: CurrentUser, db: DbSession) -> TeacherClas
     student_count = len(students)
     for assignment in db.scalars(
         select(Assignment)
-        .where(Assignment.classroom_id == classroom.id)
+        .join(Chapter, Chapter.id == Assignment.chapter_id)
+        .where(
+            Assignment.classroom_id == classroom.id,
+            access.content_clause(db, user),
+        )
         .order_by(Assignment.created_at.desc())
     ).all():
         chapter = db.get(Chapter, assignment.chapter_id)
@@ -459,18 +548,27 @@ def student_detail(
         .where(
             Classroom.teacher_id == user.id,
             Enrollment.student_id == student.id,
+            Enrollment.status == "active",
         )
         .order_by(Enrollment.created_at)
     )
     if not classroom:
         raise HTTPException(status_code=404, detail="Student not found.")
 
-    sessions = list(
-        db.scalars(
-            select(LearningSession)
-            .where(LearningSession.student_id == student.id)
-            .order_by(LearningSession.started_at.desc())
-        ).all()
+    chapter_ids = access.teacher_chapter_ids(db, user)
+    sessions = (
+        list(
+            db.scalars(
+                select(LearningSession)
+                .where(
+                    LearningSession.student_id == student.id,
+                    LearningSession.chapter_id.in_(chapter_ids),
+                )
+                .order_by(LearningSession.started_at.desc())
+            ).all()
+        )
+        if chapter_ids
+        else []
     )
     summaries = _session_summaries(db, sessions)
 

@@ -16,18 +16,25 @@ The working product is split into:
 docker compose up --build
 ```
 
-Open <http://localhost:5173>. Log in with either demo account — the login screen
-lists both, and you can click either one:
+Open <http://localhost:5173>. Log in with any demo account. The login screen
+lists Aryan and Meera; Lata signs in with the same password.
 
-| Role | Email | Password |
-|---|---|---|
-| Student | `aryan@mysenpai.app` | `mysenpai123` |
-| Teacher | `meera@mysenpai.app` | `mysenpai123` |
+| Role | Email | Password | Sees |
+|---|---|---|---|
+| Student | `aryan@mysenpai.app` | `mysenpai123` | both classes |
+| Teacher (Science) | `meera@mysenpai.app` | `mysenpai123` | her class, her chapters |
+| Teacher (Hindi / Marathi) | `lata@mysenpai.app` | `mysenpai123` | her class, her chapters |
 
 This is the keyless path the submission rules ask for, and it is the path to
 check after any change: the database seeds itself, the student can finish a
-typed answer, and the teacher class view loads. No `.env` file, no account, no
-signup.
+typed answer, and the teacher class view loads. No `.env` file and no account
+setup are needed for the demo.
+
+A teacher can make a class in the studio. The class page gives a short code and
+an invite link; a student who opens the link, or types the code at `/join`,
+joins that class and only then appears on the roster. A student can be in more
+than one teacher's class, and each teacher sees only the recitations of chapters
+she owns.
 
 With no keys, voice falls back to the browser (`speechSynthesis` +
 `SpeechRecognition`) and coaching falls back to the deterministic templates.
@@ -138,6 +145,20 @@ Tunnel). Five things that are not optional:
    `client_max_body_size` if ten phone photos can exceed it.
 5. **One volume, one seed.** Keep the `mysenpai-data` volume. Delete it only
    when you want a fresh database; the seed runs on an empty one.
+
+Two limits are on by default: registration allows 30 attempts per client IP
+and class-code joining allows 10 per account, each in 10 minutes
+(`REGISTER_RATE_LIMIT`, `JOIN_RATE_LIMIT`, `RATE_LIMIT_WINDOW_SECONDS`). Joins
+are keyed by account, not IP, so 30 students on one school network can still
+join. The counter lives in the API process, so it resets on restart and is per
+container. That is enough for one API container; a multi-replica deployment
+would need a shared store. Every response also carries
+`Referrer-Policy: no-referrer`, so a class link's token is not handed to third
+parties, and `X-Content-Type-Options: nosniff`.
+
+Invite tokens travel in the URL path, which means a reverse proxy that logs
+request paths will log them. Either keep access logs short-lived or move the
+token to the URL fragment if that matters to you.
 
 The bundled nginx already forwards `Upgrade` for `/ws/`, so a TLS proxy in
 front only needs to pass WebSocket upgrades through (Caddy does by default).
