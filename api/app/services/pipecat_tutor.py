@@ -63,7 +63,6 @@ from ..services.dialogue import (
     spoken_points,
 )
 from ..services.live_coach import LiveCoach
-from ..services.decisions import DecisionGate
 from ..services.object_storage import get_object_storage
 from ..services.pipecat_frames import (
     TutorEndFrame,
@@ -76,7 +75,6 @@ from ..services.text import (
     count_words,
     merge_transcript,
     normalize,
-    trailing_repeat_count,
 )
 from ..services.transcripts import save_session_transcript
 
@@ -386,15 +384,6 @@ class TutorProcessor(FrameProcessor):
         self._vad_was_echo = False
         # Live coaching. The model only nudges; it never grades or advances.
         self.live_coach = LiveCoach()
-        # System-1 gate. In shadow mode it only logs what it would do; the
-        # deterministic ladder still speaks. Flip after the logs are tuned.
-        self.decision = DecisionGate()
-        self._decision_task: asyncio.Task | None = None
-        self._last_decision_at = 0.0
-        # Turn shape for the decision state: how long this thought has been
-        # running and how many finalised segments it took.
-        self._turn_started_at: float | None = None
-        self._segment_count = 0
         # Turns and observations are held here and written in batches. One
         # commit per exchange is a Turso round trip in the audio path.
         self._pending_turns: list[dict] = []
@@ -911,71 +900,6 @@ class TutorProcessor(FrameProcessor):
         self._cancel_live_coach()
         self._coach_task = asyncio.create_task(self._run_live_coach(partial))
 
-    def _schedule_decision(self, partial: str) -> None:
-        """Evaluate the Jev gate in the background (shadow mode only)."""
-        if self.decision.mode != "shadow" or self.finished:
-            return
-        if self._decision_task and not self._decision_task.done():
-            return
-        now = time.monotonic()
-        if now - self._last_decision_at < self.decision.interval_s:
-            return
-        self._last_decision_at = now
-        self._decision_task = asyncio.create_task(self._run_shadow_decision(partial))
-
-    def _decision_state(
-        self, question: Question, progress: Any, partial: str
-    ) -> dict[str, Any]:
-        """Everything Jev is allowed to see. Counting stays in Python."""
-        heard = merge_transcript(self._pending_stt, self._last_interim or partial)
-        landed = list(progress.landed_labels or [])
-        missing = [label for label in chunk_labels(question) if label not in landed]
-        return {
-            "question": question.prompt,
-            "expected_ideas": missing or chunk_labels(question),
-            "said": heard,
-            "silent_ms": max(0, int((time.monotonic() - self._last_interim_at) * 1000)),
-            "attempts": progress.attempts,
-            "last_tutor_line": self._last_coach_line,
-            "already_nudged": self._last_coach_line if self._pause_nudge_at else "",
-            "language": self.session.language,
-            "grade": self.chapter.class_level,
-            "elapsed_ms": (
-                int((time.monotonic() - self._turn_started_at) * 1000)
-                if self._turn_started_at
-                else None
-            ),
-            "segment_count": self._segment_count,
-            "repeat_count": trailing_repeat_count(heard),
-        }
-
-    async def _run_shadow_decision(self, partial: str) -> None:
-        current = self._current()
-        if not current or self.finished or self.session.status != "active":
-            return
-        question, progress = current
-        try:
-            decision = await self.decision.decide(
-                **self._decision_state(question, progress, partial)
-            )
-        except asyncio.CancelledError:
-            raise
-        except Exception as exc:  # never let a shadow call break a session
-            logger.warning("Shadow decision failed: %s", exc.__class__.__name__)
-            return
-        log = logger.info if decision.action != "wait" else logger.debug
-        log(
-            "shadow decision q=%s action=%s complete=%.2f stuck=%.2f mode=%s "
-            "conf=%.2f %dms",
-            question.id,
-            decision.action,
-            decision.complete,
-            decision.stuck,
-            decision.mode,
-            decision.confidence,
-            decision.latency_ms,
-        )
-
     def _record_live_coach(self, question: Question, decision: Any) -> None:
         self.db.add(
             Observation(
@@ -1038,18 +962,19 @@ class TutorProcessor(FrameProcessor):
         if time.monotonic() - self._last_coach_at < get_settings().live_coach_cooldown_s:
             return
 
+        heard = merge_transcript(self._pending_stt, self._last_interim or partial)
         landed = list(progress.landed_labels or [])
-        for label in matched_labels(question.recall_chunks, partial):
+        for label in matched_labels(question.recall_chunks, heard):
             if label not in landed:
                 landed.append(label)
         missing = [label for label in chunk_labels(question) if label not in landed]
-        # A long partial is likely a whole answer that the pause interrupted.
+        # A long turn is likely a whole answer that the pause interrupted.
         # Read its meaning before naming a point the child already made, but
         # only when the words alone left a gap.
-        if missing and count_words(partial) >= FLUENT_ANSWER_WORDS:
+        if missing and count_words(heard) >= FLUENT_ANSWER_WORDS:
             semantic_landed = await check_coverage(
                 question,
-                partial,
+                heard,
                 language=self.session.language,
                 timeout_s=min(0.9, get_settings().semantic_grader_timeout_s),
             )
@@ -1081,37 +1006,6 @@ class TutorProcessor(FrameProcessor):
         if self._vad_speaking or self._assistant_speaking:
             return
 
-        if self.decision.mode == "decision":
-            decision = await self.decision.decide(
-                **self._decision_state(question, progress, partial)
-            )
-            if decision.action == "grade":
-                logger.info(
-                    "decision: grade instead of nudge (complete=%.2f mode=%s %dms)",
-                    decision.complete,
-                    decision.mode,
-                    decision.latency_ms,
-                )
-                if self.stt_provider == "deepgram" and self._pending_stt:
-                    await self._commit_pending_stt()
-                return
-            if decision.action == "wait" and not decision.degraded:
-                logger.info(
-                    "decision: wait through the pause (complete=%.2f mode=%s %dms)",
-                    decision.complete,
-                    decision.mode,
-                    decision.latency_ms,
-                )
-                return
-            # nudge, or a failed call: fall through to the deterministic line.
-            logger.info(
-                "decision: nudge (complete=%.2f mode=%s %dms%s)",
-                decision.complete,
-                decision.mode,
-                decision.latency_ms,
-                ", degraded" if decision.degraded else "",
-            )
-
         pause_ms = max(0, int((time.monotonic() - self._last_interim_at) * 1000))
         self._last_coach_at = time.monotonic()
         self._last_coach_line = line
@@ -1123,8 +1017,8 @@ class TutorProcessor(FrameProcessor):
         self._cancel_pending_timer()
         await self._run_db(lambda: self._record_pause_nudge(question, line, pause_ms))
         if self._vad_speaking or self._assistant_speaking:
-            # The child resumed, or a reply started, during the decision/DB
-            # round trip. Do not talk over them.
+            # The child resumed, or a reply started, during the DB round trip.
+            # Do not talk over them.
             logger.info("Skipped pause nudge: speech resumed.")
             return
         logger.info(
@@ -1161,9 +1055,6 @@ class TutorProcessor(FrameProcessor):
                 {"type": "readback.result", "text": self._readback_text}
             )
             return
-        # This turn is closing; the next decision starts a new turn shape.
-        self._turn_started_at = None
-        self._segment_count = 0
         if self._is_echo(text):
             logger.info("Dropped echo turn (%s): %r", source, text[:60])
             return
@@ -1373,8 +1264,6 @@ class TutorProcessor(FrameProcessor):
         self._advance_after_reveal = None
         self._follow_up_after_reveal = ""
         self._cancel_reveal_advance()
-        self._turn_started_at = None
-        self._segment_count = 0
         # A turn that ends the question must not leave its words in the buffers:
         # they would be merged into the first answer of the next question.
         self._pending_stt = ""
@@ -1848,7 +1737,6 @@ class TutorProcessor(FrameProcessor):
                 self._idle_timer,
                 self._coach_task,
                 self._playback_task,
-                self._decision_task,
                 self._reveal_task,
             )
             if task is not None
@@ -1859,14 +1747,12 @@ class TutorProcessor(FrameProcessor):
         self._idle_timer = None
         self._coach_task = None
         self._playback_task = None
-        self._decision_task = None
         self._reveal_task = None
         self._advance_after_reveal = None
         self._follow_up_after_reveal = ""
         if pending:
-            # Let them unwind before the decision client and Session go away.
+            # Let them unwind before the Session goes away.
             await asyncio.gather(*pending, return_exceptions=True)
-        await self.decision.close()
         await super().cleanup()
 
     def _confirm_window_s(self) -> float:
@@ -1902,7 +1788,7 @@ class TutorProcessor(FrameProcessor):
             return
         self._pending_timer = None
         if self._grade_epoch != self._pending_epoch:
-            # A Deepgram final (or the decision gate) already graded this turn.
+            # A Deepgram final already graded this turn.
             # Grading the leftover fragment again is what re-asked a question
             # and cut off the answer it had just started.
             leftover = merge_transcript(self._pending_stt, self._last_interim)
@@ -2097,7 +1983,6 @@ class TutorProcessor(FrameProcessor):
                 # keeping it made merge_transcript repeat the same clause when
                 # Deepgram's formatting differs from its interim.
                 self._last_interim = ""
-                self._segment_count += 1
                 # A final only ends the turn when the local VAD agrees the
                 # child is quiet. Deepgram's endpointing can fire inside a
                 # thinking pause; committing there grades half an answer.
@@ -2167,8 +2052,6 @@ class TutorProcessor(FrameProcessor):
             if self._belongs_to_graded_turn():
                 return
             self._last_interim = live
-            if self._turn_started_at is None:
-                self._turn_started_at = time.monotonic()
             if self.stt_provider == "deepgram" and self._pending_stt and not self._vad_speaking:
                 self._reset_pending_timer()
             await self.send(
@@ -2179,7 +2062,6 @@ class TutorProcessor(FrameProcessor):
                 }
             )
             self._schedule_live_coach(frame.text)
-            self._schedule_decision(frame.text)
             return
 
         if isinstance(frame, VADUserStartedSpeakingFrame):

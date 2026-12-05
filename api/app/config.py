@@ -176,25 +176,6 @@ class Settings(BaseSettings):
     semantic_grader_enabled: bool = True
     semantic_grader_timeout_s: float = 1.2
 
-    # System-1 decisions (Jev). Answer "should the tutor speak now?" with typed
-    # probabilities; never text. "none" keeps the deterministic ladder.
-    # normal = the deterministic ladder we already had; shadow = Jev logs only;
-    # decision = Jev decides whether to nudge or grade. Switching is env-only.
-    decision_mode: str = "normal"  # normal | shadow | decision
-    decision_provider: str = "none"  # none | opencode | openrouter
-    decision_model: str = "jev-1.14"
-    decision_api_key: str | None = None
-    decision_base_url: str | None = None
-    # Warm p50 from this machine is ~400 ms (OpenCode, jev-1.13-free). Give up
-    # rather than speak late; a missed nudge is harmless.
-    decision_timeout_s: float = 0.8
-    decision_interval_ms: int = 700
-    # A grade-3 teacher-accepted answer scored 0.77; a partial 0.67 and a
-    # repeated phrase 0.05.
-    decision_complete_threshold: float = 0.75
-    # mode=stuck/off_topic needs this much confidence. "I don't know" scored
-    # 0.92 and off-topic 0.92; a mid-answer pause scored 0.47.
-    decision_mode_confidence: float = 0.85
     # How long after Senpai stops speaking the mic is treated as echoing it.
     echo_guard_ms: int = 1500
     # Speech must persist this long before it cuts the tutor off, so a cough
@@ -259,22 +240,6 @@ class Settings(BaseSettings):
     @property
     def vision_model(self) -> str:
         return self.llm_vision_model or self.llm_model
-
-    @property
-    def decision_key(self) -> str | None:
-        """Explicit key first, then whichever provider key is present."""
-        return (
-            self.decision_api_key
-            or (self.opencode_api_key if self.decision_provider == "opencode" else None)
-            or (self.openrouter_api_key if self.decision_provider == "openrouter" else None)
-        )
-
-    @property
-    def decision_ready(self) -> bool:
-        return (
-            self.decision_provider in {"opencode", "openrouter"}
-            and bool(self.decision_key)
-        )
 
     @property
     def cors_origins(self) -> list[str]:

@@ -132,28 +132,6 @@ def count_words(text: str) -> int:
     return len((text or "").split())
 
 
-def trailing_repeat_count(text: str, size: int = 4) -> int:
-    """How many times the closing phrase repeats, for the decision state.
-
-    A stuck child repeats one phrase ("photosynthesis is the process of" three
-    times). Counting is deterministic and belongs here, not in the model: Jev
-    should judge the repetition, not count it.
-    """
-    words = tokens(text)
-    if len(words) < size * 2:
-        return 1
-    tail = tuple(words[-size:])
-    count = 0
-    index = 0
-    while index <= len(words) - size:
-        if tuple(words[index : index + size]) == tail:
-            count += 1
-            index += size
-        else:
-            index += 1
-    return max(1, count)
-
-
 def sentence_case(text: str) -> str:
     """Upper-case the first letter only. Used when a term opens a sentence."""
     text = (text or "").strip()
@@ -218,5 +196,4 @@ __all__ = [
     "normalize",
     "sentence_case",
     "tokens",
-    "trailing_repeat_count",
 ]

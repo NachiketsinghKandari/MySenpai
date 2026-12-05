@@ -305,8 +305,6 @@ def _handler_harness(language: str):
     tutor._grade_epoch = 0
     tutor._pending_stt = ""
     tutor._last_interim = ""
-    tutor._turn_started_at = None
-    tutor._segment_count = 0
     tutor._coach_steps = {question.id: 0}
     tutor._said_lines = set()
     tutor._last_coach_line = ""
@@ -556,6 +554,67 @@ def test_apply_student_turn_propagates_explicit_help():
     assert result.meta["awaiting_echo"] is True
     assert tutor._awaiting_echo is True
     assert progress.landed_labels == []
+
+
+def test_pause_nudge_reads_the_whole_turn(monkeypatch):
+    """A short live tail must not hide the answer already committed."""
+    tutor = _tutor()
+    question = _seeded_question("hi")
+    labels = [str(chunk["label"]) for chunk in question.recall_chunks]
+    progress = QuestionProgress(
+        id="prg-test",
+        session_id="ses-test",
+        question_id=question.id,
+        stage="collect",
+        attempts=1,
+        landed_labels=[],
+        missing_labels=labels,
+        complete=False,
+    )
+    tutor.session = SimpleNamespace(
+        id="ses-test", status="active", language="hi"
+    )
+    tutor.index = 0
+    tutor.questions = [question]
+    tutor.progress = {question.id: progress}
+    tutor._pending_turns = []
+    tutor._pending_obs = []
+    tutor._coach_question_id = question.id
+    tutor._coach_steps = {question.id: 0}
+    tutor._last_coach_at = 0.0
+    tutor._last_coach_line = ""
+    tutor._said_lines = set()
+    tutor._nudge_key = None
+    tutor._nudge_at = 0.0
+    tutor._pending_timer = None
+    tutor._last_interim_at = time.monotonic()
+    tutor._pending_stt = " ".join(labels)
+    tutor._last_interim = "and"
+    tutor._vad_speaking = False
+    tutor.stt_provider = "deepgram"
+
+    async def speak(text, *, echo_reference=True, pause_s=0.0):
+        tutor.spoken.append(text)
+
+    tutor.speak = speak  # type: ignore[method-assign]
+
+    async def run_db(work):
+        return work()
+
+    tutor._run_db = run_db  # type: ignore[method-assign]
+
+    class _Settings:
+        pause_nudge_s = 0.01
+        live_coach_cooldown_s = 0.0
+        semantic_grader_timeout_s = 0.9
+
+    monkeypatch.setattr(
+        "app.services.pipecat_tutor.get_settings", lambda: _Settings()
+    )
+
+    asyncio.run(TutorProcessor._run_live_coach_body(tutor, "and"))
+
+    assert tutor.spoken == []
 
 
 def test_apply_student_turn_escalates_after_a_named_nudge():
