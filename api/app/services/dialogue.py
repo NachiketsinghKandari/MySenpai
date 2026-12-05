@@ -24,6 +24,10 @@ FLUENT_ANSWER_WORDS = 8
 # child should never be asked again for a point they just read back verbatim.
 EXPECTED_RECALL = 0.85
 
+# Words that turn a trap phrase into its opposite. Kept explicit even though a
+# negator is also a content word, so the guard survives a future STOPWORDS edit.
+_NEGATORS = {"not", "no", "never", "without"}
+
 __all__ = [
     "DialogueResult",
     "answer_matches_expected",
@@ -70,8 +74,18 @@ def matched_labels(chunks: list[dict], text: str) -> list[str]:
 
 def find_trap(traps: list[dict], text: str) -> dict | None:
     for trap in traps:
-        accepts = [str(item) for item in trap.get("accepts", [])]
-        if any(_trap_phrase_present(text, phrase) for phrase in accepts):
+        # The seed often states the claim more naturally than its short
+        # `accepts` aliases do ("Chlorophyll is the plant's food" vs
+        # "chlorophyll is food"), so the wrong claim itself is a candidate too.
+        phrases = [
+            str(trap.get("wrong_claim", "")),
+            *[str(item) for item in trap.get("accepts", [])],
+        ]
+        if any(
+            _trap_phrase_present(text, phrase)
+            for phrase in phrases
+            if phrase.strip()
+        ):
             return trap
     return None
 
@@ -79,11 +93,16 @@ def find_trap(traps: list[dict], text: str) -> dict | None:
 def _trap_phrase_present(text: str, phrase: str) -> bool:
     """A misconception must be stated, not merely share words with the answer.
 
-    The 75% overlap used for key points is too loose for traps: on the Hindi
+    The 75% overlap used for key points is too loose for traps. On the Hindi
     chimta question, a correct "हामिद ने चिमटा खरीदा" shares "हामिद", "ने" and
     "खरीदा" with the wrong "हामिद ने खिलौना खरीदा" and was corrected as if the
-    child had said "toy". Traps therefore need the phrase itself, or a near-
-    exact overlap, so a correct answer is never mistaken for a misconception.
+    child had said "toy".
+
+    A bag-of-words check is still too loose for short traps: "chlorophyll is
+    food" has only two content words, so a correct answer containing
+    "chlorophyll" and "food" anywhere triggered it. Keep the phrase's words in
+    order, allow only stopwords between them, and treat a negation as a
+    different claim. So "chlorophyll is not food" is not the misconception.
     """
     normalized_text = normalize(text)
     normalized_phrase = normalize(phrase)
@@ -96,9 +115,20 @@ def _trap_phrase_present(text: str, phrase: str) -> bool:
     ]
     if len(phrase_tokens) < 2:
         return False
-    text_tokens = set(normalized_text.split())
-    hits = sum(1 for token in phrase_tokens if token in text_tokens)
-    return hits / len(phrase_tokens) >= 0.9
+    text_tokens = normalized_text.split()
+    previous = -1
+    for token in phrase_tokens:
+        try:
+            index = text_tokens.index(token, previous + 1)
+        except ValueError:
+            return False
+        gap = text_tokens[previous + 1 : index]
+        if previous >= 0 and any(word not in STOPWORDS for word in gap):
+            return False
+        if _NEGATORS.intersection(gap):
+            return False
+        previous = index
+    return True
 
 
 def question_text(question: Question, language: str = "en") -> str:
@@ -384,8 +414,17 @@ def evaluate_answer(
         # A whole answer in one fluent turn is closed, not sent back for a
         # retell. When the points were built up across turns, the independent
         # run-through is still the useful next step.
-        if count_words(text) >= FLUENT_ANSWER_WORDS and (
-            not labels or len(newly) == len(labels)
+        #
+        # Word count is a proxy for "said the whole thing", and it fails on
+        # short answers: the Marathi model answer is five words. If the child
+        # recited the written answer, that is the whole thing by definition,
+        # so close on the exact recital before consulting the word count.
+        exact_recital = answer_matches_expected(
+            text, getattr(question, "expected_answer", "")
+        )
+        if exact_recital or (
+            count_words(text) >= FLUENT_ANSWER_WORDS
+            and (not labels or len(newly) == len(labels))
         ):
             return _close_question(question, merged, attempts, language)
         return DialogueResult(
