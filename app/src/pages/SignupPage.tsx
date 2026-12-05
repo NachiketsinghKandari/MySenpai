@@ -58,7 +58,8 @@ export function SignupPage() {
             </span>
           </div>
 
-          <h2>Make your account</h2>          <p className="muted">
+          <h2>Make your account</h2>
+          <p className="muted">
             One account. No marks, no timer.
           </p>
 
@@ -94,6 +95,7 @@ export function SignupPage() {
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 autoComplete="name"
+                enterKeyHint="next"
                 maxLength={120}
                 required
               />
@@ -106,6 +108,9 @@ export function SignupPage() {
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 autoComplete="email"
+                inputMode="email"
+                enterKeyHint="next"
+                autoCapitalize="none"
                 required
               />
             </label>
@@ -117,6 +122,7 @@ export function SignupPage() {
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 autoComplete="new-password"
+                enterKeyHint="done"
                 minLength={8}
                 required
               />

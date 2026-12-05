@@ -148,7 +148,7 @@ export function UploadPage() {
           <p className="page-lead">
             {user?.role === 'teacher'
               ? 'Paste the questions or photograph the page. Students recite them one at a time.'
-              : 'Paste the questions or photograph the page. We pull out each question and answer, then you recite them one at a time.'}
+              : 'Paste the questions or photograph the page. You recite them one at a time.'}
           </p>
         </div>
       </header>
@@ -185,12 +185,12 @@ export function UploadPage() {
                   setText(event.target.value);
                   setError('');
                 }}
-                rows={9}
+                rows={7}
                 placeholder={'Q1. What is photosynthesis?\nAns. Photosynthesis is the process in which green plants make food using sunlight.'}
               />
             </label>
           ) : (
-            <div>
+            <div className="upload-photo-body">
               <input
                 ref={fileInputRef}
                 type="file"
@@ -278,24 +278,26 @@ export function UploadPage() {
             </p>
           )}
 
-          <button
-            type="button"
-            className="button button-primary button-large button-full"
-            onClick={() => void readQuestions()}
-            disabled={!sourceReady || busy}
-          >
-            {busy ? (
-              <>
-                <Loader2 size={18} className="spin" aria-hidden="true" /> Reading your questions…
-              </>
-            ) : (
-              'Read questions'
-            )}
-          </button>
-          <p className="tiny-print">
-            The page is read by a model. Check the questions before you start; nothing is saved
-            until you do.
-          </p>
+          <div className="upload-primary-bar">
+            <button
+              type="button"
+              className="button button-primary button-large button-full"
+              onClick={() => void readQuestions()}
+              disabled={!sourceReady || busy}
+            >
+              {busy ? (
+                <>
+                  <Loader2 size={18} className="spin" aria-hidden="true" /> Reading your questions…
+                </>
+              ) : (
+                'Read questions'
+              )}
+            </button>
+            <p className="tiny-print">
+              The page is read by a model. Check the questions before you start; nothing is saved
+              until you do.
+            </p>
+          </div>
         </section>
       )}
 
@@ -370,20 +372,28 @@ export function UploadPage() {
             </p>
           )}
 
-          <button
-            type="button"
-            className="button button-primary button-large button-full"
-            onClick={() => void startReciting()}
-            disabled={!subjectId || importing}
-          >
-            {importing ? (
-              <>
-                <Loader2 size={18} className="spin" aria-hidden="true" /> Saving your chapter…
-              </>
-            ) : (
-              'Start reciting'
-            )}
-          </button>
+          {result.questions.length === 0 && (
+            <p className="inline-error" role="alert">
+              No questions found. Check the material and try again.
+            </p>
+          )}
+
+          <div className="upload-primary-bar">
+            <button
+              type="button"
+              className="button button-primary button-large button-full"
+              onClick={() => void startReciting()}
+              disabled={!subjectId || importing || result.questions.length === 0}
+            >
+              {importing ? (
+                <>
+                  <Loader2 size={18} className="spin" aria-hidden="true" /> Saving your chapter…
+                </>
+              ) : (
+                'Start reciting'
+              )}
+            </button>
+          </div>
         </section>
       )}
     </div>

@@ -175,6 +175,23 @@ function AppRoutes() {
 }
 
 export default function App() {
+  useEffect(() => {
+    const root = document.documentElement;
+    const setHeight = () => {
+      const height = window.visualViewport?.height ?? window.innerHeight;
+      root.style.setProperty('--app-height', `${Math.round(height)}px`);
+    };
+    setHeight();
+    window.addEventListener('resize', setHeight);
+    window.addEventListener('orientationchange', setHeight);
+    window.visualViewport?.addEventListener('resize', setHeight);
+    return () => {
+      window.removeEventListener('resize', setHeight);
+      window.removeEventListener('orientationchange', setHeight);
+      window.visualViewport?.removeEventListener('resize', setHeight);
+    };
+  }, []);
+
   return (
     <AuthProvider>
       <ToastProvider>

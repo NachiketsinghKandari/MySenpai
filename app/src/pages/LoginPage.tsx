@@ -3,6 +3,7 @@ import { ArrowRight, Flame, GraduationCap, Loader2, Mic, Sprout } from 'lucide-r
 import { useAuth } from '../lib/auth';
 import { readPendingJoin } from '../lib/join';
 import { Link, navigate } from '../lib/router';
+import { InstallApp } from '../components/InstallApp';
 
 const DEMO_ACCOUNTS = [
   {
@@ -91,6 +92,9 @@ export function LoginPage() {
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 autoComplete="email"
+                inputMode="email"
+                enterKeyHint="next"
+                autoCapitalize="none"
                 required
               />
             </label>
@@ -101,6 +105,7 @@ export function LoginPage() {
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 autoComplete="current-password"
+                enterKeyHint="go"
                 required
               />
             </label>
@@ -119,6 +124,8 @@ export function LoginPage() {
           <p className="auth-foot">
             New here? <Link to="/signup">Create an account</Link>
           </p>
+
+          <InstallApp variant="login" />
 
           <div className="auth-divider">
             <span>or use a demo account</span>

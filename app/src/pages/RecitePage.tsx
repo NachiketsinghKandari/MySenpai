@@ -197,6 +197,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   const [summary, setSummary] = useState<RecitationSummary | null>(null);
   const [voiceProvider, setVoiceProvider] = useState<'sarvam' | 'browser'>('browser');
   const [sttProvider, setSttProvider] = useState<'sarvam' | 'deepgram' | 'browser'>('browser');
+  const [transcriptOpen, setTranscriptOpen] = useState(false);
   // The socket handlers and startListening are bound on the first live render,
   // before setSttProvider has re-rendered. Reading the provider from state
   // there always saw "browser", so a Deepgram/Sarvam session silently ran
@@ -1931,6 +1932,13 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
           <span className="soft-note">
             <Headphones size={14} /> {languageLabel(language)}
           </span>
+          <button
+            type="button"
+            className="button button-quiet button-small recite-transcript-trigger"
+            onClick={() => setTranscriptOpen(true)}
+          >
+            {copy.conversationLabel}
+          </button>
           <button type="button" className="button button-quiet button-small" onClick={() => setEndOpen(true)}>
             <Square size={15} /> {copy.endSession}
           </button>
@@ -2218,6 +2226,28 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
           <button type="button" className="button button-primary" onClick={requestEnd}>
             {copy.notices.endAndSummary}
           </button>
+        </div>
+      </Modal>
+
+      <Modal
+        open={transcriptOpen}
+        onClose={() => setTranscriptOpen(false)}
+        title={copy.conversationLabel}
+      >
+        <div className="recite-transcript-sheet" role="log" aria-label={copy.conversationSoFar}>
+          {conversation.length === 0 ? (
+            <p className="muted">{copy.conversationEmpty(TUTOR_NAME)}</p>
+          ) : (
+            conversation.map((turn, turnIndex) => (
+              <div
+                key={`sheet-${turn.role}-${turnIndex}`}
+                className={`recite-turn ${turn.role === 'student' ? 'is-student' : 'is-tutor'}`}
+              >
+                <span>{turn.role === 'student' ? user?.name ?? 'You' : TUTOR_NAME}</span>
+                <p>{turn.text}</p>
+              </div>
+            ))
+          )}
         </div>
       </Modal>
 

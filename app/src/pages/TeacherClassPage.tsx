@@ -578,6 +578,12 @@ export function TeacherClassPage({ classId }: { classId: string }) {
             )}
           </div>
 
+          {inviteError && (
+            <p className="form-error" role="alert" aria-live="polite">
+              {inviteError}
+            </p>
+          )}
+
           <hr className="modal-rule" />
 
           <form className="modal-form" onSubmit={(event) => void addStudent(event)}>
@@ -600,12 +606,6 @@ export function TeacherClassPage({ classId }: { classId: string }) {
               Add student
             </button>
           </form>
-
-          {inviteError && (
-            <p className="form-error" role="alert">
-              {inviteError}
-            </p>
-          )}
         </div>
       </Modal>
 
@@ -653,6 +653,12 @@ export function TeacherClassPage({ classId }: { classId: string }) {
               ))}
             </select>
           </label>
+
+          {chapters.length === 0 && !assignBusy && (
+            <p className="muted small-note">
+              No chapter yet. <Link to="/teacher/upload" onClick={() => setAssigning(false)}>Add a chapter</Link>.
+            </p>
+          )}
 
           <label className="field">
             <span>Title (optional)</span>

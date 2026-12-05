@@ -1,0 +1,195 @@
+/* Teacher surface mobile corrections. Desktop is unchanged. */
+
+@media (max-width: 820px) {
+  .studio-hero,
+  .studio-review-head {
+    gap: 14px;
+    margin-bottom: 24px;
+    padding-bottom: 20px;
+  }
+
+  .studio-hero h1,
+  .studio-review-head h1 {
+    font-size: clamp(1.9rem, 8.5vw, 2.4rem);
+    line-height: 1.04;
+  }
+
+  .studio-facts {
+    gap: 4px 12px;
+    font-size: 0.9rem;
+  }
+
+  .studio-hero-action {
+    width: 100%;
+    min-height: 52px;
+    justify-content: center;
+  }
+
+  .studio-hero-actions {
+    gap: 8px;
+  }
+
+  .studio-hero-actions .button,
+  .studio-join-code {
+    min-height: var(--tap);
+  }
+
+  .studio-join-code {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .studio-back-row {
+    gap: 4px 12px;
+  }
+
+  .studio-text-link {
+    min-height: var(--tap);
+    align-items: center;
+  }
+
+  .studio-section {
+    margin-bottom: 30px;
+  }
+
+  .studio-section-head {
+    align-items: center;
+    margin-bottom: 12px;
+  }
+
+  .studio-section-head h2 {
+    font-size: 1.3rem;
+  }
+
+  .studio-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 16px;
+  }
+
+  .studio-empty p {
+    margin: 0;
+  }
+
+  .studio-empty .button {
+    min-height: var(--tap);
+  }
+
+  .studio-class-list {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .studio-class-foot {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .studio-class-foot .studio-text-link {
+    margin-left: auto;
+  }
+
+  .studio-student-row {
+    min-height: 60px;
+    gap: 8px;
+  }
+
+  .studio-student-meta {
+    margin-left: auto;
+  }
+
+  .studio-player {
+    padding: 14px;
+    margin-bottom: 24px;
+  }
+
+  .studio-player-controls {
+    gap: 10px;
+  }
+
+  .studio-speed {
+    gap: 8px;
+  }
+
+  .studio-speed-button,
+  .studio-segment {
+    min-height: var(--tap);
+    padding: 8px 11px;
+  }
+
+  .studio-audio {
+    height: 48px;
+  }
+
+  /* Do not nest a scroll trap inside the page scroll. */
+  .studio-fold-scroll,
+  .studio-history-scroll,
+  .studio-transcript-scroll {
+    max-height: none;
+    overflow: visible;
+  }
+
+  .studio-fold-summary {
+    gap: 6px;
+    padding: 12px 2px;
+  }
+
+  .studio-fold-body {
+    padding: 2px 2px 16px;
+  }
+
+  .studio-transcript-scroll {
+    -webkit-overflow-scrolling: auto;
+  }
+
+  .studio-turn-text,
+  .studio-turn-question {
+    overflow-wrap: anywhere;
+  }
+
+  .studio-note-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .studio-chip-row {
+    gap: 6px;
+  }
+}
+
+@media (max-width: 560px) {
+  .studio-hero h1,
+  .studio-review-head h1 {
+    font-size: clamp(1.7rem, 8vw, 2.1rem);
+  }
+
+  .studio-section-head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .studio-section-head .button {
+    width: 100%;
+  }
+
+  .studio-student-row {
+    align-items: flex-start;
+  }
+
+  .studio-student-meta {
+    width: 100%;
+    margin-left: 0;
+    padding-left: 44px;
+  }
+
+  .studio-player-head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .studio-player-head h2 {
+    font-size: 1.05rem;
+  }
+}

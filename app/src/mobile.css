@@ -1,0 +1,323 @@
+/* Mobile foundation layer. Added after the legacy stylesheet so it can correct
+   shared shell, form, and sheet behavior without rewriting every legacy rule.
+   Page-specific corrections live in student/recite/teacher-mobile.css. */
+
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --tap: 44px;
+  --field: 48px;
+  --gutter: 16px;
+  --app-height: 100dvh;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
+}
+
+body {
+  min-height: 100dvh;
+  min-height: var(--app-height);
+}
+
+.app-shell,
+.page,
+.page-main {
+  min-width: 0;
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+li {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 820px) {
+  /* The header stays with the page instead of scrolling away. */
+  .site-header {
+    position: sticky;
+    top: 0;
+    padding: calc(9px + var(--safe-top)) 14px 9px;
+    background: rgba(251, 245, 233, 0.97);
+    backdrop-filter: none;
+  }
+
+  .header-inner {
+    gap: 8px;
+  }
+
+  .brand {
+    min-width: 0;
+  }
+
+  .brand-copy {
+    min-width: 0;
+  }
+
+  .brand-name {
+    font-size: 0.98rem;
+    white-space: nowrap;
+  }
+
+  .header-right {
+    gap: 6px;
+  }
+
+  .main-nav {
+    padding: 3px;
+  }
+
+  .nav-link {
+    min-height: var(--tap);
+    padding: 0 11px;
+    border-radius: 999px;
+  }
+
+  .profile-button {
+    min-height: var(--tap);
+    padding: 3px 8px 3px 3px;
+  }
+
+  .profile-chevron {
+    display: none;
+  }
+
+  .account-popover {
+    max-height: calc(var(--app-height, 100dvh) - var(--safe-top) - 76px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* The config banner must push the page down, never cover the header. */
+  .config-notice {
+    position: relative;
+    top: auto;
+    z-index: 1;
+  }
+
+  .page {
+    padding: 22px var(--gutter) calc(48px + var(--safe-bottom));
+  }
+
+  .narrow-page {
+    min-height: 0;
+  }
+
+  .centered-empty {
+    min-height: 0;
+    padding-top: 28px;
+    padding-bottom: 24px;
+  }
+
+  .empty-illustration {
+    font-size: 2.8rem;
+    margin-bottom: 2px;
+  }
+
+  /* Minimum touch targets. The visual size stays quiet; the hit area grows. */
+  .button {
+    min-height: var(--tap);
+  }
+
+  .button-small {
+    min-height: var(--tap);
+    padding: 10px 14px;
+  }
+
+  .icon-button {
+    width: var(--tap);
+    height: var(--tap);
+  }
+
+  .back-link,
+  .text-link {
+    display: inline-flex;
+    min-height: var(--tap);
+    align-items: center;
+  }
+
+  .account-signout,
+  .account-install {
+    min-height: var(--tap);
+  }
+
+  .summary-listen-play,
+  .studio-join-code,
+  .summary-speed button,
+  .segment-button {
+    min-height: var(--tap);
+  }
+
+  .toast-stack {
+    right: 10px;
+    bottom: calc(10px + var(--safe-bottom));
+    width: calc(100vw - 20px);
+  }
+
+  .toast-close {
+    width: var(--tap);
+    height: var(--tap);
+    margin: -11px -10px -11px 0;
+  }
+
+  /* Inputs at 16px stop iOS from zooming the whole page on focus. */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+  select,
+  textarea {
+    min-height: var(--field);
+    font-size: 16px;
+  }
+
+  textarea {
+    min-height: 96px;
+  }
+
+  .field input,
+  .field select,
+  .field textarea {
+    width: 100%;
+  }
+
+  .field > span {
+    display: block;
+    margin-bottom: 2px;
+  }
+
+  /* Bottom sheet on a phone. One visible action row, sticky head and footer. */
+  .modal-backdrop {
+    align-items: flex-end;
+    padding: 0;
+    background: rgba(20, 37, 33, 0.52);
+    backdrop-filter: none;
+  }
+
+  .modal-panel {
+    display: flex;
+    width: 100%;
+    max-height: calc(var(--app-height, 100dvh) - var(--safe-top) - 4px);
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 22px 22px 0 0;
+    border: 1px solid var(--line);
+    border-bottom: 0;
+    box-shadow: var(--shadow-md);
+    animation: sheet-up 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .modal-head {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 18px var(--gutter) 10px;
+    background: var(--paper);
+  }
+
+  .modal-head h2 {
+    font-size: 1.28rem;
+  }
+
+  .modal-body {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0 var(--gutter) 18px;
+  }
+
+  .modal-footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    padding: 12px var(--gutter) calc(14px + var(--safe-bottom));
+    background: var(--paper);
+  }
+
+  .modal-actions,
+  .modal-actions-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .modal-actions .button,
+  .modal-actions-row .button {
+    flex: 1 1 100%;
+  }
+
+  @keyframes sheet-up {
+    from {
+      opacity: 0;
+      transform: translateY(28px);
+    }
+  }
+
+  /* Second-level text zoom and long words must not create sideways scroll. */
+  h1,
+  h2,
+  h3 {
+    overflow-wrap: anywhere;
+  }
+
+  .auth-page {
+    min-height: var(--app-height, 100vh);
+  }
+
+  .auth-panel {
+    padding-bottom: calc(1.2rem + var(--safe-bottom));
+  }
+}
+
+@media (max-width: 560px) {
+  /* A highlighted phrase must wrap rather than clip. */
+  .highlighter {
+    white-space: normal;
+    background: var(--amber-soft);
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+
+  .highlighter::after {
+    display: none;
+  }
+
+  .button-large {
+    width: 100%;
+  }
+}
+
+@media (max-width: 390px) {
+  .site-header {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .brand-name {
+    font-size: 0.92rem;
+  }
+
+  .nav-link {
+    padding: 0 9px;
+    font-size: 0.76rem;
+  }
+
+  .brand-mark {
+    width: 36px;
+    height: 36px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .modal-backdrop,
+  .modal-panel,
+  .toast {
+    animation: none;
+  }
+}
