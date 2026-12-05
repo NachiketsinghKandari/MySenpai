@@ -10,8 +10,8 @@ export function ConfigNotice() {
   return (
     <div className="config-notice" role="status">
       <span>
-        API address not configured. Set <code>VITE_API_BASE</code> to this deployment&rsquo;s
-        server URL and redeploy.
+        API address not configured. Set <code>VITE_API_BASE</code> to the API server URL for
+        Production and Preview, then redeploy.
       </span>
     </div>
   );

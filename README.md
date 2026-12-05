@@ -179,6 +179,15 @@ link.
 | Output Directory | `dist` |
 | Environment variable | `VITE_API_BASE=https://<api-domain>` |
 
+Add `VITE_API_BASE` to **both Production and Preview**. Use the API's stable host, not
+the preview deployment's own host: the frontend preview URL changes on every push, but the
+API URL does not. Changing the variable only takes effect on the next build, so redeploy
+after saving it.
+
+If the app shows `API address not configured`, the Preview environment is missing the
+variable, or the last preview was built before it was added. Check the Vercel project's
+Environment Variables, then redeploy the preview.
+
 On the API side, allow the web origin:
 
 ```bash
@@ -190,8 +199,8 @@ ALLOWED_ORIGIN_REGEX=^https://mysenpai-[a-z0-9-]+\.vercel\.app$
 Two things to know:
 
 - `VITE_API_BASE` is baked into the bundle at build time. Changing it means a
-  redeploy, not just an env edit. If it is missing, the app now shows a banner
-  instead of silently calling `127.0.0.1`.
+  redeploy, not just an env edit. If it is missing, the app shows a banner instead of
+  silently calling `127.0.0.1`.
 - The API must be HTTPS/WSS (a Cloudflare tunnel or the VPS with TLS). A Vercel
   page is HTTPS, so an `http://` API is blocked as mixed content, and browsers
   only grant the microphone on `https://` or `localhost`.
@@ -221,6 +230,22 @@ the prompt-lab history.
 6. **Before calling it finished:** `cd api && pytest -q`, `cd app && npm run
    build`, `node .opencode/skills/interface-craft/scripts/audit-ui.mjs`, and
    `python3 scripts/smoke.py`.
+
+## Pull request notes
+
+Every PR description starts with a **Change mix** table so a large diff does not
+disguise a small change:
+
+| Kind | Counts |
+|---|---|
+| Code | `app/`, `api/`, configs, tests |
+| Docs / notes | README, `notes/`, research |
+| Assets | screenshots, icons, fixtures |
+
+Report approximate added lines for code vs docs/notes, and call out screenshots
+separately because they are binary. Keep discovery notes out of a code PR unless
+the notes are the change; put them in a separate docs PR. If a PR is mostly
+notes, say so in the title or the first line.
 
 ## Local development without Docker
 
