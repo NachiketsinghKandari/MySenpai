@@ -1,9 +1,10 @@
-# MySenpai — student web app
+# MySenpai — student and teacher web app
 
-A mobile-first, voice-first recitation tutor for Indian school students, Classes 3–10.
-The student talks through a chapter one idea at a time. The tutor listens, helps them
-complete the answer with progressive recall, corrects misconceptions, and ends with a
-short learning summary.
+A mobile-first, voice-first recitation tutor for Indian school students and teachers,
+Classes 3–10. The student talks through a chapter one idea at a time. The tutor listens,
+helps them complete the answer with progressive recall, corrects misconceptions, and ends
+with a short learning summary. Teachers create classes, assign chapters and review what
+each student said.
 
 This is the working product build. It started as the v2 one-shot prompt-lab attempt in
 `runs/20261123-010837-v2/attempt-01`, then became the MySenpai app.
@@ -35,6 +36,35 @@ Demo accounts:
 - Student: `aryan@mysenpai.app` / `mysenpai123`
 - Teacher (Science): `meera@mysenpai.app` / `mysenpai123`
 - Teacher (Hindi / Marathi): `lata@mysenpai.app` / `mysenpai123`
+
+## Install as a web app
+
+The app ships a manifest and a service worker, so students and teachers can install it
+from the browser. The install row appears in two places, never both on one screen:
+
+- Signed out: inside the login card, under `New here? Create an account`.
+- Signed in: in the account menu, above `Sign out`.
+
+Android and desktop Chrome show the native install prompt. iPhone and iPad use
+Share → Add to Home Screen, with an in-app three-step sheet. The row disappears when the
+app is already running from the home screen, when the browser cannot install it, or after
+a dismissal (30-day snooze).
+
+The installed iPhone app gets a fresh storage container, so it asks for one sign-in. That
+is an iOS rule, not a bug; the sheet says so before the user installs.
+
+Test installability only from a production build:
+
+```powershell
+cd app
+npm run build
+npm run preview
+```
+
+The dev server deliberately unregisters any stale worker. The manifest is
+`public/manifest.webmanifest`, the worker is `public/sw.js`, and the cache headers live in
+`vercel.json` and `nginx.conf`. Offline, the app opens the cached shell; API data and
+audio are never cached.
 
 ## Voice modes
 

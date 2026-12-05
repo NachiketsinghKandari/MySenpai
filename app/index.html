@@ -1,15 +1,33 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-IN">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#fbf4e7" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#f3ebdc" />
+    <meta name="color-scheme" content="light" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon-180.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="MySenpai" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="application-name" content="MySenpai" />
     <meta
       name="description"
-      content="MySenpai — a warm, voice-first recitation tutor for Indian school students."
+      content="MySenpai — a warm, voice-first recitation tutor for Indian school students and teachers."
     />
     <title>MySenpai · Learn by saying it out loud</title>
+    <script>
+      // Capture the install event before React mounts. The browser fires it
+      // once, often before the bundle is ready, and it cannot be re-created.
+      window.__mysenpaiInstallPrompt = null;
+      window.addEventListener('beforeinstallprompt', function (event) {
+        event.preventDefault();
+        window.__mysenpaiInstallPrompt = event;
+        window.dispatchEvent(new Event('mysenpai:installprompt'));
+      });
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -1,0 +1,194 @@
+/* Install app affordance. Two mutually exclusive surfaces: the signed-out
+   login row and the signed-in account popover. No gold: installing is never
+   the page's primary action. */
+
+.account-install-wrap {
+  margin-top: 4px;
+  padding-top: 5px;
+}
+
+.account-install-rule {
+  display: block;
+  height: 1px;
+  margin: 0 -1px 5px;
+  background: var(--line);
+}
+
+.account-install,
+.auth-install {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  gap: 9px;
+  border: 0;
+  border-radius: 13px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 0.82rem;
+  font-weight: 750;
+  text-align: left;
+  cursor: pointer;
+}
+
+.account-install {
+  padding: 10px 11px;
+}
+
+.account-install svg,
+.auth-install svg {
+  color: var(--muted);
+  flex: 0 0 auto;
+}
+
+.account-install:hover {
+  background: rgba(13, 94, 86, 0.07);
+}
+
+.account-install:focus-visible,
+.auth-install:focus-visible,
+.install-sheet-done:focus-visible {
+  outline: 3px solid rgba(182, 74, 53, 0.62);
+  outline-offset: 2px;
+  border-radius: 13px;
+}
+
+.account-popover .account-signout {
+  min-height: 44px;
+}
+
+.auth-install {
+  width: min(460px, 100%);
+  margin: 12px auto 0;
+  padding: 10px 14px;
+  justify-content: center;
+  color: var(--teal-dark);
+  font-weight: 700;
+}
+
+.auth-install:hover {
+  background: var(--teal-mist);
+}
+
+/* iOS instructions sheet */
+
+.install-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(20, 37, 33, 0.46);
+  animation: install-fade 0.18s ease-out;
+}
+
+.install-sheet {
+  width: min(400px, 100%);
+  padding: 22px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  box-shadow: var(--shadow-md);
+  outline: none;
+  animation: install-rise 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.install-sheet-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.install-sheet-head h2 {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 1.3rem;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.install-sheet-head p {
+  margin: 8px 0 0;
+  color: var(--ink-soft);
+  font-size: 1rem;
+}
+
+.install-steps {
+  margin: 20px 0 0;
+  padding-left: 1.25rem;
+  color: var(--ink-soft);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.install-steps li + li {
+  margin-top: 6px;
+}
+
+.install-note {
+  margin: 16px 0 0;
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.install-sheet-done {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 20px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--teal-dark);
+  font-size: 0.88rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.install-sheet-done:hover {
+  background: var(--teal-mist);
+}
+
+@keyframes install-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes install-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@media (max-width: 620px) {
+  .install-sheet-backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .install-sheet {
+    width: 100%;
+    padding: 20px 20px calc(18px + env(safe-area-inset-bottom));
+    border-radius: 22px 22px 0 0;
+    animation: install-sheet-up 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+@keyframes install-sheet-up {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .install-sheet-backdrop,
+  .install-sheet {
+    animation: none;
+  }
+}

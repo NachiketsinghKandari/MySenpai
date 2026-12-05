@@ -1,10 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="MySenpai">
-  <rect width="24" height="24" rx="5" fill="#fffdf8" />
-  <rect x="0.4" y="0.4" width="23.2" height="23.2" rx="4.6" fill="none" stroke="#0d5e56" stroke-opacity="0.2" stroke-width="0.8" />
-  <g transform="translate(3.1 3.1) scale(0.74)" fill="none" stroke="#0d5e56" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M7 20h10" />
-    <path d="M10 20c5.5-2.5.8-6.4 3-10" />
-    <path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z" />
-    <path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z" />
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="MySenpai">
+  <rect width="64" height="64" fill="#17251f"/>
+  <path d="M32 10c4 11 15 16 15 28a15 15 0 0 1-30 0c0-12 11-17 15-28Z" fill="#e0a63c"/>
+  <path d="M32 28c2 5 7 8 7 13a7 7 0 0 1-14 0c0-5 5-8 7-13Z" fill="#f3ebdc"/>
+  <path d="M12 48c6 4 13 6 20 6s14-2 20-6" fill="none" stroke="#f3ebdc" stroke-width="3" stroke-linecap="round"/>
 </svg>

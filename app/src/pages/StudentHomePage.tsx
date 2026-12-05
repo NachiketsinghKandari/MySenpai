@@ -7,7 +7,6 @@ import {
   Clock3,
   Flame,
   Mic,
-  Play,
   Star,
   Sprout,
 } from 'lucide-react';
@@ -108,8 +107,20 @@ export function StudentHomePage() {
         <h1>Your chapters are being prepared</h1>
         <p className="muted">
           {data.classrooms.map((room) => room.name).join(', ')} has no chapter
-          ready yet. Check back in a moment.
+          ready yet.
         </p>
+        <div className="hero-actions">
+          <button
+            type="button"
+            className="button button-primary"
+            onClick={() => window.location.reload()}
+          >
+            Check again
+          </button>
+          <Link to="/upload" className="text-link">
+            Add your own chapter
+          </Link>
+        </div>
       </section>
     );
   }
@@ -134,15 +145,9 @@ export function StudentHomePage() {
             Let&apos;s think <span className="highlighter">out loud.</span>
           </h1>
           <p className="hero-lead">
-            I&apos;m {TUTOR_NAME}, your recitation tutor. We&apos;ll take one question at a time. Say what
-            you remember, and I&apos;ll help you build the rest.
+            One question at a time. Say what you remember, and I&apos;ll help with the rest.
           </p>
           <div className="hero-actions">
-            <Link to={startHref} className="button button-primary button-large">
-              {activeSessionId ? <Play size={20} /> : <Mic size={20} />}
-              {activeSessionId ? 'Continue practice' : 'Start practice'}
-              <ArrowRight size={18} />
-            </Link>
             <Link to={`/learn/${chapter.id}`} className="text-link">
               Read the answers first
             </Link>
@@ -249,7 +254,8 @@ export function StudentHomePage() {
                   </div>
                 </div>
                 <Link to={startHref} className="button button-amber">
-                  {activeSessionId ? 'Continue' : 'Start practice'} <ArrowRight size={17} />
+                  {activeSessionId ? 'Continue practice' : `Start: Question 1 of ${chapter.question_count}`}
+                  <ArrowRight size={17} />
                 </Link>
               </div>
             </article>
@@ -352,18 +358,6 @@ export function StudentHomePage() {
             )}
           </article>
 
-          <article className="safe-card">
-            <span className="safe-icon">
-              <Sprout size={21} />
-            </span>
-            <div>
-              <h3>A safe place to try</h3>
-              <p>
-                {TUTOR_NAME} listens to your answer, not your accent. If the words are misheard, you can
-                fix them before anything is recorded.
-              </p>
-            </div>
-          </article>
         </aside>
       </div>
     </div>

@@ -254,10 +254,28 @@ export function TeacherStudioPage() {
           </span>
         </div>
         {overview.students.length === 0 ? (
-          <p className="studio-empty">
-            No student has joined a class yet. Share a join code to start a
-            roster.
-          </p>
+          <div className="studio-empty">
+            <p>
+              No student has joined a class yet. Share a join code to start a
+              roster.
+            </p>
+            {overview.classes[0] ? (
+              <Link
+                to={`/teacher/classes/${overview.classes[0].id}`}
+                className="button button-secondary button-small"
+              >
+                Open a class
+              </Link>
+            ) : (
+              <button
+                type="button"
+                className="button button-secondary button-small"
+                onClick={() => setCreating(true)}
+              >
+                Create a class
+              </button>
+            )}
+          </div>
         ) : (
           <div className="studio-student-list">
             {overview.students.map((student) => (

@@ -18,7 +18,8 @@ export function navigate(to: string, options: { replace?: boolean } = {}): void 
     window.history.pushState({}, '', to);
   }
   publishLocation();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
 }
 
 export function useLocation(): { pathname: string; search: string; query: URLSearchParams } {

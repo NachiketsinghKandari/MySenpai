@@ -98,6 +98,8 @@ export function JoinPage({ token }: { token?: string }) {
                     placeholder="K7M-2QX"
                     autoComplete="off"
                     autoCapitalize="characters"
+                    autoCorrect="off"
+                    enterKeyHint="go"
                     spellCheck={false}
                     maxLength={20}
                     required

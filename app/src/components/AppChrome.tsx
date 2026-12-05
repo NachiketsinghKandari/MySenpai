@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { Link, useLocation } from '../lib/router';
 import { useAuth } from '../lib/auth';
+import { InstallApp } from './InstallApp';
 
 export function AppHeader() {
   const { user, signOut } = useAuth();
@@ -78,9 +79,9 @@ export function AppHeader() {
             <button
               type="button"
               className="profile-button"
-              aria-haspopup="menu"
+              aria-haspopup="dialog"
               aria-expanded={accountOpen}
-              aria-label={`Account menu for ${user?.name ?? 'MySenpai'}`}
+              aria-label={`Account for ${user?.name ?? 'MySenpai'}`}
               onClick={() => setAccountOpen((open) => !open)}
             >
               <span className={`avatar avatar-small avatar-${user?.avatar_tone ?? 'teal'}`}>
@@ -94,7 +95,7 @@ export function AppHeader() {
             </button>
 
             {accountOpen && (
-              <div className="account-popover" role="menu" aria-label="Account">
+              <div className="account-popover" role="dialog" aria-label="Account">
                 <div className="account-popover-head">
                   <span className={`avatar avatar-medium avatar-${user?.avatar_tone ?? 'teal'}`}>
                     {user?.name.slice(0, 1) ?? 'M'}
@@ -124,7 +125,9 @@ export function AppHeader() {
                   </span>
                 </div>
 
-                <button type="button" className="account-signout" role="menuitem" onClick={signOut}>
+                <InstallApp variant="account" />
+
+                <button type="button" className="account-signout" onClick={signOut}>
                   <LogOut size={16} aria-hidden="true" /> Sign out
                 </button>
               </div>
