@@ -611,6 +611,50 @@ def test_a_correct_chimta_answer_is_not_a_trap():
     assert wrong.trap is not None
 
 
+def test_a_correct_chlorophyll_answer_is_not_a_trap():
+    """The reported session: "chlorophyll ... create food" was called "food"."""
+    data = next(q for q in QUESTIONS if q["id"] == "q-chlorophyll")
+    result = evaluate_answer(
+        question(data),
+        (
+            "Okay. So chlorophyll is a green pigment of the plant, and it's "
+            "important because it's used to capture sunlight and create food."
+        ),
+        landed=[],
+        stage="collect",
+        attempts=0,
+    )
+    assert result.trap is None
+    assert "not food" not in result.assistant_text.lower()
+
+
+def test_a_negated_chlorophyll_claim_is_not_the_trap():
+    data = next(q for q in QUESTIONS if q["id"] == "q-chlorophyll")
+    result = evaluate_answer(
+        question(data),
+        (
+            "Chlorophyll is not food. It is the green pigment in the chloroplasts "
+            "that traps sunlight."
+        ),
+        landed=[],
+        stage="collect",
+        attempts=0,
+    )
+    assert result.trap is None
+
+
+def test_the_chlorophyll_misconception_still_fires():
+    data = next(q for q in QUESTIONS if q["id"] == "q-chlorophyll")
+    result = evaluate_answer(
+        question(data),
+        "Chlorophyll is the plant's food.",
+        landed=[],
+        stage="collect",
+        attempts=0,
+    )
+    assert result.trap is not None
+
+
 def test_trap_correction_is_spoken_in_the_chapter_language():
     data = next(q for q in HINDI_QUESTIONS if q["id"] == "q-hindi-eidgah-chimta")
     result = evaluate_answer(

@@ -30,8 +30,10 @@ def test_public_via_allowed_origins_is_enough_to_refuse():
     assert settings.security_config_errors()
 
 
-def test_production_with_a_lan_origin_is_still_refused():
-    settings = make(app_env="production", web_origin="http://192.168.1.20:5173")
+def test_a_lan_origin_is_not_local_even_in_dev():
+    # The old test set app_env="production", which marks the deployment
+    # exposed on its own. It never exercised the LAN-origin branch.
+    settings = make(app_env="dev", web_origin="http://192.168.1.20:5173")
     assert settings.security_config_errors()
 
 

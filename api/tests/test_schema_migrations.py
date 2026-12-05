@@ -1,27 +1,116 @@
-"""The additive ALTER helpers must be safe to run on every boot."""
+"""Additive migrations must upgrade a genuinely old database.
+
+The old test called ``init_db()`` on a DB whose tables had just been created
+from the current models, so every column already existed and none of the
+ALTER/backfill branches ran. This test creates the pre-ownership schema first.
+"""
 
 from __future__ import annotations
 
-from sqlalchemy import text
+import sqlalchemy as sa
 
-from app.db import engine, init_db
+from app import db as db_module
+from app.db import init_db
 
 
 def _columns(connection, table: str) -> set[str]:
     return {
-        row[1] for row in connection.execute(text(f"PRAGMA table_info('{table}')")).all()
+        row[1]
+        for row in connection.execute(sa.text(f"PRAGMA table_info('{table}')")).all()
     }
 
 
-def test_init_db_is_idempotent_and_adds_scope_columns():
+def test_init_db_migrates_a_legacy_schema(tmp_path, monkeypatch):
+    engine = sa.create_engine(f"sqlite:///{tmp_path / 'legacy.db'}")
+    with engine.begin() as connection:
+        connection.execute(
+            sa.text("CREATE TABLE chapters (id VARCHAR(64) PRIMARY KEY, title VARCHAR(200))")
+        )
+        connection.execute(
+            sa.text("INSERT INTO chapters (id, title) VALUES ('chp-legacy', 'Legacy')")
+        )
+        connection.execute(
+            sa.text("CREATE TABLE classrooms (id VARCHAR(64) PRIMARY KEY, name VARCHAR(200))")
+        )
+        connection.execute(
+            sa.text(
+                "INSERT INTO classrooms (id, name) VALUES ('cls-legacy', 'Legacy class')"
+            )
+        )
+        connection.execute(
+            sa.text(
+                "CREATE TABLE enrollments (id VARCHAR(64) PRIMARY KEY, "
+                "classroom_id VARCHAR(64), student_id VARCHAR(64))"
+            )
+        )
+        connection.execute(
+            sa.text(
+                "INSERT INTO enrollments (id, classroom_id, student_id) "
+                "VALUES ('enr-legacy', 'cls-legacy', 'usr-x')"
+            )
+        )
+        connection.execute(
+            sa.text(
+                "CREATE TABLE questions (id VARCHAR(64) PRIMARY KEY, "
+                "chapter_id VARCHAR(64), prompt TEXT)"
+            )
+        )
+        connection.execute(
+            sa.text(
+                "INSERT INTO questions (id, chapter_id, prompt) "
+                "VALUES ('q-legacy', 'chp-legacy', 'Legacy?')"
+            )
+        )
+        connection.execute(
+            sa.text(
+                "CREATE TABLE session_audio (id VARCHAR(64) PRIMARY KEY, "
+                "session_id VARCHAR(64), object_key VARCHAR(255), status VARCHAR(20))"
+            )
+        )
+        connection.execute(
+            sa.text(
+                "INSERT INTO session_audio (id, session_id, object_key, status) "
+                "VALUES ('aud-legacy', 'ses-x', "
+                "'audio/2026/11/ses-x/aud-legacy-assistant.wav', 'stored')"
+            )
+        )
+
+    monkeypatch.setattr(db_module, "engine", engine)
     init_db()
-    init_db()
+    init_db()  # idempotent on the upgraded schema
 
     with engine.connect() as connection:
-        chapter_columns = _columns(connection, "chapters")
-        classroom_columns = _columns(connection, "classrooms")
-        enrollment_columns = _columns(connection, "enrollments")
+        assert {"teacher_id", "created_by", "visibility"} <= _columns(
+            connection, "chapters"
+        )
+        assert (
+            connection.execute(
+                sa.text("SELECT visibility FROM chapters WHERE id = 'chp-legacy'")
+            ).scalar_one()
+            == "library"
+        )
 
-    assert {"teacher_id", "created_by", "visibility"} <= chapter_columns
-    assert {"invite_token", "invite_expires_at"} <= classroom_columns
-    assert {"status", "source", "removed_at"} <= enrollment_columns
+        assert {"invite_token", "invite_expires_at"} <= _columns(
+            connection, "classrooms"
+        )
+
+        assert {"status", "source", "removed_at"} <= _columns(connection, "enrollments")
+        row = connection.execute(
+            sa.text(
+                "SELECT status, source FROM enrollments WHERE id = 'enr-legacy'"
+            )
+        ).one()
+        assert row.status == "active"
+        assert row.source == "join_code"
+
+        assert {"question_id", "question_number", "track"} <= _columns(
+            connection, "session_audio"
+        )
+        assert (
+            connection.execute(
+                sa.text("SELECT track FROM session_audio WHERE id = 'aud-legacy'")
+            ).scalar_one()
+            == "assistant"
+        )
+
+        assert {"prompt_mr", "hint_mr"} <= _columns(connection, "questions")

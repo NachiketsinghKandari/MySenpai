@@ -82,13 +82,19 @@ def test_teacher_reads_a_students_finished_session(client: TestClient):
 
 def test_missing_and_unrecorded_media_are_404(client: TestClient):
     teacher = _login(client, "meera@mysenpai.app")
+    student = _login(client, "aryan@mysenpai.app")
     assert (
         client.get("/api/teacher/sessions/ses-missing", headers=teacher).status_code
         == 404
     )
+
+    # Use a real session so this 404 is about the missing audio row, not the
+    # missing session. The old version used ses-missing for both and never
+    # exercised the audio lookup.
+    session_id = _finished_session(client, student)
     assert (
         client.get(
-            "/api/teacher/sessions/ses-missing/audio/aud-missing",
+            f"/api/teacher/sessions/{session_id}/audio/aud-missing",
             headers=teacher,
         ).status_code
         == 404

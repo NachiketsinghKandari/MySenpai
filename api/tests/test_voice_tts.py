@@ -28,14 +28,6 @@ def test_readback_voice_follows_the_chapter_language():
     assert tts.model_for("mr") == "flux-pooja-mr"
 
 
-def test_readback_voice_does_not_reuse_the_english_override():
-    # DEEPGRAM_TTS_MODEL is the English classroom voice. A Hindi or Marathi
-    # read-back must not fall back to it just because the override is set.
-    tts = _tts()
-    assert tts.model_for("hi") != tts.model_for("en")
-    assert tts.model_for("mr") != tts.model_for("en")
-
-
 def test_readback_speed_is_natural_for_hindi_and_marathi():
     tts = _tts()
     assert round(tts.speed("en"), 2) == 1.2

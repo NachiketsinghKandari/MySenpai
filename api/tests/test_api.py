@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import json
-
 
 def test_health(client):
     response = client.get("/api/health")
@@ -118,21 +116,29 @@ def test_websocket_typed_recitation(client, auth):
             {
                 "type": "transcript",
                 "text": (
-                    "Photosynthesis is when plants make food using sunlight, "
-                    "carbon dioxide and water and release oxygen."
+                    "Plants use sunlight, carbon dioxide and water to make food "
+                    "and release oxygen."
                 ),
                 "final": True,
             }
         )
-        seen = []
-        for _ in range(6):
+        events = []
+        for _ in range(8):
             event = socket.receive_json()
-            seen.append(event["type"])
+            events.append(event)
             if event["type"] == "assistant":
                 break
+        seen = [event["type"] for event in events]
         assert "transcript.final" in seen
         assert "progress" in seen
         assert "assistant" in seen
+        # A full, correct answer gets a verdict, not a misconception
+        # correction or a second hint. The old test only checked that *an*
+        # assistant event arrived, so a false trap passed it.
+        assert "trap" not in seen
+        assert seen.index("transcript.final") < seen.index("progress") < seen.index("assistant")
+        assert events[-1]["text"].strip()
+        assert "?" not in events[-1]["text"]
 
         socket.send_json({"type": "end"})
         summary = socket.receive_json()
@@ -142,10 +148,75 @@ def test_websocket_typed_recitation(client, auth):
         assert summary["summary"]["total_questions"] == 6
 
 
-def test_websocket_rejects_missing_token(client):
+def test_websocket_correct_chlorophyll_answer_does_not_emit_trap(client, auth):
+    """The reported regression, exercised through the real browser socket.
+
+    The child's correct answer contains both "chlorophyll" and "food"; the
+    old bag-of-words trap matcher treated that as "chlorophyll is food" and
+    emitted a correction. A correct answer must get a verdict, not a trap.
+    """
+    from app.db import SessionLocal
+    from app.models import LearningSession
+
     created = client.post(
         "/api/sessions",
-        headers={"Authorization": "Bearer invalid"},
+        headers={"Authorization": f"Bearer {auth['access_token']}"},
+        json={"chapter_id": "chp-nutrition", "language": "en"},
+    )
+    assert created.status_code == 200, created.text
+    session_id = created.json()["session_id"]
+    # Start on the chlorophyll question without replaying photosynthesis.
+    with SessionLocal() as db:
+        session = db.get(LearningSession, session_id)
+        assert session is not None
+        session.current_question_index = 1
+        db.commit()
+
+    url = f"/ws/sessions/{session_id}?token={auth['access_token']}"
+    with client.websocket_connect(url) as socket:
+        assert socket.receive_json()["type"] == "ready"
+        assert socket.receive_json()["type"] == "assistant"
+        question = socket.receive_json()
+        assert question["type"] == "question"
+        assert "chlorophyll" in question["question"]["prompt"].lower()
+        assert socket.receive_json()["type"] == "assistant"
+
+        socket.send_json(
+            {
+                "type": "transcript",
+                "text": (
+                    "Chlorophyll is the green pigment found in chloroplasts. "
+                    "It traps sunlight so the plant can make food."
+                ),
+                "final": True,
+            }
+        )
+        events = []
+        for _ in range(10):
+            event = socket.receive_json()
+            events.append(event)
+            if event["type"] == "assistant":
+                break
+        types = [event["type"] for event in events]
+        assert "trap" not in types
+        assert "answer.reveal" in types
+        assert events[-1]["type"] == "assistant"
+        assert "not food" not in events[-1]["text"].lower()
+
+        socket.send_json({"type": "end"})
+
+
+def test_websocket_rejects_missing_token(client, auth):
+    created = client.post(
+        "/api/sessions",
+        headers={"Authorization": f"Bearer {auth['access_token']}"},
         json={"chapter_id": "chp-nutrition"},
     )
-    assert created.status_code == 401
+    assert created.status_code == 200, created.text
+    session_id = created.json()["session_id"]
+
+    # The name says WebSocket, so open one. The HTTP session-create check that
+    # used to live here left the voice socket's auth branch untested.
+    with client.websocket_connect(f"/ws/sessions/{session_id}") as socket:
+        message = socket.receive_json()
+        assert message == {"type": "error", "message": "Sign in first."}
