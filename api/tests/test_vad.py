@@ -7,8 +7,12 @@ from app.services.vad import create_vad
 
 
 def test_silero_is_default():
-    analyzer = create_vad(Settings())
-    assert type(analyzer).__name__ == "SileroVADAnalyzer"
+    from pipecat.audio.vad.silero import SileroVADAnalyzer
+
+    # Do not let the developer's api/.env pin VAD_PROVIDER and make this pass
+    # for the wrong reason.
+    analyzer = create_vad(Settings(_env_file=None))
+    assert isinstance(analyzer, SileroVADAnalyzer)
 
 
 def test_unknown_provider_fails_clearly():

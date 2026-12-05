@@ -228,7 +228,11 @@ def test_a_teacher_adds_a_student_by_email(client: TestClient):
     )
     assert added.status_code == 201, added.text
     assert added.json()["student_id"] == student_user["id"]
-    assert client.get("/api/classes/mine", headers=student).status_code == 200
+    mine = client.get("/api/classes/mine", headers=student)
+    assert mine.status_code == 200
+    # A 200 alone is true for every signed-in student, even one who was never
+    # enrolled. Assert the membership itself.
+    assert classroom_id in {row["id"] for row in mine.json()}
 
     duplicate = client.post(
         f"/api/teacher/classes/{classroom_id}/students",
