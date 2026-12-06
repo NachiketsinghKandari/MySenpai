@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ArrowRight, Flame, GraduationCap, Loader2, Mic, Sprout } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { readPendingJoin } from '../lib/join';
@@ -24,16 +24,22 @@ const DEMO_ACCOUNTS = [
 
 export function LoginPage() {
   const { signIn } = useAuth();
-  const [email, setEmail] = useState('aryan@mysenpai.app');
-  const [password, setPassword] = useState('mysenpai123');
+  // The fields are uncontrolled on purpose. A login form only needs their
+  // value when it submits; keeping React out of the input while the phone's
+  // IME composes a word means React can never rewrite the field mid-word and
+  // make the keyboard close.
+  const emailRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
-  async function submit(nextEmail = email, nextPassword = password) {
+  async function submit(nextEmail?: string, nextPassword?: string) {
+    const email = (nextEmail ?? emailRef.current?.value ?? '').trim();
+    const password = nextPassword ?? passwordRef.current?.value ?? '';
     setBusy(true);
     setError('');
     try {
-      await signIn(nextEmail, nextPassword);
+      await signIn(email, password);
       navigate(readPendingJoin() ? '/join' : '/', { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not sign in.');
@@ -88,24 +94,29 @@ export function LoginPage() {
             <label className="field">
               <span>Email</span>
               <input
+                ref={emailRef}
                 type="email"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
+                defaultValue="aryan@mysenpai.app"
                 autoComplete="email"
                 inputMode="email"
                 enterKeyHint="next"
                 autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
                 required
               />
             </label>
             <label className="field">
               <span>Password</span>
               <input
+                ref={passwordRef}
                 type="password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
+                defaultValue="mysenpai123"
                 autoComplete="current-password"
                 enterKeyHint="go"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
                 required
               />
             </label>
@@ -139,8 +150,8 @@ export function LoginPage() {
                   type="button"
                   className="demo-account"
                   onClick={() => {
-                    setEmail(account.email);
-                    setPassword(account.password);
+                    if (emailRef.current) emailRef.current.value = account.email;
+                    if (passwordRef.current) passwordRef.current.value = account.password;
                     void submit(account.email, account.password);
                   }}
                   disabled={busy}

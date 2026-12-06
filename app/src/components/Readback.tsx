@@ -86,7 +86,7 @@ export function Readback({
   nextLabel,
   copy = recitationCopy('en'),
   sectionRef,
-  onHeard,
+  onTyped,
   onSubmit,
   onRetry,
   onToggleTyping,
@@ -100,7 +100,7 @@ export function Readback({
   nextLabel: string;
   copy?: RecitationCopy;
   sectionRef?: RefObject<HTMLElement | null>;
-  onHeard: (text: string) => void;
+  onTyped: (text: string) => void;
   onSubmit: (text: string) => void;
   onRetry: () => void;
   onToggleTyping: () => void;
@@ -177,7 +177,7 @@ export function Readback({
           <textarea
             id="sayback-typed"
             value={heard}
-            onChange={(event) => onHeard(event.target.value)}
+            onChange={(event) => onTyped(event.target.value)}
             rows={3}
             placeholder={copy.readbackTypedPlaceholder}
           />

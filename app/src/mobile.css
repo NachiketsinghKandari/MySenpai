@@ -20,7 +20,6 @@ html {
 
 body {
   min-height: 100dvh;
-  min-height: var(--app-height);
 }
 
 .app-shell,
@@ -262,11 +261,16 @@ li {
     overflow-wrap: anywhere;
   }
 
+  /* The auth card is a normal top-aligned document on a phone. Centering it
+     makes the whole form jump when the keyboard changes the visible height,
+     which is how focus gets lost mid-word. */
   .auth-page {
-    min-height: var(--app-height, 100vh);
+    min-height: 100dvh;
   }
 
   .auth-panel {
+    align-content: start;
+    align-items: start;
     padding-bottom: calc(1.2rem + var(--safe-bottom));
   }
 }

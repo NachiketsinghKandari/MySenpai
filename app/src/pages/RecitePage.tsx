@@ -552,6 +552,18 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     setReveal(next);
   }
 
+  function setReadbackTranscript(text: string) {
+    const current = revealRef.current;
+    if (!current || current.mode !== 'say') return;
+    clearReadbackFinishTimer();
+    // Typing replaces the transcript. It is not an STT segment: merging it
+    // with the previous text duplicated words and rewrote the focused field
+    // on every keystroke, which closes the keyboard on mobile.
+    const next = { ...current, heard: text, done: false };
+    revealRef.current = next;
+    setReveal(next);
+  }
+
   function finishReadback() {
     const current = revealRef.current;
     if (!current || current.mode !== 'say' || current.phase !== 'say' || current.done) return;
@@ -1315,6 +1327,12 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     if (stageRef.current !== 'live' || summary) return;
     if (revealRef.current && revealRef.current.phase !== 'say') return;
     if (force) {
+      // Never yank the typed fallback away mid-sentence: unmounting the
+      // textarea closes the mobile keyboard. The child's answer wins.
+      if (typedOpenRef.current && document.activeElement?.id === 'recite-typed') {
+        setStatus('ready');
+        return;
+      }
       // Keep the ref in step immediately. Waiting for the effect lets a
       // concurrent auto-listen read `true` and bail out silently.
       typedOpenRef.current = false;
@@ -1516,9 +1534,12 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         if (typeof event.index === 'number') setIndex(event.index);
         if (typeof event.total === 'number') setTotal(event.total);
         setLiveTranscript('');
-        typedOpenRef.current = false;
-        setTypedOpen(false);
-        setDraft('');
+        // A question change must not throw away an answer being typed.
+        if (!(typedOpenRef.current && document.activeElement?.id === 'recite-typed')) {
+          typedOpenRef.current = false;
+          setTypedOpen(false);
+          setDraft('');
+        }
         return;
       case 'assistant': {
         const text = event.text ?? '';
@@ -2028,7 +2049,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
                   }
                   copy={copy}
                   sectionRef={revealSectionRef}
-                  onHeard={updateReadbackHeard}
+                  onTyped={setReadbackTranscript}
                   onSubmit={submitReadback}
                   onRetry={retryReadback}
                   onToggleTyping={() => setReadbackTyped((open) => !open)}

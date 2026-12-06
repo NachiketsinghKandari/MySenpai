@@ -94,7 +94,7 @@ export function JoinPage({ token }: { token?: string }) {
                   <input
                     type="text"
                     value={code}
-                    onChange={(event) => setCode(event.target.value.toUpperCase())}
+                    onChange={(event) => setCode(event.target.value)}
                     placeholder="K7M-2QX"
                     autoComplete="off"
                     autoCapitalize="characters"

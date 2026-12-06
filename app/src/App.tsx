@@ -5,6 +5,7 @@ import { ToastProvider } from './components/Toast';
 import { AuthProvider, useAuth } from './lib/auth';
 import { Link, navigate, useLocation } from './lib/router';
 import { primeVoices } from './lib/speech';
+import { appHeightFromViewport, shouldUpdateAppHeight } from './lib/viewport';
 import { LoginPage } from './pages/LoginPage';
 import { SignupPage } from './pages/SignupPage';
 import { JoinPage } from './pages/JoinPage';
@@ -177,18 +178,30 @@ function AppRoutes() {
 export default function App() {
   useEffect(() => {
     const root = document.documentElement;
-    const setHeight = () => {
-      const height = window.visualViewport?.height ?? window.innerHeight;
-      root.style.setProperty('--app-height', `${Math.round(height)}px`);
+    let applied = 0;
+    let frame = 0;
+
+    const apply = () => {
+      frame = 0;
+      const next = appHeightFromViewport(window.visualViewport, window.innerHeight);
+      if (next === null || !shouldUpdateAppHeight(next, applied)) return;
+      applied = next;
+      root.style.setProperty('--app-height', `${applied}px`);
     };
-    setHeight();
-    window.addEventListener('resize', setHeight);
-    window.addEventListener('orientationchange', setHeight);
-    window.visualViewport?.addEventListener('resize', setHeight);
+    const schedule = () => {
+      if (frame === 0) frame = window.requestAnimationFrame(apply);
+    };
+
+    apply();
+    window.addEventListener('resize', schedule);
+    window.addEventListener('orientationchange', schedule);
+    const viewport = window.visualViewport;
+    viewport?.addEventListener('resize', schedule);
     return () => {
-      window.removeEventListener('resize', setHeight);
-      window.removeEventListener('orientationchange', setHeight);
-      window.visualViewport?.removeEventListener('resize', setHeight);
+      if (frame !== 0) window.cancelAnimationFrame(frame);
+      window.removeEventListener('resize', schedule);
+      window.removeEventListener('orientationchange', schedule);
+      viewport?.removeEventListener('resize', schedule);
     };
   }, []);
 
