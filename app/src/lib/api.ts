@@ -645,7 +645,7 @@ export function teacherChapterRequest(chapterId: string) {
 
 export function updateTeacherChapterRequest(
   chapterId: string,
-  input: { title?: string; summary?: string },
+  input: { title?: string; summary?: string; language?: string },
 ) {
   return api<ApiTeacherChapterDetail>(
     `/api/teacher/chapters/${encodeURIComponent(chapterId)}`,

@@ -379,6 +379,7 @@ class TeacherChapterDetail(BaseModel):
 class TeacherChapterUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=2, max_length=160)
     summary: str | None = Field(default=None, max_length=400)
+    language: str | None = Field(default=None, max_length=20)
 
 
 class TeacherQuestionUpdate(BaseModel):

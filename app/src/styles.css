@@ -9559,6 +9559,11 @@ textarea {
   margin: 4px 0 10px;
 }
 
+.teacher-chapter-language-field {
+  max-width: 240px;
+  margin-bottom: 10px;
+}
+
 .teacher-chapter-note {
   display: block;
   margin: 0 0 24px;

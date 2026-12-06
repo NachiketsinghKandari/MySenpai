@@ -16,6 +16,7 @@ from fastapi.responses import FileResponse, RedirectResponse
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
+from ..config import VOICE_LANGUAGES
 from ..deps import CurrentUser, DbSession
 from ..models import (
     Assignment,
@@ -513,6 +514,14 @@ def update_chapter(
         chapter.title = title
     if payload.summary is not None:
         chapter.summary = payload.summary.strip()
+    if payload.language is not None:
+        language = payload.language.strip().lower()
+        if language not in VOICE_LANGUAGES:
+            raise HTTPException(
+                status_code=400,
+                detail="Choose English, Hindi, Hinglish, or Marathi.",
+            )
+        chapter.language = language
     db.commit()
     return _teacher_chapter_detail(db, user, chapter)
 

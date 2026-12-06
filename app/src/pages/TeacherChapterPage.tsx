@@ -17,6 +17,17 @@ interface SideDraft {
   points: string;
 }
 
+const CHAPTER_LANGUAGES = [
+  { value: 'en', label: 'English' },
+  { value: 'hi', label: 'Hindi' },
+  { value: 'hinglish', label: 'Hinglish' },
+  { value: 'mr', label: 'Marathi' },
+] as const;
+
+function languageLabel(value: string): string {
+  return CHAPTER_LANGUAGES.find((item) => item.value === value)?.label ?? value;
+}
+
 interface QuestionDraft {
   prompt: string;
   answer: string;
@@ -97,6 +108,7 @@ export function TeacherChapterPage({ chapterId }: { chapterId: string }) {
   const [loadError, setLoadError] = useState('');
   const [editing, setEditing] = useState(false);
   const [titleDraft, setTitleDraft] = useState('');
+  const [languageDraft, setLanguageDraft] = useState('en');
   const [drafts, setDrafts] = useState<Record<string, QuestionDraft>>({});
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
@@ -108,6 +120,7 @@ export function TeacherChapterPage({ chapterId }: { chapterId: string }) {
         if (cancelled) return;
         setDetail(result);
         setTitleDraft(result.title);
+        setLanguageDraft(result.language || 'en');
         setDrafts(makeDrafts(result));
       })
       .catch((err) => {
@@ -125,23 +138,28 @@ export function TeacherChapterPage({ chapterId }: { chapterId: string }) {
   const dirty = useMemo(() => {
     if (!detail) return false;
     if (titleDraft.trim() !== detail.title) return true;
+    if (languageDraft !== (detail.language || 'en')) return true;
     return detail.questions.some(
       (question) =>
         drafts[question.id] && !sameDraft(drafts[question.id], question),
     );
-  }, [detail, drafts, titleDraft]);
+  }, [detail, drafts, titleDraft, languageDraft]);
 
   const complete = useMemo(() => {
     if (!detail) return false;
     if (titleDraft.trim().length < 2) return false;
+    if (!CHAPTER_LANGUAGES.some((item) => item.value === languageDraft)) {
+      return false;
+    }
     return detail.questions.every(
       (question) => drafts[question.id] && draftIsComplete(drafts[question.id]),
     );
-  }, [detail, drafts, titleDraft]);
+  }, [detail, drafts, titleDraft, languageDraft]);
 
   function startEditing() {
     if (!detail) return;
     setTitleDraft(detail.title);
+    setLanguageDraft(detail.language || 'en');
     setDrafts(makeDrafts(detail));
     setSaveError('');
     setEditing(true);
@@ -150,6 +168,7 @@ export function TeacherChapterPage({ chapterId }: { chapterId: string }) {
   function stopEditing() {
     if (!detail) return;
     setTitleDraft(detail.title);
+    setLanguageDraft(detail.language || 'en');
     setDrafts(makeDrafts(detail));
     setSaveError('');
     setEditing(false);
@@ -188,10 +207,15 @@ export function TeacherChapterPage({ chapterId }: { chapterId: string }) {
     setSaving(true);
     setSaveError('');
     try {
+      const chapterPatch: { title?: string; language?: string } = {};
       if (titleDraft.trim() !== detail.title) {
-        await updateTeacherChapterRequest(chapterId, {
-          title: titleDraft.trim(),
-        });
+        chapterPatch.title = titleDraft.trim();
+      }
+      if (languageDraft !== (detail.language || 'en')) {
+        chapterPatch.language = languageDraft;
+      }
+      if (Object.keys(chapterPatch).length > 0) {
+        await updateTeacherChapterRequest(chapterId, chapterPatch);
       }
       for (const question of detail.questions) {
         const draft = drafts[question.id];
@@ -206,6 +230,7 @@ export function TeacherChapterPage({ chapterId }: { chapterId: string }) {
       const next = await teacherChapterRequest(chapterId);
       setDetail(next);
       setTitleDraft(next.title);
+      setLanguageDraft(next.language || 'en');
       setDrafts(makeDrafts(next));
       setEditing(false);
       toast('Chapter saved.', 'success');
@@ -243,21 +268,39 @@ export function TeacherChapterPage({ chapterId }: { chapterId: string }) {
             {detail.class_level} {detail.subject_name}
           </p>
           {editing ? (
-            <label className="field teacher-chapter-title-field">
-              <span>Chapter name</span>
-              <input
-                value={titleDraft}
-                onChange={(event) => setTitleDraft(event.target.value)}
-                maxLength={160}
-                placeholder="Chapter name"
-              />
-            </label>
+            <>
+              <label className="field teacher-chapter-title-field">
+                <span>Chapter name</span>
+                <input
+                  value={titleDraft}
+                  onChange={(event) => setTitleDraft(event.target.value)}
+                  maxLength={160}
+                  placeholder="Chapter name"
+                />
+              </label>
+              <label className="field teacher-chapter-language-field">
+                <span>Language</span>
+                <select
+                  value={languageDraft}
+                  onChange={(event) => setLanguageDraft(event.target.value)}
+                >
+                  {CHAPTER_LANGUAGES.map((item) => (
+                    <option key={item.value} value={item.value}>
+                      {item.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </>
           ) : (
             <h1>{detail.title}</h1>
           )}
           <p className="studio-facts">
-            {detail.question_count} question
-            {detail.question_count === 1 ? '' : 's'}
+            <span>
+              {detail.question_count} question
+              {detail.question_count === 1 ? '' : 's'}
+            </span>
+            <span>{languageLabel(detail.language)}</span>
           </p>
         </div>
         {detail.can_edit && (

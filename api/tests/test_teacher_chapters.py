@@ -152,6 +152,39 @@ def test_blank_title_is_rejected(client: TestClient):
         _remove_temp_chapter()
 
 
+def test_a_teacher_changes_the_chapter_language(client: TestClient):
+    _temp_chapter("usr-meera")
+    try:
+        headers = _login(client, "meera@mysenpai.app")
+        response = client.patch(
+            "/api/teacher/chapters/chp-teacher-edit-test",
+            headers=headers,
+            json={"language": "hi"},
+        )
+        assert response.status_code == 200, response.text
+        assert response.json()["language"] == "hi"
+        with SessionLocal() as db:
+            chapter = db.get(Chapter, "chp-teacher-edit-test")
+            assert chapter is not None
+            assert chapter.language == "hi"
+    finally:
+        _remove_temp_chapter()
+
+
+def test_an_unknown_language_is_rejected(client: TestClient):
+    _temp_chapter("usr-meera")
+    try:
+        headers = _login(client, "meera@mysenpai.app")
+        response = client.patch(
+            "/api/teacher/chapters/chp-teacher-edit-test",
+            headers=headers,
+            json={"language": "fr"},
+        )
+        assert response.status_code == 400
+    finally:
+        _remove_temp_chapter()
+
+
 def test_a_corrected_answer_rebuilds_the_grader_chunks(client: TestClient):
     _temp_chapter("usr-meera")
     try:
