@@ -459,12 +459,8 @@ class VoiceRunner:
             # starts streaming PCM frames.
             await asyncio.sleep(0.2)
 
-        intro = copy_for(self.session.language)["greet"].format(
-            name=self.user.name,
-            tutor=self.settings.tutor_name,
-            chapter=self.chapter.title,
-        )
-        await self.speak(intro)
+        # Start with the first question; the setup screen already introduced
+        # the chapter. A greeting repeated for every chapter is noise.
         await self.ask_current()
 
         try:

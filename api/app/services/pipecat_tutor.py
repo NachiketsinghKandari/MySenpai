@@ -627,12 +627,10 @@ class TutorProcessor(FrameProcessor):
             return
         self.started = True
         await self.send_ready()
-        intro = copy_for(self.session.language)["greet"].format(
-            name=self.user.name,
-            tutor=self.tutor_name,
-            chapter=self.chapter.title,
-        )
-        await self.ask_current(intro=intro)
+        # No spoken introduction. The setup screen already says what this is;
+        # repeating "Hi, I am Tara, let's recite..." for every chapter is noise.
+        # Start with the first question.
+        await self.ask_current()
 
     def _prepare_question(self, question: Question, progress: QuestionProgress) -> tuple[dict, dict]:
         progress.missing_labels = [
