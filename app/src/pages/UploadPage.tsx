@@ -95,7 +95,7 @@ function hasIncompleteComparison(item: ApiExtractedQuestion): boolean {
 
 export function UploadPage() {
   const { user } = useAuth();
-  const [tab, setTab] = useState<SourceTab>('text');
+  const [tab, setTab] = useState<SourceTab>('photos');
   const [text, setText] = useState('');
   const [title, setTitle] = useState('');
   const [files, setFiles] = useState<File[]>([]);
@@ -283,20 +283,20 @@ export function UploadPage() {
             <button
               type="button"
               role="tab"
-              aria-selected={tab === 'text'}
-              className={tab === 'text' ? 'is-selected' : ''}
-              onClick={() => setTab('text')}
-            >
-              <FileText size={16} aria-hidden="true" /> Paste text
-            </button>
-            <button
-              type="button"
-              role="tab"
               aria-selected={tab === 'photos'}
               className={tab === 'photos' ? 'is-selected' : ''}
               onClick={() => setTab('photos')}
             >
               <Camera size={16} aria-hidden="true" /> Photos
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'text'}
+              className={tab === 'text' ? 'is-selected' : ''}
+              onClick={() => setTab('text')}
+            >
+              <FileText size={16} aria-hidden="true" /> Paste text
             </button>
           </div>
 
