@@ -19,6 +19,14 @@ const FOCUSABLE =
 export function Modal({ open, onClose, title, eyebrow, children, footer, size = 'md' }: ModalProps) {
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
+  // Callers pass an inline `onClose`. Reading it through a ref keeps the
+  // focus-trap effect tied to `open` only: if it re-ran on every parent
+  // render, it would yank focus back to the panel on each keystroke and the
+  // mobile keyboard would slam shut mid-word.
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     if (!open) return;
@@ -26,12 +34,16 @@ export function Modal({ open, onClose, title, eyebrow, children, footer, size = 
     const previous = document.activeElement as HTMLElement | null;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    panelRef.current?.focus();
+    // A field may have taken focus while mounting (autoFocus). Leave it there
+    // instead of bouncing focus to the panel.
+    if (!panelRef.current?.contains(document.activeElement)) {
+      panelRef.current?.focus();
+    }
 
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') {
         event.preventDefault();
-        onClose();
+        onCloseRef.current();
         return;
       }
       if (event.key !== 'Tab') return;
@@ -60,7 +72,7 @@ export function Modal({ open, onClose, title, eyebrow, children, footer, size = 
       document.body.style.overflow = previousOverflow;
       previous?.focus();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 

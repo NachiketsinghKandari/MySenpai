@@ -71,6 +71,12 @@ export function InstallApp({ variant }: InstallAppProps) {
 function InstallSheet({ onClose }: { onClose: () => void }) {
   const panelRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
+  // The caller passes an inline dismiss handler; keep it out of the effect
+  // deps so the sheet does not re-run its focus trap on every parent render.
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
@@ -81,7 +87,7 @@ function InstallSheet({ onClose }: { onClose: () => void }) {
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') {
         event.preventDefault();
-        onClose();
+        onCloseRef.current();
         return;
       }
       if (event.key !== 'Tab') return;
@@ -111,7 +117,7 @@ function InstallSheet({ onClose }: { onClose: () => void }) {
       document.body.style.overflow = previousOverflow;
       previous?.focus();
     };
-  }, [onClose]);
+  }, []);
 
   return createPortal(
     <div

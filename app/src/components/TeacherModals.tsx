@@ -69,7 +69,6 @@ export function CreateClassModal({ open, onClose }: CreateClassModalProps) {
               setError('');
             }}
             placeholder="e.g. 6A Marigolds"
-            autoFocus
           />
         </label>
         <div className="field-row">
@@ -189,7 +188,6 @@ export function AddStudentModal({ open, onClose, presetClassId }: AddStudentModa
                 setError('');
               }}
               placeholder="e.g. Riya Nair"
-              autoFocus
             />
           </label>
           {error && (

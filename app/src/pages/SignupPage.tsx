@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ArrowLeft, Loader2, Sprout } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { readPendingJoin } from '../lib/join';
@@ -8,15 +8,21 @@ const CLASS_LEVELS = ['Class 6', 'Class 7', 'Class 8'];
 
 export function SignupPage() {
   const { signUp } = useAuth();
+  // Uncontrolled text fields: React reads them once on submit, so it can
+  // never rewrite them while the phone's IME composes a word (which can close
+  // the on-screen keyboard).
+  const nameRef = useRef<HTMLInputElement>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
   const [role, setRole] = useState<'student' | 'teacher'>('student');
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
   const [classLevel, setClassLevel] = useState('Class 7');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
   async function submit() {
+    const name = nameRef.current?.value ?? '';
+    const email = (emailRef.current?.value ?? '').trim();
+    const password = passwordRef.current?.value ?? '';
     setBusy(true);
     setError('');
     try {
@@ -91,9 +97,8 @@ export function SignupPage() {
             <label className="field">
               <span>Name</span>
               <input
+                ref={nameRef}
                 type="text"
-                value={name}
-                onChange={(event) => setName(event.target.value)}
                 autoComplete="name"
                 enterKeyHint="next"
                 maxLength={120}
@@ -104,13 +109,14 @@ export function SignupPage() {
             <label className="field">
               <span>Email</span>
               <input
+                ref={emailRef}
                 type="email"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
                 autoComplete="email"
                 inputMode="email"
                 enterKeyHint="next"
                 autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
                 required
               />
             </label>
@@ -118,11 +124,13 @@ export function SignupPage() {
             <label className="field">
               <span>Password</span>
               <input
+                ref={passwordRef}
                 type="password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
                 autoComplete="new-password"
                 enterKeyHint="done"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
                 minLength={8}
                 required
               />
