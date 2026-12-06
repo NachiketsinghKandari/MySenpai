@@ -187,7 +187,7 @@ class Settings(BaseSettings):
     # back to local disk for development.
     # How many photographed pages one chapter may include. Vision calls dominate
     # ingestion cost, so this is the env knob. The API caps it at 50.
-    chapter_max_pages: int = 10
+    chapter_max_pages: int = 20
 
     object_storage: str = "auto"  # auto | r2 | local | off
     storage_local_dir: str = "./data/storage"

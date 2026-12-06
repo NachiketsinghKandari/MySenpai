@@ -141,8 +141,8 @@ Tunnel). Five things that are not optional:
    default is still in place.
 3. **Origins.** Set `WEB_ORIGIN` and `ALLOWED_ORIGINS` to the real public
    origin, e.g. `https://demo.example.com`.
-4. **Upload size.** `app/nginx.conf` caps a request at 25 MB. Raise
-   `client_max_body_size` if ten phone photos can exceed it.
+4. **Upload size.** `app/nginx.conf` caps a request at 180 MB, enough for
+   twenty phone photos. Raise `client_max_body_size` if that is not enough.
 5. **One volume, one seed.** Keep the `mysenpai-data` volume. Delete it only
    when you want a fresh database; the seed runs on an empty one.
 

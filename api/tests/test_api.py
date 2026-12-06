@@ -36,7 +36,7 @@ def test_home_and_chapter(client, headers):
 def test_material_limits_are_exposed_to_the_upload_ui(client, headers):
     response = client.get("/api/materials/limits", headers=headers)
     assert response.status_code == 200, response.text
-    assert response.json()["max_pages"] == 10
+    assert response.json()["max_pages"] == 20
 
 
 def test_chapter_study_exposes_answers_but_detail_does_not(client, headers):
