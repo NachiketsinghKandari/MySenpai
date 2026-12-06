@@ -1932,6 +1932,14 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       ? question.follow_up
       : localizedPrompt(question, language) ||
         localizedPrompt(detail.questions[0], language);
+  const landedPoints = (progress?.landed ?? []).filter(Boolean);
+  const saidTotal = landedPoints.length + (progress?.missing?.length ?? 0);
+  const showPointsSaid =
+    stage === 'live' &&
+    !reveal &&
+    !summary &&
+    question?.kind === 'compare' &&
+    landedPoints.length > 0;
 
   return (
     <div className="recite-live-page">
@@ -2067,6 +2075,23 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
             ) : (
               <div className="question-copy">
                 <h1 className="exam-question-text">{prompt}</h1>
+                {showPointsSaid && (
+                  <div className="recite-points-said">
+                    <p className="recite-points-count">
+                      {copy.pointsSaid(landedPoints.length, saidTotal)}
+                    </p>
+                    <div className="recite-chips">
+                      {landedPoints.slice(0, 6).map((point, pointIndex) => (
+                        <span
+                          className="recite-chip is-landed"
+                          key={`${point}-${pointIndex}`}
+                        >
+                          {point}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
                 {isSpeaking && <p className="speaking-hint">{copy.speakingHint}</p>}
               </div>
             )}

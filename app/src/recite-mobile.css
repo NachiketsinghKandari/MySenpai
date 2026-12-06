@@ -175,6 +175,11 @@
     padding-bottom: 8px;
   }
 
+  .recite-points-said {
+    margin-top: 8px;
+    padding-top: 8px;
+  }
+
   .exam-question-text {
     font-size: clamp(1.4rem, 6.6vw, 1.9rem);
     line-height: 1.14;
