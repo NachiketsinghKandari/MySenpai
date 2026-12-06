@@ -44,6 +44,39 @@ router = APIRouter(tags=["voice"])
 
 logger = logging.getLogger(__name__)
 
+
+class RecoveringSarvamTTSService(SarvamTTSService):
+    """Sarvam's WebSocket can reject one long answer and then stop speaking.
+
+    The text itself is valid: the same answer succeeds over REST and on a fresh
+    socket. The long-lived session is what goes bad after an interruption. On
+    the first server-side TTS error, throw the socket away and reconnect so the
+    next line still has a voice instead of the pipeline writing the service off
+    after three silent contexts.
+    """
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self._recovering = False
+
+    async def push_error(self, error_msg: str, *args, **kwargs):
+        await super().push_error(error_msg, *args, **kwargs)
+        if self._recovering or not error_msg.startswith("TTS Error:"):
+            return
+        self._recovering = True
+        self.create_task(self._recover_after_tts_error(), name="sarvam-tts-recover")
+
+    async def _recover_after_tts_error(self) -> None:
+        try:
+            await self._disconnect()
+            await self._connect()
+            await self.set_usable(True)
+            logger.info("Reconnected Sarvam TTS after a server error")
+        except Exception:
+            logger.exception("Could not reconnect Sarvam TTS")
+        finally:
+            self._recovering = False
+
 STT_LANGUAGES = {
     "en": Language.EN_IN,
     "hi": Language.HI_IN,
@@ -63,14 +96,17 @@ DEEPGRAM_LANGUAGES = {
 }
 
 TTS_LANGUAGES = {
-    "en": "en-IN",
+    # English chapters use the Hinglish companion voice: the material is
+    # Indian classroom English with Indian names, and the hi-IN model handles
+    # that better than the pure en-IN edtech voice.
+    "en": "hi-IN",
     "hi": "hi-IN",
     "hinglish": "hi-IN",
     "mr": "mr-IN",
 }
 
 TTS_VOICES = {
-    "en": "aparna_en_edtech",
+    "en": "ishita_enhi_companion",
     "hi": "aparna_hi_customer",
     "hinglish": "ishita_enhi_companion",
     "mr": "ishita_mr_conversational",
@@ -243,7 +279,7 @@ async def pipecat_voice_session(
             ),
         )
 
-    tts = SarvamTTSService(
+    tts = RecoveringSarvamTTSService(
         api_key=settings.sarvam_api_key or "",
         sample_rate=24000,
         settings=SarvamTTSService.Settings(

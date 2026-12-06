@@ -69,6 +69,61 @@ def test_hindi_recitation_uses_the_hindi_voice_not_the_english_one():
     assert tts.language_code_for("hinglish") == "hi-IN"
 
 
+def test_english_recitation_uses_the_hinglish_companion_voice():
+    tts = SarvamTTS(
+        SimpleNamespace(
+            sarvam_api_key="test-key",
+            sarvam_tts_speaker="aparna_en_edtech",
+            sarvam_tts_language="en-IN",
+            sarvam_tts_pace=1.2,
+            sarvam_tts_pace_indic=1.0,
+        )
+    )
+    assert tts.speaker_for("en") == "ishita_enhi_companion"
+    assert tts.language_code_for("en") == "hi-IN"
+
+
+def test_pipecat_recitation_maps_english_to_hinglish():
+    from app.routers.pipecat_ws import TTS_LANGUAGES, TTS_VOICES
+
+    assert TTS_VOICES["en"] == "ishita_enhi_companion"
+    assert TTS_LANGUAGES["en"] == "hi-IN"
+
+
+def test_sarvam_tts_reconnects_after_a_server_error(monkeypatch):
+    import asyncio
+
+    from pipecat.services.sarvam.tts import SarvamTTSService
+
+    from app.routers.pipecat_ws import RecoveringSarvamTTSService
+
+    service = RecoveringSarvamTTSService.__new__(RecoveringSarvamTTSService)
+    service._recovering = False
+    pushed: list[str] = []
+    tasks: list[str] = []
+
+    async def fake_push_error(_self, error_msg, *args, **kwargs):
+        pushed.append(error_msg)
+
+    def fake_create_task(coroutine, name=None):
+        tasks.append(name or "")
+        coroutine.close()
+
+    monkeypatch.setattr(SarvamTTSService, "push_error", fake_push_error)
+    monkeypatch.setattr(service, "create_task", fake_create_task, raising=False)
+
+    asyncio.run(service.push_error("TTS Error: Text must contain a character"))
+    assert pushed == ["TTS Error: Text must contain a character"]
+    assert tasks == ["sarvam-tts-recover"]
+    assert service._recovering is True
+
+    # A transport error is left to Pipecat's own reconnect path.
+    service._recovering = False
+    tasks.clear()
+    asyncio.run(service.push_error("WebSocket closed"))
+    assert tasks == []
+
+
 def test_readback_uses_sarvam_for_the_chapter_language():
     with_sarvam = SimpleNamespace(sarvam_ready=True)
     without_sarvam = SimpleNamespace(sarvam_ready=False)
