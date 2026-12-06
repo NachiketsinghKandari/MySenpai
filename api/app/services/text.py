@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from functools import lru_cache
 
 # Used by phrase matching. Deliberately small: adding words here makes the
 # 75% token overlap looser and would change what counts as a landed point.
@@ -128,6 +129,130 @@ def content_words(text: str) -> list[str]:
     return [token for token in tokens(text) if token not in _FILLER and len(token) > 1]
 
 
+# A small set of irregular forms that a suffix rule cannot recover. Kept to
+# grammar variants, not synonyms: "leaves" is the plural of "leaf"; "near" is
+# not a form of "attached".
+_IRREGULARS = {
+    "ate": "eat",
+    "been": "be",
+    "being": "be",
+    "bought": "buy",
+    "brought": "bring",
+    "built": "build",
+    "came": "come",
+    "caught": "catch",
+    "children": "child",
+    "did": "do",
+    "died": "die",
+    "does": "do",
+    "doing": "do",
+    "done": "do",
+    "dying": "die",
+    "eaten": "eat",
+    "fed": "feed",
+    "feet": "foot",
+    "felt": "feel",
+    "found": "find",
+    "gave": "give",
+    "given": "give",
+    "grew": "grow",
+    "grown": "grow",
+    "goes": "go",
+    "going": "go",
+    "had": "have",
+    "has": "have",
+    "held": "hold",
+    "kept": "keep",
+    "knew": "know",
+    "known": "know",
+    "knives": "knife",
+    "leaves": "leaf",
+    "lost": "lose",
+    "lying": "lie",
+    "made": "make",
+    "meant": "mean",
+    "men": "man",
+    "met": "meet",
+    "mice": "mouse",
+    "paid": "pay",
+    "ran": "run",
+    "said": "say",
+    "saw": "see",
+    "seen": "see",
+    "sent": "send",
+    "stood": "stand",
+    "taught": "teach",
+    "teeth": "tooth",
+    "told": "tell",
+    "took": "take",
+    "taken": "take",
+    "thought": "think",
+    "tied": "tie",
+    "tying": "tie",
+    "understood": "understand",
+    "used": "use",
+    "using": "use",
+    "was": "be",
+    "were": "be",
+    "wolves": "wolf",
+    "women": "woman",
+    "won": "win",
+    "wrote": "write",
+    "written": "write",
+}
+
+
+@lru_cache(maxsize=4096)
+def _word_variants(word: str) -> frozenset[str]:
+    """Common inflected forms of one word, for matching only.
+
+    This is deliberately conservative. It strips plural, past-tense and
+    continuous endings, then restores a trailing "e" so "make", "makes" and
+    "making" meet at the same place. It does not replace one content word with
+    another: "near" and "attached" stay different.
+    """
+    word = (word or "").casefold()
+    variants = {word}
+    irregular = _IRREGULARS.get(word)
+    if irregular:
+        variants.add(irregular)
+    if len(word) < 3 or not word.isascii() or not word.isalpha():
+        return frozenset(variants)
+
+    if word.endswith("ies") and len(word) > 4:
+        variants.add(word[:-3] + "y")
+    if word.endswith("ied") and len(word) > 4:
+        variants.add(word[:-3] + "y")
+    if word.endswith("es") and len(word) > 4:
+        variants.add(word[:-2])
+    if word.endswith("s") and not word.endswith("ss") and len(word) > 3:
+        variants.add(word[:-1])
+    if word.endswith("ed") and len(word) > 4:
+        base = word[:-2]
+        variants.update({base, base + "e"})
+        if len(base) > 2 and base[-1] == base[-2] and base[-1] not in "aeiou":
+            variants.add(base[:-1])
+    if word.endswith("ing") and len(word) > 5:
+        base = word[:-3]
+        variants.update({base, base + "e"})
+        if len(base) > 2 and base[-1] == base[-2] and base[-1] not in "aeiou":
+            variants.add(base[:-1])
+    if word.endswith("e") and len(word) > 3:
+        variants.add(word[:-1])
+    return frozenset(variants)
+
+
+def same_word(first: str, second: str) -> bool:
+    """True when two tokens are the same word or a small grammar variant.
+
+    Used by rote matching so a plural or tense slip does not force a child to
+    repeat a point. A different content word is still a different word.
+    """
+    if first == second:
+        return True
+    return bool(_word_variants(first) & _word_variants(second))
+
+
 def count_words(text: str) -> int:
     return len((text or "").split())
 
@@ -194,6 +319,7 @@ __all__ = [
     "merge_transcript",
     "natural_list",
     "normalize",
+    "same_word",
     "sentence_case",
     "tokens",
 ]

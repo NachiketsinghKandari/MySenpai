@@ -15,7 +15,7 @@ from .coaching import (
     recast_chunk_message,
     too_short_message,
 )
-from .text import STOPWORDS, content_words, natural_list, normalize
+from .text import STOPWORDS, content_words, natural_list, normalize, same_word
 
 # Words that turn a trap phrase into its opposite. Kept explicit even though a
 # negator is also a content word, so the guard survives a future STOPWORDS edit.
@@ -202,7 +202,7 @@ def _ordered_spans(normalized_text: str, phrase: str) -> list[tuple[int, int]]:
     needle_set = set(needle)
     spans: list[tuple[int, int]] = []
     for start in range(len(text_tokens)):
-        if text_tokens[start] != needle[0]:
+        if not same_word(text_tokens[start], needle[0]):
             continue
         previous = start
         gaps: list[list[str]] = []
@@ -210,7 +210,7 @@ def _ordered_spans(normalized_text: str, phrase: str) -> list[tuple[int, int]]:
         for token in needle[1:]:
             found = -1
             for index in range(previous + 1, len(text_tokens)):
-                if text_tokens[index] == token:
+                if same_word(text_tokens[index], token):
                     found = index
                     break
             if found < 0:
@@ -531,7 +531,7 @@ def _lcs_length(first: list[str], second: list[str]) -> int:
     for word in first:
         current = [0]
         for index, other in enumerate(second, start=1):
-            if word == other:
+            if same_word(word, other):
                 current.append(previous[index - 1] + 1)
             else:
                 current.append(max(previous[index], current[-1]))
@@ -606,7 +606,7 @@ def _negated_chunk(chunk: dict, text: str) -> bool:
             continue
         needle_set = set(needle)
         for start in range(len(text_tokens)):
-            if text_tokens[start] != needle[0]:
+            if not same_word(text_tokens[start], needle[0]):
                 continue
             previous = start
             gaps: list[list[str]] = []
@@ -614,7 +614,7 @@ def _negated_chunk(chunk: dict, text: str) -> bool:
             for token in needle[1:]:
                 found = -1
                 for index in range(previous + 1, len(text_tokens)):
-                    if text_tokens[index] == token:
+                    if same_word(text_tokens[index], token):
                         found = index
                         break
                 if found < 0:
@@ -816,16 +816,19 @@ def _trap_phrase_present(text: str, phrase: str) -> bool:
     text_tokens = normalized_text.split()
     previous = -1
     for token in phrase_tokens:
-        try:
-            index = text_tokens.index(token, previous + 1)
-        except ValueError:
+        found = -1
+        for index in range(previous + 1, len(text_tokens)):
+            if same_word(text_tokens[index], token):
+                found = index
+                break
+        if found < 0:
             return False
-        gap = text_tokens[previous + 1 : index]
+        gap = text_tokens[previous + 1 : found]
         if previous >= 0 and any(word not in STOPWORDS for word in gap):
             return False
         if _NEGATORS.intersection(gap):
             return False
-        previous = index
+        previous = found
     return True
 
 

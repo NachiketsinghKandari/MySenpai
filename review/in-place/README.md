@@ -13,7 +13,9 @@ This folder records the UI and behaviour change from the 6 Dec feedback.
 
 ## After
 
-- Every point is matched **exactly** against the chunk label, its child-facing `spoken` wording, or an authored `accepts` variant. There is no bag-of-words credit for a deviation.
+- Every point is matched **exactly** on its content words, against the chunk label, its child-facing `spoken` wording, or an authored `accepts` variant. There is no bag-of-words credit for a different content word.
+- Fillers and small grammar slips are not corrected. `um`, `uh` and `like` are extra words between the point's words, and `same_word` treats plural, tense and "-ing" forms as the same word: *"plants makes their own food"* still counts.
+- Content remains strict: *"industries are near home"* does not pass for *"small industries are attached to home"*, and *"glow and produce light"* does not pass for *"give out light"*.
 - A deviation is corrected **on that point only**. Tara does not say "almost" or "say it exactly" and does not read the point cold; she echoes the child's own words and nudges the next few:
   - Child: *"industries are near home"* → Tara: **"Industries are attached to home."**
   - The child repeats it; it turns green and the lesson continues from the next missing point.
@@ -39,6 +41,8 @@ The first revision of this branch said *"Almost. Say it exactly: …"*. That wra
 
 The recast is bare: no "almost", no "say it exactly", no question mark. It is sentence-cased and ends with a stop. The overlap is taken from words the child actually said; the nudge starts at the first content word that differs.
 
+A grammar slip is not a correction. *"Plants makes their own food"* lands the point, and *"plants make meal for themselves"* is nudged only on the content word (*meal* → *food*), not on *make* → *making*.
+
 ## Screenshots
 
 Live practice rail — yellow is a deviation, green is exact:
@@ -61,9 +65,10 @@ Reading page target after clicking a weak spot:
 
 ## Verification
 
-- `cd api && .venv/bin/python -m pytest -q` — 409 passed
+- `cd api && .venv/bin/python -m pytest -q` — 415 passed
 - `cd app && npm test` — 59 passed
 - `cd app && npm run build` — passes
 - `node .opencode/skills/interface-craft/scripts/audit-ui.mjs` — 0 hard bans, 0 un-authored tells
 - `python3 scripts/smoke.py --base http://127.0.0.1:8010` — 7/7 PASS
 - End-to-end WS: *"plants make their own meal"* → **"Plants making their own food."**; the same answer again → **"Say it with me: …"**; the exact point → next cue.
+- End-to-end WS: a full answer with *"um"*, *"uh"* and *"plants makes their own food"* → **"That's right — you explained it fully."**

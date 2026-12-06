@@ -66,6 +66,21 @@ def test_trap_corrects_the_wrong_claim_and_keeps_the_right_point():
     assert result.chunk_states["makes food"] == "wrong"
 
 
+def test_a_trap_with_a_grammar_slip_is_still_caught():
+    result = evaluate_answer(
+        question(),
+        "Plants gets foods from soils and use sunlight.",
+        landed=[],
+        stage="ask",
+        attempts=0,
+    )
+
+    assert result.trap is not None
+    assert "uses sunlight" in result.landed
+    assert "makes food" in result.missing
+    assert result.chunk_states["makes food"] == "wrong"
+
+
 def test_partial_gets_next_phrase_not_full_answer():
     q = question()
     result = evaluate_answer(
@@ -768,11 +783,45 @@ def test_a_repeated_near_miss_gets_a_stronger_line_not_silence():
     assert second.meta["correction_tries"][label] == 2
 
 
+def test_fillers_and_small_grammar_slips_still_count_as_recitation():
+    """Umms, ahs and "industry/industries" are not content errors."""
+    q = industry_home_question()
+    label = "small industries are attached to home"
+    result = evaluate_answer(
+        q,
+        "um small industry, uh, are attach to home",
+        landed=[],
+        stage="collect",
+        attempts=0,
+    )
+
+    assert result.landed == [label]
+    assert result.chunk_states[label] == "correct"
+    assert label not in result.missing
+
+
+def test_a_grammar_slip_does_not_credit_a_different_content_word():
+    """Leniency on inflection must not reopen the "near home" hole."""
+    q = industry_home_question()
+    label = "small industries are attached to home"
+    result = evaluate_answer(
+        q,
+        "small industry are near home",
+        landed=[],
+        stage="collect",
+        attempts=0,
+    )
+
+    assert result.landed == []
+    assert result.chunk_states[label] == "near"
+    assert "Small industries are attached to home." in result.assistant_text
+
+
 def test_a_negated_point_is_wrong_not_near():
     q = industry_home_question()
     result = evaluate_answer(
         q,
-        "small industries are not attached to home",
+        "small industry are not attach to home",
         landed=[],
         stage="collect",
         attempts=0,

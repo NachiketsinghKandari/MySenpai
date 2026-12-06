@@ -20,7 +20,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from .text import STOPWORDS, normalize, sentence_case
+from .text import STOPWORDS, normalize, same_word, sentence_case
 
 DEFAULT_OVERLAP_WORDS = 3
 DEFAULT_NUDGE_WORDS = 3
@@ -86,7 +86,7 @@ def _stop(token: str) -> bool:
 
 def _find(token: str, heard: list[str], start: int) -> int:
     for index in range(max(0, start), len(heard)):
-        if heard[index] == token:
+        if same_word(heard[index], token):
             return index
     return -1
 
@@ -148,10 +148,13 @@ def _overlap(
     while (
         row >= 0
         and column >= 0
-        and expected[row] == heard[column]
+        and same_word(expected[row], heard[column])
         and len(words) < limit
     ):
-        words.insert(0, heard[column])
+        # Use the point's surface form, not the child's slip. The overlap is
+        # the child's words, but "industry" becomes "industries" and "make"
+        # becomes "making"; the child hears the point, not their own error.
+        words.insert(0, expected[row])
         row -= 1
         column -= 1
 
@@ -165,8 +168,8 @@ def _overlap(
             for heard_position in range(
                 min(heard_index, len(heard)) - 1, -1, -1
             ):
-                if expected[candidate] == heard[heard_position]:
-                    return [heard[heard_position]]
+                if same_word(expected[candidate], heard[heard_position]):
+                    return [expected[candidate]]
         return []
 
     # "Product and makes something new" continues an argument. Start after
@@ -180,17 +183,20 @@ def _overlap(
         row = expected_index - len(words) - 1
         column = heard_index - len(words) - 1
 
-    # "Are attached to home" needs its subject. Walk back one matched word at
-    # a time until the line can start a sentence, or give up and let the
-    # caller model the whole point.
-    while words and words[0] in _BAD_STARTS:
+    # "Are attached to home" needs its subject, and "Making their own food"
+    # is a fragment without one. Walk back one matched word at a time until
+    # the line can start a sentence, or give up and let the caller model the
+    # whole point.
+    while words and (
+        words[0] in _BAD_STARTS or words[0].endswith("ing")
+    ):
         if (
             row >= 0
             and column >= 0
-            and expected[row] == heard[column]
+            and same_word(expected[row], heard[column])
             and len(words) <= limit + 1
         ):
-            words.insert(0, heard[column])
+            words.insert(0, expected[row])
             row -= 1
             column -= 1
         else:

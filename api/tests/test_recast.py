@@ -31,10 +31,24 @@ def test_a_short_point_is_not_cut_on_a_glue_word():
     )
 
     assert recast is not None
-    # The nudge runs through "food"; it does not stop on "plants making
-    # their" or drop "their" and say "plants make own food".
+    # "make" is a grammar variant of "making", so it is not the divergence.
+    # The nudge runs through the real content error: "meal" -> "food". The
+    # overlap uses the point's wording, so the child hears "making", not their
+    # own slip.
     assert recast.text == "Plants making their own food."
-    assert recast.overlap == ["plants"]
+    assert recast.overlap == ["plants", "making"]
+    assert recast.correction == ["their", "own", "food"]
+
+
+def test_a_grammar_variant_is_not_the_divergence():
+    recast = build_recast(
+        "plants making their own food",
+        "plants make their own meal",
+    )
+
+    assert recast is not None
+    assert recast.text == "Plants making their own food."
+    assert recast.correction == ["food"]
 
 
 def test_a_light_paraphrase_is_nudged_without_the_rest_of_the_answer():
