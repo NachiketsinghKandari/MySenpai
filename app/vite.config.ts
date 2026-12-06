@@ -7,6 +7,9 @@ export default defineConfig({
     port: 5173,
     // Allow a tunnel (ngrok, Cloudflare Tunnel) to reach the dev server.
     host: true,
+    // Vite rejects unknown Host headers. Allow the ngrok suffixes without
+    // opening the dev server to every hostname.
+    allowedHosts: ['.ngrok-free.dev', '.ngrok-free.app'],
     // Same-origin in development: a tunnel to 5173 also reaches the API and
     // the recitation socket, so a demo needs only one public URL.
     proxy: {
