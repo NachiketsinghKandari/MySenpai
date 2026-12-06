@@ -138,6 +138,34 @@ class SubjectOut(ORMModel):
     configurable: bool
 
 
+class ComparisonSideOut(BaseModel):
+    label: str = ""
+    points: list[str] = Field(default_factory=list, max_length=8)
+
+
+class ComparisonOut(BaseModel):
+    left: ComparisonSideOut
+    right: ComparisonSideOut
+
+
+class ExtractedQuestionOut(BaseModel):
+    """One question exactly as the model copied it from the material.
+
+    A blank question means the answer was printed without one; the teacher must
+    write it before importing. `needs_review` marks wording that could not be
+    found verbatim in the transcript.
+    """
+
+    question: str = ""
+    answer: str
+    key_points: list[str] = Field(default_factory=list, max_length=8)
+    source_question: str = ""
+    source_answer: str = ""
+    needs_question: bool = False
+    needs_review: bool = False
+    comparison: ComparisonOut | None = None
+
+
 class QuestionOut(ORMModel):
     id: str
     number: int
