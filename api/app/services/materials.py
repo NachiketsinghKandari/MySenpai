@@ -41,6 +41,32 @@ EXTRACT_CHUNK_CHARS = 12_000
 MAX_IMAGES_CEILING = 50
 MAX_IMAGE_BYTES = 8 * 1024 * 1024
 
+# Devanagari is shared by Hindi and Marathi. A chapter is only treated as
+# Devanagari when the script dominates the sample, so an English page that
+# quotes one Hindi word keeps its English voice.
+_DEVANAGARI = re.compile(r"[\u0900-\u097F]")
+_LATIN = re.compile(r"[A-Za-z]")
+_MARATHI_MARKERS = ("ळ", "आहे", "आणि", "म्हणून", "नाही", "केले")
+
+
+def detect_language(text: str) -> str:
+    """Pick the chapter language from the script it is written in.
+
+    This reads the page; it does not rewrite it. Hindi and Marathi share
+    Devanagari, so a few unambiguous Marathi words separate them. Roman-script
+    material stays English, which is the only voice that reads it correctly.
+    """
+    sample = (text or "").strip()
+    if not sample:
+        return "en"
+    devanagari = len(_DEVANAGARI.findall(sample))
+    latin = len(_LATIN.findall(sample))
+    if devanagari < 20 or devanagari < latin:
+        return "en"
+    if any(marker in sample for marker in _MARATHI_MARKERS):
+        return "mr"
+    return "hi"
+
 
 def max_images() -> int:
     return max(1, min(MAX_IMAGES_CEILING, get_settings().chapter_max_pages))
@@ -907,6 +933,7 @@ __all__ = [
     "StoredImage",
     "chunk_for",
     "comparison_from_chunks",
+    "detect_language",
     "extract_questions",
     "max_images",
     "parse_comparison",

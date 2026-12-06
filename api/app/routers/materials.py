@@ -22,6 +22,7 @@ from ..services.materials import (
     Comparison,
     ExtractedQuestion,
     ExtractionResult,
+    detect_language,
     extract_questions,
     max_images,
     parse_comparison,
@@ -226,11 +227,22 @@ def import_material(
         or 0
     ) + 1
 
+    # The chapter's language decides which voice reads the questions during
+    # recitation. Detect it from the copied text instead of defaulting to
+    # English, or Hindi answers get an English voice.
+    language = detect_language(
+        "\n".join(
+            f"{question.question} {question.answer}"
+            for question in payload.questions
+        )
+    )
+
     chapter = Chapter(
         subject_id=subject.id,
         class_level=payload.class_level or subject.class_level,
         title=payload.title.strip(),
         summary=f"{len(payload.questions)} questions from your notes.",
+        language=language,
         published=True,
         # A teacher's upload is her class content. A student's upload is their
         # own; it must not join the global catalog the way it used to.
