@@ -46,6 +46,7 @@ from ..services.coaching import (
     copy_for,
     decide,
     is_stop_request,
+    nudge_budget,
     remaining_message,
     silence_may_advance,
 )
@@ -1694,10 +1695,10 @@ class TutorProcessor(FrameProcessor):
             missing = [label for label in chunk_labels(question) if label not in landed]
             if not missing:
                 return
-            # A child who has not tried yet gets the cue, then the next part,
-            # then the model. After that, do not sit in dead air: record the
-            # gap and move on without credit (complete=False).
-            if self.coach_step(question.id) >= 3:
+            # The model has already been offered. After that, do not sit in
+            # dead air: record the gap and move on without credit
+            # (complete=False).
+            if self.coach_step(question.id) > nudge_budget(missing):
                 if not silence_may_advance(progress.attempts):
                     # Nothing was attempted, so there is nothing to close.
                     # Hold the question open instead of walking the chapter

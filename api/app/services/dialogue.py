@@ -10,6 +10,7 @@ from .coaching import (
     find_repetition,
     is_explicit_help,
     is_too_short,
+    nudge_budget,
     too_short_message,
 )
 from .text import STOPWORDS, content_words, count_words, natural_list, normalize
@@ -644,7 +645,7 @@ def evaluate_answer(
             landed=list(landed),
             missing=missing,
             stage=stage,
-            step=3,
+            step=nudge_budget(missing),
             language=language,
             default_cue=hint_text(question, language),
             reason="explicit_help",
@@ -657,7 +658,7 @@ def evaluate_answer(
             complete=False,
             meta={
                 "attempts": attempts,
-                "coach_step": 3,
+                "coach_step": decision.step,
                 "coach_reason": "explicit_help",
                 "awaiting_echo": True,
             },
@@ -695,7 +696,7 @@ def evaluate_answer(
                     landed=merged,
                     missing=gap,
                     stage="echo",
-                    step=3,
+                    step=nudge_budget(gap),
                     language=language,
                 ).text,
                 stage="complete",

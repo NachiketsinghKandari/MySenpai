@@ -518,6 +518,64 @@ def test_silence_with_no_attempts_does_not_arm_the_echo_flag():
     assert tutor._awaiting_echo is False
 
 
+def test_silence_models_the_answer_at_the_last_rung():
+    """The last rung is the model, not an immediate move-on."""
+    tutor = _tutor()
+    question = SimpleNamespace(
+        id="q-silence",
+        expected_answer="Plants make food.",
+        hint="",
+        hint_hi=None,
+        hint_hinglish=None,
+        hint_mr=None,
+        recall_chunks=[{"label": "plants make food", "spoken": "plants make food"}],
+        follow_up=None,
+    )
+    progress = SimpleNamespace(
+        stage="collect",
+        attempts=1,
+        landed_labels=[],
+        missing_labels=["plants make food"],
+        complete=False,
+    )
+    tutor.session = SimpleNamespace(id="ses-test", status="active", language="en")
+    tutor.index = 0
+    tutor.questions = [question]
+    tutor.progress = {question.id: progress}
+    tutor.lock = asyncio.Lock()
+    tutor._coach_steps = {question.id: 2}
+    tutor._nudge_key = None
+    tutor._nudge_at = 0.0
+    tutor._said_lines = set()
+    tutor._last_coach_line = ""
+    tutor._pending_obs = []
+    tutor._pending_turns = []
+    tutor._readback_mode = False
+    readback_called = []
+
+    async def run_db(work):
+        return work()
+
+    tutor._run_db = run_db  # type: ignore[method-assign]
+
+    async def speak(text, *, echo_reference=True, pause_s=0.0):
+        tutor.spoken.append((text, echo_reference))
+
+    tutor.speak = speak  # type: ignore[method-assign]
+
+    async def start_readback(q, p):
+        readback_called.append(True)
+        return True
+
+    tutor._start_readback = start_readback  # type: ignore[method-assign]
+
+    asyncio.run(tutor._coach_on_silence_body())
+
+    assert readback_called == [True]
+    assert tutor._awaiting_echo is True
+    assert tutor._coach_steps[question.id] == 3
+
+
 def test_apply_student_turn_propagates_explicit_help():
     """The real grading step must arm the echo flag the handler reads."""
     tutor = _tutor()
