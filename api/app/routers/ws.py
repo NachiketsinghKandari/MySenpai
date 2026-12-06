@@ -25,7 +25,7 @@ from ..models import (
 )
 from ..serializers import chapter_summary, progress_out, question_out, session_state
 from ..services.dialogue import (
-    answer_matches_expected,
+    answer_matches_question,
     build_summary,
     chunk_labels,
     evaluate_answer,
@@ -232,8 +232,8 @@ class VoiceRunner:
             question, progress = current
             labels = chunk_labels(question)
             covered = set(matched_labels(question.recall_chunks, text))
-            if normalize(text) == normalize(target) or answer_matches_expected(
-                text, getattr(question, "expected_answer", "")
+            if normalize(text) == normalize(target) or answer_matches_question(
+                question, text
             ):
                 covered = set(labels)
             previous = set(progress.landed_labels or [])
@@ -459,12 +459,8 @@ class VoiceRunner:
             # starts streaming PCM frames.
             await asyncio.sleep(0.2)
 
-        intro = copy_for(self.session.language)["greet"].format(
-            name=self.user.name,
-            tutor=self.settings.tutor_name,
-            chapter=self.chapter.title,
-        )
-        await self.speak(intro)
+        # Start with the first question; the setup screen already introduced
+        # the chapter. A greeting repeated for every chapter is noise.
         await self.ask_current()
 
         try:

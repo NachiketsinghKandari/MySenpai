@@ -228,7 +228,11 @@ export function TeacherStudioPage() {
         ) : (
           <div className="studio-work-list">
             {ownedChapters.map((chapter) => (
-              <article key={chapter.id} className="studio-work-row">
+              <Link
+                key={chapter.id}
+                to={`/teacher/chapters/${encodeURIComponent(chapter.id)}`}
+                className="studio-work-row"
+              >
                 <div className="studio-work-copy">
                   <h3>{chapter.title}</h3>
                   <p>
@@ -240,7 +244,8 @@ export function TeacherStudioPage() {
                     {chapter.recital_count === 1 ? '' : 's'}
                   </p>
                 </div>
-              </article>
+                <span className="studio-text-link">Open chapter</span>
+              </Link>
             ))}
           </div>
         )}

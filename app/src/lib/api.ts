@@ -60,6 +60,29 @@ export interface ApiTeacherChapter {
   recital_count: number;
 }
 
+export interface ApiTeacherChapterQuestion {
+  id: string;
+  number: number;
+  kind: string;
+  prompt: string;
+  answer: string;
+  key_points: string[];
+  comparison: ApiComparison | null;
+}
+
+export interface ApiTeacherChapterDetail {
+  id: string;
+  title: string;
+  summary: string;
+  class_level: string;
+  language: string;
+  subject_id: string;
+  subject_name: string;
+  question_count: number;
+  can_edit: boolean;
+  questions: ApiTeacherChapterQuestion[];
+}
+
 export interface ApiSubject {
   id: string;
   name: string;
@@ -344,10 +367,29 @@ export interface ApiHomeChapter {
   active_session_id: string | null;
 }
 
+export interface ApiComparisonSide {
+  label: string;
+  points: string[];
+}
+
+export interface ApiComparison {
+  left: ApiComparisonSide;
+  right: ApiComparisonSide;
+}
+
 export interface ApiExtractedQuestion {
   question: string;
   answer: string;
   key_points: string[];
+  /** The question as printed on the page. Empty when the page has none. */
+  source_question?: string;
+  /** The answer as printed on the page. */
+  source_answer?: string;
+  /** True when the extraction could not find a printed question. */
+  needs_question?: boolean;
+  /** True when the extraction is unsure of the wording. */
+  needs_review?: boolean;
+  comparison?: ApiComparison | null;
 }
 
 export interface ApiMaterialImage {
@@ -370,6 +412,14 @@ export interface ApiMaterialImport {
   title: string;
   question_count: number;
   image_count: number;
+}
+
+export interface ApiMaterialImportInput {
+  title: string;
+  class_level: string;
+  subject_id: string;
+  upload_id?: string;
+  questions: ApiExtractedQuestion[];
 }
 
 export interface ApiMaterialLimits {
@@ -545,13 +595,7 @@ export function extractMaterialRequest(input: {
   });
 }
 
-export function importMaterialRequest(input: {
-  title: string;
-  class_level: string;
-  subject_id: string;
-  upload_id?: string;
-  questions: ApiExtractedQuestion[];
-}) {
+export function importMaterialRequest(input: ApiMaterialImportInput) {
   return api<ApiMaterialImport>('/api/materials/import', {
     method: 'POST',
     body: JSON.stringify(input),
@@ -591,6 +635,44 @@ export function teacherSessionRequest(sessionId: string) {
 
 export function teacherChaptersRequest() {
   return api<ApiTeacherChapter[]>('/api/teacher/chapters');
+}
+
+export function teacherChapterRequest(chapterId: string) {
+  return api<ApiTeacherChapterDetail>(
+    `/api/teacher/chapters/${encodeURIComponent(chapterId)}`,
+  );
+}
+
+export function updateTeacherChapterRequest(
+  chapterId: string,
+  input: { title?: string; summary?: string; language?: string },
+) {
+  return api<ApiTeacherChapterDetail>(
+    `/api/teacher/chapters/${encodeURIComponent(chapterId)}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    },
+  );
+}
+
+export function updateTeacherQuestionRequest(
+  chapterId: string,
+  questionId: string,
+  input: {
+    prompt: string;
+    answer: string;
+    key_points: string[];
+    comparison: ApiComparison | null;
+  },
+) {
+  return api<ApiTeacherChapterQuestion>(
+    `/api/teacher/chapters/${encodeURIComponent(chapterId)}/questions/${encodeURIComponent(questionId)}`,
+    {
+      method: 'PUT',
+      body: JSON.stringify(input),
+    },
+  );
 }
 
 export function myClassesRequest() {

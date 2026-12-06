@@ -16,12 +16,16 @@ from sqlalchemy import func, select
 
 from ..deps import CurrentUser, DbSession
 from ..models import Chapter, MaterialImage, Question, Subject
+from ..schemas import ComparisonOut, ComparisonSideOut, ExtractedQuestionOut
 from ..services.llm import LLMError
 from ..services.materials import (
+    Comparison,
     ExtractedQuestion,
     ExtractionResult,
+    detect_language,
     extract_questions,
     max_images,
+    parse_comparison,
     question_rows,
     store_images,
     transcribe_images,
@@ -34,8 +38,13 @@ router = APIRouter(prefix="/api/materials", tags=["materials"])
 
 class QuestionIn(BaseModel):
     question: str = Field(min_length=3, max_length=500)
-    answer: str = Field(min_length=3, max_length=4000)
+    answer: str = Field(min_length=3, max_length=8000)
     key_points: list[str] = Field(default_factory=list, max_length=8)
+    source_question: str = Field(default="", max_length=500)
+    source_answer: str = Field(default="", max_length=8000)
+    needs_question: bool = False
+    needs_review: bool = False
+    comparison: ComparisonOut | None = None
 
 
 class MaterialImageOut(BaseModel):
@@ -47,7 +56,7 @@ class MaterialImageOut(BaseModel):
 
 class ExtractOut(BaseModel):
     title: str
-    questions: list[QuestionIn]
+    questions: list[ExtractedQuestionOut]
     source_chars: int
     upload_id: str = ""
     images: list[MaterialImageOut] = Field(default_factory=list)
@@ -72,6 +81,40 @@ class MaterialLimitsOut(BaseModel):
     max_pages: int
 
 
+def _comparison_out(comparison: Comparison | None) -> ComparisonOut | None:
+    if comparison is None:
+        return None
+    return ComparisonOut(
+        left=ComparisonSideOut(
+            label=comparison.left.label,
+            points=list(comparison.left.points),
+        ),
+        right=ComparisonSideOut(
+            label=comparison.right.label,
+            points=list(comparison.right.points),
+        ),
+    )
+
+
+def _comparison_in(comparison: ComparisonOut | None) -> Comparison | None:
+    if comparison is None:
+        return None
+    return parse_comparison(comparison.model_dump())
+
+
+def _question_out(item: ExtractedQuestion) -> ExtractedQuestionOut:
+    return ExtractedQuestionOut(
+        question=item.question,
+        answer=item.answer,
+        key_points=item.key_points,
+        source_question=item.source_question,
+        source_answer=item.source_answer,
+        needs_question=item.needs_question,
+        needs_review=item.needs_review,
+        comparison=_comparison_out(item.comparison),
+    )
+
+
 @router.get("/limits", response_model=MaterialLimitsOut)
 def material_limits(user: CurrentUser) -> MaterialLimitsOut:
     """One source of truth for the upload UI; the env sets the number."""
@@ -84,7 +127,7 @@ async def extract_material(
     db: DbSession,
     text: str = Form(default=""),
     title: str = Form(default=""),
-    files: list[UploadFile] = File(default_factory=list),
+    files: list[UploadFile] = File(default_factory=list),  # noqa: B008
 ) -> ExtractOut:
     if not text.strip() and not files:
         raise HTTPException(status_code=400, detail="Paste the questions or add a photo.")
@@ -138,10 +181,7 @@ async def extract_material(
 
     return ExtractOut(
         title=result.title if not title.strip() else title.strip(),
-        questions=[
-            QuestionIn(question=item.question, answer=item.answer, key_points=item.key_points)
-            for item in result.questions
-        ],
+        questions=[_question_out(item) for item in result.questions],
         source_chars=result.source_chars,
         upload_id=upload_id,
         images=[
@@ -166,6 +206,20 @@ def import_material(
     if not subject:
         raise HTTPException(status_code=404, detail="That subject does not exist.")
 
+    # A blank prompt passes Pydantic's length check when it is only spaces.
+    # The UI asks the teacher to write it; this is the server-side backstop.
+    for index, question in enumerate(payload.questions, start=1):
+        if not question.question.strip():
+            raise HTTPException(
+                status_code=400,
+                detail=f"Question {index} has no written question. Write it before saving.",
+            )
+        if not question.answer.strip():
+            raise HTTPException(
+                status_code=400,
+                detail=f"Question {index} has no answer. Add the answer before saving.",
+            )
+
     next_order = (
         db.scalar(
             select(func.max(Chapter.sort_order)).where(Chapter.subject_id == subject.id)
@@ -173,11 +227,22 @@ def import_material(
         or 0
     ) + 1
 
+    # The chapter's language decides which voice reads the questions during
+    # recitation. Detect it from the copied text instead of defaulting to
+    # English, or Hindi answers get an English voice.
+    language = detect_language(
+        "\n".join(
+            f"{question.question} {question.answer}"
+            for question in payload.questions
+        )
+    )
+
     chapter = Chapter(
         subject_id=subject.id,
         class_level=payload.class_level or subject.class_level,
         title=payload.title.strip(),
         summary=f"{len(payload.questions)} questions from your notes.",
+        language=language,
         published=True,
         # A teacher's upload is her class content. A student's upload is their
         # own; it must not join the global catalog the way it used to.
@@ -195,7 +260,12 @@ def import_material(
             ExtractedQuestion(
                 question=q.question.strip(),
                 answer=q.answer.strip(),
-                key_points=[point.strip() for point in q.key_points if point.strip()],
+                key_points=[point.strip() for point in q.key_points if point.strip()][:8],
+                source_question=q.source_question.strip(),
+                source_answer=q.source_answer.strip(),
+                needs_question=q.needs_question,
+                needs_review=q.needs_review,
+                comparison=_comparison_in(q.comparison),
             )
             for q in payload.questions
         ],

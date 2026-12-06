@@ -12,8 +12,10 @@ from app.services.coaching import (
     decide,
     find_repetition,
     is_explicit_help,
+    is_next_request,
     is_stop_request,
     is_too_short,
+    nudge_budget,
     remaining_message,
     silence_may_advance,
     too_short_message,
@@ -75,22 +77,77 @@ def test_nothing_landed_uses_the_cue_form_without_a_you_have_clause():
     assert "You have" not in decision.text
 
 
-def test_ladder_is_one_rung_per_stalled_turn_then_the_model():
+def test_ladder_is_one_rung_per_stalled_turn_until_the_budget_then_the_model():
     q = question()
     missing = labels()
+    budget = nudge_budget(missing)
+    assert budget == 4
 
     first = decide(q, landed=[], missing=missing, stage="collect", step=0)
     second = decide(q, landed=[], missing=missing, stage="collect", step=first.step)
     third = decide(q, landed=[], missing=missing, stage="collect", step=second.step)
+    fourth = decide(q, landed=[], missing=missing, stage="collect", step=third.step)
+    fifth = decide(q, landed=[], missing=missing, stage="collect", step=fourth.step)
 
     assert first.step == 1
     assert second.step == 2
     assert second.text.startswith("What about")
     assert third.step == 3
-    assert third.awaiting_echo is True
-    assert third.advance is False
-    assert "plants making their own food" in third.text
-    assert "?" not in third.text
+    assert third.text.startswith("What about")
+    assert fourth.step == 4
+    assert fourth.text.startswith("What about")
+    assert fifth.step == 5
+    assert fifth.awaiting_echo is True
+    assert fifth.advance is False
+    assert "plants making their own food" in fifth.text
+    assert "?" not in fifth.text
+
+
+def test_nudge_budget_follows_the_points_still_missing():
+    assert nudge_budget([]) == 2
+    assert nudge_budget(["one"]) == 2
+    assert nudge_budget(["one", "two"]) == 2
+    assert nudge_budget(["one", "two", "three"]) == 3
+    assert nudge_budget(["one", "two", "three", "four"]) == 4
+    # A long question gives the same four nudges, not one per point forever.
+    assert nudge_budget(["a", "b", "c", "d", "e", "f", "g", "h"]) == 4
+
+
+def test_budget_shrinks_after_the_child_lands_points():
+    q = question()
+    all_labels = labels()
+    landed = all_labels[:4]
+    remaining = all_labels[4:]
+    assert nudge_budget(remaining) == 2
+
+    nudge = decide(
+        q, landed=landed, missing=remaining, stage="collect", step=0
+    )
+    assert nudge.step == 1
+    second = decide(
+        q, landed=landed, missing=remaining, stage="collect", step=nudge.step
+    )
+    assert second.step == 2
+    model = decide(
+        q, landed=landed, missing=remaining, stage="collect", step=second.step
+    )
+    assert model.step == 3
+    assert model.awaiting_echo is True
+    assert "?" not in model.text
+
+
+def test_the_ladder_rotates_through_the_missing_points():
+    data = next(q for q in QUESTIONS if q["id"] == "q-chlorophyll")
+    q = question(data)
+    missing = [chunk["label"] for chunk in data["recall_chunks"]]
+    spoken = [chunk["spoken"] for chunk in data["recall_chunks"]]
+    assert nudge_budget(missing) == 4
+
+    for step in range(1, nudge_budget(missing)):
+        decision = decide(
+            q, landed=[], missing=missing, stage="collect", step=step
+        )
+        assert spoken[step] in decision.text, (step, decision.text)
 
 
 def test_explicit_help_goes_straight_to_the_model_and_readback():
@@ -104,14 +161,16 @@ def test_explicit_help_goes_straight_to_the_model_and_readback():
         coach_step=0,
     )
     assert result.meta["coach_reason"] == "explicit_help"
-    assert result.meta["coach_step"] == 3
+    assert result.meta["coach_step"] == nudge_budget(labels()) + 1
     assert result.meta["awaiting_echo"] is True
     assert result.assistant_text.startswith("Say it with me")
 
 
 def test_capped_ladder_stays_and_repeats_instead_of_moving_on():
     q = question()
-    decision = decide(q, landed=[], missing=labels(), stage="collect", step=3)
+    decision = decide(
+        q, landed=[], missing=labels(), stage="collect", step=nudge_budget(labels())
+    )
     assert decision.advance is False
     assert decision.awaiting_echo is True
     assert decision.text.startswith("Say it with me")
@@ -300,7 +359,7 @@ def test_explicit_help_at_retell_models_the_answer_and_opens_readback():
     assert result.complete is False
     assert result.advance is False
     assert result.meta["coach_reason"] == "explicit_help"
-    assert result.meta["coach_step"] == 3
+    assert result.meta["coach_step"] == 2
     assert result.meta["awaiting_echo"] is True
     if result.missing:
         assert result.assistant_text.startswith("Say it with me")
@@ -384,7 +443,7 @@ def test_spoken_lines_stay_under_the_word_cap_and_free_of_banned_copy():
         landed=labels()[:2],
         missing=labels()[2:],
         stage="collect",
-        step=2,
+        step=nudge_budget(labels()[2:]),
     ).text
     assert q.expected_answer not in model
     assert "?" not in model
@@ -424,6 +483,28 @@ def test_signals_are_cheap_and_explicit():
     assert is_explicit_help("मला माहीत नाही") is True
     assert is_explicit_help("मला आठवत नाही") is True
     assert is_explicit_help("plants use sunlight") is False
+
+
+def test_next_request_is_a_short_skip_phrase():
+    for phrase in (
+        "next question",
+        "Next one, sir.",
+        "okay next",
+        "skip this",
+        "move on",
+        "please skip",
+        "अगला प्रश्न",
+        "आगे बढ़ो",
+        "पुढे जा",
+    ):
+        assert is_next_request(phrase) is True, phrase
+    for phrase in (
+        "The next step is food.",
+        "plants next use sunlight",
+        "I am not sure",
+    ):
+        assert is_next_request(phrase) is False, phrase
+
     for phrase in (
         "I have no idea",
         "I do not know",
@@ -718,7 +799,7 @@ def test_no_seeded_question_names_the_missing_term_and_asks_its_cue():
                     landed=landed,
                     missing=[chunk["label"]],
                     stage="collect",
-                    step=2,
+                    step=nudge_budget([chunk["label"]]),
                     language=language,
                 ).text
                 assert "?" not in model, (data["id"], "model asked a question", model)

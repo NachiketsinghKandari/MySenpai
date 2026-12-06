@@ -33,6 +33,7 @@ Rules:
 - A concrete example covers an example point: "candles, bulbs, the sun" covers "examples are candles, bulbs and the sun".
 - Do not credit a point because the question mentions it, because one keyword appears, or because the topic is related.
 - If the student is wrong, vague, or only repeats the question, leave the point out.
+- For a comparison, the child may take either side first and may interleave points. Credit each point when its meaning is stated. Never require the other side first.
 - Return every covered point, in the order given.
 - Return only JSON: {"covered": ["<exact point>", ...]}. Use an empty list when nothing is covered.
 """
@@ -56,8 +57,9 @@ def _points_block(question: Any, labels: list[str]) -> str:
     lines: list[str] = []
     for number, label in enumerate(labels, start=1):
         chunk = by_label.get(label) or {}
+        group = str(chunk.get("group", "") or "").strip()
         accepts = [str(item).strip() for item in chunk.get("accepts", []) if str(item).strip()]
-        line = f"{number}. {label}"
+        line = f"{number}. [{group}] {label}" if group else f"{number}. {label}"
         if accepts:
             line += f" | also accepted: {'; '.join(accepts[:6])}"
         lines.append(line)

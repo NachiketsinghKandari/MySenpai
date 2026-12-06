@@ -1,9 +1,9 @@
 """Deepgram Flux TTS for the reading page.
 
-The recitation uses Sarvam's server voice. The read-only surface has no
-session, so it needs a small one-shot request: send text, get audio. Flux TTS
-ships Indian English voices (Priya, Meena, Naveen), which keeps the tutor
-sounding like the same person without relying on the browser's voices.
+Hindi and Marathi read-back now uses Sarvam, the same voice as the live
+recitation. This adapter remains for English and as the fallback when the
+Sarvam key is absent. Flux TTS ships Indian English voices (Priya, Meena,
+Naveen), which keeps the tutor sounding like the same person.
 """
 
 from __future__ import annotations
@@ -14,8 +14,8 @@ from ..config import Settings
 
 DEEPGRAM_SPEAK_URL = "https://api.deepgram.com/v2/speak"
 
-# English is the reading page's language. The other keys are here so a future
-# Hindi or Marathi read-back does not have to guess a voice.
+# Indic voices are the fallback when Sarvam is not configured; the live
+# routing normally sends Hindi and Marathi to Sarvam.
 VOICE_BY_LANGUAGE = {
     "en": "flux-priya-en",
     "hinglish": "flux-priya-en",

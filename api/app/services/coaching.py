@@ -25,6 +25,16 @@ from .text import (
 MAX_LINE_WORDS = 18
 # How many words of the missing part Senpai may say at once.
 MAX_STEM_WORDS = 6
+# How many nudges a question gets before the whole answer is modelled. A short
+# answer needs at least two tries; a long answer earns one more rung per point,
+# capped so a stuck child is never interrogated.
+MIN_NUDGES = 2
+MAX_NUDGES = 4
+
+
+def nudge_budget(missing: list[str]) -> int:
+    """Nudges left before the model answer, from the points still missing."""
+    return max(MIN_NUDGES, min(len(missing), MAX_NUDGES))
 
 # From the Interface Craft copy contract. A generated line containing any of
 # these is a bug, not a style preference.
@@ -435,6 +445,45 @@ def is_stop_request(text: str) -> bool:
     return set(words) <= (_STOP_VERBS | _STOP_FILLER)
 
 
+# "Next question" is a skip, not a stop. Keep the phrase short and start it
+# with the skip word so an answer that merely contains "next" is not skipped.
+_NEXT_FILLERS = {
+    "okay",
+    "ok",
+    "now",
+    "please",
+    "sir",
+    "maam",
+    "ma'am",
+    "haan",
+    "yes",
+    "chalo",
+    "chal",
+    "theek",
+    "thik",
+}
+_NEXT_MARKERS = {"next", "skip", "agla", "aage", "अगला", "आगे", "पुढे", "पुढचा", "पुढील"}
+_NEXT_PHRASES = {
+    ("move", "on"),
+    ("can", "we", "move", "on"),
+    ("i", "want", "to", "skip"),
+}
+
+
+def is_next_request(text: str) -> bool:
+    """True when the child is asking to skip the current question."""
+    words = normalize(text).split()
+    if not words or len(words) > 6:
+        return False
+    while words and words[0] in _NEXT_FILLERS:
+        words.pop(0)
+    if not words:
+        return False
+    if words[0] in _NEXT_MARKERS:
+        return True
+    return tuple(words[:4]) in _NEXT_PHRASES or tuple(words[:2]) in _NEXT_PHRASES
+
+
 def silence_may_advance(attempts: int) -> bool:
     """Silence alone never closes a question.
 
@@ -560,6 +609,7 @@ def decide(
     if not missing:
         return CoachDecision(text="", step=step, reason="complete")
 
+    budget = nudge_budget(missing)
     first = spoken_of(index, missing[0])
     # The hint describes the first key point only. Attaching it to a different
     # missing point appends an unrelated phrase ("Next: Candles. objects that
@@ -567,7 +617,16 @@ def decide(
     first_label = next(iter(index), "")
     if normalize(missing[0]) != normalize(first_label):
         default_cue = ""
-    cue = cue_of(index, missing[0], default_cue)
+
+    # Rotate through the missing points so a longer answer gets a different
+    # target on each rung, not the same clue four times.
+    target_label = missing[step % len(missing)]
+    target = spoken_of(index, target_label)
+    cue = cue_of(
+        index,
+        target_label,
+        default_cue if normalize(target_label) == normalize(first_label) else "",
+    )
 
     # Help is the strongest signal: model the answer now, whatever the stage or
     # the existing step, and let the caller open the read-along. This must run
@@ -577,24 +636,13 @@ def decide(
         stem = _first_words(first, MAX_STEM_WORDS)
         return CoachDecision(
             text=copy["rung3"].format(model=stem) if stem else "",
-            step=3,
+            step=budget + 1,
             reason="explicit_help",
             awaiting_echo=True,
         )
 
-    if step >= 3:
-        stem = _first_words(first, MAX_STEM_WORDS)
-        if not stem:
-            return CoachDecision(text="", step=step, reason="capped")
-        # Stay on the question and say it again, slowly. Never move on because
-        # the child went quiet: silence is not an attempt.
-        return CoachDecision(
-            text=copy["rung3"].format(model=stem),
-            step=step,
-            reason="capped",
-            awaiting_echo=True,
-        )
-
+    # Retell has its own one-ask ladder. The model answer is not the retell
+    # target; "say the whole thing" then "enough for this one" is.
     if stage == "retell":
         if step == 0:
             return CoachDecision(
@@ -610,23 +658,23 @@ def decide(
             complete=True,
         )
 
-    # Two nudges have not unstuck the child. Model the answer and hand over to
-    # the read-along; a third question would be an interrogation.
-    if step == 2:
+    if step >= budget:
         stem = _first_words(first, MAX_STEM_WORDS)
         if not stem:
-            return CoachDecision(text="", step=step, reason=reason)
+            return CoachDecision(text="", step=budget + 1, reason="capped")
+        # The nudge budget is spent. Model the answer and hand over to the
+        # read-along; more questions would be an interrogation.
         return CoachDecision(
             text=copy["rung3"].format(model=stem),
-            step=3,
-            reason=reason,
+            step=budget + 1,
+            reason="capped",
             awaiting_echo=True,
         )
 
-    if step == 1:
+    if step > 0:
         return CoachDecision(
-            text=copy["rung2"].format(term=first),
-            step=2,
+            text=copy["rung2"].format(term=target),
+            step=step + 1,
             reason=reason,
         )
 
@@ -637,7 +685,7 @@ def decide(
         text = (
             copy["repeat"].format(cue=cue)
             if cue
-            else copy["remaining_bare"].format(term=first)
+            else copy["remaining_bare"].format(term=target)
         )
         return CoachDecision(text=text, step=1, reason="repeated")
 
@@ -654,7 +702,7 @@ def decide(
             landed[-2:],
             index,
             language=language,
-            term=first,
+            term=target,
         )
         if text:
             return CoachDecision(text=text, step=1, reason=reason)
@@ -662,7 +710,7 @@ def decide(
     return CoachDecision(
         text=copy["cue_only"].format(cue=cue)
         if cue
-        else copy["remaining_bare"].format(term=first),
+        else copy["remaining_bare"].format(term=target),
         step=1,
         reason=reason,
     )
@@ -721,8 +769,8 @@ def copy_violations(text: str) -> list[str]:
 
 __all__ = [
     "BANNED_PHRASES",
-    "CoachDecision",
     "MAX_LINE_WORDS",
+    "CoachDecision",
     "advance_message",
     "complete_message",
     "copy_for",
@@ -731,8 +779,10 @@ __all__ = [
     "decide",
     "find_repetition",
     "is_explicit_help",
+    "is_next_request",
     "is_stop_request",
     "is_too_short",
+    "nudge_budget",
     "remaining_message",
     "silence_may_advance",
     "spoken_of",

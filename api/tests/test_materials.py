@@ -1,0 +1,664 @@
+"""The uploaded material is the oracle.
+
+These tests exercise the parser directly: no vision or chat call is made, so
+the suite stays hermetic while pinning the rules that keep a teacher's wording
+from being reworded, corrected, or invented.
+"""
+
+from __future__ import annotations
+
+import pytest
+
+from app.services import materials
+from app.services.llm import LLMError
+from app.services.materials import (
+    EXTRACT_SYSTEM,
+    VISION_SYSTEM,
+    parse_extraction,
+    question_rows,
+    split_source,
+)
+
+SOURCE = (
+    "Q1. What is photosynthesis?\n"
+    "Photosynthesis is the process by which green plants make food using sunlight, "
+    "carbon dioxide and water."
+)
+ANSWER = (
+    "Photosynthesis is the process by which green plants make food using sunlight, "
+    "carbon dioxide and water."
+)
+
+
+def test_vision_prompt_demands_a_character_for_character_transcript():
+    prompt = VISION_SYSTEM.lower()
+    for phrase in (
+        "character for character",
+        "matra",
+        "half-letter",
+        "nukta",
+        "[unclear]",
+        "never correct",
+    ):
+        assert phrase in prompt
+
+
+def test_extract_prompt_forbids_rewrites_and_per_column_questions():
+    prompt = EXTRACT_SYSTEM.lower()
+    for phrase in (
+        "only source of truth",
+        "character for character",
+        "never correct",
+        "both a question and its answer",
+        "skip it entirely",
+        "one question per table row",
+        "comparison",
+    ):
+        assert phrase in prompt
+
+
+def test_a_rewritten_answer_is_flagged_and_replaced_by_the_source_quote():
+    data = {
+        "questions": [
+            {
+                "question": "What is photosynthesis?",
+                "answer": "Plants make food from sunlight.",
+                "source_question": "What is photosynthesis?",
+                "source_answer": ANSWER,
+                "key_points": ["green plants", "sunlight", "carbon dioxide", "water"],
+            }
+        ]
+    }
+
+    result = parse_extraction(data, source=SOURCE)
+
+    assert len(result.questions) == 1
+    question = result.questions[0]
+    assert question.answer == ANSWER
+    assert question.needs_review is True
+    assert question.needs_question is False
+
+
+@pytest.mark.parametrize("invented", ["", "What is bhakti?"])
+def test_an_answer_only_item_is_dropped_not_surfaced(invented):
+    source = "Bhakti means loving devotion to God."
+    data = {
+        "questions": [
+            {
+                "question": invented,
+                "answer": "Bhakti means loving devotion to God.",
+                "source_question": "",
+                "source_answer": "Bhakti means loving devotion to God.",
+                "key_points": ["Bhakti", "loving devotion", "God"],
+            }
+        ]
+    }
+
+    assert parse_extraction(data, source=source).questions == []
+
+
+def test_answer_only_sections_do_not_add_questions():
+    source = (
+        "Q1. What is photosynthesis?\n"
+        f"{ANSWER}\n"
+        "मौखिक\n"
+        "1. भक्ति का अर्थ ईश्वर के प्रति प्रेम है।\n"
+        "लिखित\n"
+        "1. भक्ति का अर्थ ईश्वर के प्रति प्रेम है।\n"
+    )
+    printed = {
+        "question": "What is photosynthesis?",
+        "answer": ANSWER,
+        "source_question": "What is photosynthesis?",
+        "source_answer": ANSWER,
+        "key_points": ["green plants", "sunlight"],
+    }
+    answer_only = {
+        "question": "",
+        "answer": "भक्ति का अर्थ ईश्वर के प्रति प्रेम है।",
+        "source_question": "",
+        "source_answer": "भक्ति का अर्थ ईश्वर के प्रति प्रेम है।",
+    }
+
+    result = parse_extraction({"questions": [printed, answer_only]}, source=source)
+
+    assert len(result.questions) == 1
+    assert result.questions[0].question == "What is photosynthesis?"
+
+
+@pytest.mark.parametrize("label", ["उत्तर:", "उत्तर -", "Ans.", "Answer:"])
+def test_answer_labels_are_stripped_and_every_word_is_kept(label):
+    source = "प्रश्न 1. भक्ति किसे कहते हैं?\nउत्तर: भक्ति का अर्थ ईश्वर के प्रति प्रेम है।"
+    correct = "भक्ति का अर्थ ईश्वर के प्रति प्रेम है।"
+    data = {
+        "questions": [
+            {
+                "question": "भक्ति किसे कहते हैं?",
+                "answer": f"{label} {correct}",
+                "source_question": "भक्ति किसे कहते हैं?",
+                "source_answer": f"{label} {correct}",
+                "key_points": ["भक्ति", "ईश्वर", "प्रेम"],
+            }
+        ]
+    }
+
+    question = parse_extraction(data, source=source).questions[0]
+
+    assert question.answer == correct
+    assert question.source_answer == correct
+    assert question.needs_review is False
+
+
+def test_hindi_matra_is_preserved_and_a_fabricated_spelling_never_wins():
+    source = "प्रश्न 1. भक्ति किसे कहते हैं?\nउत्तर: भक्ति का अर्थ ईश्वर के प्रति प्रेम है।"
+    correct = "भक्ति का अर्थ ईश्वर के प्रति प्रेम है।"
+    data = {
+        "questions": [
+            {
+                "question": "भक्ति किसे कहते हैं?",
+                "answer": "भक्त्र का अर्थ ईश्वर के प्रति प्रेम है।",
+                "source_question": "भक्ति किसे कहते हैं?",
+                "source_answer": correct,
+                "key_points": ["भक्ति", "ईश्वर", "प्रेम"],
+            }
+        ]
+    }
+
+    question = parse_extraction(data, source=source).questions[0]
+
+    assert question.answer == correct
+    assert "भक्ति" in question.answer
+    assert "भक्त्र" not in question.answer
+    assert question.needs_review is True
+
+
+def test_a_fabricated_source_span_is_flagged_not_presented_as_quoted():
+    source = "प्रश्न 1. भक्ति किसे कहते हैं?\nउत्तर: भक्ति का अर्थ ईश्वर के प्रति प्रेम है।"
+    correct = "भक्ति का अर्थ ईश्वर के प्रति प्रेम है।"
+    data = {
+        "questions": [
+            {
+                "question": "भक्ति किसे कहते हैं?",
+                "answer": correct,
+                "source_question": "भक्ति किसे कहते हैं?",
+                "source_answer": "भक्त्र का अर्थ ईश्वर के प्रति प्रेम है।",
+                "key_points": ["भक्ति", "ईश्वर", "प्रेम"],
+            }
+        ]
+    }
+
+    question = parse_extraction(data, source=source).questions[0]
+
+    assert question.answer == correct
+    assert "भक्त्र" not in question.source_answer
+    assert question.needs_review is True
+
+
+def test_a_model_that_flags_everything_does_not_override_exact_quotes():
+    data = {
+        "questions": [
+            {
+                "question": "What is photosynthesis?",
+                "answer": ANSWER,
+                "source_question": "What is photosynthesis?",
+                "source_answer": ANSWER,
+                "key_points": ["green plants", "sunlight"],
+                "needs_review": True,
+            }
+        ]
+    }
+
+    question = parse_extraction(data, source=SOURCE).questions[0]
+
+    assert question.needs_review is False
+
+
+def test_without_a_source_the_models_review_flag_is_kept():
+    data = {
+        "questions": [
+            {
+                "question": "What is photosynthesis?",
+                "answer": ANSWER,
+                "source_question": "What is photosynthesis?",
+                "source_answer": ANSWER,
+                "needs_review": True,
+            }
+        ]
+    }
+
+    question = parse_extraction(data).questions[0]
+
+    assert question.needs_review is True
+
+
+def test_unclear_in_a_question_or_answer_is_flagged():
+    source = "Q1. What is [unclear]?\n[unclear] is the process by which plants make food."
+    data = {
+        "questions": [
+            {
+                "question": "What is [unclear]?",
+                "answer": "[unclear] is the process by which plants make food.",
+                "source_question": "What is [unclear]?",
+                "source_answer": "[unclear] is the process by which plants make food.",
+                "key_points": ["plants", "food"],
+            }
+        ]
+    }
+
+    question = parse_extraction(data, source=source).questions[0]
+
+    assert question.needs_review is True
+
+
+def test_two_identical_prompts_merge_into_one_question():
+    data = {
+        "questions": [
+            {
+                "question": "What is photosynthesis?",
+                "answer": ANSWER,
+                "source_question": "What is photosynthesis?",
+                "source_answer": ANSWER,
+                "key_points": ["green plants", "food"],
+            },
+            {
+                "question": "Q1. What is photosynthesis?",
+                "answer": ANSWER,
+                "source_question": "What is photosynthesis?",
+                "source_answer": ANSWER,
+                "key_points": ["sunlight", "food"],
+            },
+        ]
+    }
+
+    result = parse_extraction(data, source=SOURCE)
+
+    assert len(result.questions) == 1
+    assert result.questions[0].key_points == ["green plants", "food", "sunlight"]
+
+
+TABLE_SOURCE = (
+    "Q2. Distinguish between Co-operative Society and Joint Stock Company.\n"
+    "Basis | Co-operative Society | Joint Stock Company\n"
+    "Formation | Formed by at least 10 persons | Formed by at least 2 persons\n"
+    "Liability | Limited liability of members | Limited liability of shareholders\n"
+)
+
+
+def _comparison_row(basis: str, left: str, right: str) -> dict:
+    answer = (
+        f"Co-operative Society: {left}. "
+        f"Joint Stock Company: {right}."
+    )
+    question = (
+        f"Distinguish between Co-operative Society and Joint Stock Company: {basis}"
+    )
+    return {
+        "question": question,
+        "answer": answer,
+        "source_question": question,
+        "source_answer": answer,
+        "key_points": [left, right],
+        "comparison": {
+            "left": {"label": "Co-operative Society", "points": [left]},
+            "right": {"label": "Joint Stock Company", "points": [right]},
+        },
+    }
+
+
+def test_a_two_row_table_becomes_two_comparison_questions_not_four():
+    data = {
+        "questions": [
+            _comparison_row(
+                "Formation",
+                "Formed by at least 10 persons",
+                "Formed by at least 2 persons",
+            ),
+            _comparison_row(
+                "Liability",
+                "Limited liability of members",
+                "Limited liability of shareholders",
+            ),
+        ]
+    }
+
+    result = parse_extraction(data, source=TABLE_SOURCE)
+
+    assert len(result.questions) == 2
+    assert all(question.comparison is not None for question in result.questions)
+    first = result.questions[0]
+    assert first.comparison is not None
+    assert first.comparison.left.points == ["Formed by at least 10 persons"]
+    assert first.comparison.right.points == ["Formed by at least 2 persons"]
+    assert first.key_points == [
+        "Formed by at least 10 persons",
+        "Formed by at least 2 persons",
+    ]
+    assert "Co-operative Society:" in first.answer
+    assert "Joint Stock Company:" in first.answer
+    assert first.needs_review is False
+
+
+def test_a_table_row_answer_names_both_printed_sides():
+    source = (
+        "Q3. Distinguish between primary industry and secondary industry.\n"
+        "Basis | Primary industry | Secondary industry\n"
+        "Nature | obtains a product directly from nature | processes primary products\n"
+    )
+    answer = (
+        "Primary industry: obtains a product directly from nature. "
+        "Secondary industry: processes primary products."
+    )
+    question = "Distinguish between primary industry and secondary industry: Nature"
+    data = {
+        "questions": [
+            {
+                "question": question,
+                "answer": answer,
+                "source_question": question,
+                "source_answer": answer,
+                "key_points": [
+                    "obtains a product directly from nature",
+                    "processes primary products",
+                ],
+                "comparison": {
+                    "left": {
+                        "label": "Primary industry",
+                        "points": ["obtains a product directly from nature"],
+                    },
+                    "right": {
+                        "label": "Secondary industry",
+                        "points": ["processes primary products"],
+                    },
+                },
+            }
+        ]
+    }
+
+    question_out = parse_extraction(data, source=source).questions[0]
+
+    assert question_out.answer.startswith("Primary industry:")
+    assert "Secondary industry:" in question_out.answer
+    assert question_out.needs_review is False
+
+
+def test_unclear_in_a_comparison_is_flagged():
+    source = (
+        "Q4. Distinguish between primary industry and secondary industry.\n"
+        "Basis | Primary industry | Secondary industry\n"
+        "Nature | obtains a product directly from [unclear] | processes primary products\n"
+    )
+    answer = (
+        "Primary industry: obtains a product directly from [unclear]. "
+        "Secondary industry: processes primary products."
+    )
+    question = "Distinguish between primary industry and secondary industry: Nature"
+    data = {
+        "questions": [
+            {
+                "question": question,
+                "answer": answer,
+                "source_question": question,
+                "source_answer": answer,
+                "comparison": {
+                    "left": {
+                        "label": "Primary industry",
+                        "points": ["obtains a product directly from [unclear]"],
+                    },
+                    "right": {
+                        "label": "Secondary industry",
+                        "points": ["processes primary products"],
+                    },
+                },
+            }
+        ]
+    }
+
+    question_out = parse_extraction(data, source=source).questions[0]
+
+    assert question_out.needs_review is True
+
+
+def test_duplicate_prompts_merge_two_halves_of_one_answer():
+    source = "Q1. Distinguish between A and B?\nA is one. B is two."
+    data = {
+        "questions": [
+            {
+                "question": "Distinguish between A and B?",
+                "answer": "A is one.",
+                "source_question": "Distinguish between A and B?",
+                "source_answer": "A is one.",
+                "key_points": ["A is one"],
+            },
+            {
+                "question": "Distinguish between A and B?",
+                "answer": "B is two.",
+                "source_question": "Distinguish between A and B?",
+                "source_answer": "B is two.",
+                "key_points": ["B is two"],
+            },
+        ]
+    }
+
+    result = parse_extraction(data, source=source)
+
+    assert len(result.questions) == 1
+    question = result.questions[0]
+    assert question.answer == "A is one. B is two."
+    assert question.source_answer == "A is one. B is two."
+    assert question.needs_review is True
+
+
+def test_question_rows_build_paired_compare_chunks_with_side_aware_labels():
+    data = {
+        "questions": [
+            _comparison_row(
+                "Formation",
+                "Formed by at least 10 persons",
+                "Formed by at least 2 persons",
+            ),
+            _comparison_row(
+                "Liability",
+                "Limited liability of members",
+                "Limited liability of shareholders",
+            ),
+        ]
+    }
+    result = parse_extraction(data, source=TABLE_SOURCE)
+
+    rows = question_rows(result)
+
+    assert len(rows) == 2
+    assert [row["kind"] for row in rows] == ["compare", "compare"]
+    first = rows[0]
+    chunks = first["recall_chunks"]
+    assert [chunk["side"] for chunk in chunks] == ["left", "right"]
+    assert [chunk["group"] for chunk in chunks] == [
+        "Co-operative Society",
+        "Joint Stock Company",
+    ]
+    assert [chunk["pair"] for chunk in chunks] == [1, 1]
+    assert chunks[0]["label"] == (
+        "Co-operative Society: Formed by at least 10 persons"
+    )
+    assert chunks[0]["spoken"] == "Formed by at least 10 persons"
+    assert chunks[0]["accepts"] == [
+        "Formed by at least 10 persons",
+        "Co-operative Society Formed by at least 10 persons",
+    ]
+    assert first["key_points"] == [
+        "Formed by at least 10 persons",
+        "Formed by at least 2 persons",
+    ]
+    assert "Formation" in first["prompt"]
+    assert "Liability" in rows[1]["prompt"]
+
+
+@pytest.mark.parametrize(
+    "comparison",
+    [
+        None,
+        {},
+        {"left": {"label": "A", "points": ["one"]}},
+        {"left": {"label": "A", "points": []}, "right": {"label": "B", "points": ["two"]}},
+        {"left": {"label": "A", "points": ["one"]}, "right": {"label": "B", "points": "two"}},
+        {"left": "A", "right": "B"},
+        "not a comparison",
+    ],
+)
+def test_parse_extraction_ignores_malformed_comparisons(comparison):
+    source = "Q1. What is x?\nx is y."
+    data = {
+        "questions": [
+            {
+                "question": "What is x?",
+                "answer": "x is y.",
+                "source_question": "What is x?",
+                "source_answer": "x is y.",
+                "comparison": comparison,
+            }
+        ]
+    }
+
+    result = parse_extraction(data, source=source)
+
+    assert len(result.questions) == 1
+    assert result.questions[0].comparison is None
+
+
+def test_split_source_keeps_page_blocks_intact():
+    page_one = ("--- Page 1 ---\n" + "alpha " * 10).strip()
+    page_two = ("--- Page 2 ---\n" + "beta " * 10).strip()
+
+    chunks = split_source(f"{page_one}\n\n{page_two}", limit=80)
+
+    assert len(chunks) == 2
+    assert chunks[0] == page_one
+    assert chunks[1] == page_two
+
+
+def test_split_source_hard_splits_an_oversized_page():
+    paragraphs = [
+        f"Paragraph {index}: " + "word " * 20 for index in range(4)
+    ]
+    page = "--- Page 1 ---\n" + "\n\n".join(paragraphs)
+
+    chunks = split_source(page, limit=120)
+
+    assert len(chunks) > 1
+    assert all(len(chunk) <= 120 for chunk in chunks)
+    assert sum("--- Page 1 ---" in chunk for chunk in chunks) == 1
+
+
+ALPHA_ANSWER = "alpha is the first letter of the Greek alphabet."
+BETA_ANSWER = "beta is the second letter of the Greek alphabet."
+ALPHA_ITEM = {
+    "question": "What is alpha?",
+    "answer": ALPHA_ANSWER,
+    "source_question": "What is alpha?",
+    "source_answer": ALPHA_ANSWER,
+    "key_points": ["first letter", "Greek alphabet"],
+}
+BETA_ITEM = {
+    "question": "What is beta?",
+    "answer": BETA_ANSWER,
+    "source_question": "What is beta?",
+    "source_answer": BETA_ANSWER,
+    "key_points": ["second letter", "Greek alphabet"],
+}
+
+
+def _page(number: int, question: str, answer: str) -> str:
+    return f"--- Page {number} ---\n{question}\n{answer}"
+
+
+def _alpha_page(number: int) -> str:
+    return _page(number, "Q1. What is alpha?", ALPHA_ANSWER)
+
+
+def _beta_page(number: int) -> str:
+    return _page(number, "Q2. What is beta?", BETA_ANSWER)
+
+
+async def test_a_large_source_is_split_across_calls_and_merged(monkeypatch):
+    source = f"{_alpha_page(1)}\n\n{_beta_page(2)}"
+    calls: list[tuple[str, int]] = []
+
+    async def fake_chat_json(system, user, *, max_tokens=0, **kwargs):
+        calls.append((user, max_tokens))
+        if "beta" in user:
+            return {"title": "", "questions": [BETA_ITEM]}
+        return {"title": "Greek letters", "questions": [ALPHA_ITEM]}
+
+    monkeypatch.setattr(materials, "EXTRACT_CHUNK_CHARS", 100)
+    monkeypatch.setattr(materials, "chat_json", fake_chat_json)
+
+    result = await materials.extract_questions(source, fallback_title="Uploaded chapter")
+
+    assert len(calls) == 2
+    assert all(max_tokens == 8000 for _, max_tokens in calls)
+    assert [question.question for question in result.questions] == [
+        "What is alpha?",
+        "What is beta?",
+    ]
+    assert result.title == "Greek letters"
+    assert result.source_chars == len(source)
+
+
+async def test_duplicate_prompts_across_chunks_merge(monkeypatch):
+    source = f"{_alpha_page(1)}\nfirst page\n\n{_alpha_page(2)}\nsecond page"
+    first = {**ALPHA_ITEM, "key_points": ["first letter"]}
+    second = {**ALPHA_ITEM, "key_points": ["Greek alphabet"]}
+
+    async def fake_chat_json(system, user, *, max_tokens=0, **kwargs):
+        if "second page" in user:
+            return {"questions": [second]}
+        return {"questions": [first]}
+
+    monkeypatch.setattr(materials, "EXTRACT_CHUNK_CHARS", 110)
+    monkeypatch.setattr(materials, "chat_json", fake_chat_json)
+
+    result = await materials.extract_questions(source)
+
+    assert len(result.questions) == 1
+    assert result.questions[0].key_points == ["first letter", "Greek alphabet"]
+
+
+async def test_one_failed_chunk_does_not_drop_the_others(monkeypatch):
+    source = f"{_alpha_page(1)}\n\n{_beta_page(2)}"
+
+    async def fake_chat_json(system, user, *, max_tokens=0, **kwargs):
+        if "beta" in user:
+            raise LLMError("chunk timed out")
+        return {"questions": [ALPHA_ITEM]}
+
+    monkeypatch.setattr(materials, "EXTRACT_CHUNK_CHARS", 100)
+    monkeypatch.setattr(materials, "chat_json", fake_chat_json)
+
+    result = await materials.extract_questions(source)
+
+    assert [question.question for question in result.questions] == ["What is alpha?"]
+
+
+async def test_every_chunk_failing_raises(monkeypatch):
+    async def fake_chat_json(system, user, *, max_tokens=0, **kwargs):
+        raise LLMError("provider down")
+
+    monkeypatch.setattr(materials, "chat_json", fake_chat_json)
+
+    with pytest.raises(LLMError):
+        await materials.extract_questions(_alpha_page(1))
+
+
+def test_default_page_limit_is_twenty(monkeypatch):
+    monkeypatch.delenv("CHAPTER_MAX_PAGES", raising=False)
+
+    from app.config import Settings
+
+    assert Settings(_env_file=None).chapter_max_pages == 20
+
+
+def test_title_falls_back_to_the_caller_value():
+    result = parse_extraction({"questions": []}, fallback_title="My chapter")
+
+    assert result.title == "My chapter"
+    assert result.questions == []

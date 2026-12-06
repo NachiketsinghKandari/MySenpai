@@ -36,7 +36,7 @@ def test_home_and_chapter(client, headers):
 def test_material_limits_are_exposed_to_the_upload_ui(client, headers):
     response = client.get("/api/materials/limits", headers=headers)
     assert response.status_code == 200, response.text
-    assert response.json()["max_pages"] == 10
+    assert response.json()["max_pages"] == 20
 
 
 def test_chapter_study_exposes_answers_but_detail_does_not(client, headers):
@@ -104,8 +104,6 @@ def test_websocket_typed_recitation(client, auth):
     with client.websocket_connect(url) as socket:
         ready = socket.receive_json()
         assert ready["type"] == "ready"
-        greeting = socket.receive_json()
-        assert greeting["type"] == "assistant"
         question = socket.receive_json()
         assert question["type"] == "question"
         assert "photosynthesis" in question["question"]["prompt"].lower()
@@ -175,7 +173,6 @@ def test_websocket_correct_chlorophyll_answer_does_not_emit_trap(client, auth):
     url = f"/ws/sessions/{session_id}?token={auth['access_token']}"
     with client.websocket_connect(url) as socket:
         assert socket.receive_json()["type"] == "ready"
-        assert socket.receive_json()["type"] == "assistant"
         question = socket.receive_json()
         assert question["type"] == "question"
         assert "chlorophyll" in question["question"]["prompt"].lower()

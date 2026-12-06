@@ -167,7 +167,7 @@ The reading view is a separate payload on purpose:
 
 ## Uploads
 
-A chapter accepts up to `CHAPTER_MAX_PAGES` photographed pages (default 10,
+A chapter accepts up to `CHAPTER_MAX_PAGES` photographed pages (default 20,
 capped at 50). The web app reads the same number from
 `GET /api/materials/limits`, so the UI and the server cannot drift.
 

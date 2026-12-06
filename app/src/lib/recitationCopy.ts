@@ -73,6 +73,7 @@ export interface RecitationCopy {
   // Answer reveal
   revealAria: string;
   keyPoints: string;
+  pointsSaid: (landed: number, total: number) => string;
 
   // Readback
   readbackAria: string;
@@ -221,6 +222,7 @@ const en: RecitationCopy = {
 
   revealAria: 'The answer Tara read',
   keyPoints: 'Key points',
+  pointsSaid: (landed, total) => `${landed} of ${total} points`,
 
   readbackAria: 'Now you say it',
   readbackHeading: 'Now you say it.',
@@ -385,6 +387,7 @@ const hi: RecitationCopy = {
 
   revealAria: 'वह जवाब जो तारा ने पढ़ा',
   keyPoints: 'मुख्य बातें',
+  pointsSaid: (landed, total) => `${total} में से ${landed} बातें`,
 
   readbackAria: 'अब तुम बोलो',
   readbackHeading: 'अब तुम बोलो।',
@@ -548,6 +551,7 @@ const mr: RecitationCopy = {
 
   revealAria: 'ताराने वाचलेलं उत्तर',
   keyPoints: 'महत्त्वाचे मुद्दे',
+  pointsSaid: (landed, total) => `${total} पैकी ${landed} मुद्दे`,
 
   readbackAria: 'आता तुम्ही बोला',
   readbackHeading: 'आता तुम्ही बोला.',

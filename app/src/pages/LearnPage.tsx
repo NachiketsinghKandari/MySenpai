@@ -68,7 +68,9 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
   // and the browser fallback both follow the chapter, not the UI language.
   function readbackLanguage(): AnswerLanguage {
     const language = detail?.chapter.language;
-    return language === 'hi' || language === 'mr' ? language : 'en';
+    return language === 'hi' || language === 'mr' || language === 'hinglish'
+      ? language
+      : 'en';
   }
 
   function playBrowserVoice(question: ApiStudyQuestion) {
@@ -102,8 +104,9 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
     setPreparingId(question.id);
     const request = requestRef.current;
 
-    // Deepgram Flux TTS (Indian English) on the server. The <audio> element
-    // starts inside the click, so mobile browsers keep the gesture.
+    // The server picks the voice: Sarvam Bulbul for Hindi/Marathi, Deepgram
+    // Indian English for English. The <audio> element starts inside the click,
+    // so mobile browsers keep the gesture.
     const audio = new Audio();
     audioRef.current = audio;
     audio.src = ttsUrl(question.answer, readbackLanguage());

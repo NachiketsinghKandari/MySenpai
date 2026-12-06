@@ -148,7 +148,9 @@ class SarvamTTS:
 
     def speaker_for(self, language: str) -> str:
         return {
-            "en": self.settings.sarvam_tts_speaker,
+            # English chapters read with the Hinglish companion voice; see the
+            # pipecat path for why.
+            "en": "ishita_enhi_companion",
             "hi": "aparna_hi_customer",
             "hinglish": "ishita_enhi_companion",
             "mr": "ishita_mr_conversational",
@@ -157,7 +159,7 @@ class SarvamTTS:
 
     def language_code_for(self, language: str) -> str:
         return {
-            "en": "en-IN",
+            "en": "hi-IN",
             "hi": "hi-IN",
             "hinglish": "hi-IN",
             "mr": "mr-IN",

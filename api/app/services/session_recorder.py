@@ -222,6 +222,10 @@ class _MixSegment:
     tts_pcm: array | None = None
     tts_started_at: int | None = None
     tts_rate: int = 24000
+    # Where the browser will finish playing the last tutor clip, in mix
+    # samples. Generation runs far ahead of playback, so the next clip of a
+    # queued line must be laid down here rather than at its push time.
+    tts_playback_end: int = 0
 
 
 class QuestionAudioMixer:
@@ -233,9 +237,12 @@ class QuestionAudioMixer:
     tutor or delay the microphone behind an audio context.
 
     Mic frames are placed at their real arrival time. Each TTS utterance is
-    placed at the moment the browser starts playing it (the ``TTSStoppedFrame``
-    that ends the utterance), so the tutor's voice lands where the child heard
-    it instead of where the provider generated it.
+    placed at the moment the browser starts playing it, and a queued utterance
+    goes where the previous one ends, so the tutor's voice lands where the child
+    heard it instead of where the provider generated it. Generation is much
+    faster than playback: a pause nudge followed by a graded reply arrives
+    within a few hundred milliseconds, and laying both at their push time used
+    to overlap them in the recording while live playback stayed sequential.
     """
 
     MAX_QUESTION_SECONDS = 900
@@ -350,14 +357,17 @@ class QuestionAudioMixer:
             return
         if segment.tts_rate != self.sample_rate:
             samples = _resample(samples, segment.tts_rate, self.sample_rate)
-        # The browser plays the clip from its first chunk, so the clip belongs
-        # at the TTS start, not at the moment generation finished. Placing it
-        # at the end made every recording look ~1 s slower than the child heard.
-        self._mix(
-            segment,
+        # Back-to-back lines are generated in a fraction of the time they take
+        # to play; the browser queues them one after another. Lay this clip
+        # where the previous one will actually end, or the recording stacks the
+        # tutor's lines on top of each other even though live playback is
+        # sequential. A clip that starts after a real pause keeps its push time.
+        place_at = max(
             started_at if started_at is not None else self._offset(segment),
-            samples,
+            segment.tts_playback_end,
         )
+        self._mix(segment, place_at, samples)
+        segment.tts_playback_end = place_at + len(samples)
 
     def interrupt(self) -> None:
         """Speech was cut before the browser could play it."""
@@ -365,6 +375,10 @@ class QuestionAudioMixer:
         if segment is not None:
             segment.tts_pcm = None
             segment.tts_started_at = None
+        # The browser stops the queued audio with the interruption, so the next
+        # clip starts at its own push time instead of behind a cancelled one.
+        if segment is not None:
+            segment.tts_playback_end = 0
         self._tts_segment = None
 
     def _offset(self, segment: _MixSegment) -> int:

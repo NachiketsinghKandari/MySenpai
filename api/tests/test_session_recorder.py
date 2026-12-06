@@ -120,13 +120,15 @@ def _mixer(tmp_path, now: list[float]) -> QuestionAudioMixer:
     )
 
 
-def test_back_to_back_tts_clips_are_both_mixed(tmp_path):
+def test_back_to_back_tts_clips_are_mixed_in_playback_order(tmp_path):
     now = [0.0]
     mixer = _mixer(tmp_path, now)
     mixer.start_question("q-1", 1)
 
-    clip_a = array("h", [1000] * 8)
-    clip_b = array("h", [2000] * 8)
+    # Half a second of tutor audio. Generation finishes well before playback,
+    # so the next clip is pushed while this one is still being heard.
+    clip_a = array("h", [1000] * 8000)
+    clip_b = array("h", [2000] * 1600)
 
     now[0] = 0.1
     mixer.tts_started()
@@ -142,8 +144,11 @@ def test_back_to_back_tts_clips_are_both_mixed(tmp_path):
     mixer.tts_stopped()
 
     pcm = mixer._segment.pcm
-    assert pcm[1600:1608] == clip_a
-    assert pcm[3200:3208] == clip_b
+    assert pcm[1600 : 1600 + len(clip_a)] == clip_a
+    # The browser queues clip_b after clip_a, so the recording must too. Placing
+    # it at its 0.2 s push time would stack the two tutor lines on top of each
+    # other for 0.4 s.
+    assert pcm[9600 : 9600 + len(clip_b)] == clip_b
 
 
 @pytest.mark.asyncio
