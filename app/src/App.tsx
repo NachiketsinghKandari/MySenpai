@@ -15,6 +15,7 @@ import { LearnPage } from './pages/LearnPage';
 import { RecitePage } from './pages/RecitePage';
 import { SessionReportPage } from './pages/SessionReportPage';
 import { TeacherClassPage } from './pages/TeacherClassPage';
+import { TeacherChapterPage } from './pages/TeacherChapterPage';
 import { TeacherSessionPage } from './pages/TeacherSessionPage';
 import { TeacherStudioPage } from './pages/TeacherStudioPage';
 import { TeacherStudentPage } from './pages/TeacherStudentPage';
@@ -100,6 +101,9 @@ function AppRoutes() {
     }
 
     const teacherClassMatch = pathname.match(/^\/teacher\/classes\/([^/]+)$/);
+    const teacherChapterMatch = pathname.match(
+      /^\/teacher\/chapters\/([^/]+)$/,
+    );
     const teacherStudentMatch = pathname.match(
       /^\/teacher\/students\/([^/]+)$/,
     );
@@ -112,6 +116,12 @@ function AppRoutes() {
       teacherPage = <TeacherStudioPage />;
     } else if (pathname === '/teacher/upload') {
       teacherPage = <UploadPage />;
+    } else if (teacherChapterMatch) {
+      teacherPage = (
+        <TeacherChapterPage
+          chapterId={decodeURIComponent(teacherChapterMatch[1])}
+        />
+      );
     } else if (teacherClassMatch) {
       teacherPage = (
         <TeacherClassPage classId={decodeURIComponent(teacherClassMatch[1])} />

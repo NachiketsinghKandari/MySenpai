@@ -60,6 +60,29 @@ export interface ApiTeacherChapter {
   recital_count: number;
 }
 
+export interface ApiTeacherChapterQuestion {
+  id: string;
+  number: number;
+  kind: string;
+  prompt: string;
+  answer: string;
+  key_points: string[];
+  comparison: ApiComparison | null;
+}
+
+export interface ApiTeacherChapterDetail {
+  id: string;
+  title: string;
+  summary: string;
+  class_level: string;
+  language: string;
+  subject_id: string;
+  subject_name: string;
+  question_count: number;
+  can_edit: boolean;
+  questions: ApiTeacherChapterQuestion[];
+}
+
 export interface ApiSubject {
   id: string;
   name: string;
@@ -612,6 +635,44 @@ export function teacherSessionRequest(sessionId: string) {
 
 export function teacherChaptersRequest() {
   return api<ApiTeacherChapter[]>('/api/teacher/chapters');
+}
+
+export function teacherChapterRequest(chapterId: string) {
+  return api<ApiTeacherChapterDetail>(
+    `/api/teacher/chapters/${encodeURIComponent(chapterId)}`,
+  );
+}
+
+export function updateTeacherChapterRequest(
+  chapterId: string,
+  input: { title?: string; summary?: string },
+) {
+  return api<ApiTeacherChapterDetail>(
+    `/api/teacher/chapters/${encodeURIComponent(chapterId)}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    },
+  );
+}
+
+export function updateTeacherQuestionRequest(
+  chapterId: string,
+  questionId: string,
+  input: {
+    prompt: string;
+    answer: string;
+    key_points: string[];
+    comparison: ApiComparison | null;
+  },
+) {
+  return api<ApiTeacherChapterQuestion>(
+    `/api/teacher/chapters/${encodeURIComponent(chapterId)}/questions/${encodeURIComponent(questionId)}`,
+    {
+      method: 'PUT',
+      body: JSON.stringify(input),
+    },
+  );
 }
 
 export function myClassesRequest() {

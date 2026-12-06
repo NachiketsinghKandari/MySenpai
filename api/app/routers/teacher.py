@@ -26,6 +26,7 @@ from ..models import (
     Question,
     QuestionProgress,
     SessionAudio,
+    Subject,
     Turn,
     User,
 )
@@ -33,11 +34,15 @@ from ..schemas import (
     ClassroomOut,
     TeacherAssignmentSummary,
     TeacherAudioOut,
+    TeacherChapterDetail,
     TeacherChapterOption,
+    TeacherChapterQuestion,
+    TeacherChapterUpdate,
     TeacherClassCard,
     TeacherClassDetail,
     TeacherOverview,
     TeacherQuestionState,
+    TeacherQuestionUpdate,
     TeacherRosterStudent,
     TeacherSessionDetail,
     TeacherSessionSummary,
@@ -49,6 +54,13 @@ from ..schemas import (
 )
 from ..security import decode_access_token
 from ..services import access
+from ..services.materials import (
+    ExtractedQuestion,
+    ExtractionResult,
+    comparison_from_chunks,
+    parse_comparison,
+    question_rows,
+)
 from ..services.object_storage import get_object_storage
 from ..timeutil import to_local
 
@@ -428,6 +440,153 @@ def chapters(user: CurrentUser, db: DbSession) -> list[TeacherChapterOption]:
         )
         for row in rows
     ]
+
+
+def _visible_teacher_chapter(db: Session, user: User, chapter_id: str) -> Chapter:
+    chapter = access.visible_chapter(db, user, chapter_id)
+    if not chapter:
+        raise HTTPException(status_code=404, detail="Chapter not found.")
+    return chapter
+
+
+def _editable_chapter(db: Session, user: User, chapter_id: str) -> Chapter:
+    chapter = _visible_teacher_chapter(db, user, chapter_id)
+    if chapter.teacher_id != user.id:
+        raise HTTPException(
+            status_code=403,
+            detail="Only the teacher who added this chapter can edit it.",
+        )
+    return chapter
+
+
+def _chapter_question_out(question: Question) -> TeacherChapterQuestion:
+    return TeacherChapterQuestion(
+        id=question.id,
+        number=question.number,
+        kind=question.kind,
+        prompt=question.prompt,
+        answer=question.expected_answer or "",
+        key_points=list(question.key_points or []),
+        comparison=comparison_from_chunks(question.recall_chunks or []),
+    )
+
+
+def _teacher_chapter_detail(
+    db: Session, user: User, chapter: Chapter
+) -> TeacherChapterDetail:
+    subject = db.get(Subject, chapter.subject_id)
+    questions = list(
+        db.scalars(
+            select(Question)
+            .where(Question.chapter_id == chapter.id)
+            .order_by(Question.number)
+        ).all()
+    )
+    return TeacherChapterDetail(
+        id=chapter.id,
+        title=chapter.title,
+        summary=chapter.summary,
+        class_level=chapter.class_level,
+        language=chapter.language or "en",
+        subject_id=chapter.subject_id,
+        subject_name=subject.name if subject else "",
+        question_count=len(questions),
+        can_edit=chapter.teacher_id == user.id,
+        questions=[_chapter_question_out(question) for question in questions],
+    )
+
+
+@router.patch("/chapters/{chapter_id}", response_model=TeacherChapterDetail)
+def update_chapter(
+    chapter_id: str,
+    payload: TeacherChapterUpdate,
+    user: CurrentUser,
+    db: DbSession,
+) -> TeacherChapterDetail:
+    """Rename or re-describe a chapter the teacher added."""
+    _require_teacher(user)
+    chapter = _editable_chapter(db, user, chapter_id)
+    if payload.title is not None:
+        title = payload.title.strip()
+        if len(title) < 2:
+            raise HTTPException(status_code=400, detail="Write a chapter name.")
+        chapter.title = title
+    if payload.summary is not None:
+        chapter.summary = payload.summary.strip()
+    db.commit()
+    return _teacher_chapter_detail(db, user, chapter)
+
+
+@router.get("/chapters/{chapter_id}", response_model=TeacherChapterDetail)
+def chapter_detail(
+    chapter_id: str, user: CurrentUser, db: DbSession
+) -> TeacherChapterDetail:
+    """The teacher's reading view: every question with its printed answer."""
+    _require_teacher(user)
+    chapter = _visible_teacher_chapter(db, user, chapter_id)
+    return _teacher_chapter_detail(db, user, chapter)
+
+
+@router.put(
+    "/chapters/{chapter_id}/questions/{question_id}",
+    response_model=TeacherChapterQuestion,
+)
+def update_chapter_question(
+    chapter_id: str,
+    question_id: str,
+    payload: TeacherQuestionUpdate,
+    user: CurrentUser,
+    db: DbSession,
+) -> TeacherChapterQuestion:
+    """Correct one question without touching the rest of the chapter.
+
+    Changing the answer also rebuilds the grader chunks, so a corrected answer
+    is what the recitation actually listens for.
+    """
+    _require_teacher(user)
+    chapter = _editable_chapter(db, user, chapter_id)
+    question = db.get(Question, question_id)
+    if not question or question.chapter_id != chapter.id:
+        raise HTTPException(status_code=404, detail="Question not found.")
+
+    prompt = payload.prompt.strip()
+    answer = payload.answer.strip()
+    if len(prompt) < 3 or len(answer) < 3:
+        raise HTTPException(status_code=400, detail="Write the question and its answer.")
+
+    comparison = (
+        parse_comparison(payload.comparison.model_dump())
+        if payload.comparison is not None
+        else None
+    )
+    if payload.comparison is not None and (
+        comparison is None
+        or not comparison.left.label.strip()
+        or not comparison.right.label.strip()
+        or not comparison.left.points
+        or not comparison.right.points
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail="Name both sides and give each side at least one point.",
+        )
+
+    key_points = [point.strip() for point in payload.key_points if point.strip()][:8]
+    item = ExtractedQuestion(
+        question=prompt,
+        answer=answer,
+        key_points=key_points,
+        comparison=comparison,
+    )
+    row = question_rows(ExtractionResult(title=chapter.title, questions=[item]))[0]
+    question.kind = row["kind"]
+    question.prompt = row["prompt"]
+    question.hint = row["hint"]
+    question.expected_answer = row["expected_answer"]
+    question.recall_chunks = row["recall_chunks"]
+    question.key_points = row["key_points"]
+    db.commit()
+    return _chapter_question_out(question)
 
 
 @router.get("/classes/{class_id}", response_model=TeacherClassDetail)

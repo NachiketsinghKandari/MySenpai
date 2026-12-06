@@ -9535,6 +9535,57 @@ textarea {
   gap: 12px;
   padding: 14px 6px;
   border-bottom: 1px solid var(--line);
+  color: inherit;
+}
+
+.studio-work-row:hover {
+  background: var(--paper-warm);
+}
+
+/* One chapter: read and correct --------------------------------------- */
+
+.teacher-chapter-page {
+  max-width: 880px;
+}
+
+.teacher-chapter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.teacher-chapter-title-field {
+  margin: 4px 0 10px;
+}
+
+.teacher-chapter-note {
+  display: block;
+  margin: 0 0 24px;
+}
+
+.teacher-question-list {
+  margin-top: 6px;
+}
+
+.teacher-question-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.teacher-question-sheet h2 {
+  overflow-wrap: anywhere;
+}
+
+.teacher-compare-read {
+  margin-top: 14px;
+}
+
+.teacher-compare-read .learn-points {
+  margin-top: 8px;
 }
 
 .studio-work-copy {

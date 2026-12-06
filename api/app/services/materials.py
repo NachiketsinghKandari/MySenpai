@@ -831,6 +831,34 @@ def _comparison_rows(item: ExtractedQuestion) -> tuple[list[dict[str, Any]], lis
     return chunks, points[:8]
 
 
+def comparison_from_chunks(chunks: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """Rebuild the left/right view from stored grader chunks.
+
+    A comparison question is stored as paired chunks, each carrying its side,
+    group heading and spoken point. Older recall questions have neither, so this
+    returns None and the caller shows plain key points.
+    """
+    points: dict[str, list[str]] = {"left": [], "right": []}
+    labels: dict[str, str] = {"left": "", "right": ""}
+    for chunk in chunks or []:
+        if not isinstance(chunk, dict):
+            continue
+        side = str(chunk.get("side") or "")
+        if side not in points:
+            continue
+        spoken = str(chunk.get("spoken") or "").strip()
+        if not spoken:
+            continue
+        labels[side] = labels[side] or str(chunk.get("group") or "").strip()
+        points[side].append(spoken)
+    if not points["left"] and not points["right"]:
+        return None
+    return {
+        "left": {"label": labels["left"], "points": points["left"]},
+        "right": {"label": labels["right"], "points": points["right"]},
+    }
+
+
 def question_rows(result: ExtractionResult) -> list[dict[str, Any]]:
     rows = []
     for number, item in enumerate(result.questions, start=1):
@@ -878,6 +906,7 @@ __all__ = [
     "ExtractionResult",
     "StoredImage",
     "chunk_for",
+    "comparison_from_chunks",
     "extract_questions",
     "max_images",
     "parse_comparison",

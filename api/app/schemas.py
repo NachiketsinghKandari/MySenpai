@@ -351,6 +351,43 @@ class TeacherChapterOption(BaseModel):
     recital_count: int = 0
 
 
+class TeacherChapterQuestion(BaseModel):
+    """One question as the teacher reads or edits it, with its full answer."""
+
+    id: str
+    number: int
+    kind: str = "recall"
+    prompt: str
+    answer: str
+    key_points: list[str] = Field(default_factory=list)
+    comparison: ComparisonOut | None = None
+
+
+class TeacherChapterDetail(BaseModel):
+    id: str
+    title: str
+    summary: str = ""
+    class_level: str
+    language: str = "en"
+    subject_id: str
+    subject_name: str
+    question_count: int = 0
+    can_edit: bool = False
+    questions: list[TeacherChapterQuestion] = Field(default_factory=list)
+
+
+class TeacherChapterUpdate(BaseModel):
+    title: str | None = Field(default=None, min_length=2, max_length=160)
+    summary: str | None = Field(default=None, max_length=400)
+
+
+class TeacherQuestionUpdate(BaseModel):
+    prompt: str = Field(min_length=3, max_length=500)
+    answer: str = Field(min_length=3, max_length=8000)
+    key_points: list[str] = Field(default_factory=list, max_length=8)
+    comparison: ComparisonOut | None = None
+
+
 class TeacherClassCard(BaseModel):
     id: str
     name: str
