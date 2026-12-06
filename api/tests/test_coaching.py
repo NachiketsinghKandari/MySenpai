@@ -12,6 +12,7 @@ from app.services.coaching import (
     decide,
     find_repetition,
     is_explicit_help,
+    is_next_request,
     is_stop_request,
     is_too_short,
     nudge_budget,
@@ -482,6 +483,28 @@ def test_signals_are_cheap_and_explicit():
     assert is_explicit_help("मला माहीत नाही") is True
     assert is_explicit_help("मला आठवत नाही") is True
     assert is_explicit_help("plants use sunlight") is False
+
+
+def test_next_request_is_a_short_skip_phrase():
+    for phrase in (
+        "next question",
+        "Next one, sir.",
+        "okay next",
+        "skip this",
+        "move on",
+        "please skip",
+        "अगला प्रश्न",
+        "आगे बढ़ो",
+        "पुढे जा",
+    ):
+        assert is_next_request(phrase) is True, phrase
+    for phrase in (
+        "The next step is food.",
+        "plants next use sunlight",
+        "I am not sure",
+    ):
+        assert is_next_request(phrase) is False, phrase
+
     for phrase in (
         "I have no idea",
         "I do not know",

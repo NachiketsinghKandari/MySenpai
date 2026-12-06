@@ -370,6 +370,22 @@ def test_explicit_help_on_the_voice_path_opens_readback(language, monkeypatch):
     assert not any(text != question.expected_answer for text, _ in tutor.spoken)
 
 
+def test_next_question_during_readback_skips_instead_of_grading():
+    """A child asking for the next question must not be stuck in the read-along."""
+    tutor, _question, _progress = _handler_harness("en")
+    tutor._readback_mode = True
+    called: list[str] = []
+
+    async def skip(text: str) -> None:
+        called.append(text)
+
+    tutor._skip_readback = skip  # type: ignore[method-assign]
+
+    asyncio.run(tutor.handle_student_text("next question", source="typed"))
+
+    assert called == ["next question"]
+
+
 def test_partial_readback_keeps_missing_points_after_the_real_close():
     """The real close must not erase what the child missed."""
     tutor, question, progress, _ = _readback_harness("hi")

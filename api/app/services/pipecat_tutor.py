@@ -45,6 +45,7 @@ from ..services.coaching import (
     advance_message,
     copy_for,
     decide,
+    is_next_request,
     is_stop_request,
     nudge_budget,
     remaining_message,
@@ -1114,6 +1115,9 @@ class TutorProcessor(FrameProcessor):
         if not text:
             return
         if self._readback_mode:
+            if is_next_request(text):
+                await self._skip_readback(text)
+                return
             if self._assistant_speaking:
                 # The child repeats the model answer aloud. While Tara is still
                 # audible the mic is mostly hearing *her*, and accepting that as
@@ -1639,6 +1643,28 @@ class TutorProcessor(FrameProcessor):
                 "total": len(self.questions),
             }
         )
+        await self._advance("", advanced=True)
+
+    async def _skip_readback(self, text: str) -> None:
+        """The child asked for the next question during a read-along.
+
+        Stop the model answer, close the current question without credit, and
+        move on. The model answer remains in the transcript; the child chose
+        not to repeat it.
+        """
+        logger.info("Skipped readback on request: %r", text[:80])
+        self._readback_mode = False
+        self._readback_text = ""
+        self._readback_target = ""
+        self._awaiting_echo = False
+        self._turn("student", text)
+        await self.push_frame(InterruptionFrame(), FrameDirection.DOWNSTREAM)
+        async with self.lock:
+            current = self._current()
+            if not current:
+                return
+            question, progress = current
+            self._close_and_advance(question, progress, complete=False)
         await self._advance("", advanced=True)
 
     def _close_progress(

@@ -445,6 +445,45 @@ def is_stop_request(text: str) -> bool:
     return set(words) <= (_STOP_VERBS | _STOP_FILLER)
 
 
+# "Next question" is a skip, not a stop. Keep the phrase short and start it
+# with the skip word so an answer that merely contains "next" is not skipped.
+_NEXT_FILLERS = {
+    "okay",
+    "ok",
+    "now",
+    "please",
+    "sir",
+    "maam",
+    "ma'am",
+    "haan",
+    "yes",
+    "chalo",
+    "chal",
+    "theek",
+    "thik",
+}
+_NEXT_MARKERS = {"next", "skip", "agla", "aage", "अगला", "आगे", "पुढे", "पुढचा", "पुढील"}
+_NEXT_PHRASES = {
+    ("move", "on"),
+    ("can", "we", "move", "on"),
+    ("i", "want", "to", "skip"),
+}
+
+
+def is_next_request(text: str) -> bool:
+    """True when the child is asking to skip the current question."""
+    words = normalize(text).split()
+    if not words or len(words) > 6:
+        return False
+    while words and words[0] in _NEXT_FILLERS:
+        words.pop(0)
+    if not words:
+        return False
+    if words[0] in _NEXT_MARKERS:
+        return True
+    return tuple(words[:4]) in _NEXT_PHRASES or tuple(words[:2]) in _NEXT_PHRASES
+
+
 def silence_may_advance(attempts: int) -> bool:
     """Silence alone never closes a question.
 
@@ -740,6 +779,7 @@ __all__ = [
     "decide",
     "find_repetition",
     "is_explicit_help",
+    "is_next_request",
     "is_stop_request",
     "is_too_short",
     "nudge_budget",
