@@ -31,20 +31,113 @@ _NEGATORS = {"not", "no", "never", "without"}
 __all__ = [
     "DialogueResult",
     "answer_matches_expected",
+    "answer_matches_question",
     "build_summary",
     "chunk_labels",
     "evaluate_answer",
     "find_trap",
     "hint_text",
+    "is_comparison_question",
     "is_question_covered",
     "matched_labels",
     "natural_list",
     "normalize",
+    "paired_points",
     "phrase_present",
     "question_text",
     "silence_message",
     "spoken_points",
 ]
+
+
+def _chunk_text(chunk: Any, key: str) -> str:
+    if not isinstance(chunk, dict):
+        return ""
+    return str(chunk.get(key, "") or "").strip()
+
+
+def _chunk_side(chunk: Any) -> str:
+    return _chunk_text(chunk, "side").lower()
+
+
+def _chunk_group(chunk: Any) -> str:
+    return _chunk_text(chunk, "group")
+
+
+def _chunk_pair(chunk: Any) -> int | None:
+    if not isinstance(chunk, dict):
+        return None
+    try:
+        pair = int(chunk.get("pair"))
+    except (TypeError, ValueError):
+        return None
+    return pair if pair > 0 else None
+
+
+def is_comparison_question(question: Any) -> bool:
+    """True for a two-column comparison question.
+
+    The extraction agent marks each comparison point with the column heading
+    (``group``) and its ``side``. ``kind == "compare"`` is accepted as well so
+    an older extraction that has the kind but not the metadata still takes the
+    comparison path; normal recall questions have neither.
+    """
+    if str(getattr(question, "kind", "") or "").strip().lower() == "compare":
+        return True
+    for chunk in getattr(question, "recall_chunks", None) or []:
+        if _chunk_side(chunk) or _chunk_group(chunk):
+            return True
+    return False
+
+
+def paired_points(question: Any) -> list[dict]:
+    """The comparison points in pair order: left1, right1, left2, right2…
+
+    The extraction may list all left points and then all right points. Display
+    is easier to follow when the two sides of one pair sit together, so this
+    orders by ``pair``, then left before right. The chunks themselves are never
+    reordered or mutated: the same dicts come back in a new list.
+
+    Questions without side metadata keep their authored order, which is what
+    makes this safe for normal recall questions and for older chapter data.
+    """
+    chunks = [
+        chunk
+        for chunk in (getattr(question, "recall_chunks", None) or [])
+        if isinstance(chunk, dict)
+    ]
+    if not any(_chunk_side(chunk) for chunk in chunks):
+        return list(chunks)
+
+    # A chunk without a valid pair index is paired by its occurrence on that
+    # side. This keeps malformed-but-sided data deterministic instead of
+    # dropping the point or falling back to an authored order that puts all of
+    # one side first.
+    occurrence = {"left": 0, "right": 0}
+    keyed: list[tuple[tuple[int, int, int], dict]] = []
+    for index, chunk in enumerate(chunks):
+        side = _chunk_side(chunk)
+        if side in occurrence:
+            occurrence[side] += 1
+        pair = _chunk_pair(chunk)
+        if pair is None and side in occurrence:
+            pair = occurrence[side]
+        rank = 0 if side == "left" else 1
+        keyed.append(((pair if pair is not None else index + 1, rank, index), chunk))
+    keyed.sort(key=lambda item: item[0])
+    return [chunk for _, chunk in keyed]
+
+
+def _in_pair_order(question: Any, labels: list[str]) -> list[str]:
+    """Order display labels by the comparison's pair order (stable)."""
+    if not is_comparison_question(question):
+        return labels
+    order: dict[str, int] = {}
+    for chunk in paired_points(question):
+        label = _chunk_text(chunk, "label")
+        if label and label not in order:
+            order[label] = len(order)
+    return sorted(labels, key=lambda label: order.get(label, len(order)))
 
 
 def phrase_present(text: str, phrase: str) -> bool:
@@ -62,13 +155,196 @@ def phrase_present(text: str, phrase: str) -> bool:
     return hits / len(phrase_tokens) >= 0.75
 
 
-def matched_labels(chunks: list[dict], text: str) -> list[str]:
-    labels: list[str] = []
+def _chunk_point(chunk: dict) -> str:
+    """The point a child would say for one chunk."""
+    return _chunk_text(chunk, "spoken") or _chunk_text(chunk, "label")
+
+
+def _comparison_groups(chunks: list[dict]) -> list[str]:
+    """Unique column headings, in authored order."""
+    groups: list[str] = []
+    seen: set[str] = set()
     for chunk in chunks:
+        group = _chunk_group(chunk)
+        key = normalize(group)
+        if key and key not in seen:
+            seen.add(key)
+            groups.append(group)
+    return groups
+
+
+def _group_anchors(
+    normalized_text: str,
+    groups: list[str],
+) -> list[tuple[int, int, str]]:
+    """Every group mention as ``(start, end, group)``.
+
+    Longer labels are placed first so "Large-scale industry" wins over the
+    shorter "industry" inside it. A shorter group is still registered when it
+    appears on its own elsewhere.
+    """
+    anchors: list[tuple[int, int, str]] = []
+    ordered = sorted(groups, key=lambda group: len(normalize(group)), reverse=True)
+    for group in ordered:
+        needle = normalize(group)
+        if not needle:
+            continue
+        start = 0
+        while True:
+            index = normalized_text.find(needle, start)
+            if index < 0:
+                break
+            end = index + len(needle)
+            if not any(
+                anchor_start <= index and end <= anchor_end
+                for anchor_start, anchor_end, _ in anchors
+            ):
+                anchors.append((index, end, group))
+            start = index + 1
+    return anchors
+
+
+def _nearest_group(
+    anchors: list[tuple[int, int, str]], position: int
+) -> str | None:
+    """Closest group before the point, otherwise the closest one after it."""
+    before = [anchor for anchor in anchors if anchor[0] <= position]
+    if before:
+        return max(before, key=lambda anchor: anchor[0])[2]
+    after = [anchor for anchor in anchors if anchor[0] > position]
+    if after:
+        return min(after, key=lambda anchor: anchor[0])[2]
+    return None
+
+
+def _point_positions(normalized_text: str, normalized_point: str) -> list[int]:
+    if not normalized_text or not normalized_point:
+        return []
+    positions: list[int] = []
+    start = 0
+    while True:
+        index = normalized_text.find(normalized_point, start)
+        if index < 0:
+            break
+        positions.append(index)
+        start = index + 1
+    return positions
+
+
+def _point_overlap(first: str, second: str) -> float:
+    """Share of content words the two points have in common."""
+    first_words = set(content_words(first))
+    second_words = set(content_words(second))
+    if not first_words or not second_words:
+        return 0.0
+    return len(first_words & second_words) / min(len(first_words), len(second_words))
+
+
+def _opposite_side(side: str) -> str:
+    if side == "left":
+        return "right"
+    if side == "right":
+        return "left"
+    return ""
+
+
+def _point_is_ambiguous(chunk: dict, chunks: list[dict]) -> bool:
+    """True when an opposite-side point says almost the same thing.
+
+    Without a column heading a bare "formed by at least 10 persons" could be
+    either side of the table, so it must not credit both. A point with no
+    opposite-side twin is still safe to credit from its own words.
+    """
+    point = _chunk_point(chunk)
+    if not point:
+        return False
+    side = _chunk_side(chunk)
+    opposite = _opposite_side(side)
+    for other in chunks:
+        if other is chunk:
+            continue
+        other_side = _chunk_side(other)
+        if opposite and other_side != opposite:
+            continue
+        other_point = _chunk_point(other)
+        if other_point and _point_overlap(point, other_point) >= 0.75:
+            return True
+    return False
+
+
+def _comparison_chunk_matches(
+    chunk: dict,
+    chunks: list[dict],
+    text: str,
+    normalized_text: str,
+    anchors: list[tuple[int, int, str]],
+) -> bool:
+    """One comparison point, matched with its column in mind."""
+    point = _chunk_point(chunk)
+    if not point:
+        return False
+    group = normalize(_chunk_group(chunk))
+
+    positions = _point_positions(normalized_text, normalize(point))
+    if positions:
+        for position in positions:
+            anchor_group = _nearest_group(anchors, position)
+            if anchor_group is None:
+                if not _point_is_ambiguous(chunk, chunks):
+                    return True
+                continue
+            if normalize(anchor_group) == group:
+                return True
+        return False
+
+    # A fuzzy match is only trusted when the child has not moved to another
+    # column. If both headings are named, a bag-of-words match cannot tell
+    # which side the point belongs to.
+    if not phrase_present(text, point):
+        return False
+    if anchors:
+        anchor_groups = {normalize(anchor[2]) for anchor in anchors}
+        return anchor_groups == {group}
+    return not _point_is_ambiguous(chunk, chunks)
+
+
+def matched_labels(chunks: list[dict], text: str) -> list[str]:
+    """Key points stated in ``text``, labelled in authored chunk order.
+
+    Normal recall chunks keep the original order-free ``phrase_present``
+    behaviour exactly. A comparison chunk also has to belong to the column the
+    child is speaking about: "Secondary industry obtains…" must not credit the
+    Primary-industry point just because their content words overlap.
+    """
+    labels: list[str] = []
+    seen: set[str] = set()
+    comparison_chunks = [
+        chunk
+        for chunk in chunks
+        if isinstance(chunk, dict) and (_chunk_group(chunk) or _chunk_side(chunk))
+    ]
+    normalized_text = normalize(text)
+    anchors = _group_anchors(
+        normalized_text, _comparison_groups(comparison_chunks)
+    )
+    for chunk in chunks:
+        if not isinstance(chunk, dict):
+            continue
         label = str(chunk.get("label", "")).strip()
-        accepts = [str(item) for item in chunk.get("accepts", [])]
-        if label and any(phrase_present(text, phrase) for phrase in [label, *accepts]):
+        if not label or label in seen:
+            continue
+        if _chunk_group(chunk) or _chunk_side(chunk):
+            matched = _comparison_chunk_matches(
+                chunk, comparison_chunks, text, normalized_text, anchors
+            )
+        else:
+            accepts = [str(item) for item in chunk.get("accepts", [])]
+            matched = any(
+                phrase_present(text, phrase) for phrase in [label, *accepts]
+            )
+        if matched:
             labels.append(label)
+            seen.add(label)
     return labels
 
 
@@ -175,9 +451,13 @@ def _merge_labels(labels: list[str], *groups: list[str]) -> list[str]:
 
 
 def spoken_points(question: Any) -> list[str]:
-    """The child-facing key points, in the order the tutor says them."""
+    """The child-facing key points, in the order the tutor says them.
+
+    For a comparison this is pair order (left1, right1, left2, right2…), even
+    when the extraction stored both left points before both right points.
+    """
     points: list[str] = []
-    for chunk in question.recall_chunks or []:
+    for chunk in paired_points(question):
         spoken = str(chunk.get("spoken") or chunk.get("label") or "").strip()
         if spoken and spoken not in points:
             points.append(spoken)
@@ -201,6 +481,50 @@ def answer_matches_expected(text: str, expected: str) -> bool:
     return hits / len(expected_words) >= EXPECTED_RECALL
 
 
+def answer_matches_question(question: Any, text: str) -> bool:
+    """Comparison-aware version of the whole-answer shortcut.
+
+    A single-column recall answer only has to contain almost every content word
+    of the expected answer. A comparison has two columns, and one side can
+    contain almost every expected word while the other side is still unsaid, so
+    a comparison also has to name every distinct group.
+    """
+    expected = str(getattr(question, "expected_answer", "") or "")
+    if not answer_matches_expected(text, expected):
+        return False
+    if not is_comparison_question(question):
+        return True
+    chunks = [
+        chunk
+        for chunk in (getattr(question, "recall_chunks", None) or [])
+        if isinstance(chunk, dict)
+    ]
+    normalized_text = normalize(text)
+    for group in _comparison_groups(chunks):
+        needle = normalize(group)
+        if needle and needle not in normalized_text and not phrase_present(text, group):
+            return False
+    return True
+
+
+def _semantic_hit_allowed(
+    chunk: dict,
+    chunks: list[dict],
+    text: str,
+) -> bool:
+    """A model meaning-hit still has to belong to the right column."""
+    normalized_text = normalize(text)
+    group = normalize(_chunk_group(chunk))
+    if group and group in normalized_text:
+        return True
+    anchors = _group_anchors(normalized_text, _comparison_groups(chunks))
+    if anchors:
+        # A heading is named, but not this chunk's. The child is describing
+        # the other side, so a meaning hit must not cross the column.
+        return False
+    return not _point_is_ambiguous(chunk, chunks)
+
+
 def _covered_labels(
     question: Question,
     text: str,
@@ -214,11 +538,31 @@ def _covered_labels(
     the question's own chunk list.
     """
     labels = chunk_labels(question)
-    if answer_matches_expected(text, getattr(question, "expected_answer", "")):
+    if answer_matches_question(question, text):
         return labels
-    hits = set(matched_labels(question.recall_chunks, text))
+    chunks = [
+        chunk
+        for chunk in (getattr(question, "recall_chunks", None) or [])
+        if isinstance(chunk, dict)
+    ]
+    hits = set(matched_labels(chunks, text))
+    by_label = {
+        str(chunk.get("label", "")).strip(): chunk
+        for chunk in chunks
+        if str(chunk.get("label", "")).strip()
+    }
     for label in semantic_landed or []:
-        hits.add(label)
+        if label not in labels:
+            continue
+        chunk = by_label.get(label)
+        if chunk is None:
+            continue
+        if not (_chunk_group(chunk) or _chunk_side(chunk)):
+            # Normal recall keeps accepting every semantic hit exactly as
+            # before.
+            hits.add(label)
+        elif _semantic_hit_allowed(chunk, chunks, text):
+            hits.add(label)
     return [label for label in labels if label in hits]
 
 
@@ -419,9 +763,7 @@ def evaluate_answer(
         # short answers: the Marathi model answer is five words. If the child
         # recited the written answer, that is the whole thing by definition,
         # so close on the exact recital before consulting the word count.
-        exact_recital = answer_matches_expected(
-            text, getattr(question, "expected_answer", "")
-        )
+        exact_recital = answer_matches_question(question, text)
         if exact_recital or (
             count_words(text) >= FLUENT_ANSWER_WORDS
             and (not labels or len(newly) == len(labels))
@@ -527,8 +869,8 @@ def build_summary(
 
     for question in questions:
         progress = progress_by_question.get(question.id, {})
-        landed = list(progress.get("landed", []))
-        missing = list(progress.get("missing", []))
+        landed = _in_pair_order(question, list(progress.get("landed", [])))
+        missing = _in_pair_order(question, list(progress.get("missing", [])))
         # A question is "covered" when every key idea landed, even if the child
         # ended before the independent retell. This keeps the summary encouraging
         # and accurate about what they actually explained.

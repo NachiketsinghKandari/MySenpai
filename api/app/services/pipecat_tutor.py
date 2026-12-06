@@ -49,14 +49,16 @@ from ..services.coaching import (
     remaining_message,
     silence_may_advance,
 )
+from ..services.comparison_coach import check_comparison_mistake
 from ..services.coverage import check_coverage
 from ..services.dialogue import (
     FLUENT_ANSWER_WORDS,
-    answer_matches_expected,
+    answer_matches_question,
     build_summary,
     chunk_labels,
     evaluate_answer,
     hint_text,
+    is_comparison_question,
     is_question_covered,
     matched_labels,
     question_text,
@@ -923,6 +925,65 @@ class TutorProcessor(FrameProcessor):
             }
         )
 
+    async def _check_comparison_pause(self, question: Question, heard: str) -> None:
+        """Correct a wrongly stated comparison point, or say nothing.
+
+        The child may take either side first and may interleave the points. A
+        point they have not reached yet is not an error, so this never falls
+        back to the deterministic missing-point nudge. A slow or failed check
+        is silent; the final turn still grades and asks for what is missing.
+        """
+        started = time.monotonic()
+        # Throttle from the start of the call, not from the spoken line. A
+        # second pause body must not start its own model call while this one is
+        # still in flight.
+        self._last_coach_at = started
+        correction = await check_comparison_mistake(
+            question,
+            heard,
+            language=self.session.language,
+            timeout_s=min(
+                0.9,
+                getattr(get_settings(), "semantic_grader_timeout_s", 1.2),
+            ),
+        )
+        now = time.monotonic()
+        if correction is None:
+            return
+        if self.finished or self.session.status != "active":
+            return
+        if self._vad_speaking or self._assistant_speaking:
+            return
+        line = correction.say
+        if normalize(line) in self._said_lines:
+            return
+        if self._last_coach_line and normalize(line) == normalize(
+            self._last_coach_line
+        ):
+            return
+        pause_ms = max(0, int((now - self._last_interim_at) * 1000))
+        self._last_coach_line = line
+        self._pause_nudge_at = now
+        # The correction answers this pause, so the delayed Deepgram commit
+        # must not also grade it as the child's turn.
+        self._cancel_pending_timer()
+        await self._run_db(lambda: self._record_pause_nudge(question, line, pause_ms))
+        if (
+            self.finished
+            or self.session.status != "active"
+            or self._vad_speaking
+            or self._assistant_speaking
+        ):
+            logger.info("Skipped comparison correction: speech resumed or session closed.")
+            return
+        logger.info(
+            "comparison correction question=%s point=%r say=%r",
+            question.id,
+            correction.point,
+            line,
+        )
+        await self.speak(line, echo_reference=False, pause_s=0.3)
+
     async def _run_live_coach(self, partial: str) -> None:
         try:
             await self._run_live_coach_body(partial)
@@ -933,11 +994,16 @@ class TutorProcessor(FrameProcessor):
             logger.exception("Live coach failed")
 
     async def _run_live_coach_body(self, partial: str) -> None:
-        """A 1.5 s mid-answer pause gets one short "what is left" line.
+        """A 1.5 s mid-answer pause gets one short line or none at all.
 
-        This is deliberately deterministic: no "let's build it together", no
-        restarting the explanation, and no repeated line. It never grades the
-        turn or advances the question.
+        For a normal recall answer this is deliberately deterministic: no
+        "let's build it together", no restarting the explanation, and no
+        repeated line. It never grades the turn or advances the question.
+
+        A comparison is the exception. The child may take either side first, so
+        a point that is not said yet is not a gap to name. The comparison coach
+        is the only model call on that pause, and it speaks only to correct a
+        point the child just stated wrongly.
         """
         try:
             await asyncio.sleep(max(0.2, get_settings().pause_nudge_s))
@@ -966,10 +1032,20 @@ class TutorProcessor(FrameProcessor):
             if label not in landed:
                 landed.append(label)
         missing = [label for label in chunk_labels(question) if label not in landed]
+        comparison = is_comparison_question(question)
         # A long turn is likely a whole answer that the pause interrupted.
         # Read its meaning before naming a point the child already made, but
         # only when the words alone left a gap.
-        if missing and count_words(heard) >= FLUENT_ANSWER_WORDS:
+        #
+        # A comparison gets the comparison coach instead: it is the only model
+        # call on this pause, and it decides whether a point was stated
+        # *wrongly*. A comparison point that has not been said yet is not a
+        # mistake, so the deterministic missing-point nudge must never run.
+        if (
+            missing
+            and not comparison
+            and count_words(heard) >= FLUENT_ANSWER_WORDS
+        ):
             semantic_landed = await check_coverage(
                 question,
                 heard,
@@ -980,6 +1056,9 @@ class TutorProcessor(FrameProcessor):
                 if label not in landed:
                     landed.append(label)
             missing = [label for label in chunk_labels(question) if label not in landed]
+        if comparison:
+            await self._check_comparison_pause(question, heard)
+            return
         if not missing:
             # Every point is already said. Stay quiet and let the final turn
             # close it; a retell ask over a pause is a nag.
@@ -1115,9 +1194,7 @@ class TutorProcessor(FrameProcessor):
             if progress.stage != "followup":
                 labels = chunk_labels(question)
                 covered = set(matched_labels(question.recall_chunks, text))
-                if answer_matches_expected(
-                    text, getattr(question, "expected_answer", "")
-                ):
+                if answer_matches_question(question, text):
                     covered = set(labels)
                 if any(label not in covered for label in labels):
                     coverage_started = time.monotonic()
@@ -1522,8 +1599,8 @@ class TutorProcessor(FrameProcessor):
             question, progress = current
             labels = chunk_labels(question)
             covered = set(matched_labels(question.recall_chunks, text))
-            if normalize(text) == normalize(target) or answer_matches_expected(
-                text, getattr(question, "expected_answer", "")
+            if normalize(text) == normalize(target) or answer_matches_question(
+                question, text
             ):
                 covered = set(labels)
             previous = set(progress.landed_labels or [])

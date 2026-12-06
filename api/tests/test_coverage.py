@@ -19,6 +19,31 @@ def light_question():
     )
 
 
+def comparison_question():
+    return SimpleNamespace(
+        id="q-compare",
+        kind="compare",
+        prompt="Distinguish between primary and secondary industry.",
+        expected_answer="Primary industry obtains a product directly from nature.",
+        recall_chunks=[
+            {
+                "label": "obtains a product directly from nature",
+                "accepts": ["gets it from nature"],
+                "group": "Primary industry",
+                "side": "left",
+                "pair": 1,
+            },
+            {
+                "label": "takes that product and makes something new",
+                "accepts": [],
+                "group": "Secondary industry",
+                "side": "right",
+                "pair": 1,
+            },
+        ],
+    )
+
+
 def settings(*, ready: bool = True):
     return SimpleNamespace(
         semantic_grader_enabled=True,
@@ -74,3 +99,42 @@ async def test_check_ignores_a_one_word_answer(monkeypatch):
     monkeypatch.setattr(coverage, "chat_json", fail)
     monkeypatch.setattr(coverage, "get_settings", lambda: settings())
     assert await coverage.check_coverage(light_question(), "Luminous.") is None
+
+
+def test_points_block_shows_the_comparison_group():
+    q = comparison_question()
+    labels = [chunk["label"] for chunk in q.recall_chunks]
+
+    block = coverage._points_block(q, labels)
+
+    assert "1. [Primary industry] obtains a product directly from nature" in block
+    assert (
+        "2. [Secondary industry] takes that product and makes something new"
+        in block
+    )
+    assert "also accepted: gets it from nature" in block
+
+
+async def test_comparison_prompt_allows_either_side_first(monkeypatch):
+    captured: dict[str, str] = {}
+
+    async def fake_chat_json(system, user, **kwargs):
+        captured["system"] = system
+        captured["user"] = user
+        return {"covered": []}
+
+    monkeypatch.setattr(coverage, "chat_json", fake_chat_json)
+    monkeypatch.setattr(coverage, "get_settings", lambda: settings())
+
+    await coverage.check_coverage(
+        comparison_question(),
+        "Secondary industry takes that product and makes something new.",
+    )
+
+    assert "[Primary industry]" in captured["user"]
+    assert "[Secondary industry]" in captured["user"]
+    assert (
+        "the child may take either side first and may interleave points"
+        in captured["system"]
+    )
+    assert "Never require the other side first." in captured["system"]

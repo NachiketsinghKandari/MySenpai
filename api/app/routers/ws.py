@@ -25,7 +25,7 @@ from ..models import (
 )
 from ..serializers import chapter_summary, progress_out, question_out, session_state
 from ..services.dialogue import (
-    answer_matches_expected,
+    answer_matches_question,
     build_summary,
     chunk_labels,
     evaluate_answer,
@@ -232,8 +232,8 @@ class VoiceRunner:
             question, progress = current
             labels = chunk_labels(question)
             covered = set(matched_labels(question.recall_chunks, text))
-            if normalize(text) == normalize(target) or answer_matches_expected(
-                text, getattr(question, "expected_answer", "")
+            if normalize(text) == normalize(target) or answer_matches_question(
+                question, text
             ):
                 covered = set(labels)
             previous = set(progress.landed_labels or [])
