@@ -174,10 +174,15 @@ class QuestionProgress(Base):
     id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("prg"))
     session_id: Mapped[str] = mapped_column(ForeignKey("learning_sessions.id"), index=True)
     question_id: Mapped[str] = mapped_column(ForeignKey("questions.id"), index=True)
-    stage: Mapped[str] = mapped_column(String(20), default="ask")  # ask | collect | retell | complete
+    stage: Mapped[str] = mapped_column(String(20), default="ask")  # ask | collect | complete
     attempts: Mapped[int] = mapped_column(Integer, default=0)
     landed_labels: Mapped[list] = mapped_column(JSON, default=list)
     missing_labels: Mapped[list] = mapped_column(JSON, default=list)
+    # Per-point state for the live rail and the report: correct | near | wrong
+    # | missing. `landed_labels` stays the authoritative list of green points.
+    chunk_states: Mapped[dict] = mapped_column(JSON, default=dict)
+    # How many times the tutor has asked for one point's exact words.
+    correction_tries: Mapped[dict] = mapped_column(JSON, default=dict)
     complete: Mapped[bool] = mapped_column(Boolean, default=False)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, onupdate=utcnow

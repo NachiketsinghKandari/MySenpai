@@ -169,6 +169,16 @@
   box-shadow: var(--lamp-shadow-card);
 }
 
+.learn-sheet.is-target {
+  border-color: color-mix(in srgb, var(--lamp-gold) 55%, transparent);
+  background: color-mix(in srgb, var(--lamp-gold) 7%, var(--lamp-paper-raised));
+}
+
+.learn-sheet:focus-visible {
+  outline: 3px solid rgba(182, 74, 53, 0.62);
+  outline-offset: 2px;
+}
+
 .learn-sheet-top {
   display: flex;
   align-items: center;

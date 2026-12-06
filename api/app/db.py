@@ -74,6 +74,7 @@ def init_db() -> None:
     _ensure_chapter_ownership_columns()
     _ensure_classroom_invite_columns()
     _ensure_enrollment_state_columns()
+    _ensure_progress_chunk_columns()
 
 
 def _ensure_question_language_columns() -> None:
@@ -245,3 +246,35 @@ def _ensure_enrollment_state_columns() -> None:
                 "WHERE source IS NULL OR source = ''"
             )
         )
+
+
+def _ensure_progress_chunk_columns() -> None:
+    """Add per-point state to question_progress on older databases.
+
+    The JSON columns default to an empty object. ``init_db`` also runs on a
+    fresh database, where the columns already exist, so the PRAGMA guard is the
+    only branch that matters.
+    """
+    additions = {
+        "chunk_states": "JSON DEFAULT '{}'",
+        "correction_tries": "JSON DEFAULT '{}'",
+    }
+    with engine.begin() as connection:
+        existing = {
+            row[1]
+            for row in connection.execute(
+                text("PRAGMA table_info('question_progress')")
+            ).all()
+        }
+        for column, ddl in additions.items():
+            if column not in existing:
+                connection.execute(
+                    text(f"ALTER TABLE question_progress ADD COLUMN {column} {ddl}")
+                )
+        for column in additions:
+            connection.execute(
+                text(
+                    f"UPDATE question_progress SET {column} = '{{}}' "
+                    f"WHERE {column} IS NULL OR {column} = ''"
+                )
+            )

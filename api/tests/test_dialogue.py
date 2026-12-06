@@ -3,7 +3,6 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 from app.services.dialogue import (
-    answer_matches_expected,
     answer_matches_question,
     build_summary,
     evaluate_answer,
@@ -48,7 +47,7 @@ def test_chunk_matching_accepts_hinglish():
     assert "makes food" in labels
 
 
-def test_trap_wins_over_keywords():
+def test_trap_corrects_the_wrong_claim_and_keeps_the_right_point():
     result = evaluate_answer(
         question(),
         "Plants get food from soil and use sunlight.",
@@ -58,7 +57,13 @@ def test_trap_wins_over_keywords():
     )
     assert result.trap is not None
     assert result.complete is False
-    assert result.landed == []
+    # The correct half of the turn is real progress; only the wrong claim is
+    # corrected, in place. It does not erase a point the child did say.
+    assert result.landed == ["uses sunlight"]
+    # "food" inside "plants get food from soil" must not credit the separate
+    # "makes food" point.
+    assert "makes food" in result.missing
+    assert result.chunk_states["makes food"] == "wrong"
 
 
 def test_partial_gets_next_phrase_not_full_answer():
@@ -76,24 +81,19 @@ def test_partial_gets_next_phrase_not_full_answer():
     assert q.expected_answer not in result.assistant_text
 
 
-def test_full_answer_asks_for_independent_retell_then_follow_up():
+def test_naming_every_point_in_one_terse_turn_asks_the_follow_up():
     terse = "Sunlight, carbon dioxide, water, food, oxygen."
     first = evaluate_answer(question(), terse, landed=[], stage="ask", attempts=0)
-    assert first.stage == "retell"
+    assert first.stage == "followup"
     assert first.complete is False
-
-    full = "Plants use sunlight, carbon dioxide and water to make food and release oxygen."
-    second = evaluate_answer(question(), full, landed=first.landed, stage=first.stage, attempts=1)
-    assert second.stage == "followup"
-    assert second.complete is False
-    assert "Which gas" in second.assistant_text
+    assert "Which gas" in first.assistant_text
 
     third = evaluate_answer(
         question(),
         "Oxygen.",
-        landed=second.landed,
-        stage=second.stage,
-        attempts=2,
+        landed=first.landed,
+        stage=first.stage,
+        attempts=1,
     )
     assert third.complete is True
 
@@ -115,31 +115,31 @@ def light_question():
     )
 
 
-def test_meaning_matches_when_the_words_differ():
-    """The reported loop: "glow and produce light" covers "give out light"."""
+def test_a_paraphrase_is_corrected_in_place_not_credited():
+    """Rote recitation: "glow and produce light" is a near miss, not exact."""
     q = light_question()
     answer = (
         "Luminous objects are objects which glow and produce light. "
         "Examples are candles, bulbs and the sun."
     )
 
-    words_only = evaluate_answer(q, answer, landed=[], stage="collect", attempts=0)
-    assert "objects that give out light" in words_only.missing
+    result = evaluate_answer(q, answer, landed=[], stage="collect", attempts=0)
+    assert result.landed == ["examples are candles, bulbs and the sun"]
+    assert result.missing == ["objects that give out light"]
+    assert result.chunk_states["objects that give out light"] == "near"
+    assert "Say it exactly: objects that give out light" in result.assistant_text
 
-    result = evaluate_answer(
+    fixed = evaluate_answer(
         q,
-        answer,
-        landed=[],
-        stage="collect",
-        attempts=0,
-        semantic_landed=["objects that give out light"],
-    )
-    assert result.landed == [
         "objects that give out light",
-        "examples are candles, bulbs and the sun",
-    ]
-    assert result.complete is True
-    assert result.assistant_text == "That's right — you explained it fully."
+        landed=result.landed,
+        stage=result.stage,
+        attempts=1,
+        chunk_states=result.chunk_states,
+        correction_tries=result.meta["correction_tries"],
+    )
+    assert fixed.complete is True
+    assert fixed.assistant_text == "That's right — you explained it fully."
 
 
 def test_written_answer_is_accepted_by_recall_without_the_model():
@@ -565,7 +565,7 @@ def test_a_wrong_side_semantic_hit_does_not_credit_the_other_point():
     assert result.complete is False
 
 
-def test_a_correct_bare_semantic_hit_still_credits_a_unique_point():
+def test_a_semantic_hit_alone_does_not_credit_a_point():
     result = evaluate_answer(
         industry_question(),
         "It gets the product straight from nature.",
@@ -575,7 +575,8 @@ def test_a_correct_bare_semantic_hit_still_credits_a_unique_point():
         semantic_landed=[INDUSTRY_L1],
     )
 
-    assert result.landed == [INDUSTRY_L1]
+    assert result.landed == []
+    assert INDUSTRY_L1 in result.missing
 
 
 def test_the_whole_answer_gate_keeps_normal_recall_behavior():
@@ -638,11 +639,7 @@ def test_a_bare_unique_point_still_credits_without_a_group():
 def test_one_side_does_not_satisfy_the_whole_answer_shortcut():
     q = industry_question(expected_answer=INDUSTRY_ONE_SIDE_EXPECTED)
 
-    # The old 85% guard would fire on a one-sided expected answer...
-    assert answer_matches_expected(
-        INDUSTRY_LEFT_ALL, q.expected_answer
-    ) is True
-    # ...but a comparison must name both columns.
+    # One side is not the whole comparison, even when it is written fluently.
     assert answer_matches_question(q, INDUSTRY_LEFT_ALL) is False
 
     result = evaluate_answer(
@@ -667,3 +664,225 @@ def test_a_full_comparison_naming_both_groups_completes():
     assert result.landed == all_labels
     assert result.missing == []
     assert result.complete is True
+
+
+# --- in-place chunk correction --------------------------------------------
+
+
+def industry_home_question():
+    return SimpleNamespace(
+        id="q-home-industry",
+        prompt="Why are small industries important?",
+        hint="",
+        follow_up=None,
+        expected_answer=(
+            "Small industries are attached to home and provide work in villages."
+        ),
+        recall_chunks=[
+            {
+                "label": "small industries are attached to home",
+                "accepts": [],
+                "spoken": "small industries are attached to home",
+            },
+            {
+                "label": "provide work in villages",
+                "accepts": ["give work in villages"],
+                "spoken": "provide work in villages",
+            },
+        ],
+        traps=[],
+    )
+
+
+def test_a_near_miss_is_corrected_in_place_and_then_lands():
+    q = industry_home_question()
+    first = evaluate_answer(
+        q, "industries are near home", landed=[], stage="collect", attempts=0
+    )
+
+    assert first.landed == []
+    assert first.chunk_states["small industries are attached to home"] == "near"
+    assert first.assistant_text == (
+        "Almost. Say it exactly: small industries are attached to home."
+    )
+    assert q.expected_answer not in first.assistant_text
+    assert "Say the whole answer" not in first.assistant_text
+
+    fixed = evaluate_answer(
+        q,
+        "small industries are attached to home",
+        landed=first.landed,
+        stage=first.stage,
+        attempts=1,
+        chunk_states=first.chunk_states,
+        correction_tries=first.meta["correction_tries"],
+    )
+    assert fixed.landed == ["small industries are attached to home"]
+    assert fixed.chunk_states["small industries are attached to home"] == "correct"
+    assert "provide work in villages" in fixed.assistant_text
+    assert "Say the whole answer" not in fixed.assistant_text
+
+    done = evaluate_answer(
+        q,
+        "give work in villages",
+        landed=fixed.landed,
+        stage=fixed.stage,
+        attempts=2,
+        chunk_states=fixed.chunk_states,
+        correction_tries=fixed.meta["correction_tries"],
+    )
+    assert done.complete is True
+    assert done.missing == []
+    assert done.assistant_text == "That's right — you explained it fully."
+
+
+def test_a_negated_point_is_wrong_not_near():
+    q = industry_home_question()
+    result = evaluate_answer(
+        q,
+        "small industries are not attached to home",
+        landed=[],
+        stage="collect",
+        attempts=0,
+    )
+
+    label = "small industries are attached to home"
+    assert result.chunk_states[label] == "wrong"
+    assert result.assistant_text.startswith("Almost. Say it exactly:")
+
+
+def test_the_correction_budget_ends_in_practice_not_a_loop():
+    q = industry_home_question()
+    label = "small industries are attached to home"
+    landed: list[str] = []
+    states: dict[str, str] = {}
+    tries: dict[str, int] = {}
+    result = None
+    for attempt in range(3):
+        result = evaluate_answer(
+            q,
+            "industries are near home",
+            landed=landed,
+            stage="collect",
+            attempts=attempt,
+            chunk_states=states,
+            correction_tries=tries,
+        )
+        landed = result.landed
+        states = result.chunk_states
+        tries = result.meta["correction_tries"]
+
+    assert result is not None
+    assert result.advance is False
+    assert result.complete is False
+    assert result.chunk_states[label] == "wrong"
+    assert label in result.missing
+    assert "provide work in villages" in result.assistant_text
+
+    # The remaining unseen point is still asked for. The capped point stays
+    # red and is carried to the report; it does not block the rest of the
+    # question.
+    finished = evaluate_answer(
+        q,
+        "provide work in villages",
+        landed=result.landed,
+        stage=result.stage,
+        attempts=3,
+        chunk_states=result.chunk_states,
+        correction_tries=result.meta["correction_tries"],
+    )
+    assert finished.advance is True
+    assert finished.complete is False
+    assert finished.assistant_text == (
+        "Let's keep this point for practice. Next question."
+    )
+
+
+def test_points_built_up_over_turns_never_get_a_full_retell():
+    labels = [
+        "uses sunlight",
+        "takes carbon dioxide",
+        "takes water",
+        "makes food",
+        "releases oxygen",
+        "happens in leaves",
+        "needs chlorophyll",
+        "happens in daylight",
+    ]
+    q = SimpleNamespace(
+        id="q-many-points",
+        prompt="Explain photosynthesis.",
+        hint="",
+        follow_up=None,
+        expected_answer=" ".join(labels),
+        recall_chunks=[
+            {"label": label, "accepts": [], "spoken": label} for label in labels
+        ],
+        traps=[],
+    )
+
+    partial = evaluate_answer(
+        q, " ".join(labels[:6]), landed=[], stage="collect", attempts=0
+    )
+    assert partial.landed == labels[:6]
+    assert partial.missing == labels[6:]
+    assert partial.advance is False
+    assert "Say the whole answer" not in partial.assistant_text
+
+    complete = evaluate_answer(
+        q,
+        " ".join(labels[6:]),
+        landed=partial.landed,
+        stage=partial.stage,
+        attempts=1,
+        chunk_states=partial.chunk_states,
+        correction_tries=partial.meta["correction_tries"],
+    )
+    assert complete.complete is True
+    assert complete.missing == []
+    assert complete.assistant_text == "That's right — you explained it fully."
+
+
+def test_progress_exposes_each_chunk_state_for_the_live_rail():
+    from app.models import QuestionProgress
+    from app.serializers import progress_out
+
+    q = industry_home_question()
+    progress = QuestionProgress(
+        id="prg-rail",
+        session_id="ses-rail",
+        question_id=q.id,
+        stage="collect",
+        attempts=1,
+        landed_labels=["provide work in villages"],
+        missing_labels=["small industries are attached to home"],
+        chunk_states={
+            "small industries are attached to home": "near",
+            "provide work in villages": "correct",
+        },
+        complete=False,
+    )
+
+    payload = progress_out(progress, q)
+
+    assert [
+        (chunk.label, chunk.text, chunk.state) for chunk in payload.chunks
+    ] == [
+        (
+            "small industries are attached to home",
+            "small industries are attached to home",
+            "near",
+        ),
+        ("provide work in villages", "provide work in villages", "correct"),
+    ]
+
+
+def test_a_short_alias_does_not_credit_a_second_point_inside_one_phrase():
+    from app.seed import QUESTIONS
+
+    data = next(item for item in QUESTIONS if item["id"] == "q-photosynthesis")
+    labels = matched_labels(
+        data["recall_chunks"], "plants making their own food"
+    )
+
+    assert labels == ["plants make their own food"]

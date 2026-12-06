@@ -135,8 +135,17 @@ def test_websocket_typed_recitation(client, auth):
         # assistant event arrived, so a false trap passed it.
         assert "trap" not in seen
         assert seen.index("transcript.final") < seen.index("progress") < seen.index("assistant")
+        progress_event = next(event for event in events if event["type"] == "progress")
+        chunks = progress_event["progress"]["chunks"]
+        assert chunks, "the live rail needs one entry per point"
+        assert {chunk["state"] for chunk in chunks} == {"correct"}
+        assert all(chunk["text"] for chunk in chunks)
         assert events[-1]["text"].strip()
-        assert "?" not in events[-1]["text"]
+        # The full answer closes the question and moves to its follow-up. It
+        # must not repeat the original prompt or ask for a full retell.
+        reply = events[-1]["text"].lower()
+        assert "what is photosynthesis" not in reply
+        assert "say the whole answer" not in reply
 
         socket.send_json({"type": "end"})
         summary = socket.receive_json()
@@ -196,7 +205,9 @@ def test_websocket_correct_chlorophyll_answer_does_not_emit_trap(client, auth):
                 break
         types = [event["type"] for event in events]
         assert "trap" not in types
-        assert "answer.reveal" in types
+        assert "answer.reveal" not in types
+        assert "assistant" in types
+        assert "say the whole answer" not in events[-1]["text"].lower()
         assert events[-1]["type"] == "assistant"
         assert "not food" not in events[-1]["text"].lower()
 

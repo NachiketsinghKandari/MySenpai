@@ -130,6 +130,21 @@ export function SessionReportPage({ sessionId }: { sessionId: string }) {
     )
     .sort((a, b) => (a.question_number ?? 0) - (b.question_number ?? 0));
 
+  // A weak point is a label on one question. Carry the question id so the chip
+  // can open the reading page at that answer, not just the chapter top.
+  const weakSpotTargets = new Map<string, string>();
+  const chunkTextByLabel = new Map<string, string>();
+  for (const question of summary.questions) {
+    for (const chunk of question.chunks ?? []) {
+      chunkTextByLabel.set(chunk.label, chunk.text);
+    }
+    for (const label of question.missing) {
+      if (!weakSpotTargets.has(label)) {
+        weakSpotTargets.set(label, question.question_id);
+      }
+    }
+  }
+
   return (
     <div className="page summary-page">
       <Link to="/" className="back-link">
@@ -187,10 +202,10 @@ export function SessionReportPage({ sessionId }: { sessionId: string }) {
           <Target size={24} />
         </div>
         <div>
-          <p className="eyebrow">Your one next step</p>
+          <p className="eyebrow">Next step</p>
           <h2>{summary.next_step}</h2>
           <p className="muted">
-            Do not try to fix everything in one go. One answer, said out loud, is enough for today.
+            One answer, said out loud, is enough for today.
           </p>
         </div>
         <Link to={`/recite/${session.chapter.id}`} className="button button-primary">
@@ -206,14 +221,14 @@ export function SessionReportPage({ sessionId }: { sessionId: string }) {
             </span>
             <div>
               <p className="eyebrow">What landed</p>
-              <h2>{summary.strengths.length} point{summary.strengths.length === 1 ? '' : 's'} in your own words</h2>
+              <h2>{summary.strengths.length} point{summary.strengths.length === 1 ? '' : 's'} said exactly</h2>
             </div>
           </div>
           {summary.strengths.length ? (
             <div className="summary-chips">
               {summary.strengths.map((item) => (
                 <span key={item} className="summary-chip is-landed">
-                  <CheckCircle2 size={14} /> {item}
+                  <CheckCircle2 size={14} /> {chunkTextByLabel.get(item) ?? item}
                 </span>
               ))}
             </div>
@@ -228,20 +243,31 @@ export function SessionReportPage({ sessionId }: { sessionId: string }) {
               <Sprout size={20} />
             </span>
             <div>
-              <p className="eyebrow">To grow next</p>
-              <h2>{summary.grow.length ? 'One gentle focus' : 'Keep the momentum'}</h2>
+              <p className="eyebrow">To practise next</p>
+              <h2>{summary.grow.length ? 'Points to practise' : 'Keep going'}</h2>
             </div>
           </div>
           {summary.grow.length ? (
             <div className="summary-chips">
-              {summary.grow.slice(0, 6).map((item) => (
-                <span key={item} className="summary-chip">
-                  {item}
-                </span>
-              ))}
+              {summary.grow.slice(0, 6).map((item) => {
+                const target = weakSpotTargets.get(item);
+                return target ? (
+                  <Link
+                    key={item}
+                    to={`/learn/${session.chapter.id}?q=${encodeURIComponent(target)}`}
+                    className="summary-chip is-link"
+                  >
+                    {chunkTextByLabel.get(item) ?? item}
+                  </Link>
+                ) : (
+                  <span key={item} className="summary-chip">
+                    {chunkTextByLabel.get(item) ?? item}
+                  </span>
+                );
+              })}
             </div>
           ) : (
-            <p className="muted">Try a full retell without hints. That is how the points become yours.</p>
+            <p className="muted">Say each answer once without hints. That is how the points become yours.</p>
           )}
         </section>
       </div>
@@ -325,13 +351,17 @@ export function SessionReportPage({ sessionId }: { sessionId: string }) {
                     )}
                   </div>
                   <div>
-                    <p className="eyebrow">Next time</p>
+                    <p className="eyebrow">To practise</p>
                     {question.missing.length ? (
                       <div className="summary-chips">
                         {question.missing.map((item) => (
-                          <span key={item} className="summary-chip">
-                            {item}
-                          </span>
+                          <Link
+                            key={item}
+                            to={`/learn/${session.chapter.id}?q=${encodeURIComponent(question.question_id)}`}
+                            className="summary-chip is-link"
+                          >
+                            {chunkTextByLabel.get(item) ?? item}
+                          </Link>
                         ))}
                       </div>
                     ) : (
