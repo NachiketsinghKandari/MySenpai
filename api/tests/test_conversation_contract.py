@@ -283,6 +283,7 @@ def _comparison_tutor() -> TutorProcessor:
     tutor._pending_timer = None
     tutor._pending_obs = []
     tutor._pause_nudge_at = 0.0
+    tutor.lock = asyncio.Lock()
     tutor.spoken = []
 
     async def speak(text: str, *, echo_reference: bool = True, pause_s: float = 0.0):
@@ -350,6 +351,36 @@ def test_a_comparison_pause_stays_silent_when_the_child_is_on_track(monkeypatch)
 
     # Missing points are not wrong: the deterministic "what about X" nudge must
     # not run while the child is still giving the comparison.
+    assert tutor.spoken == []
+    assert tutor._pending_obs == []
+
+
+def test_a_pause_correction_stays_silent_while_a_grade_is_in_flight(monkeypatch):
+    """The turn already has a verdict; a late nudge must not land on top of it."""
+    tutor = _comparison_tutor()
+    correction = "Careful — taking it from nature is primary industry, not secondary."
+
+    async def fake_check(question, text, **kwargs):
+        return ComparisonCorrection(
+            action="correct", point=PRIMARY_POINT, say=correction
+        )
+
+    monkeypatch.setattr(
+        "app.services.pipecat_tutor.check_comparison_mistake", fake_check
+    )
+    monkeypatch.setattr(
+        "app.services.pipecat_tutor.get_settings", lambda: _PauseSettings()
+    )
+
+    async def run() -> None:
+        # handle_student_text() holds this lock for the whole grade. The pause
+        # coach woke after the Deepgram final was already confirmed, so it must
+        # see the grade rather than speak a hint the verdict will contradict.
+        async with tutor.lock:
+            await TutorProcessor._run_live_coach_body(tutor, "every day.")
+
+    asyncio.run(run())
+
     assert tutor.spoken == []
     assert tutor._pending_obs == []
 

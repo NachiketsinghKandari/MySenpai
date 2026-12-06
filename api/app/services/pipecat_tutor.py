@@ -954,7 +954,7 @@ class TutorProcessor(FrameProcessor):
             return
         if self.finished or self.session.status != "active":
             return
-        if self._vad_speaking or self._assistant_speaking:
+        if self._vad_speaking or self._assistant_speaking or self.lock.locked():
             return
         line = correction.say
         if normalize(line) in self._said_lines:
@@ -975,6 +975,7 @@ class TutorProcessor(FrameProcessor):
             or self.session.status != "active"
             or self._vad_speaking
             or self._assistant_speaking
+            or self.lock.locked()
         ):
             logger.info("Skipped comparison correction: speech resumed or session closed.")
             return
@@ -987,6 +988,7 @@ class TutorProcessor(FrameProcessor):
         await self.speak(line, echo_reference=False, pause_s=0.3)
 
     async def _run_live_coach(self, partial: str) -> None:
+        task = asyncio.current_task()
         try:
             await self._run_live_coach_body(partial)
         except asyncio.CancelledError:
@@ -994,6 +996,13 @@ class TutorProcessor(FrameProcessor):
         except Exception:
             # Never let a coach failure die as an unretrieved task exception.
             logger.exception("Live coach failed")
+        finally:
+            # Keep the task reachable for the whole body. Clearing it as soon
+            # as the timer woke meant a grade could no longer stop a nudge that
+            # was still in flight, and the child heard the hint *and* the
+            # verdict for the same turn.
+            if self._coach_task is task:
+                self._coach_task = None
 
     async def _run_live_coach_body(self, partial: str) -> None:
         """A 1.5 s mid-answer pause gets one short line or none at all.
@@ -1011,7 +1020,6 @@ class TutorProcessor(FrameProcessor):
             await asyncio.sleep(max(0.2, get_settings().pause_nudge_s))
         except asyncio.CancelledError:
             return
-        self._coach_task = None
         if (
             self.finished
             or self.session.status != "active"
@@ -1082,7 +1090,7 @@ class TutorProcessor(FrameProcessor):
         if normalize(line) in self._said_lines:
             # Do not nag with a sentence this question already used.
             return
-        if self._vad_speaking or self._assistant_speaking:
+        if self._vad_speaking or self._assistant_speaking or self.lock.locked():
             return
 
         pause_ms = max(0, int((time.monotonic() - self._last_interim_at) * 1000))
@@ -1095,9 +1103,10 @@ class TutorProcessor(FrameProcessor):
         # must not grade it as the child's turn.
         self._cancel_pending_timer()
         await self._run_db(lambda: self._record_pause_nudge(question, line, pause_ms))
-        if self._vad_speaking or self._assistant_speaking:
+        if self._vad_speaking or self._assistant_speaking or self.lock.locked():
             # The child resumed, or a reply started, during the DB round trip.
-            # Do not talk over them.
+            # Do not talk over them. A grade holding the lock already has the
+            # turn; a second hint for the same pause would land as the verdict.
             logger.info("Skipped pause nudge: speech resumed.")
             return
         logger.info(
