@@ -129,12 +129,19 @@ export interface ApiAssignment {
   due_at: string | null;
 }
 
+export interface ApiProgressChunk {
+  label: string;
+  text: string;
+  state: 'correct' | 'near' | 'wrong' | 'missing';
+}
+
 export interface ApiProgress {
   question_id: string;
   stage: 'ask' | 'collect' | 'retell' | 'followup' | 'complete';
   attempts: number;
   landed: string[];
   missing: string[];
+  chunks?: ApiProgressChunk[];
   complete: boolean;
 }
 
@@ -178,6 +185,7 @@ export interface RecitationSummary {
     prompt: string;
     landed: string[];
     missing: string[];
+    chunks?: ApiProgressChunk[];
     complete: boolean;
     follow_up: string | null;
   }>;

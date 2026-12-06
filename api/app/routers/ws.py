@@ -176,7 +176,7 @@ class VoiceRunner:
             {
                 "type": "question",
                 "question": question_out(question).model_dump(mode="json"),
-                "progress": progress_out(progress).model_dump(mode="json"),
+                "progress": progress_out(progress, question).model_dump(mode="json"),
                 "index": self.index,
                 "total": len(self.questions),
             }
@@ -255,7 +255,7 @@ class VoiceRunner:
                         label=label,
                     )
                 )
-            progress_payload = progress_out(progress).model_dump(mode="json")
+            progress_payload = progress_out(progress, question).model_dump(mode="json")
             closed_index = self.index
             if progress.complete:
                 progress.missing_labels = []
@@ -310,12 +310,20 @@ class VoiceRunner:
                 coach_step=self._coach_steps.get(question.id, 0),
                 previous_text=self._last_student_text,
                 language=self.session.language,
+                chunk_states=dict(progress.chunk_states or {}),
+                correction_tries=dict(progress.correction_tries or {}),
             )
             previous_landed = set(progress.landed_labels or [])
             progress.stage = result.stage
             progress.attempts = int(result.meta.get("attempts", progress.attempts + 1))
             progress.landed_labels = result.landed
             progress.missing_labels = result.missing
+            progress.chunk_states = dict(
+                result.meta.get("chunk_states") or result.chunk_states or {}
+            )
+            progress.correction_tries = dict(
+                result.meta.get("correction_tries") or {}
+            )
             self._last_student_text = text
             if any(label not in previous_landed for label in result.landed):
                 self._coach_steps[question.id] = 0
@@ -357,7 +365,7 @@ class VoiceRunner:
             await self.send(
                 {
                     "type": "progress",
-                    "progress": progress_out(progress).model_dump(mode="json"),
+                    "progress": progress_out(progress, question).model_dump(mode="json"),
                     "index": self.index,
                     "total": len(self.questions),
                 }
@@ -365,42 +373,12 @@ class VoiceRunner:
             if result.trap:
                 await self.send({"type": "trap", "trap": result.trap})
             await self.send({"type": "thinking"})
-            reveal_answer = ""
-            reveal_follow_up = ""
-            if result.meta.get("reveal"):
-                reveal_answer = str(question.expected_answer or "").strip()
-                reveal_follow_up = str(result.meta.get("follow_up") or "").strip()
-            if (
-                result.meta.get("awaiting_echo")
-                and not reveal_answer
-                and await self._start_readback(question, progress)
-            ):
-                return
-            if reveal_answer:
-                await self.send(
-                    {
-                        "type": "answer.reveal",
-                        "question_id": question.id,
-                        "answer": reveal_answer,
-                        "points": spoken_points(question),
-                    }
-                )
-                await self.speak(reveal_answer)
-                # This path sends the audio in one clip after synthesis; the
-                # browser needs the reading time before the next prompt.
-                await asyncio.sleep(max(2.0, len(reveal_answer.split()) / 2.2 + 1.0))
-                await self.send({"type": "answer.reveal.end"})
-                # The client fades the answer and brings the mic back in 220ms.
-                await asyncio.sleep(0.28)
-                if reveal_follow_up:
-                    await self.speak(reveal_follow_up)
-                    return
-            else:
-                await self.speak(result.assistant_text)
+            await self.speak(result.assistant_text)
 
-            if result.complete:
-                progress.complete = True
-                progress.missing_labels = []
+            if result.complete or result.advance:
+                if result.complete:
+                    progress.complete = True
+                    progress.missing_labels = []
                 self._commit()
                 self.index += 1
                 self.session.current_question_index = self.index
@@ -413,10 +391,6 @@ class VoiceRunner:
                     )
                 else:
                     await self.finalize()
-            else:
-                # Keep the student's current question, but push updated progress
-                # back to the UI. The next answer continues the same question.
-                pass
 
     async def on_stt_event(self, event: dict) -> None:
         kind = event.get("event")
@@ -541,6 +515,7 @@ class VoiceRunner:
             row.question_id: {
                 "landed": list(row.landed_labels or []),
                 "missing": list(row.missing_labels or []),
+                "chunk_states": dict(row.chunk_states or {}),
                 "complete": bool(row.complete),
             }
             for row in progress_rows

@@ -12,6 +12,7 @@ from collections import Counter
 from dataclasses import dataclass
 from typing import Any
 
+from .recast import build_recast, finish_line
 from .text import (
     STOPWORDS,
     content_words,
@@ -23,9 +24,7 @@ from .text import (
 # No spoken line may need more than one breath. The chunk handed back is
 # content, not copy, so it is kept short separately.
 MAX_LINE_WORDS = 18
-# How many words of the missing part Senpai may say at once.
-MAX_STEM_WORDS = 6
-# How many nudges a question gets before the whole answer is modelled. A short
+# How many nudges a question gets before the next point is modelled. A short
 # answer needs at least two tries; a long answer earns one more rung per point,
 # capped so a stuck child is never interrogated.
 MIN_NUDGES = 2
@@ -244,11 +243,9 @@ _COPY: dict[str, dict[str, str]] = {
         # ("Chimta? What did he buy?"), so a cue line carries only the cue.
         "cue_only": "{cue}",
         "rung2": "What about {term}?",
-        "rung3": "Say it with me: {model}.",
         "repeat": "You said that twice. {cue}",
-        "retell_ask": "You have all {count} parts. Now say the whole answer in your own words.",
-        "retell": "You have all {count} parts. Say the whole answer in one go.",
-        "retell_done": "That's enough for this one. Let's move on.",
+        "model_chunk": "Say it with me: {model}.",
+        "needs_practice": "Let's keep this point for practice. Next question.",
         "advance": "Let's move on. Practise {items} next time.",
         "advance_generic": "Let's move on. We will practise this one again.",
         "too_short": "What about {term}?",
@@ -268,11 +265,9 @@ _COPY: dict[str, dict[str, str]] = {
         ),
         "cue_only": "{cue}",
         "rung2": "{term}?",
-        "rung3": "Mere saath kaho: {model}.",
         "repeat": "Aapne wahi do baar kaha. {cue}",
-        "retell_ask": "Aapke paas sab {count} hisse hain. Ab poora jawab apne shabdon mein kaho.",
-        "retell": "Aapke paas sab {count} hisse hain. Poora jawab ek saath kaho.",
-        "retell_done": "Itna kaafi hai. Aage badhte hain.",
+        "model_chunk": "Mere saath kaho: {model}.",
+        "needs_practice": "Ise abhyas ke liye rakh lete hain. Agla sawaal.",
         "advance": "Aage badhte hain. Agli baar {items} ka abhyas karna.",
         "advance_generic": "Aage badhte hain. Ise agli baar phir karenge.",
         "too_short": "{term}?",
@@ -292,11 +287,9 @@ _COPY: dict[str, dict[str, str]] = {
         ),
         "cue_only": "{cue}",
         "rung2": "{term}?",
-        "rung3": "मेरे साथ कहो: {model}।",
         "repeat": "आपने वही दो बार कहा। {cue}",
-        "retell_ask": "आपके पास सभी {count} हिस्से हैं। अब पूरा जवाब अपने शब्दों में कहो।",
-        "retell": "आपके पास सभी {count} हिस्से हैं। पूरा जवाब एक साथ कहो।",
-        "retell_done": "इतना काफ़ी है। आगे बढ़ते हैं।",
+        "model_chunk": "मेरे साथ कहो: {model}।",
+        "needs_practice": "इसे अभ्यास के लिए रख लेते हैं। अगला सवाल।",
         "advance": "आगे बढ़ते हैं। अगली बार {items} का अभ्यास करना।",
         "advance_generic": "आगे बढ़ते हैं। इसे अगली बार फिर करेंगे।",
         "too_short": "{term}?",
@@ -316,11 +309,9 @@ _COPY: dict[str, dict[str, str]] = {
         ),
         "cue_only": "{cue}",
         "rung2": "{term}?",
-        "rung3": "माझ्यासोबत म्हणा: {model}.",
         "repeat": "तुम्ही तेच दोन वेळा म्हणालात. {cue}",
-        "retell_ask": "तुमच्याकडे सर्व {count} भाग आहेत. आता पूर्ण उत्तर तुमच्या शब्दांत सांगा.",
-        "retell": "तुमच्याकडे सर्व {count} भाग आहेत. पूर्ण उत्तर एकदम सांगा.",
-        "retell_done": "इतके पुरेसे आहे. पुढे जाऊया.",
+        "model_chunk": "माझ्यासोबत म्हणा: {model}.",
+        "needs_practice": "हे सरावासाठी ठेवूया. पुढचा प्रश्न.",
         "advance": "पुढे जाऊया. पुढच्या वेळी {items} चा सराव करा.",
         "advance_generic": "पुढे जाऊया. हे पुढच्या वेळी पुन्हा करू.",
         "too_short": "{term}?",
@@ -345,6 +336,7 @@ class CoachDecision:
 
     `text` is empty only when there is nothing useful to say.
     `step` is the number of coaching turns given for this question after this one.
+    `chunk` is the point the line is about, when it models or corrects one.
     """
 
     text: str
@@ -353,6 +345,7 @@ class CoachDecision:
     awaiting_echo: bool = False
     advance: bool = False
     complete: bool = False
+    chunk: str = ""
 
 
 def is_too_short(text: str) -> bool:
@@ -538,12 +531,14 @@ def _chunk_index(question: Any) -> dict[str, dict]:
 
 def spoken_of(index: dict[str, dict], label: str) -> str:
     chunk = index.get(label) or {}
-    return str(chunk.get("spoken") or label).strip()
-
-
-def _first_words(text: str, limit: int) -> str:
-    words = (text or "").split()
-    return " ".join(words[: max(1, limit)]).strip(" ,;:")
+    text = str(chunk.get("spoken") or label).strip()
+    # A comparison point read without its side is ambiguous: "employ many
+    # people" could belong to either column. The correction must include the
+    # heading the child has to say with it.
+    group = str(chunk.get("group", "") or "").strip()
+    if group and normalize(group) not in normalize(text):
+        text = f"{group}: {text}"
+    return text
 
 
 def cue_of(index: dict[str, dict], label: str, default_cue: str = "") -> str:
@@ -628,47 +623,27 @@ def decide(
         default_cue if normalize(target_label) == normalize(first_label) else "",
     )
 
-    # Help is the strongest signal: model the answer now, whatever the stage or
-    # the existing step, and let the caller open the read-along. This must run
-    # before the capped/retell branches so help never gets a retell ask or a
-    # silent move-on instead.
+    # Help is the strongest signal: model the exact point now. The child repeats
+    # that point, not the whole answer; the rest of the answer is already
+    # tracked and asking for it again was the loop this replaced.
     if reason == "explicit_help":
-        stem = _first_words(first, MAX_STEM_WORDS)
         return CoachDecision(
-            text=copy["rung3"].format(model=stem) if stem else "",
+            text=copy["model_chunk"].format(model=first) if first else "",
             step=budget + 1,
             reason="explicit_help",
-            awaiting_echo=True,
-        )
-
-    # Retell has its own one-ask ladder. The model answer is not the retell
-    # target; "say the whole thing" then "enough for this one" is.
-    if stage == "retell":
-        if step == 0:
-            return CoachDecision(
-                text=copy["retell"].format(count=len(question.recall_chunks or [])),
-                step=1,
-                reason="retell",
-            )
-        return CoachDecision(
-            text=copy["retell_done"],
-            step=step + 1,
-            reason="retell_capped",
-            advance=True,
-            complete=True,
+            chunk=missing[0],
         )
 
     if step >= budget:
-        stem = _first_words(first, MAX_STEM_WORDS)
-        if not stem:
+        if not first:
             return CoachDecision(text="", step=budget + 1, reason="capped")
-        # The nudge budget is spent. Model the answer and hand over to the
-        # read-along; more questions would be an interrogation.
+        # The nudge budget is spent. Model this point and wait for the child to
+        # say it, then continue from the next point.
         return CoachDecision(
-            text=copy["rung3"].format(model=stem),
+            text=copy["model_chunk"].format(model=first),
             step=budget + 1,
             reason="capped",
-            awaiting_echo=True,
+            chunk=missing[0],
         )
 
     if step > 0:
@@ -761,6 +736,66 @@ def complete_message(language: str = "en") -> str:
     return copy_for(language)["complete"]
 
 
+def recast_chunk_message(
+    question: Any,
+    label: str,
+    heard: str,
+    language: str = "en",
+    *,
+    extend: int = 0,
+) -> str:
+    """Correct one point by echoing the child, then giving the next words.
+
+    The first correction overlaps two or three words the child already said.
+    A retry lengthens the nudge; if the point is too short for that to change
+    the line, it says the full point, and only if that is also identical does
+    it fall back to the explicit model line. This keeps a repeated wrong answer
+    from being answered with silence by the repeated-line guard.
+    """
+    index = _chunk_index(question)
+    model = spoken_of(index, label)
+    if not model:
+        return ""
+    extend = max(0, int(extend))
+
+    recast = build_recast(
+        model,
+        heard,
+        language=language,
+    )
+    base = recast.text if recast else ""
+    full = finish_line(model, language)
+    first = base or full
+
+    if extend == 0:
+        return first
+
+    if base:
+        longer = build_recast(
+            model,
+            heard,
+            language=language,
+            extend=extend,
+        )
+        candidate = longer.text if longer else ""
+        if candidate and normalize(candidate) != normalize(first):
+            return candidate
+
+    if full and normalize(full) != normalize(first):
+        return full
+    return model_chunk_message(question, label, language)
+
+
+def model_chunk_message(question: Any, label: str, language: str = "en") -> str:
+    copy = copy_for(language)
+    model = spoken_of(_chunk_index(question), label)
+    return copy["model_chunk"].format(model=model) if model else ""
+
+
+def needs_practice_message(language: str = "en") -> str:
+    return copy_for(language)["needs_practice"]
+
+
 def copy_violations(text: str) -> list[str]:
     """Banned phrases found in a line. Used by tests, not at runtime."""
     lowered = (text or "").lower()
@@ -782,7 +817,10 @@ __all__ = [
     "is_next_request",
     "is_stop_request",
     "is_too_short",
+    "model_chunk_message",
+    "needs_practice_message",
     "nudge_budget",
+    "recast_chunk_message",
     "remaining_message",
     "silence_may_advance",
     "spoken_of",

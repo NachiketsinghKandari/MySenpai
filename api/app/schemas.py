@@ -230,12 +230,19 @@ class ChapterStudy(BaseModel):
     assignment: AssignmentOut | None = None
 
 
+class ProgressChunk(BaseModel):
+    label: str
+    text: str
+    state: str
+
+
 class ProgressOut(BaseModel):
     question_id: str
     stage: str
     attempts: int
     landed: list[str]
     missing: list[str]
+    chunks: list[ProgressChunk] = Field(default_factory=list)
     complete: bool
 
 

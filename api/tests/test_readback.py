@@ -29,7 +29,7 @@ def _tutor() -> TutorProcessor:
     async def send(payload: dict) -> None:
         tutor.sent.append(payload)
 
-    async def speak(text: str, *, echo_reference: bool = True) -> None:
+    async def speak(text: str, *, echo_reference: bool = True, pause_s: float = 0.0) -> None:
         tutor.spoken.append((text, echo_reference))
 
     tutor.send = send  # type: ignore[method-assign]
@@ -343,31 +343,21 @@ def _handler_harness(language: str):
 
 
 @pytest.mark.parametrize("language", ["hi", "mr"])
-def test_explicit_help_on_the_voice_path_opens_readback(language, monkeypatch):
-    """The live handler, not just evaluate_answer, must start the readback."""
-    tutor, question, progress = _handler_harness(language)
+def test_explicit_help_on_the_voice_path_models_one_point(language):
+    """Help models the next point, not the whole answer or a read-along."""
+    tutor, question, _progress = _handler_harness(language)
     help_text = "मुझे नहीं पता" if language == "hi" else "मला माहीत नाही"
-
-    async def no_coverage(*args, **kwargs):
-        return []
-
-    monkeypatch.setattr(
-        "app.services.pipecat_tutor.check_coverage", no_coverage
-    )
+    first = question.recall_chunks[0]
+    spoken = str(first.get("spoken") or first.get("label") or "")
 
     asyncio.run(tutor.handle_student_text(help_text, source="typed"))
 
-    assert tutor._readback_mode is True
-    assert tutor._awaiting_echo is True
-    assert tutor._echo_reference == ""
+    assert tutor._readback_mode is False
+    assert tutor._awaiting_echo is False
     reveal = [m for m in tutor.sent if m["type"] == "answer.reveal"]
-    assert reveal and reveal[-1]["mode"] == "say"
-    assert reveal[-1]["answer"] == question.expected_answer
-    assert tutor.spoken == [(question.expected_answer, False)]
-    # The partial model rung must not be spoken before the full answer, and no
-    # question may follow it in the same turn.
+    assert reveal == []
+    assert tutor.spoken and spoken in tutor.spoken[0][0]
     assert not any("?" in text for text, _ in tutor.spoken)
-    assert not any(text != question.expected_answer for text, _ in tutor.spoken)
 
 
 def test_next_question_during_readback_skips_instead_of_grading():
@@ -534,8 +524,8 @@ def test_silence_with_no_attempts_does_not_arm_the_echo_flag():
     assert tutor._awaiting_echo is False
 
 
-def test_silence_models_the_answer_at_the_last_rung():
-    """The last rung is the model, not an immediate move-on."""
+def test_silence_models_one_point_at_the_last_rung():
+    """The last rung models the next point, not the whole answer."""
     tutor = _tutor()
     question = SimpleNamespace(
         id="q-silence",
@@ -567,7 +557,6 @@ def test_silence_models_the_answer_at_the_last_rung():
     tutor._pending_obs = []
     tutor._pending_turns = []
     tutor._readback_mode = False
-    readback_called = []
 
     async def run_db(work):
         return work()
@@ -579,21 +568,16 @@ def test_silence_models_the_answer_at_the_last_rung():
 
     tutor.speak = speak  # type: ignore[method-assign]
 
-    async def start_readback(q, p):
-        readback_called.append(True)
-        return True
-
-    tutor._start_readback = start_readback  # type: ignore[method-assign]
-
     asyncio.run(tutor._coach_on_silence_body())
 
-    assert readback_called == [True]
-    assert tutor._awaiting_echo is True
+    assert tutor.spoken == [("Say it with me: plants make food.", False)]
+    assert tutor._readback_mode is False
+    assert tutor._awaiting_echo is False
     assert tutor._coach_steps[question.id] == 3
 
 
 def test_apply_student_turn_propagates_explicit_help():
-    """The real grading step must arm the echo flag the handler reads."""
+    """The real grading step exposes the point it modelled."""
     tutor = _tutor()
     question = _seeded_question("hi")
     labels = [str(chunk["label"]) for chunk in question.recall_chunks]
@@ -625,8 +609,9 @@ def test_apply_student_turn_propagates_explicit_help():
     )
 
     assert result.meta["coach_reason"] == "explicit_help"
-    assert result.meta["awaiting_echo"] is True
-    assert tutor._awaiting_echo is True
+    assert result.meta["model_chunk"] == labels[0]
+    assert "awaiting_echo" not in result.meta
+    assert tutor._awaiting_echo is False
     assert progress.landed_labels == []
 
 
@@ -724,7 +709,7 @@ def test_apply_student_turn_escalates_after_a_named_nudge():
     )
 
     assert result.meta["coach_step"] == 3
-    assert result.meta["awaiting_echo"] is True
+    assert "awaiting_echo" not in result.meta
     assert result.assistant_text.startswith("मेरे साथ कहो")
     assert "?" not in result.assistant_text
 

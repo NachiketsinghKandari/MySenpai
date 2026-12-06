@@ -9,6 +9,7 @@ import {
   Headphones,
   Loader2,
   Mic,
+  PencilLine,
   Send,
   ShieldCheck,
   Sprout,
@@ -1933,13 +1934,29 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       : localizedPrompt(question, language) ||
         localizedPrompt(detail.questions[0], language);
   const landedPoints = (progress?.landed ?? []).filter(Boolean);
-  const saidTotal = landedPoints.length + (progress?.missing?.length ?? 0);
+  const chunkStates =
+    progress?.chunks?.length
+      ? progress.chunks
+      : [
+          ...landedPoints.map((label) => ({
+            label,
+            text: label,
+            state: 'correct' as const,
+          })),
+          ...(progress?.missing ?? []).map((label) => ({
+            label,
+            text: label,
+            state: 'missing' as const,
+          })),
+        ];
+  const visibleChunks = chunkStates.filter((chunk) => chunk.state !== 'missing');
+  const correctPoints = chunkStates.filter((chunk) => chunk.state === 'correct');
+  const saidTotal = chunkStates.length;
   const showPointsSaid =
     stage === 'live' &&
     !reveal &&
     !summary &&
-    question?.kind === 'compare' &&
-    landedPoints.length > 0;
+    visibleChunks.length > 0;
 
   return (
     <div className="recite-live-page">
@@ -2078,17 +2095,33 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
                 {showPointsSaid && (
                   <div className="recite-points-said">
                     <p className="recite-points-count">
-                      {copy.pointsSaid(landedPoints.length, saidTotal)}
+                      {copy.pointsSaid(correctPoints.length, saidTotal)}
                     </p>
                     <div className="recite-chips">
-                      {landedPoints.slice(0, 6).map((point, pointIndex) => (
-                        <span
-                          className="recite-chip is-landed"
-                          key={`${point}-${pointIndex}`}
-                        >
-                          {point}
-                        </span>
-                      ))}
+                      {visibleChunks.slice(0, 8).map((chunk, pointIndex) => {
+                        const stateLabel =
+                          chunk.state === 'near'
+                            ? copy.pointStateNear
+                            : chunk.state === 'wrong'
+                              ? copy.pointStateWrong
+                              : copy.pointStateCorrect;
+                        return (
+                          <span
+                            className={`recite-chip is-${chunk.state}`}
+                            key={`${chunk.label}-${pointIndex}`}
+                          >
+                            {chunk.state === 'correct' ? (
+                              <Check size={12} aria-hidden="true" />
+                            ) : chunk.state === 'near' ? (
+                              <PencilLine size={12} aria-hidden="true" />
+                            ) : (
+                              <X size={12} aria-hidden="true" />
+                            )}
+                            {chunk.text}
+                            <span className="sr-only">, {stateLabel}</span>
+                          </span>
+                        );
+                      })}
                     </div>
                   </div>
                 )}

@@ -74,6 +74,9 @@ export interface RecitationCopy {
   revealAria: string;
   keyPoints: string;
   pointsSaid: (landed: number, total: number) => string;
+  pointStateCorrect: string;
+  pointStateNear: string;
+  pointStateWrong: string;
 
   // Readback
   readbackAria: string;
@@ -222,7 +225,10 @@ const en: RecitationCopy = {
 
   revealAria: 'The answer Tara read',
   keyPoints: 'Key points',
-  pointsSaid: (landed, total) => `${landed} of ${total} points`,
+  pointsSaid: (landed, total) => `${landed} of ${total} points said exactly`,
+  pointStateCorrect: 'exact',
+  pointStateNear: 'needs exact words',
+  pointStateWrong: 'wrong',
 
   readbackAria: 'Now you say it',
   readbackHeading: 'Now you say it.',
@@ -387,7 +393,10 @@ const hi: RecitationCopy = {
 
   revealAria: 'वह जवाब जो तारा ने पढ़ा',
   keyPoints: 'मुख्य बातें',
-  pointsSaid: (landed, total) => `${total} में से ${landed} बातें`,
+  pointsSaid: (landed, total) => `${total} में से ${landed} बातें पक्की`,
+  pointStateCorrect: 'सही',
+  pointStateNear: 'ठीक शब्द चाहिए',
+  pointStateWrong: 'गलत',
 
   readbackAria: 'अब तुम बोलो',
   readbackHeading: 'अब तुम बोलो।',
@@ -551,7 +560,10 @@ const mr: RecitationCopy = {
 
   revealAria: 'ताराने वाचलेलं उत्तर',
   keyPoints: 'महत्त्वाचे मुद्दे',
-  pointsSaid: (landed, total) => `${total} पैकी ${landed} मुद्दे`,
+  pointsSaid: (landed, total) => `${total} पैकी ${landed} मुद्दे पक्के`,
+  pointStateCorrect: 'बरोबर',
+  pointStateNear: 'नेमके शब्द हवेत',
+  pointStateWrong: 'चूक',
 
   readbackAria: 'आता तुम्ही बोला',
   readbackHeading: 'आता तुम्ही बोला.',

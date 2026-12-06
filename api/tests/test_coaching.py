@@ -97,8 +97,9 @@ def test_ladder_is_one_rung_per_stalled_turn_until_the_budget_then_the_model():
     assert fourth.step == 4
     assert fourth.text.startswith("What about")
     assert fifth.step == 5
-    assert fifth.awaiting_echo is True
+    assert fifth.awaiting_echo is False
     assert fifth.advance is False
+    assert fifth.chunk == missing[0]
     assert "plants making their own food" in fifth.text
     assert "?" not in fifth.text
 
@@ -132,7 +133,8 @@ def test_budget_shrinks_after_the_child_lands_points():
         q, landed=landed, missing=remaining, stage="collect", step=second.step
     )
     assert model.step == 3
-    assert model.awaiting_echo is True
+    assert model.awaiting_echo is False
+    assert model.chunk == remaining[0]
     assert "?" not in model.text
 
 
@@ -150,7 +152,7 @@ def test_the_ladder_rotates_through_the_missing_points():
         assert spoken[step] in decision.text, (step, decision.text)
 
 
-def test_explicit_help_goes_straight_to_the_model_and_readback():
+def test_explicit_help_models_one_point_without_a_whole_answer_readback():
     q = question()
     result = evaluate_answer(
         q,
@@ -161,36 +163,39 @@ def test_explicit_help_goes_straight_to_the_model_and_readback():
         coach_step=0,
     )
     assert result.meta["coach_reason"] == "explicit_help"
-    assert result.meta["coach_step"] == nudge_budget(labels()) + 1
-    assert result.meta["awaiting_echo"] is True
+    assert result.meta["coach_step"] == 0
+    assert result.meta["model_chunk"] == labels()[0]
+    assert "awaiting_echo" not in result.meta
     assert result.assistant_text.startswith("Say it with me")
+    assert q.expected_answer not in result.assistant_text
 
 
-def test_capped_ladder_stays_and_repeats_instead_of_moving_on():
+def test_capped_ladder_models_one_point_instead_of_moving_on():
     q = question()
     decision = decide(
         q, landed=[], missing=labels(), stage="collect", step=nudge_budget(labels())
     )
     assert decision.advance is False
-    assert decision.awaiting_echo is True
+    assert decision.awaiting_echo is False
+    assert decision.chunk == labels()[0]
     assert decision.text.startswith("Say it with me")
     assert "plants making their own food" in decision.text
     assert "?" not in decision.text
 
 
-def test_explicit_help_during_echo_opens_the_full_readback():
-    """Saying "I don't know" while repeating must not skip the question."""
+def test_explicit_help_after_a_partial_models_the_next_point():
+    """Saying "I don't know" part-way through must not restart the answer."""
     q = question()
     result = evaluate_answer(
         q,
         "I don't know",
-        landed=[],
+        landed=["uses sunlight"],
         stage="collect",
         attempts=1,
-        awaiting_echo=True,
     )
     assert result.assistant_text.startswith("Say it with me")
-    assert result.meta["awaiting_echo"] is True
+    assert result.meta["model_chunk"] == labels()[0]
+    assert "awaiting_echo" not in result.meta
     assert result.meta["coach_reason"] == "explicit_help"
     assert result.advance is False
 
@@ -276,25 +281,26 @@ def test_a_repeat_gets_one_line_then_the_next_rung():
     assert again.assistant_text.startswith("What about")
 
 
-# --- echo ------------------------------------------------------------------
+# --- no whole-answer retell ------------------------------------------------
 
 
-def test_echo_that_covers_the_answer_completes_the_question():
+def test_a_full_exact_answer_closes_the_question():
     q = question()
     result = evaluate_answer(
         q,
         q.expected_answer,
-        landed=labels(),
+        landed=[],
         stage="collect",
         attempts=3,
         coach_step=3,
-        awaiting_echo=True,
     )
-    assert result.complete is True
-    assert result.advance is True
+    assert result.complete is False
+    assert result.stage == "followup"
+    assert "One more question" in result.assistant_text
+    assert "Say the whole answer" not in result.assistant_text
 
 
-def test_echo_with_a_gap_advances_and_records_what_is_missing():
+def test_a_partial_answer_asks_only_for_the_next_point():
     q = question()
     result = evaluate_answer(
         q,
@@ -303,66 +309,44 @@ def test_echo_with_a_gap_advances_and_records_what_is_missing():
         stage="collect",
         attempts=3,
         coach_step=3,
-        awaiting_echo=True,
     )
     assert result.complete is False
-    assert result.advance is True
+    assert result.advance is False
     assert "carbon dioxide" in result.assistant_text
-    assert "Say it with me:" in result.assistant_text
+    assert "Say the whole answer" not in result.assistant_text
 
 
-# --- retell ----------------------------------------------------------------
-
-
-def test_retell_has_to_contain_the_points_on_its_own():
+def test_an_old_retell_stage_is_just_another_collect_turn():
     q = question()
     result = evaluate_answer(
         q,
         "It happens in the leaf.",
-        landed=labels(),
+        landed=[],
         stage="retell",
         attempts=2,
         coach_step=0,
     )
-    assert result.stage == "retell"
+    assert result.stage == "collect"
     assert result.complete is False
     assert result.advance is False
-    assert "Say the whole answer" in result.assistant_text
+    assert "Say the whole answer" not in result.assistant_text
 
 
-def test_second_stalled_retell_closes_the_question():
-    q = question()
-    result = evaluate_answer(
-        q,
-        "It happens in the leaf.",
-        landed=labels(),
-        stage="retell",
-        attempts=3,
-        coach_step=1,
-    )
-    assert result.complete is True
-    assert result.advance is True
-
-
-def test_explicit_help_at_retell_models_the_answer_and_opens_readback():
-    """"I don't know" at the retell must not ask for the retell again."""
+def test_explicit_help_at_an_old_retell_stage_models_one_point():
     q = question()
     result = evaluate_answer(
         q,
         "I can't remember.",
-        landed=labels(),
+        landed=[],
         stage="retell",
         attempts=2,
         coach_step=0,
     )
-    assert result.stage == "retell"
+    assert result.stage == "collect"
     assert result.complete is False
     assert result.advance is False
     assert result.meta["coach_reason"] == "explicit_help"
-    assert result.meta["coach_step"] == 2
-    assert result.meta["awaiting_echo"] is True
-    if result.missing:
-        assert result.assistant_text.startswith("Say it with me")
+    assert result.assistant_text.startswith("Say it with me")
     assert "Say the whole answer" not in result.assistant_text
     assert "?" not in result.assistant_text
 
@@ -380,7 +364,7 @@ def test_explicit_help_wins_over_a_trap_and_still_models():
     )
     assert result.trap is None
     assert result.meta["coach_reason"] == "explicit_help"
-    assert result.meta["awaiting_echo"] is True
+    assert "awaiting_echo" not in result.meta
     assert result.assistant_text.startswith("Say it with me")
     assert "food from soil" not in result.assistant_text.lower()
     assert "?" not in result.assistant_text
@@ -427,8 +411,7 @@ def test_spoken_lines_stay_under_the_word_cap_and_free_of_banned_copy():
         decide(q, landed=labels()[:2], missing=labels()[2:], stage="collect", step=1).text,
         decide(q, landed=labels()[:2], missing=labels()[2:], stage="collect", step=2).text,
         decide(q, landed=["uses sunlight"], missing=labels()[1:], stage="collect", step=0, repeated="sunlight").text,
-        decide(q, landed=labels(), missing=["takes in water"], stage="retell", step=0).text,
-        decide(q, landed=labels(), missing=["takes in water"], stage="retell", step=1).text,
+        decide(q, landed=labels()[:2], missing=labels()[2:], stage="retell", step=0).text,
         decide(q, landed=[], missing=labels(), stage="collect", step=3).text,
         too_short_message(q, missing=labels()),
         advance_message(q, missing=labels()[2:]),
@@ -605,7 +588,7 @@ def test_explicit_help_speaks_in_the_chapter_language():
         )
         assert marker in result.assistant_text, (language, result.assistant_text)
         assert "Say it with me" not in result.assistant_text
-        assert result.meta["awaiting_echo"] is True
+        assert result.meta["model_chunk"] == labels()[0]
 
 
 def test_followup_closes_in_the_chapter_language_without_praise():

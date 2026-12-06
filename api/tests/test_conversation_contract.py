@@ -203,9 +203,10 @@ def test_the_live_handler_does_not_emit_a_trap_for_the_model_answer():
 
     types = [message["type"] for message in tutor.sent]
     assert "trap" not in types, types
-    assert "answer.reveal" in types, types
-    assert tutor.spoken, "the model answer must be spoken for the read-along"
+    assert "answer.reveal" not in types, types
+    assert tutor.spoken, "the completion line must be spoken"
     assert "not food" not in tutor.spoken[0].lower()
+    assert "say the whole answer" not in tutor.spoken[0].lower()
 
 
 PRIMARY_POINT = "primary industry obtains a product directly from nature"
@@ -312,13 +313,9 @@ def test_a_comparison_pause_speaks_only_a_wrong_point_correction(monkeypatch):
             action="correct", point=PRIMARY_POINT, say=correction
         )
 
-    async def no_coverage(*args, **kwargs):
-        raise AssertionError("a comparison pause must not also call check_coverage")
-
     monkeypatch.setattr(
         "app.services.pipecat_tutor.check_comparison_mistake", fake_check
     )
-    monkeypatch.setattr("app.services.pipecat_tutor.check_coverage", no_coverage)
     monkeypatch.setattr(
         "app.services.pipecat_tutor.get_settings", lambda: _PauseSettings()
     )
@@ -336,13 +333,9 @@ def test_a_comparison_pause_stays_silent_when_the_child_is_on_track(monkeypatch)
     async def fake_check(question, text, **kwargs):
         return None
 
-    async def no_coverage(*args, **kwargs):
-        raise AssertionError("a comparison pause must not also call check_coverage")
-
     monkeypatch.setattr(
         "app.services.pipecat_tutor.check_comparison_mistake", fake_check
     )
-    monkeypatch.setattr("app.services.pipecat_tutor.check_coverage", no_coverage)
     monkeypatch.setattr(
         "app.services.pipecat_tutor.get_settings", lambda: _PauseSettings()
     )

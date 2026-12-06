@@ -8,7 +8,7 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { ChapterModes } from '../components/ChapterModes';
-import { Link } from '../lib/router';
+import { Link, useLocation } from '../lib/router';
 import { studyRequest, ttsUrl, type ApiChapterStudy, type ApiStudyQuestion } from '../lib/api';
 import { isTtsSupported, speakText, stopSpeaking } from '../lib/speech';
 import { TUTOR_NAME } from '../lib/tutor';
@@ -23,6 +23,9 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
   const [voiceError, setVoiceError] = useState('');
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const requestRef = useRef(0);
+  // The report's weak-spot chips arrive as /learn/<chapter>?q=<question>.
+  const { query } = useLocation();
+  const targetQuestionId = query.get('q');
   // The server voice is primary; the browser voice is only a fallback.
   const canSpeak = isTtsSupported();
   const copy = recitationCopy(detail?.chapter.language ?? 'en');
@@ -42,6 +45,15 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
       cancelled = true;
     };
   }, [chapterId]);
+
+  useEffect(() => {
+    if (!detail || !targetQuestionId) return;
+    const target = document.getElementById(`learn-${targetQuestionId}`);
+    if (!target) return;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    target.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' });
+    target.focus({ preventScroll: true });
+  }, [detail, targetQuestionId]);
 
   const stopPlayback = useCallback(() => {
     requestRef.current += 1;
@@ -220,7 +232,12 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
                       ? question.prompt_hi
                       : question.prompt;
                 return (
-                <li className="learn-sheet" key={question.id}>
+                <li
+                  className={`learn-sheet${targetQuestionId === question.id ? ' is-target' : ''}`}
+                  id={`learn-${question.id}`}
+                  key={question.id}
+                  tabIndex={-1}
+                >
                   <div className="learn-sheet-top">
                     <span className="learn-number">{copy.learnQuestionNumber(question.number)}</span>
                     {question.answer ? (

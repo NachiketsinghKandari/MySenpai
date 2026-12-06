@@ -23,6 +23,7 @@ from .schemas import (
     HomeChapter,
     HomeClassroom,
     HomeOut,
+    ProgressChunk,
     ProgressOut,
     QuestionOut,
     SessionState,
@@ -84,13 +85,41 @@ def assignment_out(assignment: Assignment) -> AssignmentOut:
     return out.model_copy(update={"due_at": to_local(out.due_at)})
 
 
-def progress_out(progress: QuestionProgress) -> ProgressOut:
+def progress_out(
+    progress: QuestionProgress, question: Question | None = None
+) -> ProgressOut:
+    landed = list(progress.landed_labels or [])
+    states = dict(progress.chunk_states or {})
+    chunks: list[ProgressChunk] = []
+    if question is not None:
+        for chunk in question.recall_chunks or []:
+            if not isinstance(chunk, dict):
+                continue
+            label = str(chunk.get("label", "") or "").strip()
+            if not label:
+                continue
+            spoken = str(chunk.get("spoken") or label).strip()
+            group = str(chunk.get("group", "") or "").strip()
+            if group and group.casefold() not in spoken.casefold():
+                spoken = f"{group}: {spoken}"
+            chunks.append(
+                ProgressChunk(
+                    label=label,
+                    text=spoken,
+                    state=(
+                        "correct"
+                        if label in landed
+                        else str(states.get(label) or "missing")
+                    ),
+                )
+            )
     return ProgressOut(
         question_id=progress.question_id,
         stage=progress.stage,
         attempts=progress.attempts,
-        landed=list(progress.landed_labels or []),
+        landed=landed,
         missing=list(progress.missing_labels or []),
+        chunks=chunks,
         complete=progress.complete,
     )
 
@@ -150,6 +179,12 @@ def session_state(db: Session, session: LearningSession) -> SessionState:
         ).all()
     )
     audio_row = _preferred_audio(audio_rows)
+    question_by_id = {
+        question.id: question
+        for question in db.scalars(
+            select(Question).where(Question.chapter_id == session.chapter_id)
+        ).all()
+    }
     # Mixes first, in question order; then the continuous session tracks.
     segments = sorted(
         audio_rows,
@@ -165,7 +200,10 @@ def session_state(db: Session, session: LearningSession) -> SessionState:
         chapter=chapter_summary(db, chapter),
         language=session.language,
         current_question_index=session.current_question_index,
-        progress=[progress_out(row) for row in progress_rows],
+        progress=[
+            progress_out(row, question_by_id.get(row.question_id))
+            for row in progress_rows
+        ],
         summary=session.summary,
         xp_earned=session.xp_earned,
         audio=_audio_out(session, audio_row) if audio_row else None,

@@ -17,8 +17,8 @@ from ..models import (
     SessionAudio,
     User,
 )
-from ..schemas import ProgressOut, SessionCreated, SessionCreateRequest, SessionState
-from ..serializers import chapter_summary, question_out, session_state
+from ..schemas import SessionCreated, SessionCreateRequest, SessionState
+from ..serializers import chapter_summary, progress_out, question_out, session_state
 from ..services import access
 from ..services.dialogue import build_summary, chunk_labels, is_question_covered
 from ..services.object_storage import get_object_storage
@@ -76,14 +76,7 @@ def _created_payload(
         session_id=session.id,
         chapter=chapter_summary(db, chapter),
         question=question_out(question),
-        progress=ProgressOut(
-            question_id=progress.question_id,
-            stage=progress.stage,
-            attempts=progress.attempts,
-            landed=list(progress.landed_labels or []),
-            missing=list(progress.missing_labels or []),
-            complete=progress.complete,
-        ),
+        progress=progress_out(progress, question),
         language=session.language,
         voice_provider=voice_provider,
         stt_provider=stt_provider,
@@ -285,6 +278,7 @@ def end_session(session_id: str, user: CurrentUser, db: DbSession) -> SessionSta
             row.question_id: {
                 "landed": list(row.landed_labels or []),
                 "missing": list(row.missing_labels or []),
+                "chunk_states": dict(row.chunk_states or {}),
                 "complete": bool(row.complete),
             }
             for row in progress_rows

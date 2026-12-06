@@ -10,33 +10,55 @@ from .coaching import (
     find_repetition,
     is_explicit_help,
     is_too_short,
-    nudge_budget,
+    model_chunk_message,
+    needs_practice_message,
+    recast_chunk_message,
     too_short_message,
 )
-from .text import STOPWORDS, content_words, count_words, natural_list, normalize
-
-# A whole answer said in one fluent turn is closed, not sent back for a retell.
-# Asking a child who just explained everything to "say it again" is what made a
-# correct answer feel unheard.
-FLUENT_ANSWER_WORDS = 8
-
-# A near-exact recital of the written answer is accepted even when one chunk's
-# wording differs. This is the LLM-free guarantee for "the exact answer": the
-# child should never be asked again for a point they just read back verbatim.
-EXPECTED_RECALL = 0.85
+from .text import STOPWORDS, content_words, natural_list, normalize, same_word
 
 # Words that turn a trap phrase into its opposite. Kept explicit even though a
 # negator is also a content word, so the guard survives a future STOPWORDS edit.
-_NEGATORS = {"not", "no", "never", "without"}
+_NEGATORS = {
+    "not",
+    "no",
+    "never",
+    "without",
+    "nahi",
+    "nahin",
+    "mat",
+    "बिना",
+    "नहीं",
+    "नही",
+    "मत",
+    "नाही",
+    "नको",
+}
+
+# A near miss is a point the child reached but worded differently. It must be
+# corrected in place, never counted as landed. Short points get no near window:
+# "uses water" and "uses sunlight" differ by one word but are different points.
+NEAR_MIN_CONTENT = 3
+# A near miss only has to be close enough to correct in place; it never counts
+# as landed. 0.4 catches a clause where the topic words are right but a verb or
+# modifier changed ("glow and produce light" for "give out light").
+NEAR_RATIO = 0.4
+NEAR_OVERLAP = 0.5
+
+# How many times the tutor asks for the exact words before it records the point
+# for later practice. Two corrections plus the original attempt is enough; a
+# third loop would be an argument, not a lesson.
+MAX_CORRECTION_ASKS = 3
 
 __all__ = [
     "DialogueResult",
-    "answer_matches_expected",
     "answer_matches_question",
+    "assess_chunks",
     "build_summary",
     "chunk_labels",
     "evaluate_answer",
     "find_trap",
+    "first_pending",
     "hint_text",
     "is_comparison_question",
     "is_question_covered",
@@ -48,6 +70,7 @@ __all__ = [
     "question_text",
     "silence_message",
     "spoken_points",
+    "trap_chunk",
 ]
 
 
@@ -141,19 +164,112 @@ def _in_pair_order(question: Any, labels: list[str]) -> list[str]:
     return sorted(labels, key=lambda label: order.get(label, len(order)))
 
 
+def _chunk_display(question: Any, label: str) -> str:
+    """The child-facing sentence for one point, with its comparison side."""
+    for chunk in question.recall_chunks or []:
+        if not isinstance(chunk, dict):
+            continue
+        if str(chunk.get("label", "")).strip() != label:
+            continue
+        text = str(chunk.get("spoken") or label).strip()
+        group = _chunk_group(chunk)
+        if group and normalize(group) not in normalize(text):
+            return f"{group}: {text}"
+        return text
+    return label
+
+
+def _phrase_tokens(phrase: str) -> list[str]:
+    """The words a child must actually say, in order.
+
+    Stopwords are the glue between them. A child may drop "that" or "are" and
+    still be reciting the same point; a child who changes a content word has
+    changed the answer and is handled by the near-miss check instead.
+    """
+    return [
+        token
+        for token in normalize(phrase).split()
+        if token not in STOPWORDS and len(token) > 1
+    ]
+
+
+def _ordered_spans(normalized_text: str, phrase: str) -> list[tuple[int, int]]:
+    """``(start, end)`` token spans where the phrase's content words occur."""
+    text_tokens = normalized_text.split()
+    needle = _phrase_tokens(phrase)
+    if not needle:
+        return []
+    needle_set = set(needle)
+    spans: list[tuple[int, int]] = []
+    for start in range(len(text_tokens)):
+        if not same_word(text_tokens[start], needle[0]):
+            continue
+        previous = start
+        gaps: list[list[str]] = []
+        matched = True
+        for token in needle[1:]:
+            found = -1
+            for index in range(previous + 1, len(text_tokens)):
+                if same_word(text_tokens[index], token):
+                    found = index
+                    break
+            if found < 0:
+                matched = False
+                break
+            gaps.append(text_tokens[previous + 1 : found])
+            previous = found
+        if not matched:
+            continue
+        before = text_tokens[max(0, start - 4) : start]
+        if any(
+            word in _NEGATORS and word not in needle_set
+            for group in [before, *gaps]
+            for word in group
+        ):
+            continue
+        spans.append((start, previous))
+    return spans
+
+
+def _ordered_positions(normalized_text: str, phrase: str) -> list[int]:
+    """Start indexes where every content word of ``phrase`` appears in order.
+
+    A point is often a clause inside a longer correct answer ("plants use
+    sunlight, carbon dioxide and water to make food" contains "plants make
+    food"), so other content words may sit between its words. The order is
+    still fixed, and a negation in a gap invalidates the occurrence: "plants do
+    not make food" is not the point.
+    """
+    return [start for start, _ in _ordered_spans(normalized_text, phrase)]
+
+
+def _extra_negation(normalized_text: str, position: int, phrase: str) -> bool:
+    """True when the phrase is said with a negation the phrase itself lacks.
+
+    "industries are not attached to home" is not the expected recital. A point
+    whose own wording contains a negation ("does not employ many people") keeps
+    that negation and is not treated as an extra one.
+    """
+    phrase_tokens = set(normalize(phrase).split())
+    before = normalized_text.split()[max(0, position - 4) : position]
+    return any(token in _NEGATORS and token not in phrase_tokens for token in before)
+
+
 def phrase_present(text: str, phrase: str) -> bool:
+    """True only when the child said the point's words, in order.
+
+    Deterministic by design. This is rote recitation: an accepted variant is
+    listed in the chunk's ``accepts``; a deviation is not silently credited by
+    a bag-of-words overlap.
+    """
     normalized_text = normalize(text)
     normalized_phrase = normalize(phrase)
     if not normalized_phrase:
         return False
-    if normalized_phrase in normalized_text:
-        return True
-    phrase_tokens = [token for token in normalized_phrase.split() if token not in STOPWORDS]
-    if len(phrase_tokens) < 2:
-        return False
-    text_tokens = set(normalized_text.split())
-    hits = sum(1 for token in phrase_tokens if token in text_tokens)
-    return hits / len(phrase_tokens) >= 0.75
+    return any(
+        not _extra_negation(normalized_text, position, normalized_phrase)
+        for position in _ordered_positions(normalized_text, normalized_phrase)
+    )
 
 
 def _chunk_point(chunk: dict) -> str:
@@ -289,6 +405,8 @@ def _comparison_chunk_matches(
     positions = _point_positions(normalized_text, normalize(point))
     if positions:
         for position in positions:
+            if _extra_negation(normalized_text, position, point):
+                continue
             anchor_group = _nearest_group(anchors, position)
             if anchor_group is None:
                 if not _point_is_ambiguous(chunk, chunks):
@@ -310,12 +428,13 @@ def _comparison_chunk_matches(
 
 
 def matched_labels(chunks: list[dict], text: str) -> list[str]:
-    """Key points stated in ``text``, labelled in authored chunk order.
+    """Key points stated exactly in ``text``, in authored chunk order.
 
-    Normal recall chunks keep the original order-free ``phrase_present``
-    behaviour exactly. A comparison chunk also has to belong to the column the
-    child is speaking about: "Secondary industry obtains…" must not credit the
-    Primary-industry point just because their content words overlap.
+    Normal recall chunks require the point's content words in order; the
+    chunk's ``accepts`` list is the only place a different wording is allowed.
+    A comparison chunk also has to belong to the column the child is speaking
+    about: "Secondary industry obtains…" must not credit the Primary-industry
+    point just because their content words overlap.
     """
     labels: list[str] = []
     seen: set[str] = set()
@@ -328,6 +447,11 @@ def matched_labels(chunks: list[dict], text: str) -> list[str]:
     anchors = _group_anchors(
         normalized_text, _comparison_groups(comparison_chunks)
     )
+    # A short accepted alias ("food") often sits inside another point's full
+    # phrase ("plants making their own food"). Credit the longer point, not
+    # both: the child said one idea, not two.
+    canonical_spans: list[tuple[int, int, str]] = []
+    accepted_hits: list[tuple[int, int, str, int]] = []
     for chunk in chunks:
         if not isinstance(chunk, dict):
             continue
@@ -338,15 +462,312 @@ def matched_labels(chunks: list[dict], text: str) -> list[str]:
             matched = _comparison_chunk_matches(
                 chunk, comparison_chunks, text, normalized_text, anchors
             )
-        else:
-            accepts = [str(item) for item in chunk.get("accepts", [])]
-            matched = any(
-                phrase_present(text, phrase) for phrase in [label, *accepts]
-            )
-        if matched:
+            if matched:
+                labels.append(label)
+                seen.add(label)
+            continue
+        spoken = str(chunk.get("spoken", "") or "").strip()
+        canonical = [phrase for phrase in (label, spoken) if phrase]
+        spans: list[tuple[int, int]] = []
+        for phrase in canonical:
+            spans.extend(_ordered_spans(normalized_text, phrase))
+        if spans:
             labels.append(label)
             seen.add(label)
-    return labels
+            canonical_spans.extend((start, end, label) for start, end in spans)
+            continue
+        for accept in chunk.get("accepts", []) or []:
+            phrase = str(accept or "").strip()
+            if not phrase:
+                continue
+            for start, end in _ordered_spans(normalized_text, phrase):
+                accepted_hits.append(
+                    (start, end, label, len(_phrase_tokens(phrase)))
+                )
+    for start, end, label, words in accepted_hits:
+        if label in seen:
+            continue
+        contained = any(
+            other_start <= start
+            and end <= other_end
+            and other_label != label
+            for other_start, other_end, other_label in canonical_spans
+        )
+        # A one-word alias inside another point's full phrase is that point's
+        # word, not a second point. Longer aliases (a gas, an example) are
+        # still real evidence when they appear elsewhere in the answer.
+        if contained and words <= 1:
+            continue
+        labels.append(label)
+        seen.add(label)
+    return [label for label in chunk_labels_from(chunks) if label in seen]
+
+
+def chunk_labels_from(chunks: list[dict]) -> list[str]:
+    return [
+        str(chunk.get("label", "")).strip()
+        for chunk in chunks
+        if isinstance(chunk, dict) and str(chunk.get("label", "")).strip()
+    ]
+
+
+def _expected_phrases(chunk: dict) -> list[str]:
+    phrases: list[str] = []
+    for key in ("label", "spoken"):
+        value = str(chunk.get(key, "") or "").strip()
+        if value and value not in phrases:
+            phrases.append(value)
+    for value in chunk.get("accepts", []) or []:
+        text = str(value or "").strip()
+        if text and text not in phrases:
+            phrases.append(text)
+    return phrases
+
+
+def _lcs_length(first: list[str], second: list[str]) -> int:
+    if not first or not second:
+        return 0
+    previous = [0] * (len(second) + 1)
+    for word in first:
+        current = [0]
+        for index, other in enumerate(second, start=1):
+            if same_word(word, other):
+                current.append(previous[index - 1] + 1)
+            else:
+                current.append(max(previous[index], current[-1]))
+        previous = current
+    return previous[-1]
+
+
+def _near_score(phrase: str, text: str) -> float:
+    """How close a heard window is to the point, on content words only.
+
+    The score is the word-level Dice coefficient of the best matching window.
+    It is used only to decide whether to correct that point in place; it never
+    marks a point as landed.
+    """
+    expected = _phrase_tokens(phrase)
+    heard = _phrase_tokens(text)
+    if len(expected) < NEAR_MIN_CONTENT or not heard:
+        return 0.0
+    best = 0.0
+    for size in range(
+        max(NEAR_MIN_CONTENT - 1, len(expected) - 2), len(expected) + 3
+    ):
+        if size > len(heard):
+            continue
+        for start in range(0, len(heard) - size + 1):
+            window = heard[start : start + size]
+            shared = _lcs_length(expected, window)
+            if shared < 2:
+                continue
+            ratio = (2 * shared) / (len(expected) + size)
+            overlap = len(set(expected) & set(window)) / len(set(expected))
+            if ratio >= NEAR_RATIO and overlap >= NEAR_OVERLAP:
+                best = max(best, ratio)
+    return best
+
+
+def _near_side_allowed(question: Any, chunk: dict, text: str) -> bool:
+    chunks = [
+        item
+        for item in (getattr(question, "recall_chunks", None) or [])
+        if isinstance(item, dict) and (_chunk_group(item) or _chunk_side(item))
+    ]
+    if not chunks:
+        return True
+    if _point_is_ambiguous(chunk, chunks):
+        return False
+    group = normalize(_chunk_group(chunk))
+    anchors = _group_anchors(normalize(text), _comparison_groups(chunks))
+    if not anchors:
+        return True
+    return group in {normalize(anchor[2]) for anchor in anchors}
+
+
+def _chunk_near(question: Any, chunk: dict, text: str) -> bool:
+    if not _near_side_allowed(question, chunk, text):
+        return False
+    return any(_near_score(phrase, text) >= NEAR_RATIO for phrase in _expected_phrases(chunk))
+
+
+def _negated_chunk(chunk: dict, text: str) -> bool:
+    """True when the point is said with an extra negation.
+
+    This is the difference between a memory slip and a contradiction. A point
+    that itself contains "not" keeps it; an extra "not" around a positive point
+    is marked wrong, not near.
+    """
+    normalized_text = normalize(text)
+    text_tokens = normalized_text.split()
+    for phrase in _expected_phrases(chunk):
+        needle = _phrase_tokens(phrase)
+        if len(needle) < 2:
+            continue
+        needle_set = set(needle)
+        for start in range(len(text_tokens)):
+            if not same_word(text_tokens[start], needle[0]):
+                continue
+            previous = start
+            gaps: list[list[str]] = []
+            matched = True
+            for token in needle[1:]:
+                found = -1
+                for index in range(previous + 1, len(text_tokens)):
+                    if same_word(text_tokens[index], token):
+                        found = index
+                        break
+                if found < 0:
+                    matched = False
+                    break
+                gaps.append(text_tokens[previous + 1 : found])
+                previous = found
+            if not matched:
+                continue
+            before = text_tokens[max(0, start - 3) : start]
+            if any(
+                word in _NEGATORS and word not in needle_set
+                for group in [before, *gaps]
+                for word in group
+            ):
+                return True
+    return False
+
+
+def _chunk_is_wrong(question: Any, chunk: dict, text: str) -> bool:
+    if _negated_chunk(chunk, text):
+        return True
+    chunks = [
+        item
+        for item in (getattr(question, "recall_chunks", None) or [])
+        if isinstance(item, dict)
+    ]
+    if not chunks:
+        return False
+    if _point_is_ambiguous(chunk, chunks):
+        return False
+    point = _chunk_point(chunk)
+    if not point:
+        return False
+    normalized_text = normalize(text)
+    positions = _point_positions(normalized_text, normalize(point))
+    if not positions:
+        return False
+    anchors = _group_anchors(normalized_text, _comparison_groups(chunks))
+    group = normalize(_chunk_group(chunk))
+    for position in positions:
+        anchor = _nearest_group(anchors, position)
+        if anchor and normalize(anchor) != group:
+            return True
+    return False
+
+
+def _strip_trap(text: str, trap: dict) -> str:
+    """Remove the misconception's own clause before crediting key points.
+
+    A trap such as "plants get food from soil" contains the word "food". That
+    word must not quietly credit the separate "makes glucose or food" point
+    while the tutor is correcting the misconception.
+    """
+    normalized = normalize(text)
+    for phrase in [
+        str(trap.get("wrong_claim", "") or ""),
+        *[str(item or "") for item in trap.get("accepts", []) or []],
+    ]:
+        if not phrase.strip():
+            continue
+        spans = _ordered_spans(normalized, phrase)
+        if not spans:
+            continue
+        start, end = spans[0]
+        tokens = normalized.split()
+        return " ".join(tokens[:start] + tokens[end + 1 :])
+    return normalized
+
+
+def trap_chunk(question: Any, trap: dict) -> str:
+    """The point a misconception is closest to, for the red chunk state."""
+    source = " ".join(
+        [
+            str(trap.get("wrong_claim", "") or ""),
+            *[str(item) for item in trap.get("accepts", []) or []],
+        ]
+    )
+    source_tokens = set(_phrase_tokens(source))
+    if not source_tokens:
+        return ""
+    best_label = ""
+    best_score = 0.0
+    for chunk in getattr(question, "recall_chunks", None) or []:
+        if not isinstance(chunk, dict):
+            continue
+        label = str(chunk.get("label", "") or "").strip()
+        if not label:
+            continue
+        for phrase in (
+            str(chunk.get("label", "") or ""),
+            str(chunk.get("spoken", "") or ""),
+        ):
+            expected = set(_phrase_tokens(phrase))
+            if not expected:
+                continue
+            score = len(expected & source_tokens) / len(expected)
+            if score > best_score:
+                best_score = score
+                best_label = label
+    return best_label if best_score >= 0.5 else ""
+
+
+def assess_chunks(
+    question: Any,
+    text: str,
+    prior_states: dict[str, str] | None = None,
+) -> dict[str, str]:
+    """Classify every point for the live chunk rail.
+
+    States mean:
+    - correct: the exact point, or one of its accepted wordings, was said.
+    - near: the point was reached but a content word differs; correct in place.
+    - wrong: a contradiction, the wrong comparison side, or a misconception.
+    - missing: not said yet.
+
+    A point that is already correct stays correct. The child is never asked to
+    say an earlier point again because a later turn moved on.
+    """
+    labels = chunk_labels(question)
+    prior = prior_states or {}
+    states = {
+        label: str(prior.get(label) or "missing")
+        for label in labels
+    }
+    exact = set(matched_labels(question.recall_chunks, text))
+    for label in labels:
+        if label in exact:
+            states[label] = "correct"
+    for chunk in getattr(question, "recall_chunks", None) or []:
+        if not isinstance(chunk, dict):
+            continue
+        label = str(chunk.get("label", "") or "").strip()
+        if not label or states.get(label) == "correct":
+            continue
+        if _chunk_is_wrong(question, chunk, text):
+            states[label] = "wrong"
+    for chunk in getattr(question, "recall_chunks", None) or []:
+        if not isinstance(chunk, dict):
+            continue
+        label = str(chunk.get("label", "") or "").strip()
+        if not label or states.get(label) in {"correct", "wrong"}:
+            continue
+        if _chunk_near(question, chunk, text):
+            states[label] = "near"
+    return states
+
+
+def first_pending(states: dict[str, str], labels: list[str]) -> str:
+    for label in labels:
+        if states.get(label) in {"near", "wrong"}:
+            return label
+    return ""
 
 
 def find_trap(traps: list[dict], text: str) -> dict | None:
@@ -395,16 +816,19 @@ def _trap_phrase_present(text: str, phrase: str) -> bool:
     text_tokens = normalized_text.split()
     previous = -1
     for token in phrase_tokens:
-        try:
-            index = text_tokens.index(token, previous + 1)
-        except ValueError:
+        found = -1
+        for index in range(previous + 1, len(text_tokens)):
+            if same_word(text_tokens[index], token):
+                found = index
+                break
+        if found < 0:
             return False
-        gap = text_tokens[previous + 1 : index]
+        gap = text_tokens[previous + 1 : found]
         if previous >= 0 and any(word not in STOPWORDS for word in gap):
             return False
         if _NEGATORS.intersection(gap):
             return False
-        previous = index
+        previous = found
     return True
 
 
@@ -441,14 +865,11 @@ class DialogueResult:
     complete: bool
     trap: dict | None = None
     # True when the question is finished even if points are still missing: the
-    # child heard the model answer and the echo did not cover everything.
+    # child was corrected as far as the lesson allows and the rest is practice.
     advance: bool = False
+    chunk_states: dict[str, str] = field(default_factory=dict)
+    pending_label: str = ""
     meta: dict[str, Any] = field(default_factory=dict)
-
-
-def _merge_labels(labels: list[str], *groups: list[str]) -> list[str]:
-    present = {label for group in groups for label in group}
-    return [label for label in labels if label in present]
 
 
 def spoken_points(question: Any) -> list[str]:
@@ -465,106 +886,18 @@ def spoken_points(question: Any) -> list[str]:
     return points
 
 
-def answer_matches_expected(text: str, expected: str) -> bool:
-    """True when the answer contains almost every content word of the key.
-
-    Order-free and synonym-free on purpose: this is the deterministic backstop
-    for a child who recites the written answer. Paraphrases are the semantic
-    grader's job, not this one's.
-    """
-    expected_words = set(content_words(expected))
-    if len(expected_words) < 4:
-        return False
-    answer_words = set(content_words(text))
-    if len(answer_words) < 3:
-        return False
-    hits = len(expected_words & answer_words)
-    return hits / len(expected_words) >= EXPECTED_RECALL
-
-
 def answer_matches_question(question: Any, text: str) -> bool:
-    """Comparison-aware version of the whole-answer shortcut.
+    """True when every point was recited exactly, in any order.
 
-    A single-column recall answer only has to contain almost every content word
-    of the expected answer. A comparison has two columns, and one side can
-    contain almost every expected word while the other side is still unsaid, so
-    a comparison also has to name every distinct group.
-    """
-    expected = str(getattr(question, "expected_answer", "") or "")
-    if not answer_matches_expected(text, expected):
-        return False
-    if not is_comparison_question(question):
-        return True
-    chunks = [
-        chunk
-        for chunk in (getattr(question, "recall_chunks", None) or [])
-        if isinstance(chunk, dict)
-    ]
-    normalized_text = normalize(text)
-    for group in _comparison_groups(chunks):
-        needle = normalize(group)
-        if needle and needle not in normalized_text and not phrase_present(text, group):
-            return False
-    return True
-
-
-def _semantic_hit_allowed(
-    chunk: dict,
-    chunks: list[dict],
-    text: str,
-) -> bool:
-    """A model meaning-hit still has to belong to the right column."""
-    normalized_text = normalize(text)
-    group = normalize(_chunk_group(chunk))
-    if group and group in normalized_text:
-        return True
-    anchors = _group_anchors(normalized_text, _comparison_groups(chunks))
-    if anchors:
-        # A heading is named, but not this chunk's. The child is describing
-        # the other side, so a meaning hit must not cross the column.
-        return False
-    return not _point_is_ambiguous(chunk, chunks)
-
-
-def _covered_labels(
-    question: Question,
-    text: str,
-    semantic_landed: list[str] | None,
-) -> list[str]:
-    """Key points covered by the words, plus the model's meaning check.
-
-    The two are unioned on purpose: the deterministic matcher is fast and keeps
-    working when the model is unavailable, and the semantic pass catches the
-    same idea said in different words. Neither can add a label that is not in
-    the question's own chunk list.
+    The old shortcut credited a whole answer at 85% content-word overlap. That
+    is precisely how "industries are near home" passed for "small industries
+    are attached to home". Rote recitation needs every chunk to be present; a
+    near miss is corrected on its own point.
     """
     labels = chunk_labels(question)
-    if answer_matches_question(question, text):
-        return labels
-    chunks = [
-        chunk
-        for chunk in (getattr(question, "recall_chunks", None) or [])
-        if isinstance(chunk, dict)
-    ]
-    hits = set(matched_labels(chunks, text))
-    by_label = {
-        str(chunk.get("label", "")).strip(): chunk
-        for chunk in chunks
-        if str(chunk.get("label", "")).strip()
-    }
-    for label in semantic_landed or []:
-        if label not in labels:
-            continue
-        chunk = by_label.get(label)
-        if chunk is None:
-            continue
-        if not (_chunk_group(chunk) or _chunk_side(chunk)):
-            # Normal recall keeps accepting every semantic hit exactly as
-            # before.
-            hits.add(label)
-        elif _semantic_hit_allowed(chunk, chunks, text):
-            hits.add(label)
-    return [label for label in labels if label in hits]
+    if not labels:
+        return False
+    return len(matched_labels(question.recall_chunks, text)) == len(labels)
 
 
 def _close_question(
@@ -572,9 +905,20 @@ def _close_question(
     merged: list[str],
     attempts: int,
     language: str,
+    *,
+    chunk_states: dict[str, str] | None = None,
+    correction_tries: dict[str, int] | None = None,
 ) -> DialogueResult:
     copy = copy_for(language)
     completed = copy["complete"]
+    states = chunk_states or {}
+    tries = correction_tries or {}
+    meta = {
+        "attempts": attempts,
+        "coach_step": 0,
+        "chunk_states": states,
+        "correction_tries": tries,
+    }
     if question.follow_up:
         return DialogueResult(
             assistant_text=(
@@ -585,10 +929,9 @@ def _close_question(
             landed=merged,
             missing=[],
             complete=False,
+            chunk_states=states,
             meta={
-                "attempts": attempts,
-                "coach_step": 0,
-                "reveal": True,
+                **meta,
                 "follow_up": question.follow_up,
             },
         )
@@ -598,7 +941,8 @@ def _close_question(
         landed=merged,
         missing=[],
         complete=True,
-        meta={"attempts": attempts, "coach_step": 0, "reveal": True},
+        chunk_states=states,
+        meta=meta,
     )
 
 
@@ -614,9 +958,14 @@ def evaluate_answer(
     awaiting_echo: bool = False,
     language: str = "en",
     semantic_landed: list[str] | None = None,
+    chunk_states: dict[str, str] | None = None,
+    correction_tries: dict[str, int] | None = None,
 ) -> DialogueResult:
     labels = chunk_labels(question)
     copy = copy_for(language)
+    # Old sessions stored the whole-answer retell as a stage. It is gone; a
+    # question that was mid-retell is simply another turn of the same answer.
+    stage = "collect" if stage == "retell" else stage
 
     if stage == "followup":
         # A follow-up has no modelled answer to read back, so any answer closes
@@ -632,163 +981,176 @@ def evaluate_answer(
         )
 
     attempts += 1
+    prior_states = {
+        label: str(
+            (chunk_states or {}).get(label)
+            or ("correct" if label in landed else "missing")
+        )
+        for label in labels
+    }
+    tries = {
+        str(key): max(0, int(value))
+        for key, value in (correction_tries or {}).items()
+    }
 
     if is_explicit_help(text):
-        # "I don't know" is never a reason to ask the same question again. In
-        # every stage — first try, retell, or mid-echo — model the whole answer
-        # and hand over to the read-along. The caller starts the readback when
-        # `awaiting_echo` is set and there is a written answer; the model line
-        # is the fallback for questions that have none.
-        missing = [label for label in labels if label not in landed]
-        decision = decide(
-            question,
-            landed=list(landed),
-            missing=missing,
-            stage=stage,
-            step=nudge_budget(missing),
-            language=language,
-            default_cue=hint_text(question, language),
-            reason="explicit_help",
-        )
-        return DialogueResult(
-            assistant_text=decision.text,
-            stage=stage,
-            landed=list(landed),
-            missing=missing,
-            complete=False,
-            meta={
-                "attempts": attempts,
-                "coach_step": decision.step,
-                "coach_reason": "explicit_help",
-                "awaiting_echo": True,
-            },
-        )
-
-    # A wrong claim is still worth correcting, but only after help has been
-    # ruled out: "I don't know, maybe food from soil" should model the answer,
-    # not bounce the child into a correction loop with no read-along.
-    trap = find_trap(question.traps or [], text)
-    if trap:
-        correction = str(trap.get("correction", "")).strip()
-        return DialogueResult(
-            assistant_text=(
-                f"{correction} {copy['try_again']}" if correction else copy["try_again"]
-            ),
-            stage="collect" if stage != "retell" else "retell",
-            landed=landed,
-            missing=[label for label in labels if label not in landed],
-            complete=False,
-            trap=trap,
-            meta={"attempts": attempts, "coach_step": coach_step},
-        )
-
-    # The child heard the model answer and was asked to say it back. Whatever
-    # comes next closes the question: recitation pedagogy, not a loop.
-    if awaiting_echo:
-        merged = _merge_labels(
-            labels, landed, _covered_labels(question, text, semantic_landed)
-        )
-        gap = [label for label in labels if label not in merged]
-        if gap:
-            return DialogueResult(
-                assistant_text=decide(
-                    question,
-                    landed=merged,
-                    missing=gap,
-                    stage="echo",
-                    step=nudge_budget(gap),
-                    language=language,
-                ).text,
-                stage="complete",
-                landed=merged,
-                missing=gap,
-                complete=False,
-                advance=True,
-                meta={"attempts": attempts, "coach_step": 0, "coach_reason": "echo_capped"},
+        # "I don't know" gets the next point modelled, not the whole answer.
+        # The child says that point, then the lesson continues from the point
+        # after it.
+        missing = [label for label in labels if prior_states.get(label) != "correct"]
+        if not missing:
+            return _close_question(
+                question,
+                labels,
+                attempts,
+                language,
+                chunk_states=prior_states,
+                correction_tries=tries,
             )
+        target = missing[0]
         return DialogueResult(
-            assistant_text=copy_for(language)["complete"],
-            stage="complete",
-            landed=merged,
-            missing=[],
-            complete=True,
-            advance=True,
-            meta={"attempts": attempts, "coach_step": 0, "reveal": True},
-        )
-
-    # The independent run-through. It has to contain the points on its own,
-    # otherwise it is another attempt, not a retell.
-    if stage == "retell":
-        hits = _covered_labels(question, text, semantic_landed)
-        gap = [label for label in labels if label not in hits]
-        if not gap:
-            return _close_question(question, _merge_labels(labels, landed), attempts, language)
-        decision = decide(
-            question,
-            landed=list(landed),
-            missing=gap,
-            stage="retell",
-            step=coach_step,
-            language=language,
-            default_cue=hint_text(question, language),
-            reason="retell",
-        )
-        return DialogueResult(
-            assistant_text=decision.text,
-            stage="retell",
-            landed=list(landed),
-            missing=[label for label in labels if label not in landed],
-            complete=decision.complete,
-            advance=decision.advance,
+            assistant_text=model_chunk_message(question, target, language),
+            stage="collect",
+            landed=[label for label in labels if prior_states.get(label) == "correct"],
+            missing=missing,
+            complete=False,
+            chunk_states=prior_states,
             meta={
                 "attempts": attempts,
-                "coach_step": decision.step,
-                "coach_reason": decision.reason,
+                "coach_step": 0,
+                "coach_reason": "explicit_help",
+                "chunk_states": prior_states,
+                "correction_tries": tries,
+                "model_chunk": target,
             },
         )
 
-    newly = [
-        label
-        for label in _covered_labels(question, text, semantic_landed)
-        if label not in landed
-    ]
-    merged = _merge_labels(labels, landed, newly)
-    missing = [label for label in labels if label not in merged]
+    trap = find_trap(question.traps or [], text)
+    assessment_text = _strip_trap(text, trap) if trap else text
+    states = assess_chunks(question, assessment_text, prior_states)
 
+    if trap:
+        wrong = trap_chunk(question, trap)
+        if wrong:
+            states[wrong] = "wrong"
+        trap_key = wrong or f"__trap__:{trap.get('wrong_claim', '')}"
+        tries[trap_key] = tries.get(trap_key, 0) + 1
+        if tries[trap_key] <= 1:
+            correction = str(trap.get("correction", "")).strip()
+            return DialogueResult(
+                assistant_text=(
+                    f"{correction} {copy['try_again']}"
+                    if correction
+                    else copy["try_again"]
+                ),
+                stage="collect",
+                landed=[label for label in labels if states.get(label) == "correct"],
+                missing=[label for label in labels if states.get(label) != "correct"],
+                complete=False,
+                trap=trap,
+                chunk_states=states,
+                meta={
+                    "attempts": attempts,
+                    "coach_step": coach_step,
+                    "chunk_states": states,
+                    "correction_tries": tries,
+                },
+            )
+
+    correct = [label for label in labels if states.get(label) == "correct"]
+    missing = [label for label in labels if states.get(label) != "correct"]
+    prior_pending = first_pending(prior_states, labels)
+    pending_candidates = [
+        label
+        for label in labels
+        if states.get(label) in {"near", "wrong"}
+        and tries.get(label, 0) < MAX_CORRECTION_ASKS
+    ]
+    pending = pending_candidates[0] if pending_candidates else ""
+
+    if pending:
+        if pending == prior_pending:
+            tries[pending] = tries.get(pending, 0) + 1
+        else:
+            tries[pending] = max(1, tries.get(pending, 0))
+        if tries[pending] < MAX_CORRECTION_ASKS:
+            return DialogueResult(
+                assistant_text=recast_chunk_message(
+                    question,
+                    pending,
+                    text,
+                    language,
+                    extend=max(0, tries[pending] - 1),
+                ),
+                stage="collect",
+                landed=correct,
+                missing=missing,
+                complete=False,
+                chunk_states=states,
+                pending_label=pending,
+                meta={
+                    "attempts": attempts,
+                    "coach_step": coach_step,
+                    "coach_reason": "correct_in_place",
+                    "chunk_states": states,
+                    "correction_tries": tries,
+                    "pending_label": pending,
+                },
+            )
+        # The correction budget is spent. Keep the point red and move the
+        # lesson on; the session report carries it as a weak spot.
+        states[pending] = "wrong"
+
+    unseen = [label for label in labels if states.get(label) == "missing"]
     if not missing:
-        # A whole answer in one fluent turn is closed, not sent back for a
-        # retell. When the points were built up across turns, the independent
-        # run-through is still the useful next step.
-        #
-        # Word count is a proxy for "said the whole thing", and it fails on
-        # short answers: the Marathi model answer is five words. If the child
-        # recited the written answer, that is the whole thing by definition,
-        # so close on the exact recital before consulting the word count.
-        exact_recital = answer_matches_question(question, text)
-        if exact_recital or (
-            count_words(text) >= FLUENT_ANSWER_WORDS
-            and (not labels or len(newly) == len(labels))
-        ):
-            return _close_question(question, merged, attempts, language)
-        return DialogueResult(
-            assistant_text=copy_for(language)["retell_ask"].format(count=len(labels)),
-            stage="retell",
-            landed=merged,
-            missing=[],
-            complete=False,
-            meta={"attempts": attempts, "coach_step": 0},
+        return _close_question(
+            question,
+            correct,
+            attempts,
+            language,
+            chunk_states=states,
+            correction_tries=tries,
         )
 
+    if not unseen:
+        # Everything left is a point that was corrected as far as this lesson
+        # allows. Close it for practice instead of arguing with the child.
+        return DialogueResult(
+            assistant_text=needs_practice_message(language),
+            stage="complete",
+            landed=correct,
+            missing=missing,
+            complete=False,
+            advance=True,
+            chunk_states=states,
+            meta={
+                "attempts": attempts,
+                "coach_step": 0,
+                "coach_reason": "correction_capped",
+                "chunk_states": states,
+                "correction_tries": tries,
+            },
+        )
+
+    newly = [label for label in correct if label not in landed]
     # A cough, a single word, or a fragment is not a stall. Answer gently and
     # leave the ladder where it was.
     if not newly and is_too_short(text):
         return DialogueResult(
-            assistant_text=too_short_message(question, missing=missing, language=language),
+            assistant_text=too_short_message(
+                question, missing=unseen, language=language
+            ),
             stage="collect",
-            landed=merged,
+            landed=correct,
             missing=missing,
             complete=False,
-            meta={"attempts": attempts, "coach_step": coach_step},
+            chunk_states=states,
+            meta={
+                "attempts": attempts,
+                "coach_step": coach_step,
+                "chunk_states": states,
+                "correction_tries": tries,
+            },
         )
 
     repeated = None if newly else find_repetition(text, previous_text)
@@ -796,8 +1158,8 @@ def evaluate_answer(
     effective_step = 0 if newly else coach_step
     decision = decide(
         question,
-        landed=merged,
-        missing=missing,
+        landed=correct,
+        missing=unseen,
         stage="collect",
         step=effective_step,
         repeated=repeated,
@@ -808,15 +1170,17 @@ def evaluate_answer(
     return DialogueResult(
         assistant_text=decision.text,
         stage="collect",
-        landed=merged,
+        landed=correct,
         missing=missing,
-        complete=decision.complete,
-        advance=decision.advance,
+        complete=False,
+        advance=False,
+        chunk_states=states,
         meta={
             "attempts": attempts,
             "coach_step": decision.step,
             "coach_reason": decision.reason,
-            "awaiting_echo": decision.awaiting_echo,
+            "chunk_states": states,
+            "correction_tries": tries,
         },
     )
 
@@ -833,7 +1197,9 @@ def silence_message(
     labels = chunk_labels(question)
     missing = [label for label in labels if label not in landed]
     if not missing:
-        return copy_for(language)["retell_ask"].format(count=len(labels))
+        # Every point is already tracked. There is no retell step to ask for;
+        # the caller closes the question.
+        return copy_for(language)["complete"]
     return decide(
         question,
         landed=landed,
@@ -853,7 +1219,7 @@ def is_question_covered(
     missing: list[str],
     complete: bool,
 ) -> bool:
-    """True when the child explained every key idea, even before the retell."""
+    """True when the child explained every key idea."""
     return bool(complete) or (
         bool(landed) and not missing and len(landed) == len(question.recall_chunks)
     )
@@ -872,9 +1238,22 @@ def build_summary(
         progress = progress_by_question.get(question.id, {})
         landed = _in_pair_order(question, list(progress.get("landed", [])))
         missing = _in_pair_order(question, list(progress.get("missing", [])))
-        # A question is "covered" when every key idea landed, even if the child
-        # ended before the independent retell. This keeps the summary encouraging
-        # and accurate about what they actually explained.
+        states = dict(progress.get("chunk_states") or {})
+        labels = chunk_labels(question)
+        chunks = [
+            {
+                "label": label,
+                "text": _chunk_display(question, label),
+                "state": (
+                    "correct"
+                    if label in landed
+                    else str(states.get(label) or "missing")
+                ),
+            }
+            for label in _in_pair_order(question, labels)
+        ]
+        # A question is "covered" when every key idea landed. This keeps the
+        # summary accurate about what the child actually explained.
         covered = is_question_covered(
             question,
             landed=landed,
@@ -895,6 +1274,7 @@ def build_summary(
                 "prompt": question.prompt,
                 "landed": landed,
                 "missing": missing,
+                "chunks": chunks,
                 "complete": covered,
                 "follow_up": question.follow_up,
             }
@@ -913,7 +1293,7 @@ def build_summary(
         for question in questions:
             for chunk in question.recall_chunks:
                 if str(chunk.get("label", "")).strip() == grow[0]:
-                    spoken = str(chunk.get("spoken") or grow[0])
+                    spoken = _chunk_display(question, grow[0])
                     break
         next_step = f"Practise this point first: {spoken}."
     else:

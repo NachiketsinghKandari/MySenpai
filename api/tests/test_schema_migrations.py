@@ -114,3 +114,6 @@ def test_init_db_migrates_a_legacy_schema(tmp_path, monkeypatch):
         )
 
         assert {"prompt_mr", "hint_mr"} <= _columns(connection, "questions")
+        assert {"chunk_states", "correction_tries"} <= _columns(
+            connection, "question_progress"
+        )

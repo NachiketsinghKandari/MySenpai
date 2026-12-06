@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import asyncio
 import base64
-import contextlib
 import logging
 import re
 import threading
@@ -52,9 +51,7 @@ from ..services.coaching import (
     silence_may_advance,
 )
 from ..services.comparison_coach import check_comparison_mistake
-from ..services.coverage import check_coverage
 from ..services.dialogue import (
-    FLUENT_ANSWER_WORDS,
     answer_matches_question,
     build_summary,
     chunk_labels,
@@ -401,8 +398,9 @@ class TutorProcessor(FrameProcessor):
         # key identifies one ask: the missing point plus how much has landed.
         self._nudge_key: tuple[str, int] | None = None
         self._nudge_at = 0.0
-        # A correct answer gets its model answer revealed and read before the
-        # next question. The advance waits for that clip to finish.
+        # Legacy reveal timeline. New turns close immediately and never speak
+        # the whole answer; these fields keep an old client's reveal event and
+        # a reconnect harmless.
         self._advance_after_reveal: str | None = None
         self._follow_up_after_reveal: str = ""
         self._reveal_task: asyncio.Task | None = None
@@ -644,7 +642,7 @@ class TutorProcessor(FrameProcessor):
         self.db.commit()
         return (
             question_out(question).model_dump(mode="json"),
-            progress_out(progress).model_dump(mode="json"),
+            progress_out(progress, question).model_dump(mode="json"),
         )
 
     async def ask_current(self, intro: str = "") -> None:
@@ -689,7 +687,6 @@ class TutorProcessor(FrameProcessor):
         progress: QuestionProgress,
         text: str,
         source: str,
-        semantic_landed: list[str] | None = None,
     ) -> tuple[Any, dict]:
         """Grade one turn and persist everything it changed. Runs in a thread."""
         self._turn("student", text)
@@ -715,9 +712,9 @@ class TutorProcessor(FrameProcessor):
             attempts=progress.attempts,
             coach_step=coach_step,
             previous_text=self._last_student_text,
-            awaiting_echo=self._awaiting_echo,
             language=self.session.language,
-            semantic_landed=semantic_landed,
+            chunk_states=dict(progress.chunk_states or {}),
+            correction_tries=dict(progress.correction_tries or {}),
         )
         self._last_student_text = text
         previous_landed = set(progress.landed_labels or [])
@@ -725,6 +722,12 @@ class TutorProcessor(FrameProcessor):
         progress.attempts = int(result.meta.get("attempts", progress.attempts + 1))
         progress.landed_labels = result.landed
         progress.missing_labels = result.missing
+        progress.chunk_states = dict(
+            result.meta.get("chunk_states") or result.chunk_states or {}
+        )
+        progress.correction_tries = dict(
+            result.meta.get("correction_tries") or {}
+        )
 
         for label in result.landed:
             if label in previous_landed:
@@ -771,7 +774,7 @@ class TutorProcessor(FrameProcessor):
                 }
             )
         self._awaiting_echo = bool(result.meta.get("awaiting_echo"))
-        return result, progress_out(progress).model_dump(mode="json")
+        return result, progress_out(progress, question).model_dump(mode="json")
 
     # -- duplex audio -----------------------------------------------------
 
@@ -1043,35 +1046,16 @@ class TutorProcessor(FrameProcessor):
                 landed.append(label)
         missing = [label for label in chunk_labels(question) if label not in landed]
         comparison = is_comparison_question(question)
-        # A long turn is likely a whole answer that the pause interrupted.
-        # Read its meaning before naming a point the child already made, but
-        # only when the words alone left a gap.
-        #
-        # A comparison gets the comparison coach instead: it is the only model
-        # call on this pause, and it decides whether a point was stated
-        # *wrongly*. A comparison point that has not been said yet is not a
-        # mistake, so the deterministic missing-point nudge must never run.
-        if (
-            missing
-            and not comparison
-            and count_words(heard) >= FLUENT_ANSWER_WORDS
-        ):
-            semantic_landed = await check_coverage(
-                question,
-                heard,
-                language=self.session.language,
-                timeout_s=min(0.9, get_settings().semantic_grader_timeout_s),
-            )
-            for label in semantic_landed or []:
-                if label not in landed:
-                    landed.append(label)
-            missing = [label for label in chunk_labels(question) if label not in landed]
+        # A comparison gets the comparison coach: it is the only model call on
+        # this pause, and it decides whether a point was stated *wrongly*. A
+        # comparison point that has not been said yet is not a mistake, so the
+        # deterministic missing-point nudge must never run.
         if comparison:
             await self._check_comparison_pause(question, heard)
             return
         if not missing:
             # Every point is already said. Stay quiet and let the final turn
-            # close it; a retell ask over a pause is a nag.
+            # close it; asking for a retell over a pause is a nag.
             return
         first_key = (missing[0], len(landed))
         now = time.monotonic()
@@ -1191,7 +1175,6 @@ class TutorProcessor(FrameProcessor):
         # not speak: the child gets Tara's verdict, not a hint and a verdict.
         self._cancel_live_coach()
         started_at = time.monotonic()
-        coverage_ms = 0.0
         self._cancel_idle()
 
         async with self.lock:
@@ -1200,28 +1183,6 @@ class TutorProcessor(FrameProcessor):
                 await self.finalize()
                 return
             question, progress = current
-            # Deterministic first. The exact-answer and per-point checks are
-            # free; the model is asked to map meaning only when they leave a
-            # gap. A follow-up closes the question on any answer, so there is
-            # nothing to map there either.
-            semantic_landed = None
-            if progress.stage != "followup":
-                labels = chunk_labels(question)
-                covered = set(matched_labels(question.recall_chunks, text))
-                if answer_matches_question(question, text):
-                    covered = set(labels)
-                if any(label not in covered for label in labels):
-                    coverage_started = time.monotonic()
-                    semantic_landed = await check_coverage(
-                        question,
-                        text,
-                        language=self.session.language,
-                        # Best-effort mapping, not a required step: a slow
-                        # model must not hold the reply. 3 s here was audible.
-                        timeout_s=min(0.6, get_settings().semantic_grader_timeout_s),
-                    )
-                    coverage_ms = (time.monotonic() - coverage_started) * 1000
-
             grade_started = time.monotonic()
             result, progress_payload = await self._run_db(
                 lambda: self._apply_student_turn(
@@ -1229,13 +1190,11 @@ class TutorProcessor(FrameProcessor):
                     progress,
                     text,
                     source,
-                    semantic_landed=semantic_landed,
                 )
             )
             logger.info(
-                "Turn graded in %.0fms (coverage=%.0fms grade=%.0fms source=%s)",
+                "Turn graded in %.0fms (grade=%.0fms source=%s)",
                 (time.monotonic() - started_at) * 1000,
-                coverage_ms,
                 (time.monotonic() - grade_started) * 1000,
                 source,
             )
@@ -1280,66 +1239,32 @@ class TutorProcessor(FrameProcessor):
                 await self.send({"type": "trap", "trap": result.trap})
             await self.send({"type": "thinking"})
             # If the 1.5 s pause nudge already named the missing part, do not
-            # repeat it when the final transcript lands. Traps, completions and
-            # forced advances still get their own line.
+            # repeat it when the final transcript lands. Traps, corrections,
+            # completions and forced advances still get their own line.
             recent_nudge = time.monotonic() - self._pause_nudge_at < 2.5
             same_as_last = normalize(result.assistant_text) in self._said_lines
-            reveal_answer = ""
-            reveal_follow_up = ""
-            if result.meta.get("reveal"):
-                reveal_answer = str(question.expected_answer or "").strip()
-                reveal_follow_up = str(result.meta.get("follow_up") or "").strip()
-            if (
-                result.meta.get("awaiting_echo")
-                and not reveal_answer
-                and await self._start_readback(question, progress)
-            ):
-                return
-            if reveal_answer:
-                # The answer itself is the line. Speaking it with the echo
-                # reference on lets the mic drop a child who repeats it while
-                # it plays; the client shows the same words as they are read.
-                self._advance_after_reveal = (
-                    "followup" if reveal_follow_up else "question"
-                )
-                self._follow_up_after_reveal = reveal_follow_up
-                self._pending_stt = ""
-                self._last_interim = ""
-                await self.send(
-                    {
-                        "type": "answer.reveal",
-                        "question_id": question.id,
-                        "answer": reveal_answer,
-                        "points": spoken_points(question),
-                    }
-                )
-                await self.speak(reveal_answer, echo_reference=True)
-            elif same_as_last:
+            if same_as_last:
                 logger.info("Skipped repeated line: %r", result.assistant_text[:60])
-            elif result.trap or result.complete or result.advance or not recent_nudge:
+            elif (
+                result.trap
+                or result.pending_label
+                or result.complete
+                or result.advance
+                or not recent_nudge
+            ):
                 await self.speak(
                     result.assistant_text, echo_reference=False, pause_s=0.3
                 )
 
             if result.complete or result.advance:
-                # The answer was modelled / complete and the echo is spent.
-                # Close the question and move the index in one commit.
-                self._awaiting_echo = False
+                # Every point landed (or the correction budget is spent). Close
+                # and move on; there is no whole-answer retell in this flow.
                 await self._run_db(
                     lambda: self._close_and_advance(
                         question, progress, complete=result.complete
                     )
                 )
-                if reveal_answer:
-                    # The exact clip length arrives with TTSStoppedFrame; this
-                    # estimate is the fallback if that event never comes.
-                    self._schedule_reveal_fallback(reveal_answer)
-                else:
-                    await self._advance("", advanced=True)
-            elif reveal_follow_up:
-                # The main answer is revealed now; the follow-up is asked after
-                # the clip, so the child sees the answer they just earned.
-                self._schedule_reveal_fallback(reveal_answer)
+                await self._advance("", advanced=True)
 
     def _advance_index(self, *, commit: bool = True) -> None:
         self.index += 1
@@ -1640,7 +1565,7 @@ class TutorProcessor(FrameProcessor):
                         "created_at": utcnow(),
                     }
                 )
-            progress_payload = progress_out(progress).model_dump(mode="json")
+            progress_payload = progress_out(progress, question).model_dump(mode="json")
             closed_index = self.index
             self._close_and_advance(question, progress, complete=complete)
         await self.send({"type": "transcript.final", "text": text, "source": "readback"})
@@ -1804,17 +1729,6 @@ class TutorProcessor(FrameProcessor):
                 len(missing),
                 len(landed),
             )
-            readback_started = False
-            if decision.awaiting_echo and silence_may_advance(progress.attempts):
-                readback_started = await self._start_readback(question, progress)
-            # Only an actually-open read-along may leave the echo flag armed. A
-            # child who never attempted keeps the question open; treating their
-            # return as a failed echo would force-advance them.
-            self._awaiting_echo = readback_started
-            if readback_started:
-                # The child has tried and is stuck: model the whole answer and
-                # keep the turn open for the read-along.
-                return
             await self.speak(decision.text, echo_reference=False, pause_s=0.3)
             if decision.complete:
                 await self._run_db(
@@ -1983,6 +1897,7 @@ class TutorProcessor(FrameProcessor):
             row.question_id: {
                 "landed": list(row.landed_labels or []),
                 "missing": list(row.missing_labels or []),
+                "chunk_states": dict(row.chunk_states or {}),
                 "complete": bool(row.complete),
             }
             for row in progress_rows

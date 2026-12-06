@@ -168,11 +168,10 @@ class Settings(BaseSettings):
     live_coach_timeout_s: float = 3.0
     live_coach_max_say_words: int = 8
 
-    # Semantic coverage. The deterministic matcher compares words; this asks the
-    # small model which *existing* key points the answer covers, so a child who
-    # says "glow and produce light" is not asked again for "give out light".
-    # It never invents a point or writes a line, and the deterministic result is
-    # the fallback when the model is off or slow.
+    # Optional semantic coverage used by experiments. The recitation grader
+    # does not credit a point through the model: the chunk must be exact or an
+    # authored accepted variant. Kept so the comparison/pause experiments can
+    # still be run without a code change.
     semantic_grader_enabled: bool = True
     semantic_grader_timeout_s: float = 1.2
 
