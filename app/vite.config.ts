@@ -3,5 +3,15 @@ import react from '@vitejs/plugin-react';
 
 export default defineConfig({
   plugins: [react()],
-  server: { port: 5173 },
+  server: {
+    port: 5173,
+    // Allow a tunnel (ngrok, Cloudflare Tunnel) to reach the dev server.
+    host: true,
+    // Same-origin in development: a tunnel to 5173 also reaches the API and
+    // the recitation socket, so a demo needs only one public URL.
+    proxy: {
+      '/api': { target: 'http://127.0.0.1:8010', changeOrigin: true },
+      '/ws': { target: 'ws://127.0.0.1:8010', ws: true, changeOrigin: true },
+    },
+  },
 });
