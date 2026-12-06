@@ -165,7 +165,7 @@
   }
 
   .notes-editor-card > .upload-primary-bar {
-    order: 5;
+    order: 7;
     position: sticky;
     bottom: calc(8px + var(--safe-bottom));
     z-index: 2;
@@ -187,15 +187,15 @@
     order: 2;
   }
 
-  .notes-editor-card > .extracted-list {
+  .notes-editor-card > .upload-review-oracle {
     order: 3;
   }
 
-  .notes-editor-card > .tiny-print {
+  .notes-editor-card > .extracted-list {
     order: 4;
   }
 
-  .notes-editor-card > .inline-error {
+  .notes-editor-card > .tiny-print {
     order: 5;
   }
 

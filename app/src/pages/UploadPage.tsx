@@ -14,6 +14,8 @@ import {
   homeRequest,
   importMaterialRequest,
   materialLimitsRequest,
+  type ApiComparisonSide,
+  type ApiExtractedQuestion,
   type ApiMaterialExtraction,
   type ApiSubject,
 } from '../lib/api';
@@ -21,7 +23,75 @@ import {
 type SourceTab = 'text' | 'photos';
 
 const CLASS_LEVELS = ['Class 6', 'Class 7', 'Class 8'];
-const DEFAULT_MAX_PAGES = 10;
+const DEFAULT_MAX_PAGES = 20;
+const MAX_KEY_POINTS = 8;
+
+type ReviewQuestion = ApiExtractedQuestion & { reviewKey: string };
+
+let reviewKeySeed = 0;
+
+function createReviewQuestion(item: ApiExtractedQuestion): ReviewQuestion {
+  reviewKeySeed += 1;
+  return { ...item, reviewKey: `review-${reviewKeySeed}` };
+}
+
+function normalizeExtractedQuestion(item: ApiExtractedQuestion): ApiExtractedQuestion {
+  return {
+    ...item,
+    question: item.question ?? '',
+    answer: item.answer ?? '',
+    key_points: Array.isArray(item.key_points) ? item.key_points : [],
+    comparison: item.comparison
+      ? {
+          left: {
+            label: item.comparison.left?.label ?? '',
+            points: item.comparison.left?.points ?? [],
+          },
+          right: {
+            label: item.comparison.right?.label ?? '',
+            points: item.comparison.right?.points ?? [],
+          },
+        }
+      : null,
+  };
+}
+
+function cleanPoints(points: string[]): string[] {
+  return points.map((point) => point.trim()).filter(Boolean).slice(0, MAX_KEY_POINTS);
+}
+
+function cleanExtractedQuestion(item: ReviewQuestion): ApiExtractedQuestion {
+  const { reviewKey: _reviewKey, ...base } = item;
+  return {
+    ...base,
+    question: base.question.trim(),
+    answer: base.answer.trim(),
+    key_points: cleanPoints(base.key_points),
+    comparison: base.comparison
+      ? {
+          left: {
+            label: base.comparison.left.label.trim(),
+            points: cleanPoints(base.comparison.left.points),
+          },
+          right: {
+            label: base.comparison.right.label.trim(),
+            points: cleanPoints(base.comparison.right.points),
+          },
+        }
+      : base.comparison ?? null,
+  };
+}
+
+function hasIncompleteComparison(item: ApiExtractedQuestion): boolean {
+  const comparison = item.comparison;
+  if (!comparison) return false;
+  return (
+    !comparison.left.label.trim() ||
+    !comparison.right.label.trim() ||
+    !comparison.left.points.some((point) => point.trim()) ||
+    !comparison.right.points.some((point) => point.trim())
+  );
+}
 
 export function UploadPage() {
   const { user } = useAuth();
@@ -37,7 +107,21 @@ export function UploadPage() {
   const [importing, setImporting] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState<ApiMaterialExtraction | null>(null);
+  const [questions, setQuestions] = useState<ReviewQuestion[]>([]);
+  const [reviewPageUrls, setReviewPageUrls] = useState<string[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (tab !== 'photos' || files.length === 0) {
+      setReviewPageUrls((current) => (current.length ? [] : current));
+      return;
+    }
+    const urls = files.map((file) => URL.createObjectURL(file));
+    setReviewPageUrls(urls);
+    return () => {
+      for (const url of urls) URL.revokeObjectURL(url);
+    };
+  }, [files, tab]);
 
   useEffect(() => {
     let cancelled = false;
@@ -72,6 +156,12 @@ export function UploadPage() {
   }, []);
 
   const sourceReady = tab === 'text' ? text.trim().length >= 20 : files.length > 0;
+  const missingFields = questions.some(
+    (item) =>
+      !item.question.trim() ||
+      !item.answer.trim() ||
+      hasIncompleteComparison(item),
+  );
 
   function addFiles(incoming: FileList | null) {
     if (!incoming) return;
@@ -93,7 +183,9 @@ export function UploadPage() {
         files: tab === 'photos' ? files : undefined,
         title: title.trim() || undefined,
       });
-      setResult(extraction);
+      const normalized = (extraction.questions ?? []).map(normalizeExtractedQuestion);
+      setResult({ ...extraction, questions: normalized });
+      setQuestions(normalized.map(createReviewQuestion));
       setTitle(extraction.title);
       if (!subjectId && subjects[0]) setSubjectId(subjects[0].id);
     } catch (err) {
@@ -104,16 +196,17 @@ export function UploadPage() {
   }
 
   async function startReciting() {
-    if (!result || !subjectId || importing) return;
+    if (!result || !subjectId || importing || missingFields || questions.length === 0) return;
+    const cleaned = questions.map(cleanExtractedQuestion);
     setImporting(true);
     setError('');
     try {
       const imported = await importMaterialRequest({
-        title: result.title,
+        title: result.title.trim(),
         class_level: classLevel,
         subject_id: subjectId,
         upload_id: result.upload_id || undefined,
-        questions: result.questions,
+        questions: cleaned,
       });
       navigate(
         user?.role === 'teacher'
@@ -124,6 +217,37 @@ export function UploadPage() {
       setError(err instanceof Error ? err.message : 'That chapter could not be saved.');
       setImporting(false);
     }
+  }
+
+  function updateQuestion(index: number, patch: Partial<ApiExtractedQuestion>) {
+    setQuestions((current) =>
+      current.map((item, itemIndex) =>
+        itemIndex === index ? { ...item, ...patch } : item,
+      ),
+    );
+  }
+
+  function updateComparison(
+    index: number,
+    side: 'left' | 'right',
+    patch: Partial<ApiComparisonSide>,
+  ) {
+    setQuestions((current) =>
+      current.map((item, itemIndex) => {
+        if (itemIndex !== index || !item.comparison) return item;
+        return {
+          ...item,
+          comparison: {
+            ...item.comparison,
+            [side]: { ...item.comparison[side], ...patch },
+          },
+        };
+      }),
+    );
+  }
+
+  function removeQuestion(index: number) {
+    setQuestions((current) => current.filter((_, itemIndex) => itemIndex !== index));
   }
 
   return (
@@ -304,15 +428,28 @@ export function UploadPage() {
       {result && (
         <section className="notes-editor-card" aria-busy={importing}>
           <div className="upload-review-head">
-            <div>
-              <p className="card-kicker">{result.questions.length} questions found</p>
-              <h2>{result.title}</h2>
+            <div className="upload-review-title">
+              <p className="card-kicker">{questions.length} questions found</p>
+              <label className="field">
+                <span>Chapter name</span>
+                <input
+                  value={result.title}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    setResult((current) => (current ? { ...current, title: value } : current));
+                    setTitle(value);
+                  }}
+                  placeholder="Chapter name"
+                  maxLength={160}
+                />
+              </label>
             </div>
             <button
               type="button"
               className="button button-ghost button-small"
               onClick={() => {
                 setResult(null);
+                setQuestions([]);
                 setError('');
               }}
             >
@@ -348,6 +485,38 @@ export function UploadPage() {
             </label>
           </div>
 
+          {((tab === 'photos' && reviewPageUrls.length > 0) ||
+            (tab === 'text' && text.trim().length > 0)) && (
+            <section className="upload-review-oracle" aria-label="Check against the page">
+              <h3 className="review-kicker">Check against the page</h3>
+              {tab === 'photos' && reviewPageUrls.length > 0 && (
+                <div className="upload-review-pages">
+                  {reviewPageUrls.map((url, pageIndex) => (
+                    <a
+                      key={url}
+                      className="upload-review-page"
+                      href={url}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={`Open page ${pageIndex + 1}`}
+                    >
+                      <img
+                        src={url}
+                        alt={`Page ${pageIndex + 1} of the uploaded material`}
+                      />
+                    </a>
+                  ))}
+                </div>
+              )}
+              {tab === 'text' && text.trim().length > 0 && (
+                <details className="upload-review-pasted">
+                  <summary>Show the pasted text</summary>
+                  <pre>{text}</pre>
+                </details>
+              )}
+            </section>
+          )}
+
           {result.images?.length > 0 && (
             <p className="tiny-print">
               {result.images.length} page photo{result.images.length === 1 ? '' : 's'} saved with
@@ -356,14 +525,127 @@ export function UploadPage() {
           )}
 
           <ol className="extracted-list">
-            {result.questions.map((item, index) => (
-              <li key={`${item.question}-${index}`} className="extracted-item">
-                <p className="extracted-question">
-                  <span>{index + 1}.</span> {item.question}
-                </p>
-                <p className="extracted-answer">{item.answer}</p>
-              </li>
-            ))}
+            {questions.map((item, index) => {
+              const comparison = item.comparison;
+              const missingQuestion = Boolean(item.needs_question) || !item.question.trim();
+              const describedBy =
+                [
+                  item.needs_review ? `question-${index}-review` : '',
+                  missingQuestion ? `question-${index}-prompt` : '',
+                ]
+                  .filter(Boolean)
+                  .join(' ') || undefined;
+              return (
+                <li key={item.reviewKey} className="extracted-item">
+                  <div className="review-item-head">
+                    <span className="review-item-number">{index + 1}.</span>
+                    {item.needs_review && (
+                      <p className="review-note" id={`question-${index}-review`}>
+                        Check this against your page. The wording may differ.
+                      </p>
+                    )}
+                    <button
+                      type="button"
+                      className="icon-button review-remove"
+                      aria-label={`Remove question ${index + 1}`}
+                      onClick={() => removeQuestion(index)}
+                    >
+                      <Trash2 size={16} aria-hidden="true" />
+                    </button>
+                  </div>
+
+                  {missingQuestion && (
+                    <p
+                      className="review-note review-note-prompt"
+                      id={`question-${index}-prompt`}
+                    >
+                      This answer has no printed question. Write the question from your page.
+                    </p>
+                  )}
+
+                  <label className="field review-field">
+                    <span>Question</span>
+                    <textarea
+                      value={item.question}
+                      onChange={(event) =>
+                        updateQuestion(index, { question: event.target.value })
+                      }
+                      rows={2}
+                      placeholder={missingQuestion ? 'Write the question' : 'Question'}
+                      aria-describedby={describedBy}
+                    />
+                  </label>
+
+                  <label className="field review-field">
+                    <span>Answer</span>
+                    <textarea
+                      value={item.answer}
+                      onChange={(event) =>
+                        updateQuestion(index, { answer: event.target.value })
+                      }
+                      rows={3}
+                      placeholder="Answer"
+                    />
+                  </label>
+
+                  {comparison ? (
+                    <div className="review-compare">
+                      {(['left', 'right'] as const).map((side) => {
+                        const data = comparison[side];
+                        const sideName = side === 'left' ? 'Left' : 'Right';
+                        return (
+                          <div className="review-compare-side" key={side}>
+                            <p className="review-side-tag">{sideName}</p>
+                            <label className="field review-field">
+                              <span>Label</span>
+                              <input
+                                value={data.label}
+                                onChange={(event) =>
+                                  updateComparison(index, side, {
+                                    label: event.target.value,
+                                  })
+                                }
+                                placeholder={`${sideName} side`}
+                                aria-label={`${sideName} side label for question ${index + 1}`}
+                              />
+                            </label>
+                            <label className="field review-field">
+                              <span>Points</span>
+                              <textarea
+                                defaultValue={data.points.join('\n')}
+                                onChange={(event) =>
+                                  updateComparison(index, side, {
+                                    points: event.target.value.split('\n'),
+                                  })
+                                }
+                                rows={3}
+                                placeholder="One point per line"
+                                aria-label={`${sideName} side points for question ${index + 1}`}
+                              />
+                            </label>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : item.key_points.length > 0 ? (
+                    <label className="field review-field">
+                      <span>Key points</span>
+                      <textarea
+                        defaultValue={item.key_points.slice(0, MAX_KEY_POINTS).join('\n')}
+                        onChange={(event) =>
+                          updateQuestion(index, {
+                            key_points: event.target.value.split('\n'),
+                          })
+                        }
+                        rows={3}
+                        placeholder="One point per line"
+                        aria-label={`Key points for question ${index + 1}`}
+                      />
+                    </label>
+                  ) : null}
+                </li>
+              );
+            })}
           </ol>
 
           {error && (
@@ -372,18 +654,26 @@ export function UploadPage() {
             </p>
           )}
 
-          {result.questions.length === 0 && (
+          {questions.length === 0 && (
             <p className="inline-error" role="alert">
               No questions found. Check the material and try again.
             </p>
           )}
 
           <div className="upload-primary-bar">
+            {missingFields && (
+              <p className="review-blocker" id="review-blank-note" role="status">
+                Write the missing questions and answers before saving.
+              </p>
+            )}
             <button
               type="button"
               className="button button-primary button-large button-full"
               onClick={() => void startReciting()}
-              disabled={!subjectId || importing || result.questions.length === 0}
+              disabled={
+                !subjectId || importing || questions.length === 0 || missingFields
+              }
+              aria-describedby={missingFields ? 'review-blank-note' : undefined}
             >
               {importing ? (
                 <>
@@ -396,6 +686,7 @@ export function UploadPage() {
           </div>
         </section>
       )}
+
     </div>
   );
 }
