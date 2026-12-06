@@ -195,7 +195,7 @@ export function UploadPage() {
     }
   }
 
-  async function startReciting() {
+  async function saveChapter() {
     if (!result || !subjectId || importing || missingFields || questions.length === 0) return;
     const cleaned = questions.map(cleanExtractedQuestion);
     setImporting(true);
@@ -210,8 +210,8 @@ export function UploadPage() {
       });
       navigate(
         user?.role === 'teacher'
-          ? '/teacher'
-          : `/recite/${encodeURIComponent(imported.chapter_id)}`,
+          ? `/teacher/chapters/${encodeURIComponent(imported.chapter_id)}`
+          : `/learn/${encodeURIComponent(imported.chapter_id)}`,
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : 'That chapter could not be saved.');
@@ -669,7 +669,7 @@ export function UploadPage() {
             <button
               type="button"
               className="button button-primary button-large button-full"
-              onClick={() => void startReciting()}
+              onClick={() => void saveChapter()}
               disabled={
                 !subjectId || importing || questions.length === 0 || missingFields
               }
@@ -680,7 +680,7 @@ export function UploadPage() {
                   <Loader2 size={18} className="spin" aria-hidden="true" /> Saving your chapter…
                 </>
               ) : (
-                'Start reciting'
+                'Save chapter'
               )}
             </button>
           </div>
