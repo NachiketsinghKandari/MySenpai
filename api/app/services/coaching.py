@@ -765,9 +765,10 @@ def recast_chunk_message(
     )
     base = recast.text if recast else ""
     full = finish_line(model, language)
+    first = base or full
 
     if extend == 0:
-        return base or full
+        return first
 
     if base:
         longer = build_recast(
@@ -777,10 +778,10 @@ def recast_chunk_message(
             extend=extend,
         )
         candidate = longer.text if longer else ""
-        if candidate and normalize(candidate) != normalize(base):
+        if candidate and normalize(candidate) != normalize(first):
             return candidate
 
-    if full and normalize(full) != normalize(base):
+    if full and normalize(full) != normalize(first):
         return full
     return model_chunk_message(question, label, language)
 

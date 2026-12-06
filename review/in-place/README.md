@@ -17,9 +17,9 @@ This folder records the UI and behaviour change from the 6 Dec feedback.
 - Fillers and small grammar slips are not corrected. `um`, `uh` and `like` are extra words between the point's words, and `same_word` treats plural, tense and "-ing" forms as the same word: *"plants makes their own food"* still counts.
 - Content remains strict: *"industries are near home"* does not pass for *"small industries are attached to home"*, and *"glow and produce light"* does not pass for *"give out light"*.
 - A deviation is corrected **on that point only**. Tara does not say "almost" or "say it exactly" and does not read the point cold; she echoes the child's own words and nudges the next few:
-  - Child: *"industries are near home"* → Tara: **"Industries are attached to home."**
-  - The child repeats it; it turns green and the lesson continues from the next missing point.
-- A retry lengthens the recast instead of repeating the same line. For a point too short to lengthen, it says the full point; the voice path never drops the correction as a duplicate.
+  - Child: *"industries are near home"* → Tara: **"Small industries are attached to home."**
+  - The first divergence is the missing *"small"*, so the correction is the full point once. The child repeats it; it turns green and the lesson continues from the next missing point.
+- A retry gets a distinct line instead of repeating the same one. For a point too short to lengthen, it says the full point; if that would be identical, it uses the existing model line. The voice path never drops the correction as a duplicate.
 - Correct points stay green. A near miss is yellow. A contradiction or wrong comparison side is red.
 - Once every point is exact, the question closes immediately. There is no full retell and no whole-answer read-back.
 - "I don't know" and stalled turns model only the next point.
@@ -34,12 +34,12 @@ The first revision of this branch said *"Almost. Say it exactly: …"*. That wra
 
 | Child says | Tara says | What happens |
 | --- | --- | --- |
-| *industries are near home* | **Industries are attached to home.** | Echoes "industries", gives the next three correct words |
+| *industries are near home* | **Small industries are attached to home.** | The leading "small" is missing, so Tara says the full point once |
 | *plants make meal for themselves* | **Plants making their own food.** | Echoes "plants", completes the child-facing point |
 | *luminous objects glow and produce light* | **Objects give out light.** | Echoes "objects", nudges only the missed clause |
-| *industries are near home* (again) | **Small industries are attached to home.** | The retry is longer, so the repeated-line guard does not drop it |
+| *industries are near home* (again) | **Say it with me: small industries are attached to home.** | The retry is a distinct line, so the repeated-line guard does not drop it |
 
-The recast is bare: no "almost", no "say it exactly", no question mark. It is sentence-cased and ends with a stop. The overlap is taken from words the child actually said; the nudge starts at the first content word that differs.
+The recast is bare: no "almost", no "say it exactly", no question mark. It is sentence-cased and ends with a stop. The overlap is taken from words the child actually said; the nudge starts at the first content word that differs. If the first content word is missing, there is no earlier word to overlap, so Tara says the full point once.
 
 A grammar slip is not a correction. *"Plants makes their own food"* lands the point, and *"plants make meal for themselves"* is nudged only on the content word (*meal* → *food*), not on *make* → *making*.
 
@@ -65,7 +65,7 @@ Reading page target after clicking a weak spot:
 
 ## Verification
 
-- `cd api && .venv/bin/python -m pytest -q` — 415 passed
+- `cd api && .venv/bin/python -m pytest -q` — 416 passed
 - `cd app && npm test` — 59 passed
 - `cd app && npm run build` — passes
 - `node .opencode/skills/interface-craft/scripts/audit-ui.mjs` — 0 hard bans, 0 un-authored tells

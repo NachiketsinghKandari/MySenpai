@@ -116,11 +116,12 @@ def _divergence(
         found = _find(token, heard, heard_position)
         if found < 0:
             if last_expected < 0:
-                # A leading word can be missing while the rest of the point
-                # is still said ("industries are near home" for "small
-                # industries…"). Keep scanning for an anchor; if there is
-                # none, the caller models the full point.
-                continue
+                # The first content word is missing. There is no earlier word
+                # to overlap, so the caller models the full point. This keeps
+                # the correction honest: "industries are near home" becomes
+                # "Small industries are attached to home", not a partial line
+                # that leaves "small" for a second loop.
+                return None
             start = index
             while (
                 start > last_expected + 1

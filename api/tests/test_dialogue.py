@@ -719,9 +719,10 @@ def test_a_near_miss_is_corrected_in_place_and_then_lands():
 
     assert first.landed == []
     assert first.chunk_states["small industries are attached to home"] == "near"
-    # The child's own words are the bridge. Tara repeats two of them, then
-    # gives the next three correct words; she does not read the point cold.
-    assert first.assistant_text == "Industries are attached to home."
+    # The first divergence is the missing "small", so the correction is the
+    # full point once. A partial "Industries are attached…" would leave the
+    # child yellow and force a second loop.
+    assert first.assistant_text == "Small industries are attached to home."
     assert q.expected_answer not in first.assistant_text
     assert "Say the whole answer" not in first.assistant_text
     assert "Almost" not in first.assistant_text
@@ -776,8 +777,10 @@ def test_a_repeated_near_miss_gets_a_stronger_line_not_silence():
         correction_tries=first.meta["correction_tries"],
     )
 
-    assert first.assistant_text == "Industries are attached to home."
-    assert second.assistant_text == "Small industries are attached to home."
+    assert first.assistant_text == "Small industries are attached to home."
+    assert second.assistant_text == (
+        "Say it with me: small industries are attached to home."
+    )
     assert second.assistant_text != first.assistant_text
     assert second.chunk_states[label] == "near"
     assert second.meta["correction_tries"][label] == 2

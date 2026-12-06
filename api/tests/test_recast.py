@@ -13,15 +13,38 @@ def question(*chunks):
 def test_echoes_the_child_then_gives_the_next_words():
     recast = build_recast(
         "small industries are attached to home",
-        "industries are near home",
+        "small industries are near home",
     )
 
     assert recast is not None
-    assert recast.text == "Industries are attached to home."
-    assert recast.overlap == ["industries", "are"]
+    assert recast.text == "Small industries are attached to home."
+    assert recast.overlap == ["small", "industries", "are"]
     assert recast.correction == ["attached", "to", "home"]
     assert "Almost" not in recast.text
     assert "exactly" not in recast.text.lower()
+
+
+def test_a_missing_leading_word_models_the_full_point():
+    """The first divergence is the missing "small", not just "near"."""
+    q = question(
+        {
+            "label": "small industries are attached to home",
+            "spoken": "small industries are attached to home",
+        }
+    )
+
+    assert build_recast(
+        "small industries are attached to home",
+        "industries are near home",
+    ) is None
+    assert (
+        recast_chunk_message(
+            q,
+            "small industries are attached to home",
+            "industries are near home",
+        )
+        == "Small industries are attached to home."
+    )
 
 
 def test_a_short_point_is_not_cut_on_a_glue_word():
@@ -139,11 +162,11 @@ def test_the_wrapper_recasts_the_missed_point_only():
         "industries are near home",
     )
 
-    assert line == "Industries are attached to home."
+    assert line == "Small industries are attached to home."
     assert "provide work in villages" not in line
 
 
-def test_a_retry_gets_a_longer_line_so_the_voice_path_does_not_drop_it():
+def test_a_retry_gets_a_distinct_line_so_the_voice_path_does_not_drop_it():
     q = question(
         {
             "label": "small industries are attached to home",
@@ -157,8 +180,10 @@ def test_a_retry_gets_a_longer_line_so_the_voice_path_does_not_drop_it():
         q, label, "industries are near home", extend=1
     )
 
-    assert first == "Industries are attached to home."
-    assert second == "Small industries are attached to home."
+    assert first == "Small industries are attached to home."
+    assert second == (
+        "Say it with me: small industries are attached to home."
+    )
     assert second != first
 
 
