@@ -12,6 +12,7 @@ from collections import Counter
 from dataclasses import dataclass
 from typing import Any
 
+from .recast import build_recast, finish_line
 from .text import (
     STOPWORDS,
     content_words,
@@ -243,8 +244,6 @@ _COPY: dict[str, dict[str, str]] = {
         "cue_only": "{cue}",
         "rung2": "What about {term}?",
         "repeat": "You said that twice. {cue}",
-        "exact": "Almost. Say it exactly: {model}.",
-        "exact_again": "Once more, exactly: {model}.",
         "model_chunk": "Say it with me: {model}.",
         "needs_practice": "Let's keep this point for practice. Next question.",
         "advance": "Let's move on. Practise {items} next time.",
@@ -267,8 +266,6 @@ _COPY: dict[str, dict[str, str]] = {
         "cue_only": "{cue}",
         "rung2": "{term}?",
         "repeat": "Aapne wahi do baar kaha. {cue}",
-        "exact": "Bas thoda sa. Bilkul yahi kaho: {model}.",
-        "exact_again": "Ek baar phir, bilkul yahi: {model}.",
         "model_chunk": "Mere saath kaho: {model}.",
         "needs_practice": "Ise abhyas ke liye rakh lete hain. Agla sawaal.",
         "advance": "Aage badhte hain. Agli baar {items} ka abhyas karna.",
@@ -291,8 +288,6 @@ _COPY: dict[str, dict[str, str]] = {
         "cue_only": "{cue}",
         "rung2": "{term}?",
         "repeat": "आपने वही दो बार कहा। {cue}",
-        "exact": "लगभग सही। ठीक यही कहो: {model}।",
-        "exact_again": "एक बार फिर, ठीक यही: {model}।",
         "model_chunk": "मेरे साथ कहो: {model}।",
         "needs_practice": "इसे अभ्यास के लिए रख लेते हैं। अगला सवाल।",
         "advance": "आगे बढ़ते हैं। अगली बार {items} का अभ्यास करना।",
@@ -315,8 +310,6 @@ _COPY: dict[str, dict[str, str]] = {
         "cue_only": "{cue}",
         "rung2": "{term}?",
         "repeat": "तुम्ही तेच दोन वेळा म्हणालात. {cue}",
-        "exact": "जवळपास बरोबर. अगदी हेच म्हणा: {model}.",
-        "exact_again": "अजून एकदा, अगदी हेच: {model}.",
         "model_chunk": "माझ्यासोबत म्हणा: {model}.",
         "needs_practice": "हे सरावासाठी ठेवूया. पुढचा प्रश्न.",
         "advance": "पुढे जाऊया. पुढच्या वेळी {items} चा सराव करा.",
@@ -743,18 +736,53 @@ def complete_message(language: str = "en") -> str:
     return copy_for(language)["complete"]
 
 
-def exact_chunk_message(
+def recast_chunk_message(
     question: Any,
     label: str,
+    heard: str,
     language: str = "en",
     *,
-    again: bool = False,
+    extend: int = 0,
 ) -> str:
-    """Ask for one point's exact words, never the whole answer."""
-    copy = copy_for(language)
-    model = spoken_of(_chunk_index(question), label)
-    key = "exact_again" if again else "exact"
-    return copy[key].format(model=model) if model else ""
+    """Correct one point by echoing the child, then giving the next words.
+
+    The first correction overlaps two or three words the child already said.
+    A retry lengthens the nudge; if the point is too short for that to change
+    the line, it says the full point, and only if that is also identical does
+    it fall back to the explicit model line. This keeps a repeated wrong answer
+    from being answered with silence by the repeated-line guard.
+    """
+    index = _chunk_index(question)
+    model = spoken_of(index, label)
+    if not model:
+        return ""
+    extend = max(0, int(extend))
+
+    recast = build_recast(
+        model,
+        heard,
+        language=language,
+    )
+    base = recast.text if recast else ""
+    full = finish_line(model, language)
+
+    if extend == 0:
+        return base or full
+
+    if base:
+        longer = build_recast(
+            model,
+            heard,
+            language=language,
+            extend=extend,
+        )
+        candidate = longer.text if longer else ""
+        if candidate and normalize(candidate) != normalize(base):
+            return candidate
+
+    if full and normalize(full) != normalize(base):
+        return full
+    return model_chunk_message(question, label, language)
 
 
 def model_chunk_message(question: Any, label: str, language: str = "en") -> str:
@@ -783,7 +811,6 @@ __all__ = [
     "copy_violations",
     "cue_of",
     "decide",
-    "exact_chunk_message",
     "find_repetition",
     "is_explicit_help",
     "is_next_request",
@@ -792,6 +819,7 @@ __all__ = [
     "model_chunk_message",
     "needs_practice_message",
     "nudge_budget",
+    "recast_chunk_message",
     "remaining_message",
     "silence_may_advance",
     "spoken_of",

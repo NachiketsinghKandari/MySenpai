@@ -127,7 +127,9 @@ def test_a_paraphrase_is_corrected_in_place_not_credited():
     assert result.landed == ["examples are candles, bulbs and the sun"]
     assert result.missing == ["objects that give out light"]
     assert result.chunk_states["objects that give out light"] == "near"
-    assert "Say it exactly: objects that give out light" in result.assistant_text
+    # Echo the child's "objects", then nudge only the next words. No
+    # "almost", no "say it exactly", and not the whole point.
+    assert result.assistant_text == "Objects give out light."
 
     fixed = evaluate_answer(
         q,
@@ -702,11 +704,13 @@ def test_a_near_miss_is_corrected_in_place_and_then_lands():
 
     assert first.landed == []
     assert first.chunk_states["small industries are attached to home"] == "near"
-    assert first.assistant_text == (
-        "Almost. Say it exactly: small industries are attached to home."
-    )
+    # The child's own words are the bridge. Tara repeats two of them, then
+    # gives the next three correct words; she does not read the point cold.
+    assert first.assistant_text == "Industries are attached to home."
     assert q.expected_answer not in first.assistant_text
     assert "Say the whole answer" not in first.assistant_text
+    assert "Almost" not in first.assistant_text
+    assert "exactly" not in first.assistant_text.lower()
 
     fixed = evaluate_answer(
         q,
@@ -736,6 +740,34 @@ def test_a_near_miss_is_corrected_in_place_and_then_lands():
     assert done.assistant_text == "That's right — you explained it fully."
 
 
+def test_a_repeated_near_miss_gets_a_stronger_line_not_silence():
+    """The live voice path drops an identical coach line.
+
+    A child who says the same wrong words twice must still hear a correction,
+    so the retry moves from the echo to the full point.
+    """
+    q = industry_home_question()
+    label = "small industries are attached to home"
+    first = evaluate_answer(
+        q, "industries are near home", landed=[], stage="collect", attempts=0
+    )
+    second = evaluate_answer(
+        q,
+        "industries are near home",
+        landed=first.landed,
+        stage=first.stage,
+        attempts=1,
+        chunk_states=first.chunk_states,
+        correction_tries=first.meta["correction_tries"],
+    )
+
+    assert first.assistant_text == "Industries are attached to home."
+    assert second.assistant_text == "Small industries are attached to home."
+    assert second.assistant_text != first.assistant_text
+    assert second.chunk_states[label] == "near"
+    assert second.meta["correction_tries"][label] == 2
+
+
 def test_a_negated_point_is_wrong_not_near():
     q = industry_home_question()
     result = evaluate_answer(
@@ -748,7 +780,9 @@ def test_a_negated_point_is_wrong_not_near():
 
     label = "small industries are attached to home"
     assert result.chunk_states[label] == "wrong"
-    assert result.assistant_text.startswith("Almost. Say it exactly:")
+    # A negation is a contradiction, so the recast gives the point from its
+    # start rather than echoing a phrase that contains the wrong "not".
+    assert result.assistant_text == "Small industries are attached to home."
 
 
 def test_the_correction_budget_ends_in_practice_not_a_loop():

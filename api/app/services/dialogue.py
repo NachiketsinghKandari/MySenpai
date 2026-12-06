@@ -7,12 +7,12 @@ from ..models import Question
 from .coaching import (
     copy_for,
     decide,
-    exact_chunk_message,
     find_repetition,
     is_explicit_help,
     is_too_short,
     model_chunk_message,
     needs_practice_message,
+    recast_chunk_message,
     too_short_message,
 )
 from .text import STOPWORDS, content_words, natural_list, normalize
@@ -1072,11 +1072,12 @@ def evaluate_answer(
             tries[pending] = max(1, tries.get(pending, 0))
         if tries[pending] < MAX_CORRECTION_ASKS:
             return DialogueResult(
-                assistant_text=exact_chunk_message(
+                assistant_text=recast_chunk_message(
                     question,
                     pending,
+                    text,
                     language,
-                    again=tries[pending] > 1,
+                    extend=max(0, tries[pending] - 1),
                 ),
                 stage="collect",
                 landed=correct,

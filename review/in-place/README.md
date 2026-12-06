@@ -14,9 +14,10 @@ This folder records the UI and behaviour change from the 6 Dec feedback.
 ## After
 
 - Every point is matched **exactly** against the chunk label, its child-facing `spoken` wording, or an authored `accepts` variant. There is no bag-of-words credit for a deviation.
-- A deviation is corrected **on that point only**:
-  - *"Almost. Say it exactly: small industries are attached to home."*
+- A deviation is corrected **on that point only**. Tara does not say "almost" or "say it exactly" and does not read the point cold; she echoes the child's own words and nudges the next few:
+  - Child: *"industries are near home"* → Tara: **"Industries are attached to home."**
   - The child repeats it; it turns green and the lesson continues from the next missing point.
+- A retry lengthens the recast instead of repeating the same line. For a point too short to lengthen, it says the full point; the voice path never drops the correction as a duplicate.
 - Correct points stay green. A near miss is yellow. A contradiction or wrong comparison side is red.
 - Once every point is exact, the question closes immediately. There is no full retell and no whole-answer read-back.
 - "I don't know" and stalled turns model only the next point.
@@ -24,6 +25,19 @@ This folder records the UI and behaviour change from the 6 Dec feedback.
 - The live rail shows every encountered point with its state, for all question types.
 - Report weak spots are links to `/learn/<chapter>?q=<question>`, which scrolls to and highlights that answer.
 - Per-point state and correction attempts are stored on `question_progress`.
+
+## Correction voice
+
+The first revision of this branch said *"Almost. Say it exactly: …"*. That wrapper is gone. The correction is now a short overlapping recast:
+
+| Child says | Tara says | What happens |
+| --- | --- | --- |
+| *industries are near home* | **Industries are attached to home.** | Echoes "industries", gives the next three correct words |
+| *plants make meal for themselves* | **Plants making their own food.** | Echoes "plants", completes the child-facing point |
+| *luminous objects glow and produce light* | **Objects give out light.** | Echoes "objects", nudges only the missed clause |
+| *industries are near home* (again) | **Small industries are attached to home.** | The retry is longer, so the repeated-line guard does not drop it |
+
+The recast is bare: no "almost", no "say it exactly", no question mark. It is sentence-cased and ends with a stop. The overlap is taken from words the child actually said; the nudge starts at the first content word that differs.
 
 ## Screenshots
 
@@ -47,8 +61,9 @@ Reading page target after clicking a weak spot:
 
 ## Verification
 
-- `cd api && .venv/bin/python -m pytest -q` — 394 passed
+- `cd api && .venv/bin/python -m pytest -q` — 409 passed
 - `cd app && npm test` — 59 passed
 - `cd app && npm run build` — passes
 - `node .opencode/skills/interface-craft/scripts/audit-ui.mjs` — 0 hard bans, 0 un-authored tells
 - `python3 scripts/smoke.py --base http://127.0.0.1:8010` — 7/7 PASS
+- End-to-end WS: *"plants make their own meal"* → **"Plants making their own food."**; the same answer again → **"Say it with me: …"**; the exact point → next cue.

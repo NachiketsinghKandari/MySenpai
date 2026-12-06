@@ -1,0 +1,295 @@
+"""A short spoken recast for one point said with a deviation.
+
+The tutor should not read the whole point back, and it should not say "almost"
+or "say it exactly". It echoes two or three words the child already said, then
+gives the next two or three correct words as a nudge. The child finishes the
+point.
+
+Example:
+    expected: small industries are attached to home
+    heard:    industries are near home
+    recast:   industries are attached to home.
+
+The overlap is only taken from words that match the expected prefix. When the
+child paraphrased too far for a clean overlap, the last shared content word is
+used as the anchor; if there is no anchor, the caller falls back to the full
+point.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from .text import STOPWORDS, normalize, sentence_case
+
+DEFAULT_OVERLAP_WORDS = 3
+DEFAULT_NUDGE_WORDS = 3
+# A retry gets a longer nudge. If the point is too short for that to change the
+# line, the caller says the full point instead, so an identical coach line is
+# never swallowed by the repeated-line guard.
+RETRY_NUDGE_STEP = 2
+
+# Determiners that cannot be dropped from the nudge without changing whom the
+# point is about. "Plants make own food" is not a shorter correction; it is a
+# different sentence.
+_POSSESSIVES = {"their", "its", "his", "her", "our", "your", "my"}
+
+# A recast that starts with one of these reads as a fragment ("Are attached to
+# home"). Pull in the subject before it when the child said one.
+_BAD_STARTS = {
+    "am",
+    "is",
+    "are",
+    "was",
+    "were",
+    "be",
+    "been",
+    "being",
+    "has",
+    "have",
+    "had",
+    "do",
+    "does",
+    "did",
+    "will",
+    "would",
+    "shall",
+    "should",
+    "can",
+    "could",
+    "may",
+    "might",
+    "must",
+}
+
+# Starting the echo on a conjunction makes the tutor sound like it is
+# continuing an argument ("Product and makes something new"). Start after it.
+_CONJUNCTIONS = {"and", "or", "but", "so", "because", "then"}
+
+
+@dataclass(slots=True)
+class Recast:
+    text: str
+    overlap: list[str]
+    correction: list[str]
+    expected_index: int
+    heard_index: int
+
+
+def _tokens(text: str) -> list[str]:
+    return normalize(text).split()
+
+
+def _stop(token: str) -> bool:
+    return token in STOPWORDS or len(token) <= 1
+
+
+def _find(token: str, heard: list[str], start: int) -> int:
+    for index in range(max(0, start), len(heard)):
+        if heard[index] == token:
+            return index
+    return -1
+
+
+def _divergence(
+    expected: list[str], heard: list[str]
+) -> tuple[int, int] | None:
+    """The first expected content word the child did not say in order.
+
+    Stopwords are flexible, exactly as they are in the exact matcher. Extra
+    heard words between expected words are paraphrase noise, so they are
+    skipped. The first expected content word that has no later match is the
+    point to correct; this is deliberately not the *last* mismatch, which
+    would correct "new" and leave "something" out.
+    """
+    heard_position = 0
+    last_expected = -1
+    last_heard = -1
+    for index, token in enumerate(expected):
+        if _stop(token):
+            found = _find(token, heard, heard_position)
+            if found >= 0:
+                heard_position = found + 1
+                last_expected = index
+                last_heard = found
+            continue
+        found = _find(token, heard, heard_position)
+        if found < 0:
+            if last_expected < 0:
+                # A leading word can be missing while the rest of the point
+                # is still said ("industries are near home" for "small
+                # industries…"). Keep scanning for an anchor; if there is
+                # none, the caller models the full point.
+                continue
+            start = index
+            while (
+                start > last_expected + 1
+                and expected[start - 1] in _POSSESSIVES
+            ):
+                start -= 1
+            return start, last_heard + 1
+        heard_position = found + 1
+        last_expected = index
+        last_heard = found
+    return None
+
+
+def _overlap(
+    expected: list[str],
+    heard: list[str],
+    expected_index: int,
+    heard_index: int,
+    limit: int,
+) -> list[str]:
+    """The last matching words before the divergence, up to ``limit``."""
+    words: list[str] = []
+    row = expected_index - 1
+    column = heard_index - 1
+    while (
+        row >= 0
+        and column >= 0
+        and expected[row] == heard[column]
+        and len(words) < limit
+    ):
+        words.insert(0, heard[column])
+        row -= 1
+        column -= 1
+
+    if not words:
+        # Paraphrases rarely share the immediate glue ("are" vs "that"), but
+        # they often share the subject. Use the nearest shared content word as
+        # the anchor so the recast still sounds like a reply, not a cold read.
+        for candidate in range(min(expected_index, len(expected)) - 1, -1, -1):
+            if _stop(expected[candidate]):
+                continue
+            for heard_position in range(
+                min(heard_index, len(heard)) - 1, -1, -1
+            ):
+                if expected[candidate] == heard[heard_position]:
+                    return [heard[heard_position]]
+        return []
+
+    # "Product and makes something new" continues an argument. Start after
+    # the last conjunction so the nudge is a clause ("Makes something new").
+    conjunction = -1
+    for position, word in enumerate(words):
+        if word in _CONJUNCTIONS and position + 1 < len(words):
+            conjunction = position
+    if conjunction >= 0:
+        words = words[conjunction + 1 :]
+        row = expected_index - len(words) - 1
+        column = heard_index - len(words) - 1
+
+    # "Are attached to home" needs its subject. Walk back one matched word at
+    # a time until the line can start a sentence, or give up and let the
+    # caller model the whole point.
+    while words and words[0] in _BAD_STARTS:
+        if (
+            row >= 0
+            and column >= 0
+            and expected[row] == heard[column]
+            and len(words) <= limit + 1
+        ):
+            words.insert(0, heard[column])
+            row -= 1
+            column -= 1
+        else:
+            return []
+    return words
+
+
+def _correction(
+    expected: list[str], start: int, nudge_words: int
+) -> list[str]:
+    """The next correct words, through the ``nudge_words``-th content word.
+
+    Glue between those words is kept, so a nudge never stops on "objects that
+    give" or "plants making their". The last word is always a content word
+    unless the point itself ends on glue.
+    """
+    if nudge_words <= 0 or start >= len(expected):
+        return []
+    index = start
+    content = 0
+    while index < len(expected) and content < nudge_words:
+        if not _stop(expected[index]):
+            content += 1
+        index += 1
+    return expected[start:index]
+
+
+def _punctuation(language: str) -> str:
+    return "।" if (language or "").strip().lower() in {"hi", "mr"} else "."
+
+
+def finish_line(text: str, language: str = "en") -> str:
+    """Sentence-case one spoken point and give it a terminal stop."""
+    text = sentence_case((text or "").strip()).rstrip(" .,;:।?!")
+    if not text:
+        return ""
+    return text + _punctuation(language)
+
+
+def build_recast(
+    expected: str,
+    heard: str,
+    *,
+    nudge_words: int = DEFAULT_NUDGE_WORDS,
+    overlap_words: int = DEFAULT_OVERLAP_WORDS,
+    language: str = "en",
+    extend: int = 0,
+) -> Recast | None:
+    """Build one short recast, or ``None`` when there is no clean anchor.
+
+    ``extend`` is the number of times this point has already been corrected.
+    The nudge grows on each retry so the child hears a stronger model, not the
+    same line again.
+    """
+    expected_tokens = _tokens(expected)
+    heard_tokens = _tokens(heard)
+    if not expected_tokens or not heard_tokens:
+        return None
+
+    found = _divergence(expected_tokens, heard_tokens)
+    if found is None:
+        return None
+    expected_index, heard_index = found
+
+    overlap = _overlap(
+        expected_tokens,
+        heard_tokens,
+        expected_index,
+        heard_index,
+        max(0, overlap_words),
+    )
+    if not overlap:
+        return None
+    correction = _correction(
+        expected_tokens,
+        expected_index,
+        max(1, nudge_words + max(0, extend) * RETRY_NUDGE_STEP),
+    )
+
+    words = [*overlap, *correction]
+    if not words:
+        return None
+    if len(words) == 1 and _stop(words[0]):
+        return None
+
+    return Recast(
+        text=finish_line(" ".join(words), language),
+        overlap=overlap,
+        correction=correction,
+        expected_index=expected_index,
+        heard_index=heard_index,
+    )
+
+
+__all__ = [
+    "DEFAULT_NUDGE_WORDS",
+    "DEFAULT_OVERLAP_WORDS",
+    "RETRY_NUDGE_STEP",
+    "Recast",
+    "build_recast",
+    "finish_line",
+]
