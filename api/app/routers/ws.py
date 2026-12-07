@@ -33,18 +33,17 @@ from ..serializers import chapter_summary, progress_out, question_out, session_s
 from ..services.coaching import copy_for, needs_practice_message
 from ..services.cost import SessionLedger
 from ..services.dialogue import (
-    answer_matches_question,
     chunk_labels,
     evaluate_answer,
     hint_text,
-    matched_labels,
     question_text,
     silence_message,
     spoken_points,
 )
 from ..services.lesson_completion import finalize_lesson
+from ..services.readback import settle_readback
 from ..services.sarvam import SarvamError, SarvamSTT, SarvamTTS
-from ..services.text import merge_transcript, normalize
+from ..services.text import merge_transcript
 from ..services.tts_assets import lookup_clip
 from ..services.voice_origin import origin_allowed
 
@@ -367,23 +366,12 @@ class VoiceRunner:
             if not current:
                 return
             question, progress = current
-            labels = chunk_labels(question)
-            covered = set(matched_labels(question.recall_chunks, text))
-            if normalize(text) == normalize(target) or answer_matches_question(
-                question, text
-            ):
-                covered = set(labels)
-            previous = set(progress.landed_labels or [])
-            merged = previous | covered
-            progress.landed_labels = [label for label in labels if label in merged]
-            progress.missing_labels = [
-                label for label in labels if label not in progress.landed_labels
-            ]
-            progress.complete = not progress.missing_labels
+            settlement = settle_readback(question, progress, text, target)
+            progress.landed_labels = settlement.landed
+            progress.missing_labels = settlement.missing
+            progress.complete = settlement.complete
             self._turn("student", text)
-            for label in progress.landed_labels:
-                if label in previous:
-                    continue
+            for label in settlement.newly_landed:
                 self.db.add(
                     Observation(
                         session_id=self.session.id,

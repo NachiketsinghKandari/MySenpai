@@ -48,7 +48,6 @@ from ..services.coaching import (
 )
 from ..services.comparison_coach import check_comparison_mistake
 from ..services.dialogue import (
-    answer_matches_question,
     chunk_labels,
     hint_text,
     is_comparison_question,
@@ -67,6 +66,7 @@ from ..services.pipecat_frames import (
     TutorSilenceFrame,
 )
 from ..services.question_content import model_answer
+from ..services.readback import settle_readback
 from ..services.text import (
     count_words,
     merge_transcript,
@@ -1568,24 +1568,12 @@ class TutorProcessor(SessionWriter, FrameProcessor):
             if not current:
                 return
             question, progress = current
-            labels = chunk_labels(question)
-            covered = set(matched_labels(question.recall_chunks, text))
-            if normalize(text) == normalize(target) or answer_matches_question(
-                question, text
-            ):
-                covered = set(labels)
-            previous = set(progress.landed_labels or [])
-            merged = previous | covered
-            progress.landed_labels = [label for label in labels if label in merged]
-            progress.missing_labels = [
-                label for label in labels if label not in progress.landed_labels
-            ]
-            complete = not progress.missing_labels
-            progress.complete = complete
+            settlement = settle_readback(question, progress, text, target)
+            progress.landed_labels = settlement.landed
+            progress.missing_labels = settlement.missing
+            progress.complete = settlement.complete
             self._turn("student", text)
-            for label in progress.landed_labels:
-                if label in previous:
-                    continue
+            for label in settlement.newly_landed:
                 self._pending_obs.append(
                     {
                         "id": new_id("obs"),
@@ -1601,7 +1589,7 @@ class TutorProcessor(SessionWriter, FrameProcessor):
             closed_index = self.index
             await self._run_db(
                 lambda: self._close_and_advance(
-                    question, progress, complete=complete
+                    question, progress, complete=settlement.complete
                 )
             )
         await self.send({"type": "transcript.final", "text": text, "source": "readback"})
@@ -1613,7 +1601,7 @@ class TutorProcessor(SessionWriter, FrameProcessor):
                 "total": len(self.questions),
             }
         )
-        if not complete:
+        if not settlement.complete:
             await self.speak(
                 needs_practice_message(self.session.language),
                 echo_reference=False,
