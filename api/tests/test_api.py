@@ -104,6 +104,7 @@ def test_websocket_typed_recitation(client, auth):
     with client.websocket_connect(url) as socket:
         ready = socket.receive_json()
         assert ready["type"] == "ready"
+        socket.send_json({"type": "ready"})
         question = socket.receive_json()
         assert question["type"] == "question"
         assert "photosynthesis" in question["question"]["prompt"].lower()
@@ -182,6 +183,7 @@ def test_websocket_correct_chlorophyll_answer_does_not_emit_trap(client, auth):
     url = f"/ws/sessions/{session_id}?token={auth['access_token']}"
     with client.websocket_connect(url) as socket:
         assert socket.receive_json()["type"] == "ready"
+        socket.send_json({"type": "ready"})
         question = socket.receive_json()
         assert question["type"] == "question"
         assert "chlorophyll" in question["question"]["prompt"].lower()

@@ -11,6 +11,11 @@ class TutorEndFrame(Frame):
 
 
 @dataclass
+class TutorReadyFrame(Frame):
+    """The browser has unlocked audio and resolved the microphone prompt."""
+
+
+@dataclass
 class TutorSilenceFrame(Frame):
     """The child has been silent or asked for help."""
 

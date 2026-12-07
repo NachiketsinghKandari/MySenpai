@@ -302,10 +302,15 @@ async def ensure_asset(
 def spoken_lines(question, language: str) -> list[str]:
     """Every static line a question needs, split the way the tutor speaks it."""
     from .coaching import copy_for, fixed_lines, spoken_chunk_lines
-    from .dialogue import chunk_labels, hint_text, question_text
+    from .question_content import (
+        chunk_labels,
+        hint_text,
+        model_answer,
+        prompt_text,
+    )
 
     lines: list[str] = []
-    prompt = question_text(question, language)
+    prompt = prompt_text(question, language)
     lines.extend(pause_parts(prompt))
     hint = hint_text(question, language)
     if hint and hint != prompt:
@@ -313,11 +318,15 @@ def spoken_lines(question, language: str) -> list[str]:
     answer = getattr(question, "expected_answer", "") or ""
     if answer:
         lines.append(answer)
+    # Uploaded chapters have no written answer; the reveal falls back to the
+    # points joined in authored order, so compile that exact line too.
+    model = model_answer(question)
+    if model:
+        lines.append(model)
     for label in chunk_labels(question):
         if label:
             lines.append(label)
-    # The coaching ladder, the model point and the cue are all built from the
-    # question's own chunks, so they are finite and worth compiling.
+    # Every correction is the point's own words. Cues are no longer spoken.
     lines.extend(spoken_chunk_lines(question, language))
     lines.extend(fixed_lines(language))
     follow_up = getattr(question, "follow_up", "") or ""

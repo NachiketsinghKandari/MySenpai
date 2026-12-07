@@ -71,11 +71,44 @@ def init_db() -> None:
     _ensure_session_audio_columns()
     _ensure_chapter_language_column()
     _ensure_question_language_columns()
+    _ensure_question_content_columns()
     _ensure_chapter_ownership_columns()
     _ensure_classroom_invite_columns()
     _ensure_enrollment_state_columns()
     _ensure_progress_chunk_columns()
     _ensure_session_cost_column()
+    # Carry authored question changes into existing databases. This is
+    # independent of SEED_DEMO: demo fixtures and the content those chapters
+    # teach are different concerns.
+    from .seed import sync_authored_questions
+
+    sync_authored_questions()
+
+
+def _ensure_question_content_columns() -> None:
+    """Add ownership/version to question rows created before the content sync."""
+    additions = {
+        "origin": "TEXT DEFAULT 'seed'",
+        "content_version": "INTEGER DEFAULT 0",
+    }
+    with engine.begin() as connection:
+        existing = {
+            row[1]
+            for row in connection.execute(
+                text("PRAGMA table_info('questions')")
+            ).all()
+        }
+        for column, ddl in additions.items():
+            if column not in existing:
+                connection.execute(
+                    text(f"ALTER TABLE questions ADD COLUMN {column} {ddl}")
+                )
+        connection.execute(
+            text("UPDATE questions SET origin = 'seed' WHERE origin IS NULL OR origin = ''")
+        )
+        connection.execute(
+            text("UPDATE questions SET content_version = 0 WHERE content_version IS NULL")
+        )
 
 
 def _ensure_question_language_columns() -> None:

@@ -145,14 +145,15 @@ def test_a_correction_is_only_the_point_words():
     assert "You have" not in line
     assert line in compiled
 
-    # Before anything is said, the cue question is the opening ask.
+    # Before anything is said, the tutor repeats the question. A cue question
+    # is not a correction and is no longer compiled.
     opening = remaining_message(
         question,
         landed=[],
         missing=["uses sunlight"],
         language="en",
     )
-    assert opening == "What do plants catch from the sun?"
+    assert opening == "What is photosynthesis?"
     assert opening in compiled
 
 

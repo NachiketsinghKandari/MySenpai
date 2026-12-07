@@ -271,7 +271,7 @@ def import_material(
         ],
     )
     for row in question_rows(result):
-        db.add(Question(chapter_id=chapter.id, **row))
+        db.add(Question(chapter_id=chapter.id, origin="upload", **row))
 
     # The photos were stored before extraction; attach them to the chapter now
     # so a retry or a teacher review can find the original pages.

@@ -21,6 +21,7 @@ from app.services.coaching import (
     too_short_message,
 )
 from app.services.dialogue import evaluate_answer, silence_message
+from app.services.question_content import prompt_text
 from app.services.text import count_words, natural_list
 
 PHOTOSYNTHESIS = QUESTIONS[0]
@@ -70,10 +71,13 @@ def test_a_partial_answer_gets_the_missing_point_words():
     assert not decision.awaiting_echo
 
 
-def test_nothing_landed_uses_the_cue_form_without_a_you_have_clause():
+def test_nothing_landed_says_the_point_without_a_you_have_clause():
     q = question()
     decision = decide(q, landed=[], missing=labels(), stage="collect", step=0)
-    assert decision.text == "What do plants make for themselves?"
+    # A turn with no landed point is still a deviation: the correction is the
+    # first point's own words, not its cue question.
+    assert decision.text == "plants making their own food"
+    assert "What do plants make for themselves?" not in decision.text
     assert "You have" not in decision.text
 
 
@@ -212,9 +216,10 @@ def test_a_two_word_fragment_does_not_start_the_ladder():
     )
     assert result.meta["coach_step"] == 0
     assert result.meta.get("coach_reason") is None
-    # A fragment is not a deviation yet, so it gets the opening cue.
+    # A fragment is still a deviation; it gets the missing point's words, not
+    # a new cue question.
     assert result.stage == "collect"
-    assert result.assistant_text == "What do plants make for themselves?"
+    assert result.assistant_text == "plants making their own food"
 
 
 def test_a_landed_point_resets_the_ladder():
@@ -394,9 +399,11 @@ def test_followup_help_closes_in_language_without_readback():
 
 def test_silence_offers_the_same_ladder():
     q = question()
-    first = silence_message(q, landed=[], stage="ask", step=0)
-    second = silence_message(q, landed=[], stage="ask", step=1)
-    assert first == "What do plants make for themselves?"
+    # With no attempt yet, repeat the question; after an attempt, say the
+    # missing point's words.
+    first = silence_message(q, landed=[], stage="ask", step=0, attempts=0)
+    second = silence_message(q, landed=[], stage="ask", step=1, attempts=1)
+    assert first == "What is photosynthesis?"
     assert second == "sunlight"
 
 
@@ -809,9 +816,16 @@ def test_a_correction_is_the_point_and_never_its_cue():
                     stage="collect",
                     step=0,
                     language=language,
+                    reason="silence",
+                    attempts=0,
                 ).text
-                assert cue in opening, (data["id"], "opening lost the cue", opening)
-                assert spoken not in opening, (data["id"], "opening named the answer", opening)
+                expected_prompt = prompt_text(q, language)
+                assert opening == expected_prompt, (
+                    data["id"],
+                    "silent opening lost the question",
+                    opening,
+                )
+                assert cue not in opening, (data["id"], "opening asked the cue", opening)
 def test_hindi_and_marathi_coaching_lines_are_not_english():
     import re
 

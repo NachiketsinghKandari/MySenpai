@@ -120,7 +120,9 @@ class Settings(BaseSettings):
     turn_confirm_fast_s: float = 1.4
     # A mid-answer pause longer than this gets one short "what is still
     # missing" line. It must not commit the turn or advance the question.
-    pause_nudge_s: float = 1.5
+    # Four seconds leaves room for a child to think mid-sentence; the old
+    # 1.5 s nudge talked over slow recitations.
+    pause_nudge_s: float = 4.0
     # Silence after Senpai stops speaking before the next coaching rung is
     # offered. 0 disables the server-side nudge.
     coach_idle_s: float = 6.0
@@ -129,8 +131,8 @@ class Settings(BaseSettings):
     sarvam_stt_model: str = "saaras:v4"
     sarvam_stt_language: str = "auto"
     sarvam_stt_mode: str = "transcribe"
-    # Sarvam's own end-of-turn timer. Keep it above the 1.5 s pause nudge so a
-    # short pause is coached, not graded and counted as a failed attempt.
+    # Sarvam's own end-of-turn timer. A 2.5 s pause is long enough to be the
+    # end of the turn, so the provider grades it instead of a mid-turn nudge.
     sarvam_stt_silence_ms: int = 2500
     sarvam_tts_model: str = "bulbul:v4-flash"
     sarvam_tts_speaker: str = "aparna_en_edtech"

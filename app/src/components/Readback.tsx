@@ -84,6 +84,7 @@ export function Readback({
   typedOpen,
   micUnsupported,
   nextLabel,
+  question,
   copy = recitationCopy('en'),
   sectionRef,
   onTyped,
@@ -98,6 +99,7 @@ export function Readback({
   typedOpen: boolean;
   micUnsupported: boolean;
   nextLabel: string;
+  question?: string;
   copy?: RecitationCopy;
   sectionRef?: RefObject<HTMLElement | null>;
   onTyped: (text: string) => void;
@@ -131,6 +133,7 @@ export function Readback({
       tabIndex={-1}
     >
       <canvas ref={confettiRef} className="sayback-confetti" aria-hidden="true" />
+      {question?.trim() ? <p className="reveal-question">{question}</p> : null}
       <div className="sayback-head">
         <h2>{copy.readbackHeading}</h2>
         <p className="sayback-lead">{copy.readbackLead}</p>

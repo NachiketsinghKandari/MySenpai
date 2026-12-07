@@ -85,12 +85,12 @@ long answers are only comparable that way. The rate card is in `.env.example`
 Two things keep it low:
 
 1. **Stored speech.** `python -m app.prewarm` compiles every static line of the
-   question bank — prompt, hint, model answer, each recall chunk, each cue and
-   the fixed verdicts — into one WAV per line, addressed by the hash of its
-   text, voice and pace. A correction is one clip: the point's own words
-   ("carbon dioxide"), never a carrier sentence around them. The first ask is
-   the cue ("Which gas goes into the leaf?"), before there is a deviation to
-   correct. A line is synthesized once for the whole product, not once per
+   question bank — prompt, hint, full model answer, each recall chunk, each
+   point's own words and the fixed verdicts — into one WAV per line, addressed
+   by the hash of its text, voice and pace. A correction is one clip: the
+   point's own words ("carbon dioxide"), never a carrier sentence around them
+   and never a cue question. The only question the child hears is the authored
+   prompt. A line is synthesized once for the whole product, not once per
    child. The compiler also records word start/end times, so a stuck word is
    replayed by seeking inside the stored clip
    (`GET /api/voice/word?question_id=…&index=…`) instead of paying for another
@@ -111,6 +111,22 @@ Two things keep it low:
    billed, and the local Silero VAD still sees every frame, so interrupting the
    tutor works exactly as before. `STT_GATE_ENABLED=false` restores the old
    always-streaming behaviour.
+
+**The end of a question.** When the child has said every point, Tara reads the
+full answer back and the card underlines each word as it is spoken. If more than
+half the points needed correction (or the correction budget was spent), the same
+card becomes a read-along: the child says the answer once more, and an incomplete
+repeat closes the question for practice. A 20-second cap means a silent child
+never leaves the lesson sitting on an open read-along. The policy is pure and
+lives in `api/app/services/lesson_policy.py`; the tutor only executes it.
+
+**Changing question content.** Authored questions carry `origin` and
+`content_version`. `sync_authored_questions()` runs from `init_db()` and updates
+only seed-owned rows below the current `QUESTION_CONTENT_VERSION`; a teacher edit
+or an uploaded chapter is never overwritten. Bump that constant in
+`api/app/seed.py` when a prompt, hint, answer or point's spoken form changes, then
+run the prewarm dry-run and compile the new lines. Do not edit the production
+database by hand.
 
 Production cron (03:00 daily, one-shot container):
 

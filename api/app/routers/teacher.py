@@ -594,6 +594,10 @@ def update_chapter_question(
     question.expected_answer = row["expected_answer"]
     question.recall_chunks = row["recall_chunks"]
     question.key_points = row["key_points"]
+    # A teacher correction is the owner of this row now. The seed content sync
+    # must never overwrite it on the next deploy.
+    question.origin = "teacher"
+    question.content_version = 0
     db.commit()
     return _chapter_question_out(question)
 

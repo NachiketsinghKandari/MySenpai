@@ -6,6 +6,7 @@ export function AnswerReveal({
   points,
   activeWord,
   exiting,
+  question,
   copy = recitationCopy('en'),
   sectionRef,
 }: {
@@ -13,6 +14,7 @@ export function AnswerReveal({
   points: string[];
   activeWord: number;
   exiting?: boolean;
+  question?: string;
   copy?: RecitationCopy;
   sectionRef?: RefObject<HTMLElement | null>;
 }) {
@@ -26,6 +28,7 @@ export function AnswerReveal({
       aria-label={copy.revealAria}
       tabIndex={-1}
     >
+      {question?.trim() ? <p className="reveal-question">{question}</p> : null}
       <p className="answer-reveal-text">
         {words.map((word, index) => (
           <span key={`${word}-${index}`} className={index <= activeWord ? 'is-said' : undefined}>

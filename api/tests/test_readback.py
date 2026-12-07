@@ -7,7 +7,8 @@ from types import SimpleNamespace
 import pytest
 
 from app.models import QuestionProgress
-from app.seed import HINDI_QUESTIONS, MARATHI_QUESTIONS
+from app.seed import HINDI_QUESTIONS, MARATHI_QUESTIONS, QUESTIONS
+from app.services.coaching import needs_practice_message
 from app.services.dialogue import evaluate_answer
 from app.services.pipecat_tutor import TutorProcessor
 
@@ -25,6 +26,15 @@ def _tutor() -> TutorProcessor:
     tutor.session = SimpleNamespace(status="active", language="en")
     tutor.sent = []
     tutor.spoken = []
+    tutor.revealed = []
+    tutor.db = SimpleNamespace(commit=lambda: None)
+    tutor._advance_after_reveal = None
+    tutor._follow_up_after_reveal = ""
+    tutor._reveal_task = None
+    tutor._readback_cap_task = None
+    tutor._readback_cap_s = 20.0
+    tutor.on_question_start = None
+    tutor._asked_first = False
 
     async def send(payload: dict) -> None:
         tutor.sent.append(payload)
@@ -36,8 +46,12 @@ def _tutor() -> TutorProcessor:
         echo_reference: bool = True,
         pause_s: float = 0.0,
         repeatable: bool = False,
+        reveal: bool = False,
+        record: bool = True,
     ) -> None:
         tutor.spoken.append((text, echo_reference))
+        if reveal:
+            tutor.revealed.append(text)
 
     tutor.send = send  # type: ignore[method-assign]
     tutor.speak = speak  # type: ignore[method-assign]
@@ -159,8 +173,13 @@ def test_readback_ignores_text_while_senpai_is_speaking():
 
 
 def _seeded_question(language: str):
-    """A production Hindi/Marathi question, chunks and all."""
-    source = HINDI_QUESTIONS if language == "hi" else MARATHI_QUESTIONS
+    """A production question for the requested lesson language."""
+    if language == "en":
+        source = QUESTIONS
+    elif language == "hi":
+        source = HINDI_QUESTIONS
+    else:
+        source = MARATHI_QUESTIONS
     data = source[0]
     return SimpleNamespace(
         id=data["id"],
@@ -331,6 +350,8 @@ def _handler_harness(language: str):
             attempts=progress_.attempts,
             awaiting_echo=tutor._awaiting_echo,
             language=language,
+            chunk_states=dict(progress_.chunk_states or {}),
+            correction_tries=dict(progress_.correction_tries or {}),
         )
         progress_.stage = result.stage
         progress_.attempts = int(result.meta.get("attempts", progress_.attempts + 1))
@@ -346,7 +367,93 @@ def _handler_harness(language: str):
 
     tutor._run_db = run_db  # type: ignore[method-assign]
     tutor._apply_student_turn = apply  # type: ignore[method-assign]
+    tutor._flush_pending = lambda commit=True: None  # type: ignore[method-assign]
     return tutor, question, progress
+
+
+def test_the_first_question_waits_for_the_client_ready_frame():
+    tutor, question, _progress = _handler_harness("en")
+
+    asyncio.run(tutor.on_client_ready())
+    asyncio.run(tutor.on_client_ready())
+
+    # The prompt is spoken once, after the browser says it can play audio.
+    assert tutor.spoken == [(question.prompt, True)]
+    assert tutor._asked_first is True
+
+
+def test_a_clean_complete_answer_reveals_the_whole_answer_before_advancing():
+    tutor, question, progress = _handler_harness("en")
+    question.follow_up = None
+
+    asyncio.run(tutor.handle_student_text(question.expected_answer))
+
+    reveal = next(payload for payload in tutor.sent if payload["type"] == "answer.reveal")
+    assert reveal["mode"] == "show"
+    assert reveal["answer"] == question.expected_answer
+    assert tutor.revealed == [question.expected_answer]
+    assert progress.complete is True
+    assert tutor.index == 1
+    assert tutor._advance_after_reveal == "next"
+    # The short "That's right" verdict is replaced by the answer itself.
+    assert all(text != "That's right — you explained it fully." for text, _ in tutor.spoken)
+
+
+def test_a_shaky_complete_answer_stays_open_for_one_repeat():
+    tutor, question, progress = _handler_harness("en")
+    question.follow_up = None
+    labels = [str(chunk["label"]) for chunk in question.recall_chunks]
+    # Five of six points needed a correction on the way to the answer.
+    progress.correction_tries = {label: 1 for label in labels[:-1]}
+
+    asyncio.run(tutor.handle_student_text(question.expected_answer))
+
+    reveal = next(payload for payload in tutor.sent if payload["type"] == "answer.reveal")
+    assert reveal["mode"] == "say"
+    assert reveal["answer"] == question.expected_answer
+    assert tutor.revealed == [question.expected_answer]
+    assert tutor._readback_mode is True
+    assert tutor._readback_target == question.expected_answer
+    assert tutor._advance_after_reveal is None
+    # The question is not closed until the repeat is done or the cap fires.
+    assert progress.complete is False
+    assert tutor.index == 0
+    tutor._cancel_readback_cap()
+
+
+def test_a_duplicate_main_answer_does_not_close_the_follow_up():
+    tutor, question, progress = _handler_harness("en")
+    progress.stage = "followup"
+    tutor._last_student_text = question.expected_answer
+    before = len(tutor.sent)
+
+    asyncio.run(tutor.handle_student_text(question.expected_answer))
+
+    new_events = tutor.sent[before:]
+    assert not any(payload["type"] == "answer.reveal" for payload in new_events)
+    assert not any(payload["type"] == "transcript.final" for payload in new_events)
+    assert progress.stage == "followup"
+
+
+def test_the_readback_cap_closes_for_practice_and_advances():
+    tutor, question, progress = _handler_harness("en")
+    tutor._readback_mode = True
+    tutor._readback_target = question.expected_answer
+    advances: list[tuple[str, bool]] = []
+
+    async def fake_advance(intro: str, *, advanced: bool = False) -> None:
+        advances.append((intro, advanced))
+
+    tutor._advance = fake_advance  # type: ignore[method-assign]
+
+    asyncio.run(tutor._readback_cap_after(0.01))
+
+    assert tutor._readback_mode is False
+    assert tutor._readback_target == ""
+    assert tutor.spoken[-1][0] == needs_practice_message("en")
+    assert progress.complete is False
+    assert tutor.index == 1
+    assert advances == [("", True)]
 
 
 @pytest.mark.parametrize("language", ["hi", "mr"])

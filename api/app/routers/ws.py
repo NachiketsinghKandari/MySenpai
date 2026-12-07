@@ -24,6 +24,7 @@ from ..models import (
     User,
 )
 from ..serializers import chapter_summary, progress_out, question_out, session_state
+from ..services.coaching import copy_for, needs_practice_message
 from ..services.dialogue import (
     answer_matches_question,
     build_summary,
@@ -36,7 +37,6 @@ from ..services.dialogue import (
     silence_message,
     spoken_points,
 )
-from ..services.coaching import copy_for
 from ..services.sarvam import SarvamError, SarvamSTT, SarvamTTS
 from ..services.text import merge_transcript, normalize
 
@@ -92,6 +92,11 @@ class VoiceRunner:
         self._readback_mode = False
         self._readback_text = ""
         self._readback_target = ""
+        self._readback_cap_task: asyncio.Task | None = None
+        self._readback_cap_s = 25.0
+        self._reveal_task: asyncio.Task | None = None
+        self._ready_task: asyncio.Task | None = None
+        self._started = False
         self._coach_steps: dict[str, int] = {}
         self._last_student_text = ""
 
@@ -128,7 +133,7 @@ class VoiceRunner:
             self.index += 1
         return None
 
-    async def speak(self, text: str) -> None:
+    async def speak(self, text: str, *, reveal: bool = False) -> None:
         text = (text or "").strip()
         if not text:
             return
@@ -157,6 +162,7 @@ class VoiceRunner:
                 "audio": audio_b64,
                 "mime": mime,
                 "tts_error": tts_error,
+                "reveal": reveal,
             }
         )
 
@@ -184,6 +190,78 @@ class VoiceRunner:
         lead = intro.strip()
         text = f"{lead} {prompt}".strip() if lead else prompt
         await self.speak(text)
+
+    async def _move_to_next(self) -> None:
+        if self.index < len(self.questions):
+            await self.ask_current(
+                intro=copy_for(self.session.language).get(
+                    "next_question", "Next question."
+                )
+            )
+        else:
+            await self.finalize()
+
+    async def start_once(self) -> None:
+        """Speak the first question after the browser says it can play audio."""
+        if self._started or self.session.status != "active":
+            return
+        self._started = True
+        await self.ask_current()
+
+    async def _start_after_ready(self, delay: float = 8.0) -> None:
+        try:
+            await asyncio.sleep(delay)
+        except asyncio.CancelledError:
+            return
+        if not self._started:
+            logger.info("Client did not send ready; starting the first question anyway.")
+            await self.start_once()
+
+    def _arm_readback_cap(self, delay: float | None = None) -> None:
+        self._cancel_readback_cap()
+        self._readback_cap_task = asyncio.create_task(
+            self._readback_cap_after(
+                self._readback_cap_s if delay is None else max(0.5, float(delay))
+            )
+        )
+
+    def _cancel_readback_cap(self) -> None:
+        if self._readback_cap_task:
+            self._readback_cap_task.cancel()
+            self._readback_cap_task = None
+
+    async def _readback_cap_after(self, delay: float) -> None:
+        try:
+            await asyncio.sleep(delay)
+        except asyncio.CancelledError:
+            return
+        self._readback_cap_task = None
+        if not self._readback_mode:
+            return
+        async with self.lock:
+            current = self._current()
+            if not current:
+                return
+            _question, _progress = current
+            self._readback_mode = False
+            self._readback_text = ""
+            self._readback_target = ""
+            self._turn("system", "Read-back cap reached.")
+            await self.speak(needs_practice_message(self.session.language))
+            self._commit()
+            self.index += 1
+            self.session.current_question_index = self.index
+            self._commit()
+        await self._move_to_next()
+
+    async def _finish_reveal_after(self, answer: str, delay: float) -> None:
+        try:
+            await asyncio.sleep(max(0.5, delay))
+        except asyncio.CancelledError:
+            return
+        self._reveal_task = None
+        await self.send({"type": "answer.reveal.end"})
+        await self._move_to_next()
 
     async def _start_readback(self, question: Question, progress: QuestionProgress) -> bool:
         answer = str(getattr(question, "expected_answer", "") or "").strip()
@@ -221,6 +299,7 @@ class VoiceRunner:
             self._readback_text = ""
             self._readback_target = ""
             return
+        self._cancel_readback_cap()
         self._readback_mode = False
         self._readback_text = ""
         target = self._readback_target
@@ -274,14 +353,9 @@ class VoiceRunner:
                 "total": len(self.questions),
             }
         )
-        if self.index < len(self.questions):
-            await self.ask_current(
-                intro=copy_for(self.session.language).get(
-                    "next_question", "Next question."
-                )
-            )
-        else:
-            await self.finalize()
+        if not progress_payload.get("complete", True):
+            await self.speak(needs_practice_message(self.session.language))
+        await self._move_to_next()
 
     async def handle_student_text(self, text: str, source: str = "sarvam") -> None:
         if self.session.status != "active":
@@ -291,7 +365,8 @@ class VoiceRunner:
             return
         if self._readback_mode:
             self._readback_text = merge_transcript(self._readback_text, text)
-            await self.send({"type": "readback.result", "text": text})
+            self._arm_readback_cap()
+            await self.send({"type": "readback.result", "text": self._readback_text})
             return
         async with self.lock:
             current = self._current()
@@ -373,6 +448,57 @@ class VoiceRunner:
             if result.trap:
                 await self.send({"type": "trap", "trap": result.trap})
             await self.send({"type": "thinking"})
+
+            plan = getattr(result, "completion", None)
+            if plan is not None and plan.answer:
+                mode = "say" if plan.ask_repeat else "show"
+                await self.send(
+                    {
+                        "type": "answer.reveal",
+                        "question_id": question.id,
+                        "answer": plan.answer,
+                        "points": spoken_points(question),
+                        "mode": mode,
+                    }
+                )
+                if mode == "say":
+                    # Stay on this question until the child repeats the model
+                    # or the cap closes it for practice.
+                    self._readback_mode = True
+                    self._readback_text = ""
+                    self._readback_target = plan.answer
+                    self._arm_readback_cap()
+                    await self.speak(plan.answer, reveal=True)
+                    return
+                # Clean completion: close the question, let the answer play,
+                # then send the reveal exit before the next prompt.
+                if result.complete:
+                    progress.complete = True
+                    progress.missing_labels = []
+                closed_index = self.index
+                self._commit()
+                self.index += 1
+                self.session.current_question_index = self.index
+                self._commit()
+                await self.send(
+                    {
+                        "type": "progress",
+                        "progress": progress_out(progress, question).model_dump(
+                            mode="json"
+                        ),
+                        "index": closed_index,
+                        "total": len(self.questions),
+                    }
+                )
+                await self.speak(plan.answer, reveal=True)
+                delay = max(2.0, len(plan.answer.split()) / 2.2 + 0.8)
+                if self._reveal_task:
+                    self._reveal_task.cancel()
+                self._reveal_task = asyncio.create_task(
+                    self._finish_reveal_after(plan.answer, delay)
+                )
+                return
+
             await self.speak(result.assistant_text)
 
             if result.complete or result.advance:
@@ -383,14 +509,7 @@ class VoiceRunner:
                 self.index += 1
                 self.session.current_question_index = self.index
                 self._commit()
-                if self.index < len(self.questions):
-                    await self.ask_current(
-                        intro=copy_for(self.session.language).get(
-                            "next_question", "Next question."
-                        )
-                    )
-                else:
-                    await self.finalize()
+                await self._move_to_next()
 
     async def on_stt_event(self, event: dict) -> None:
         kind = event.get("event")
@@ -433,9 +552,10 @@ class VoiceRunner:
             # starts streaming PCM frames.
             await asyncio.sleep(0.2)
 
-        # Start with the first question; the setup screen already introduced
-        # the chapter. A greeting repeated for every chapter is noise.
-        await self.ask_current()
+        # Start with the first question only after the browser can play audio;
+        # the setup screen already introduced the chapter. The watchdog keeps
+        # an old client from waiting forever.
+        self._ready_task = asyncio.create_task(self._start_after_ready())
 
         try:
             while True:
@@ -445,7 +565,9 @@ class VoiceRunner:
                 except json.JSONDecodeError:
                     continue
                 kind = message.get("type")
-                if kind == "audio" and self.stt:
+                if kind == "ready":
+                    await self.start_once()
+                elif kind == "audio" and self.stt:
                     data = message.get("data", "")
                     try:
                         await self.stt.send_audio(base64.b64decode(data))
@@ -560,6 +682,15 @@ class VoiceRunner:
             raise
 
     async def cleanup(self) -> None:
+        for task in (
+            getattr(self, "_readback_cap_task", None),
+            getattr(self, "_reveal_task", None),
+            getattr(self, "_ready_task", None),
+        ):
+            if task and not task.done():
+                task.cancel()
+                with contextlib.suppress(asyncio.CancelledError, Exception):
+                    await task
         if self.stt:
             await self.stt.close()
         if self.stt_task:

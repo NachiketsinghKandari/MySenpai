@@ -12,12 +12,11 @@ from collections import Counter
 from dataclasses import dataclass
 from typing import Any
 
+from .question_content import chunk_index, cue_of, prompt_text, spoken_of
 from .recast import build_recast, finish_line
 from .text import (
     STOPWORDS,
     content_words,
-    count_words,
-    natural_list,
     normalize,
 )
 
@@ -522,62 +521,8 @@ def find_repetition(text: str, previous_text: str = "") -> str | None:
     return None
 
 
-def _chunk_index(question: Any) -> dict[str, dict]:
-    return {
-        str(chunk.get("label", "")).strip(): chunk
-        for chunk in (question.recall_chunks or [])
-        if str(chunk.get("label", "")).strip()
-    }
-
-
-def spoken_of(index: dict[str, dict], label: str) -> str:
-    chunk = index.get(label) or {}
-    text = str(chunk.get("spoken") or label).strip()
-    # A comparison point read without its side is ambiguous: "employ many
-    # people" could belong to either column. The correction must include the
-    # heading the child has to say with it.
-    group = str(chunk.get("group", "") or "").strip()
-    if group and normalize(group) not in normalize(text):
-        text = f"{group}: {text}"
-    return text
-
-
-def cue_of(index: dict[str, dict], label: str, default_cue: str = "") -> str:
-    chunk = index.get(label) or {}
-    label_text = str(chunk.get("label") or label).strip()
-    cue = str(chunk.get("cue") or "").strip()
-    if not cue:
-        cue = str(default_cue or "").strip() or label_text
-    # A cue that just repeats the term reads as a stutter: "Next: X. X".
-    # Uploaded chapters have no cue and their hint is the first key point, so
-    # this collision is the common case, not an edge case.
-    return "" if normalize(cue) == normalize(label_text) else cue
-
-
 def copy_for(language: str) -> dict[str, str]:
     return _COPY.get((language or "en").strip().lower(), _COPY["en"])
-
-
-def _fits(line: str) -> bool:
-    return count_words(line) <= MAX_LINE_WORDS
-
-
-def _fit_items(
-    copy: dict[str, str],
-    key: str,
-    labels: list[str],
-    index: dict,
-    language: str = "en",
-    **fields,
-) -> str:
-    """Render a template, dropping leading items until it fits one breath."""
-    items = [spoken_of(index, label) for label in labels]
-    while items:
-        line = copy[key].format(items=natural_list(items, language), **fields)
-        if _fits(line):
-            return line
-        items.pop(0)
-    return ""
 
 
 def decide(
@@ -591,40 +536,43 @@ def decide(
     language: str = "en",
     default_cue: str = "",
     reason: str = "stalled",
+    attempts: int = 0,
 ) -> CoachDecision:
     """Pick the next spoken line for a stalled turn.
 
-    A correction says the point's own words and nothing else. "You have...
-    What about..." was a second sentence wrapped around one word, and a child
-    who is already unsure does not need the wrapper. The first ask is the one
-    exception: with nothing landed there is no deviation to correct yet, so a
-    cue question is still the right opening.
+    Every intervention after the opening ask says the point's own words and
+    nothing else. A cue question ("What colour is it inside the leaf?") was a
+    second question wrapped around one word; a child who is already unsure
+    does not need to answer a new question to get the word. The one exception
+    is a wholly silent first pause: there is no deviation to correct yet, so
+    the tutor repeats the question it already asked.
 
     `step` is how many coaching turns this question has already had. One rung
     per stalled turn; the ladder is capped so a stuck child is never
     interrogated.
     """
-    index = _chunk_index(question)
+    index = chunk_index(question)
     step = max(0, int(step))
 
     if not missing:
         return CoachDecision(text="", step=step, reason="complete")
 
+    if reason == "silence" and attempts <= 0 and not landed:
+        # Nothing has been said yet. A one-word answer here would be a guess,
+        # not a correction, so repeat the question instead of leaking a point.
+        return CoachDecision(
+            text=prompt_text(question, language),
+            step=step,
+            reason="silence",
+        )
+
     budget = nudge_budget(missing)
     first = spoken_of(index, missing[0])
-    first_label = next(iter(index), "")
-    if normalize(missing[0]) != normalize(first_label):
-        default_cue = ""
 
     # Rotate through the missing points so a longer answer gets a different
-    # target on each rung, not the same clue four times.
+    # target on each rung, not the same point four times.
     target_label = missing[step % len(missing)]
     target = spoken_of(index, target_label)
-    cue = cue_of(
-        index,
-        target_label,
-        default_cue if normalize(target_label) == normalize(first_label) else "",
-    )
 
     # Help is the strongest signal: say the exact point. The child repeats it,
     # not the whole answer; the rest is already tracked.
@@ -646,26 +594,21 @@ def decide(
             chunk=missing[0],
         )
 
-    if step > 0 or repeated is not None or landed:
-        return CoachDecision(
-            text=target,
-            step=step + 1 if step > 0 else 1,
-            reason="repeated" if repeated is not None else reason,
-        )
-
     return CoachDecision(
-        text=cue or target,
-        step=1,
-        reason=reason,
+        text=target,
+        step=max(1, step + 1) if step > 0 or repeated is not None or landed else 1,
+        reason="repeated" if repeated is not None else reason,
     )
 
 
 def too_short_message(question: Any, *, missing: list[str], language: str = "en") -> str:
-    index = _chunk_index(question)
+    index = chunk_index(question)
     label = missing[0] if missing else ""
     if not label:
         return ""
-    return cue_of(index, label) or spoken_of(index, label)
+    # The child has spoken, even if only a fragment. Give the point's words,
+    # not a new cue question.
+    return spoken_of(index, label)
 
 
 def remaining_message(
@@ -674,20 +617,21 @@ def remaining_message(
     landed: list[str],
     missing: list[str],
     language: str = "en",
+    attempts: int = 0,
 ) -> str:
     """One short line naming only what the child has left to say.
 
-    This is what a 1.5 s pause gets. It never restarts the explanation, never
+    This is what a mid-answer pause gets. It never restarts the explanation, never
     repeats a line the tutor already used, and carries no wrapper: the point's
     words are the correction. Before the child has said anything there is no
-    deviation yet, so the cue question is the opening ask.
+    deviation yet, so the question is repeated instead of a cue question.
     """
     if not missing:
         return ""
-    index = _chunk_index(question)
-    if landed:
+    index = chunk_index(question)
+    if landed or attempts > 0:
         return spoken_of(index, missing[0])
-    return cue_of(index, missing[0]) or spoken_of(index, missing[0])
+    return prompt_text(question, language)
 
 
 # Copy that never takes a value. One clip per language, shared by every chapter.
@@ -708,31 +652,25 @@ def fixed_lines(language: str = "en") -> list[str]:
 
 
 def spoken_chunk_lines(question: Any, language: str = "en") -> list[str]:
-    """The point's words and its cue: every line a correction can need.
+    """Every point's own words: the only line a correction can need.
 
     The ladder, the short-answer line and the model line all speak the point
-    itself now, so one clip per point covers them. The cue is only used for the
-    opening ask, before the child has said anything.
+    itself. Cues are not corrections and are no longer compiled; a silent
+    first pause repeats the question prompt instead.
     """
-    index = _chunk_index(question)
+    index = chunk_index(question)
     lines: list[str] = []
     for label in index:
         term = spoken_of(index, label)
         if term:
             lines.append(term)
-        cue = cue_of(index, label)
-        if cue:
-            lines.append(cue)
     return [line for line in lines if line.strip()]
 
 
 def advance_message(question: Any, *, missing: list[str], language: str = "en") -> str:
-    copy = copy_for(language)
-    index = _chunk_index(question)
-    return (
-        _fit_items(copy, "advance", missing[:2], index, language=language)
-        or copy["advance_generic"]
-    )
+    # The model answer has already been shown and repeated. A list of missed
+    # points here is another carrier sentence; one move is enough.
+    return copy_for(language)["next_question"]
 
 
 def complete_message(language: str = "en") -> str:
@@ -755,7 +693,7 @@ def recast_chunk_message(
     it fall back to the explicit model line. This keeps a repeated wrong answer
     from being answered with silence by the repeated-line guard.
     """
-    index = _chunk_index(question)
+    index = chunk_index(question)
     model = spoken_of(index, label)
     if not model:
         return ""
@@ -791,7 +729,7 @@ def recast_chunk_message(
 
 def model_chunk_message(question: Any, label: str, language: str = "en") -> str:
     copy = copy_for(language)
-    model = spoken_of(_chunk_index(question), label)
+    model = spoken_of(chunk_index(question), label)
     return copy["model_chunk"].format(model=model) if model else ""
 
 

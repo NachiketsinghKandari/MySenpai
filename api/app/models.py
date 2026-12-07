@@ -143,6 +143,12 @@ class Question(Base):
     key_points: Mapped[list] = mapped_column(JSON, default=list)
     traps: Mapped[list] = mapped_column(JSON, default=list)
     follow_up: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Who owns this row, and which authored revision it holds. The content sync
+    # may update a seed row; a teacher edit or an uploaded chapter is never
+    # overwritten by it. Default 0 means "unknown/legacy" and is eligible for
+    # the first sync.
+    origin: Mapped[str] = mapped_column(String(20), default="seed")
+    content_version: Mapped[int] = mapped_column(Integer, default=0)
 
     chapter: Mapped[Chapter] = relationship(back_populates="questions")
 

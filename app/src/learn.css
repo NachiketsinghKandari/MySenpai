@@ -408,6 +408,18 @@
   outline-offset: 4px;
 }
 
+/* The question stays on the card while the answer is read back. It is
+   context, not a second heading: body size, muted ink, one breath. */
+.reveal-question {
+  max-width: 42ch;
+  margin: 0 0 14px;
+  color: var(--lamp-ink-soft);
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
 .answer-reveal-text {
   max-width: 32ch;
   margin: 0 0 20px;

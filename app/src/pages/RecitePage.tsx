@@ -77,6 +77,7 @@ interface RecitationEvent {
   audio?: string | null;
   mime?: string | null;
   streaming?: boolean;
+  reveal?: boolean;
   data?: string;
   sampleRate?: number;
   tts_error?: string | null;
@@ -207,6 +208,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   const sttProviderRef = useRef<'sarvam' | 'deepgram' | 'browser'>('browser');
 
   const socketRef = useRef<WebSocket | null>(null);
+  const readySentRef = useRef(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioUrlRef = useRef<string | null>(null);
   const playbackContextRef = useRef<AudioContext | null>(null);
@@ -1545,7 +1547,8 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       case 'assistant': {
         const text = event.text ?? '';
         const isReveal = Boolean(
-          revealRef.current && text.trim() === revealRef.current.answer,
+          event.reveal ||
+            (revealRef.current && text.trim() === revealRef.current.answer),
         );
         addConversation('assistant', text);
         if (event.streaming) {
@@ -1721,6 +1724,29 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     }
   }
 
+  async function sendReadyWhenPlayable() {
+    // The server holds the first question until this frame. Wait for the
+    // playback context to actually run (a suspended context swallows the
+    // opening words), and give the mic prompt a short window to resolve. The
+    // five-second cap keeps a dismissed prompt from leaving the lesson silent.
+    if (readySentRef.current) return;
+    const context = playbackContextRef.current ?? openPlaybackContext();
+    playbackContextRef.current = context;
+    try {
+      await context.resume();
+    } catch {
+      // The watchdog reports a blocked context; send ready anyway so the
+      // server is not left waiting for a prompt nobody can answer.
+    }
+    await Promise.race([
+      micPromiseRef.current ?? Promise.resolve(null),
+      new Promise((resolve) => window.setTimeout(resolve, 5000)),
+    ]);
+    if (readySentRef.current) return;
+    readySentRef.current = true;
+    send({ type: 'ready' });
+  }
+
   function connect(sessionId: string, provider: 'sarvam' | 'deepgram' | 'browser' = 'sarvam') {
     // One session, one socket. A previous socket would keep its own STT
     // pipeline alive and both would send turns for the same microphone.
@@ -1741,12 +1767,17 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     }
     const socket = new WebSocket(recitationSocketUrl(sessionId, provider));
     socketRef.current = socket;
+    readySentRef.current = false;
     socket.onopen = () => {
       setStatus('ready');
       setNotice('');
       // Duplex from the first frame: the child can interrupt the greeting or
       // the question, and every second of mic audio is recorded.
       void startListening(true);
+      // Tell the server the browser can actually play audio and has had a
+      // chance to resolve the mic prompt. Without this, the first question
+      // starts into a suspended context and its opening words are lost.
+      void sendReadyWhenPlayable();
     };
     socket.onmessage = (message) => {
       try {
@@ -2072,6 +2103,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
                       ? copy.finish
                       : copy.nextQuestion
                   }
+                  question={prompt}
                   copy={copy}
                   sectionRef={revealSectionRef}
                   onTyped={setReadbackTranscript}
@@ -2085,6 +2117,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
                   points={reveal.points}
                   activeWord={reveal.activeWord}
                   exiting={reveal.exiting}
+                  question={prompt}
                   copy={copy}
                   sectionRef={revealSectionRef}
                 />

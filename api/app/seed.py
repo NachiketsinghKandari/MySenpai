@@ -21,6 +21,11 @@ from .security import hash_password
 
 DEMO_PASSWORD = "mysenpai123"
 
+# Bump this when the authored prompt, hint, answer, points or cues change. The
+# content sync updates seed-owned rows below this revision; teacher edits and
+# uploaded chapters are never touched.
+QUESTION_CONTENT_VERSION = 1
+
 
 def _chunks(*items: tuple) -> list[dict]:
     """Build recall chunks.
@@ -666,33 +671,50 @@ _canonicalize_indic_questions(HINDI_QUESTIONS, "hi")
 _canonicalize_indic_questions(MARATHI_QUESTIONS, "mr")
 
 
+def _apply_question_fields(question: Question, data: dict, chapter_id: str) -> None:
+    """Write one authored question onto a row, in the seed's canonical shape."""
+    question.chapter_id = chapter_id
+    question.number = data["number"]
+    question.kind = data["kind"]
+    question.prompt = data["prompt"]
+    question.prompt_hi = data.get("prompt_hi")
+    question.prompt_hinglish = data.get("prompt_hinglish")
+    question.prompt_mr = data.get("prompt_mr")
+    question.hint = data["hint"]
+    question.hint_hi = data.get("hint_hi")
+    question.hint_hinglish = data.get("hint_hinglish")
+    question.hint_mr = data.get("hint_mr")
+    question.expected_answer = data["expected_answer"]
+    question.recall_chunks = data["recall_chunks"]
+    question.key_points = data["key_points"]
+    question.traps = data["traps"]
+    question.follow_up = data.get("follow_up")
+    question.origin = "seed"
+    question.content_version = QUESTION_CONTENT_VERSION
+
+
+def _is_seed_owned(question: Question) -> bool:
+    return (question.origin or "seed") == "seed"
+
+
 def _upsert_questions(db: Session, chapter: Chapter, questions: list[dict]) -> None:
     """Write the seed questions for one chapter.
 
-    Updating an existing row is what carries new cues and accepts into a
-    database that was created before they were authored.
+    A row already at the current content revision is left alone, so demo
+    startup does not rewrite every question on every boot. A teacher edit or an
+    uploaded question has a different owner and is never overwritten.
     """
     for data in questions:
         question = db.get(Question, data["id"])
         if question is None:
-            question = Question(id=data["id"], chapter_id=chapter.id)
+            question = Question(id=data["id"], chapter_id=chapter.id, origin="seed")
             db.add(question)
-        question.chapter_id = chapter.id
-        question.number = data["number"]
-        question.kind = data["kind"]
-        question.prompt = data["prompt"]
-        question.prompt_hi = data.get("prompt_hi")
-        question.prompt_hinglish = data.get("prompt_hinglish")
-        question.prompt_mr = data.get("prompt_mr")
-        question.hint = data["hint"]
-        question.hint_hi = data.get("hint_hi")
-        question.hint_hinglish = data.get("hint_hinglish")
-        question.hint_mr = data.get("hint_mr")
-        question.expected_answer = data["expected_answer"]
-        question.recall_chunks = data["recall_chunks"]
-        question.key_points = data["key_points"]
-        question.traps = data["traps"]
-        question.follow_up = data.get("follow_up")
+        elif (
+            not _is_seed_owned(question)
+            or int(question.content_version or 0) >= QUESTION_CONTENT_VERSION
+        ):
+            continue
+        _apply_question_fields(question, data, chapter.id)
 
 
 def _subject(session: Session, subject_id: str, name: str, code: str, *, is_language: bool, order: int) -> Subject:
@@ -817,7 +839,7 @@ def seed_demo_data() -> None:
                 enrollment.source = "seed"
         db.flush()
 
-        subjects = [
+        [
             _subject(db, "sub-english-7", "English", "ENG", is_language=True, order=1),
             _subject(db, "sub-hindi-7", "Hindi", "HIN", is_language=True, order=2),
             _subject(db, "sub-marathi-7", "Marathi", "MAR", is_language=True, order=3),
@@ -954,6 +976,50 @@ def seed_demo_data() -> None:
             )
 
         db.commit()
+    finally:
+        db.close()
+
+
+def sync_authored_questions() -> int:
+    """Carry authored question changes into an existing database.
+
+    This is the content-sync seam, separate from demo fixtures. It runs from
+    ``init_db()`` so the API and the nightly prewarm both see the current
+    revision. Only seed-owned rows below ``QUESTION_CONTENT_VERSION`` are
+    touched: a teacher edit or an uploaded chapter is never overwritten.
+
+    Returns the number of rows created or updated.
+    """
+    authored = (
+        ("chp-nutrition", QUESTIONS),
+        ("chp-hindi-eidgah", HINDI_QUESTIONS),
+        ("chp-marathi-bhitra-kutra", MARATHI_QUESTIONS),
+    )
+    db = SessionLocal()
+    try:
+        changed = 0
+        for chapter_id, questions in authored:
+            chapter = db.get(Chapter, chapter_id)
+            if chapter is None:
+                continue
+            for data in questions:
+                question = db.get(Question, data["id"])
+                if question is None:
+                    question = Question(
+                        id=data["id"],
+                        chapter_id=chapter_id,
+                        origin="seed",
+                    )
+                    db.add(question)
+                elif not _is_seed_owned(question):
+                    continue
+                elif int(question.content_version or 0) >= QUESTION_CONTENT_VERSION:
+                    continue
+                _apply_question_fields(question, data, chapter_id)
+                changed += 1
+        if changed:
+            db.commit()
+        return changed
     finally:
         db.close()
 
