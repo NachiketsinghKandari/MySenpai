@@ -62,6 +62,24 @@ def _normalise(word: str) -> str:
     return kept or text.strip()
 
 
+def _length_close(left: str, right: str, *, buffer: float = 0.25) -> bool:
+    """Can two spellings plausibly be the same spoken token?
+
+    A dropped word and an inserted word at another position leave the counts
+    equal. Comparing token lengths catches that before the positional fast
+    path is allowed: "do" (2) and "make" (4) are not the same slot, while
+    "पावसाळी" (7) and "पावसाई" (6) still are.
+    """
+    if left == right:
+        return True
+    if not left or not right:
+        return False
+    if abs(len(left) - len(right)) <= 1:
+        return True
+    shortest, longest = sorted((len(left), len(right)))
+    return shortest / longest >= 1.0 - buffer
+
+
 def words_from_response(payload: dict) -> list[dict]:
     """Pull ``{word,start,end,confidence}`` out of a Deepgram response.
 
@@ -200,6 +218,10 @@ def map_words(
         and all(
             tag in {"equal", "replace"} and (i2 - i1) == (j2 - j1)
             for tag, i1, i2, j1, j2 in opcodes
+        )
+        and all(
+            _length_close(source_keys[index], asr_keys[index])
+            for index in range(len(source))
         )
     )
     # When the counts match and there is no insert/delete, position is the

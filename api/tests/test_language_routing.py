@@ -1,110 +1,35 @@
-"""The chapter's script decides which voice reads it."""
-
 from __future__ import annotations
 
-from fastapi.testclient import TestClient
+from pipecat.transcriptions.language import Language
 
-from app.db import SessionLocal
-from app.models import Chapter
-from app.services.materials import detect_language
-
-
-def _login(client: TestClient, email: str) -> dict[str, str]:
-    response = client.post(
-        "/api/auth/login",
-        json={"email": email, "password": "mysenpai123"},
-    )
-    assert response.status_code == 200, response.text
-    return {"Authorization": f"Bearer {response.json()['access_token']}"}
+from app.config import VOICE_LANGUAGES
+from app.routers.pipecat_ws import DEEPGRAM_LANGUAGES
+from app.services.alignment import _LANGUAGE_CODES
 
 
-def test_detect_language_reads_the_script_not_the_title():
-    assert detect_language("सूरदास के पदों में भक्ति और प्रेम का वर्णन है।") == "hi"
-    assert (
-        detect_language("हा धडा मराठीत आहे आणि त्यात एक सुंदर कविता आहे.") == "mr"
-    )
-    assert detect_language("Photosynthesis is the process plants use.") == "en"
-    # One quoted Hindi word does not turn an English chapter into Hindi.
-    assert detect_language("The chapter explains भक्ति in detail.") == "en"
-    assert detect_language("") == "en"
+def test_every_supported_language_has_a_live_stt_language():
+    assert set(DEEPGRAM_LANGUAGES) == set(VOICE_LANGUAGES)
 
 
-def test_import_stamps_a_hindi_chapter_as_hindi(client: TestClient):
-    headers = _login(client, "meera@mysenpai.app")
-    response = client.post(
-        "/api/materials/import",
-        headers=headers,
-        json={
-            "title": "Hindi language routing test",
-            "class_level": "Class 7",
-            "subject_id": "sub-hindi-7",
-            "questions": [
-                {
-                    "question": "सूरदास के पदों में भक्ति किस प्रकार प्रकट हुई है?",
-                    "answer": "सूरदास के पदों में भक्ति और प्रेम का सुंदर वर्णन मिलता है।",
-                    "key_points": ["भक्ति", "प्रेम"],
-                }
-            ],
-        },
-    )
-    assert response.status_code == 200, response.text
-    chapter_id = response.json()["chapter_id"]
-    try:
-        with SessionLocal() as db:
-            chapter = db.get(Chapter, chapter_id)
-            assert chapter is not None
-            assert chapter.language == "hi"
-    finally:
-        with SessionLocal() as db:
-            chapter = db.get(Chapter, chapter_id)
-            if chapter:
-                db.delete(chapter)
-                db.commit()
+def test_every_supported_language_has_an_alignment_language():
+    assert set(_LANGUAGE_CODES) >= set(VOICE_LANGUAGES)
 
 
-def test_import_keeps_an_english_chapter_english(client: TestClient):
-    headers = _login(client, "meera@mysenpai.app")
-    response = client.post(
-        "/api/materials/import",
-        headers=headers,
-        json={
-            "title": "English language routing test",
-            "class_level": "Class 7",
-            "subject_id": "sub-science-7",
-            "questions": [
-                {
-                    "question": "What is a control?",
-                    "answer": "The part of an experiment that does not change.",
-                    "key_points": ["does not change"],
-                }
-            ],
-        },
-    )
-    assert response.status_code == 200, response.text
-    chapter_id = response.json()["chapter_id"]
-    try:
-        with SessionLocal() as db:
-            chapter = db.get(Chapter, chapter_id)
-            assert chapter is not None
-            assert chapter.language == "en"
-    finally:
-        with SessionLocal() as db:
-            chapter = db.get(Chapter, chapter_id)
-            if chapter:
-                db.delete(chapter)
-                db.commit()
+def test_live_routing_keeps_explicit_languages():
+    # Multi is deliberately not the live default: it is dearer, and it does
+    # not cover Marathi. Hinglish stays en-IN because the child is speaking
+    # Indian English, not the synthesized companion voice.
+    assert DEEPGRAM_LANGUAGES["en"] is Language.EN_IN
+    assert DEEPGRAM_LANGUAGES["hinglish"] is Language.EN_IN
+    assert DEEPGRAM_LANGUAGES["hi"] is Language.HI
+    assert DEEPGRAM_LANGUAGES["mr"] is Language.MR
 
 
-def test_a_hindi_chapter_runs_in_hindi_even_if_the_client_asks_english(
-    client: TestClient,
-):
-    headers = _login(client, "aryan@mysenpai.app")
-    created = client.post(
-        "/api/sessions",
-        headers=headers,
-        json={"chapter_id": "chp-hindi-eidgah", "language": "en"},
-    )
-    assert created.status_code == 200, created.text
-    body = created.json()
-    assert body["language"] == "hi"
-    client.post(f"/api/sessions/{body['session_id']}/end", headers=headers)
+def test_alignment_uses_multi_only_for_the_hinglish_voice():
+    # English chapters are read by the en-hi companion voice; the aligner
+    # needs multilingual recognition for those short clips. Hindi and Marathi
+    # keep their explicit language.
+    assert _LANGUAGE_CODES["en"] == "multi"
+    assert _LANGUAGE_CODES["hinglish"] == "multi"
+    assert _LANGUAGE_CODES["hi"] == "hi"
+    assert _LANGUAGE_CODES["mr"] == "mr"

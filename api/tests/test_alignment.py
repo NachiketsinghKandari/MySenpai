@@ -90,6 +90,63 @@ def test_a_short_line_tolerates_one_misspelt_token():
     assert [span.start_ms for span in alignment.spans] == [200, 800, 1400]
 
 
+def test_equal_counts_with_a_drop_and_an_insert_are_not_shifted():
+    source = [
+        "plants",
+        "do",
+        "not",
+        "make",
+        "food",
+        "today",
+        "using",
+        "sunlight",
+        "and",
+        "water",
+    ]
+    asr = [
+        _asr("plants", 0.1),
+        _asr("make", 0.8),
+        _asr("food", 1.4),
+        _asr("today", 2.0),
+        _asr("using", 2.6),
+        _asr("sunlight", 3.2),
+        _asr("and", 3.8),
+        _asr("water", 4.4),
+        _asr("uh", 5.0),
+        _asr("ok", 5.4),
+    ]
+
+    alignment = map_words(source, asr, 6000)
+
+    assert alignment is not None
+    # Counts are equal (10/10), but "do"/"not" were dropped and two ASR-only
+    # words were appended. Position 3 must still be "make", not "food".
+    assert alignment.method == "aligned"
+    starts = [span.start_ms for span in alignment.spans]
+    assert starts[3:] == [800, 1400, 2000, 2600, 3200, 3800, 4400]
+    assert starts[0] == 100
+    assert 100 < starts[1] < starts[2] < 800
+
+
+def test_equal_counts_but_a_length_outlier_do_not_use_ordinal():
+    source = ["plants", "do", "not", "make", "food", "today", "using", "sunlight"]
+    asr = [
+        _asr("plants", 0.1),
+        _asr("photosynthesis", 0.8),
+        _asr("not", 1.4),
+        _asr("make", 2.0),
+        _asr("food", 2.6),
+        _asr("today", 3.2),
+        _asr("using", 3.8),
+        _asr("sunlight", 4.4),
+    ]
+
+    alignment = map_words(source, asr, 5000)
+
+    assert alignment is not None
+    assert alignment.method == "aligned"
+
+
 def test_an_asr_insertion_does_not_shift_later_words():
     source = ["green", "plants", "do", "not", "make", "food", "today"]
     asr = [

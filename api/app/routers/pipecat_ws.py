@@ -97,6 +97,11 @@ STT_LANGUAGES = {
 # the grader expects Roman-script tokens, and hi-IN would return Devanagari.
 # Nova-3 streams Hindi and Marathi under the base tags ("hi", "mr"); the
 # region-tagged "hi-IN" variant is rejected at the WebSocket handshake.
+# Live child speech keeps an explicit language per chapter. Multi is not a
+# universal default: it costs more than mono, and Nova-3 multi does not cover
+# Marathi. English and Hinglish use en-IN because the child is speaking Indian
+# English; multi is used only in the build-time aligner, where the audio is the
+# Hinglish companion voice reading an English line.
 DEEPGRAM_LANGUAGES = {
     "en": Language.EN_IN,
     "hi": Language.HI,
