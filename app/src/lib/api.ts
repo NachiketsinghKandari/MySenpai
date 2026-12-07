@@ -505,6 +505,7 @@ export function withAudioToken(url: string | null | undefined): string | null {
 
 export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
   const token = getToken();
+  const hadToken = Boolean(token);
   const headers = new Headers(options.headers);
   const isForm = typeof FormData !== 'undefined' && options.body instanceof FormData;
   if (options.body && !isForm && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
@@ -519,7 +520,14 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
     } catch {
       // Keep the status message.
     }
-    if (response.status === 401) setToken(null);
+    if (response.status === 401) {
+      setToken(null);
+      if (hadToken && typeof window !== 'undefined') {
+        // A page that is already mounted must drop to the sign-in screen,
+        // not stay on a dead "Could not load" state.
+        window.dispatchEvent(new Event('mysenpai:unauthorized'));
+      }
+    }
     throw new ApiError(message, response.status);
   }
   const contentType = response.headers.get('content-type') ?? '';
