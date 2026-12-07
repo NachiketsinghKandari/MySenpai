@@ -23,7 +23,6 @@ COPY app ./app
 RUN pip install ".[turso]"
 
 COPY scripts ./scripts
-COPY tests ./tests
 
 RUN mkdir -p /app/data
 
