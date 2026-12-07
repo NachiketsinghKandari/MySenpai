@@ -91,6 +91,9 @@ def test_socket_completion_then_http_end_does_not_award_twice(client, auth, head
 
     with SessionLocal() as db:
         after_socket = _xp(db, user_id)
+        closed = db.get(LearningSession, session_id)
+        assert closed.cost is not None
+        assert closed.cost["status"] == "measured"
 
     ended = client.post(f"/api/sessions/{session_id}/end", headers=headers)
     assert ended.status_code == 200, ended.text

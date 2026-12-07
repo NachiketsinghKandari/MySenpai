@@ -1,3 +1,10 @@
+"""Browser-voice transport.
+
+Kept alongside the Pipecat socket because it is the keyless demo path. Both
+sockets use the shared Origin policy and lesson-completion service; new
+cross-cutting rules belong in a service, not in one router.
+"""
+
 from __future__ import annotations
 
 import asyncio
@@ -24,6 +31,7 @@ from ..models import (
 )
 from ..serializers import chapter_summary, progress_out, question_out, session_state
 from ..services.coaching import copy_for, needs_practice_message
+from ..services.cost import SessionLedger
 from ..services.dialogue import (
     answer_matches_question,
     chunk_labels,
@@ -38,6 +46,7 @@ from ..services.lesson_completion import finalize_lesson
 from ..services.sarvam import SarvamError, SarvamSTT, SarvamTTS
 from ..services.text import merge_transcript, normalize
 from ..services.tts_assets import lookup_clip
+from ..services.voice_origin import origin_allowed
 
 router = APIRouter(tags=["voice"])
 logger = logging.getLogger(__name__)
@@ -58,6 +67,7 @@ class VoiceRunner:
         self.user = user
         self.session = session
         self.settings = settings
+        self.ledger = SessionLedger()
         self.chapter = db.get(Chapter, session.chapter_id)
         if not self.chapter:
             raise RuntimeError("Chapter missing")
@@ -141,15 +151,29 @@ class VoiceRunner:
         mime: str | None = None
         tts_error: str | None = None
         if self.tts:
+            clip = None
             try:
-                audio, mime = await self.tts.synthesize(text, self.session.language)
+                clip = await lookup_clip(text, self.session.language, self.settings)
+            except Exception:
+                logger.debug("TTS cache lookup failed", exc_info=True)
+            if clip is not None:
+                audio = clip.to_wav()
+                mime = "audio/wav"
+                self.ledger.count_speech(text, cached=True)
                 if generation != self.generation:
                     return
                 audio_b64 = base64.b64encode(audio).decode("ascii")
-            except SarvamError as exc:
-                tts_error = str(exc)
-            except Exception as exc:  # pragma: no cover - provider/network dependent
-                tts_error = str(exc)
+            else:
+                try:
+                    audio, mime = await self.tts.synthesize(text, self.session.language)
+                    self.ledger.count_speech(text, cached=False)
+                    if generation != self.generation:
+                        return
+                    audio_b64 = base64.b64encode(audio).decode("ascii")
+                except SarvamError as exc:
+                    tts_error = str(exc)
+                except Exception as exc:  # pragma: no cover - provider/network dependent
+                    tts_error = str(exc)
         if generation != self.generation:
             return
         self._turn("assistant", text)
@@ -601,7 +625,10 @@ class VoiceRunner:
                 elif kind == "audio" and self.stt:
                     data = message.get("data", "")
                     try:
-                        await self.stt.send_audio(base64.b64decode(data))
+                        audio = base64.b64decode(data)
+                        # Browser capture is 16-bit mono PCM at 16 kHz.
+                        self.ledger.count_listening(len(audio) / 2 / 16_000)
+                        await self.stt.send_audio(audio)
                     except Exception:
                         pass
                 elif kind == "transcript":
@@ -666,6 +693,9 @@ class VoiceRunner:
         completion = finalize_lesson(self.db, self.session)
         if not completion.finalized:
             return
+        self.session.cost = self.ledger.snapshot(
+            self.settings, "sarvam" if self.stt else "browser"
+        )
         self._turn("system", "Session complete.", kind="summary")
         self._commit()
         await self.send(
@@ -707,6 +737,14 @@ class VoiceRunner:
                 self.stt_task.cancel()
             with contextlib.suppress(asyncio.CancelledError, Exception):
                 await self.stt_task
+        if self.session.cost is None:
+            try:
+                self.session.cost = self.ledger.snapshot(
+                    self.settings, "sarvam" if self.stt else "browser"
+                )
+                self._commit()
+            except Exception:
+                logger.exception("Could not record the session cost")
         with contextlib.suppress(Exception):
             self.db.rollback()
         self.db.close()
@@ -732,6 +770,20 @@ async def voice_session(
         await websocket.accept()
         await websocket.send_json({"type": "error", "message": "Session not found."})
         await websocket.close(code=4404)
+        db.close()
+        return
+
+    origin = websocket.headers.get("origin")
+    if not origin_allowed(origin, settings):
+        logger.warning("Rejected browser voice session %s from origin %s", session_id, origin)
+        await websocket.accept()
+        await websocket.send_json(
+            {
+                "type": "error",
+                "message": "This page is not allowed to open a voice session.",
+            }
+        )
+        await websocket.close(code=4403)
         db.close()
         return
 
