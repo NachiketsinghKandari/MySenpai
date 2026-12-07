@@ -159,6 +159,10 @@ def health(response: Response) -> dict:
 @app.get("/api/config", response_model=VoiceConfig)
 def config() -> VoiceConfig:
     routing = settings.voice_routing()
+    # Provider errors name environment variables and deployment choices. The
+    # startup log already carries them for the operator; an anonymous caller
+    # on a public host does not need the deployment's wiring.
+    local = settings.app_env.strip().lower() in {"dev", "test", "local"}
     return VoiceConfig(
         voice_provider=routing["tts"],
         stt_provider=routing["stt"].get("en", "browser"),
@@ -168,5 +172,5 @@ def config() -> VoiceConfig:
         tts_provider=routing["tts"],
         stt_by_language=routing["stt"],
         routing=routing,
-        errors=settings.voice_config_errors(),
+        errors=settings.voice_config_errors() if local else [],
     )

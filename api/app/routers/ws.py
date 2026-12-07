@@ -171,9 +171,11 @@ class VoiceRunner:
                         return
                     audio_b64 = base64.b64encode(audio).decode("ascii")
                 except SarvamError as exc:
-                    tts_error = str(exc)
-                except Exception as exc:  # pragma: no cover - provider/network dependent
-                    tts_error = str(exc)
+                    logger.warning("Sarvam speech failed: %s", exc)
+                    tts_error = "The spoken voice is unavailable."
+                except Exception:  # pragma: no cover - provider/network dependent
+                    logger.exception("Unexpected speech failure")
+                    tts_error = "The spoken voice is unavailable."
         if generation != self.generation:
             return
         self._turn("assistant", text)
@@ -677,12 +679,13 @@ class VoiceRunner:
         assert self.stt is not None
         try:
             await self.stt.run(self.on_stt_event)
-        except Exception as exc:  # pragma: no cover - provider dependent
+        except Exception:  # pragma: no cover - provider dependent
+            logger.exception("Speech recognition disconnected")
             with contextlib.suppress(Exception):
                 await self.send(
                     {
                         "type": "provider.error",
-                        "message": f"Speech recognition disconnected: {exc}",
+                        "message": "Speech recognition disconnected.",
                         "fatal": True,
                     }
                 )

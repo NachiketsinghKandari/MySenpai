@@ -21,7 +21,7 @@ from app.db import SessionLocal
 from app.models import TTSAsset, new_id
 from app.routers import voice as voice_router
 from app.services.object_storage import get_object_storage
-from app.services.sarvam import SarvamTTS
+from app.services.sarvam import SarvamError, SarvamTTS
 from app.services.tts_assets import (
     SAMPLE_RATE,
     asset_key,
@@ -136,6 +136,32 @@ def test_readback_serves_a_stored_clip_without_synthesis(client, headers, monkey
         assert synth_calls == []
     finally:
         _delete_clip(settings, HINDI_TEXT)
+
+
+def test_readback_hides_provider_error_detail(client, headers, monkeypatch):
+    settings = _settings()
+    _delete_clip(settings, MISS_TEXT)
+
+    async def fake_synthesize(_self, text, language="en", **kwargs):
+        raise SarvamError(
+            "Sarvam TTS failed 401 at https://api.sarvam.ai/text-to-speech: "
+            "invalid key sk-live-secret"
+        )
+
+    monkeypatch.setattr(voice_router, "get_settings", lambda: settings)
+    monkeypatch.setattr(SarvamTTS, "synthesize", fake_synthesize)
+    try:
+        response = client.get(
+            "/api/voice/tts",
+            params={"text": MISS_TEXT, "language": "hi"},
+            headers=headers,
+        )
+        assert response.status_code == 502
+        assert response.json()["detail"] == "The read-back voice is unavailable."
+        assert "sk-live-secret" not in response.text
+        assert "api.sarvam.ai" not in response.text
+    finally:
+        _delete_clip(settings, MISS_TEXT)
 
 
 def test_readback_synthesizes_once_on_a_miss(client, headers, monkeypatch):

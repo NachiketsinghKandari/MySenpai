@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
@@ -20,6 +21,7 @@ from ..services.tts_assets import TTSClip, lookup_clip
 from ..services.word_marks import MarksError, WordMarks, normalise_marks
 
 router = APIRouter(prefix="/api/voice", tags=["voice"])
+logger = logging.getLogger(__name__)
 
 # Hindi and Marathi use the same Sarvam voice as the live recitation, so the
 # reading page and the tutor never switch accents mid-chapter. English stays on
@@ -101,7 +103,13 @@ async def speak(
         try:
             audio, media_type = await SarvamTTS(settings).synthesize(text, language)
         except SarvamError as exc:
-            raise HTTPException(status_code=502, detail=str(exc)) from exc
+            # The provider's message can carry its endpoint and response body.
+            # Keep that in the server log; the browser only needs to know the
+            # read-back is unavailable.
+            logger.warning("Sarvam read-back failed: %s", exc)
+            raise HTTPException(
+                status_code=502, detail="The read-back voice is unavailable."
+            ) from exc
         return Response(
             content=audio,
             media_type=media_type,
@@ -113,7 +121,10 @@ async def speak(
     try:
         tts = DeepgramTTS(settings)
     except DeepgramTTSError as exc:
-        raise HTTPException(status_code=502, detail=str(exc)) from exc
+        logger.warning("Deepgram read-back is unavailable: %s", exc)
+        raise HTTPException(
+            status_code=502, detail="The read-back voice is unavailable."
+        ) from exc
     return StreamingResponse(
         tts.stream(text, language),
         media_type="audio/mpeg",

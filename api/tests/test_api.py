@@ -8,6 +8,37 @@ def test_health(client):
     assert response.json()["db"] == "ok"
 
 
+def test_config_hides_provider_errors_outside_local_environments(client, monkeypatch):
+    from app import main as main_module
+
+    class StubSettings:
+        sarvam_ready = True
+        sarvam_stt_ready = True
+        deepgram_ready = True
+
+        def __init__(self, app_env: str) -> None:
+            self.app_env = app_env
+
+        def voice_routing(self) -> dict:
+            return {
+                "tts": "sarvam",
+                "tts_by_language": {"en": "sarvam"},
+                "stt": {"en": "sarvam"},
+                "choice": {"tts": "sarvam", "stt": "sarvam"},
+                "vad": "silero",
+            }
+
+        def voice_config_errors(self) -> list[str]:
+            return ["SARVAM_API_KEY is empty (sk-live-secret)"]
+
+    monkeypatch.setattr(main_module, "settings", StubSettings("production"))
+    assert client.get("/api/config").json()["errors"] == []
+
+    monkeypatch.setattr(main_module, "settings", StubSettings("dev"))
+    errors = client.get("/api/config").json()["errors"]
+    assert errors == ["SARVAM_API_KEY is empty (sk-live-secret)"]
+
+
 def test_health_fails_when_the_database_is_unreachable(client, monkeypatch):
     from app import main as main_module
 
