@@ -44,7 +44,7 @@ import {
   stopSpeaking,
   type SpeechRecognitionLike,
 } from '../lib/speech';
-import type { AnswerLanguage } from '../types';
+import type { AnswerLanguage } from '../lib/languages';
 import {
   estimateWordStarts,
   marksForWords,

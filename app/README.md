@@ -109,8 +109,7 @@ Windows.
 - `/teacher/students/:studentId` — one student's chapters and recitations
 - `/teacher/sessions/:sessionId` — transcript, progress and audio review
 
-The old `/practice`, `/exam` and `TeacherOverviewPage` implementation is still in
-the tree for reference, but the routes above are the live product.
+The routes above are the live product.
 
 ## What works
 

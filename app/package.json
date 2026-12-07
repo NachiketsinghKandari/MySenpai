@@ -8,7 +8,6 @@
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:grader": "vitest run src/test/grader.test.ts",
     "preview": "vite preview"
   },
   "dependencies": {

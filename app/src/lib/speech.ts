@@ -1,4 +1,4 @@
-import type { AnswerLanguage, ExamLanguage } from '../types';
+import type { AnswerLanguage, ExamLanguage } from './languages';
 
 export type SpeechLocale = 'en-IN' | 'hi-IN' | 'mr-IN' | 'kn-IN';
 

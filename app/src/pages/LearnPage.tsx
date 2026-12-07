@@ -13,7 +13,7 @@ import { studyRequest, ttsUrl, type ApiChapterStudy, type ApiStudyQuestion } fro
 import { isTtsSupported, speakText, stopSpeaking } from '../lib/speech';
 import { TUTOR_NAME } from '../lib/tutor';
 import { recitationCopy } from '../lib/recitationCopy';
-import type { AnswerLanguage } from '../types';
+import type { AnswerLanguage } from '../lib/languages';
 
 export function LearnPage({ chapterId }: { chapterId: string }) {
   const [detail, setDetail] = useState<ApiChapterStudy | null>(null);
