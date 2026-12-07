@@ -8,6 +8,7 @@ import pytest
 from app.config import Settings
 from app.db import init_db
 from app.models import Question
+from app.services.coaching import decide, remaining_parts, too_short_message
 from app.services.object_storage import LocalObjectStorage
 from app.services.tts_assets import (
     SAMPLE_RATE,
@@ -109,5 +110,75 @@ def test_spoken_lines_match_the_tutor_segments():
     assert "Think of a leaf as a kitchen." in lines
     assert "uses sunlight" in lines
     assert "makes food" in lines
+    # The coaching ladder is compiled too, not built at runtime.
+    assert "Say it with me: uses sunlight." in lines
+    assert "What about makes food?" in lines
+    assert "That's right — you explained it fully." in lines
     # A hint that repeats the prompt is not compiled twice.
     assert len(lines) == len(set(lines))
+
+
+def test_the_remaining_playlist_is_made_only_of_compiled_clips():
+    question = Question(
+        prompt="What is photosynthesis?",
+        hint="Think of a kitchen.",
+        expected_answer="Plants use sunlight and water to make food.",
+        recall_chunks=[
+            {"label": "uses sunlight"},
+            {"label": "makes food"},
+            {"label": "releases oxygen"},
+        ],
+        key_points=[],
+        traps=[],
+    )
+    compiled = set(spoken_lines(question, "en"))
+    parts = remaining_parts(
+        question,
+        landed=["uses sunlight"],
+        missing=["makes food"],
+        language="en",
+    )
+    assert parts == ["You have:", "uses sunlight", "What about makes food?"]
+    assert set(parts) <= compiled
+
+
+def test_the_ladder_and_the_short_answer_line_are_compiled():
+    from app.services.coaching import remaining_parts
+
+    question = Question(
+        prompt="What is photosynthesis?",
+        hint="Think of a kitchen.",
+        expected_answer="Plants use sunlight and water to make food.",
+        recall_chunks=[
+            {"label": "uses sunlight"},
+            {"label": "makes food"},
+        ],
+        key_points=[],
+        traps=[],
+    )
+    compiled = set(spoken_lines(question, "en"))
+    assert too_short_message(question, missing=["makes food"]) in compiled
+    for step in (0, 1):
+        decision = decide(
+            question,
+            landed=[],
+            missing=["makes food"],
+            stage="collect",
+            step=step,
+            language="en",
+        )
+        if decision.text:
+            assert decision.text in compiled, decision.text
+    help_decision = decide(
+        question,
+        landed=[],
+        missing=["makes food"],
+        stage="collect",
+        step=0,
+        reason="explicit_help",
+        language="en",
+    )
+    assert help_decision.text in compiled
+    assert remaining_parts(
+        question, landed=[], missing=["makes food"], language="hi"
+    ) == ["makes food?"]

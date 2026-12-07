@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from .recast import build_recast, finish_line
@@ -250,6 +250,10 @@ _COPY: dict[str, dict[str, str]] = {
         "advance_generic": "Let's move on. We will practise this one again.",
         "too_short": "What about {term}?",
         "remaining": "You have {items}. What about {term}?",
+        # The spoken playlist says the prefix, then each landed point, then the
+        # ask. Keeping the three as separate clips lets all of them be
+        # pre-synthesized.
+        "remaining_prefix": "You have:",
         "remaining_bare": "What about {term}?",
         "complete": "That's right — you explained it fully.",
         "stop": "Okay. Let's stop here.",
@@ -272,6 +276,7 @@ _COPY: dict[str, dict[str, str]] = {
         "advance_generic": "Aage badhte hain. Ise agli baar phir karenge.",
         "too_short": "{term}?",
         "remaining": "Aapne {items} kaha. {term}?",
+        "remaining_prefix": "Aapne kaha:",
         "remaining_bare": "{term}?",
         "complete": "Sahi hai — aapne poora samjhaya.",
         "stop": "Theek hai. Yahan rukte hain.",
@@ -346,6 +351,9 @@ class CoachDecision:
     advance: bool = False
     complete: bool = False
     chunk: str = ""
+    # When the line was composed from pieces that are already compiled, this
+    # is the playlist the tutor speaks instead of synthesizing `text`.
+    parts: list[str] = field(default_factory=list)
 
 
 def is_too_short(text: str) -> bool:
@@ -680,7 +688,18 @@ def decide(
             term=target,
         )
         if text:
-            return CoachDecision(text=text, step=1, reason=reason)
+            return CoachDecision(
+                text=text,
+                step=1,
+                reason=reason,
+                parts=remaining_parts(
+                    question,
+                    landed=landed,
+                    missing=missing,
+                    language=language,
+                    limit=2,
+                ),
+            )
 
     return CoachDecision(
         text=copy["cue_only"].format(cue=cue)
@@ -721,6 +740,80 @@ def remaining_message(
         )
         return copy["remaining"].format(items=items, term=first)
     return copy["remaining_bare"].format(term=first)
+
+
+def remaining_parts(
+    question: Any,
+    *,
+    landed: list[str],
+    missing: list[str],
+    language: str = "en",
+    limit: int = 1,
+) -> list[str]:
+    """`remaining_message` cut into clips that are already in storage.
+
+    Each part is a sentence-like unit on purpose: the TTS provider gives every
+    clip its own final intonation, so "You have:" + "sunlight" + "What about
+    water?" is read as a list rather than as one running sentence. That is the
+    price of never synthesizing the same words twice.
+    """
+    if not missing:
+        return []
+    copy = copy_for(language)
+    index = _chunk_index(question)
+    term = spoken_of(index, missing[0])
+    parts: list[str] = []
+    prefix = copy.get("remaining_prefix", "")
+    if landed and prefix:
+        parts.append(prefix)
+        parts.extend(spoken_of(index, label) for label in landed[-limit:])
+    parts.append(copy["remaining_bare"].format(term=term))
+    return [part for part in parts if part.strip()]
+
+
+# Copy that never takes a value. One clip per language, shared by every chapter.
+FIXED_COPY_KEYS = (
+    "needs_practice",
+    "advance_generic",
+    "complete",
+    "stop",
+    "try_again",
+    "next_question",
+    "followup_done",
+)
+
+
+def fixed_lines(language: str = "en") -> list[str]:
+    copy = copy_for(language)
+    lines = [copy[key] for key in FIXED_COPY_KEYS]
+    prefix = copy.get("remaining_prefix", "")
+    if prefix:
+        lines.append(prefix)
+    return [line for line in lines if line.strip()]
+
+
+def spoken_chunk_lines(question: Any, language: str = "en") -> list[str]:
+    """Every line the coaching ladder can build from one recall chunk.
+
+    These are the lines `decide`, `too_short_message`, `model_chunk_message`
+    and `cue_of` would otherwise synthesize on the turn that needs them. They
+    are finite per question, so the daily job can compile them all.
+    """
+    copy = copy_for(language)
+    index = _chunk_index(question)
+    lines: list[str] = []
+    for label in index:
+        term = spoken_of(index, label)
+        if not term:
+            continue
+        lines.append(copy["rung2"].format(term=term))
+        lines.append(copy["remaining_bare"].format(term=term))
+        lines.append(copy["too_short"].format(term=term))
+        lines.append(copy["model_chunk"].format(model=term))
+        cue = cue_of(index, label)
+        if cue:
+            lines.append(copy["cue_only"].format(cue=cue))
+    return [line for line in lines if line.strip()]
 
 
 def advance_message(question: Any, *, missing: list[str], language: str = "en") -> str:
@@ -813,6 +906,7 @@ __all__ = [
     "cue_of",
     "decide",
     "find_repetition",
+    "fixed_lines",
     "is_explicit_help",
     "is_next_request",
     "is_stop_request",
@@ -822,7 +916,9 @@ __all__ = [
     "nudge_budget",
     "recast_chunk_message",
     "remaining_message",
+    "remaining_parts",
     "silence_may_advance",
+    "spoken_chunk_lines",
     "spoken_of",
     "too_short_message",
 ]

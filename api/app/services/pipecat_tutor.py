@@ -3,7 +3,6 @@ from __future__ import annotations
 import asyncio
 import base64
 import logging
-import re
 import threading
 import time
 from collections.abc import Awaitable, Callable
@@ -40,7 +39,6 @@ from ..models import (
     utcnow,
 )
 from ..serializers import chapter_summary, progress_out, question_out, session_state
-from .speech_text import pause_parts as _pause_parts
 from ..services.coaching import (
     advance_message,
     copy_for,
@@ -49,6 +47,7 @@ from ..services.coaching import (
     is_stop_request,
     nudge_budget,
     remaining_message,
+    remaining_parts,
     silence_may_advance,
 )
 from ..services.comparison_coach import check_comparison_mistake
@@ -79,6 +78,7 @@ from ..services.text import (
     normalize,
 )
 from ..services.transcripts import save_session_transcript
+from .speech_text import pause_parts as _pause_parts
 
 SendJson = Callable[[dict], Awaitable[None]]
 
@@ -1075,6 +1075,12 @@ class TutorProcessor(FrameProcessor):
             missing=missing,
             language=self.session.language,
         )
+        parts = remaining_parts(
+            question,
+            landed=landed,
+            missing=missing,
+            language=self.session.language,
+        )
         if not line:
             return
         if normalize(line) in self._said_lines:
@@ -1105,7 +1111,7 @@ class TutorProcessor(FrameProcessor):
             pause_ms,
             line,
         )
-        await self.speak(line, echo_reference=False, pause_s=0.3)
+        await self.speak(line, parts=parts, echo_reference=False, pause_s=0.3)
 
     async def handle_student_text(self, text: str, source: str = "sarvam") -> None:
         if self.session.status != "active" or self.finished:
@@ -1744,7 +1750,12 @@ class TutorProcessor(FrameProcessor):
                 len(missing),
                 len(landed),
             )
-            await self.speak(decision.text, echo_reference=False, pause_s=0.3)
+            await self.speak(
+                decision.text,
+                parts=decision.parts,
+                echo_reference=False,
+                pause_s=0.3,
+            )
             if decision.complete:
                 await self._run_db(
                     lambda: self._close_and_advance(

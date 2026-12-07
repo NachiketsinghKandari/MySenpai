@@ -85,13 +85,17 @@ long answers are only comparable that way. The rate card is in `.env.example`
 Two things keep it low:
 
 1. **Stored speech.** `python -m app.prewarm` compiles every static line of the
-   question bank — prompt, hint, model answer and each recall chunk — into one
-   WAV per line, addressed by the hash of its text, voice and pace. A line is
-   synthesized once for the whole product, not once per child. The compiler also
-   records word start/end times, so a stuck word is replayed by seeking inside
-   the stored clip (`GET /api/voice/word?question_id=…&index=…`) instead of
-   paying for another synthesis. Run it once a day; a second run in the same day
-   synthesizes nothing:
+   question bank — prompt, hint, model answer, each recall chunk, the coaching
+   ladder ("What about…", "Say it with me…", cues) and the fixed verdicts — into
+   one WAV per line, addressed by the hash of its text, voice and pace. It also
+   compiles the pieces a pause nudge is assembled from, so "You have:" + the
+   point already said + "What about…" is a playlist of stored clips rather than
+   a new synthesis. A line is synthesized once for the whole product, not once
+   per child. The compiler also records word start/end times, so a stuck word is
+   replayed by seeking inside the stored clip
+   (`GET /api/voice/word?question_id=…&index=…`) instead of paying for another
+   synthesis. Run it once a day; a second run in the same day synthesizes
+   nothing:
 
    ```bash
    cd api && python -m app.prewarm --dry-run   # what is missing, ₹0 spent

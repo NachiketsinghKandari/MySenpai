@@ -301,6 +301,7 @@ async def ensure_asset(
 
 def spoken_lines(question, language: str) -> list[str]:
     """Every static line a question needs, split the way the tutor speaks it."""
+    from .coaching import copy_for, fixed_lines, spoken_chunk_lines
     from .dialogue import chunk_labels, hint_text, question_text
 
     lines: list[str] = []
@@ -315,7 +316,15 @@ def spoken_lines(question, language: str) -> list[str]:
     for label in chunk_labels(question):
         if label:
             lines.append(label)
-    return [line for line in (normalize_text(item) for item in lines) if line]
+    # The coaching ladder, the model point and the cue are all built from the
+    # question's own chunks, so they are finite and worth compiling.
+    lines.extend(spoken_chunk_lines(question, language))
+    lines.extend(fixed_lines(language))
+    follow_up = getattr(question, "follow_up", "") or ""
+    if follow_up:
+        lines.append(copy_for(language)["followup_intro"].format(follow_up=follow_up))
+    cleaned = [normalize_text(item) for item in lines]
+    return list(dict.fromkeys(line for line in cleaned if line))
 
 
 async def prewarm_chapter(

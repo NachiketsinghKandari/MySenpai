@@ -29,7 +29,13 @@ def _tutor() -> TutorProcessor:
     async def send(payload: dict) -> None:
         tutor.sent.append(payload)
 
-    async def speak(text: str, *, echo_reference: bool = True, pause_s: float = 0.0) -> None:
+    async def speak(
+        text: str,
+        *,
+        parts=None,
+        echo_reference: bool = True,
+        pause_s: float = 0.0,
+    ) -> None:
         tutor.spoken.append((text, echo_reference))
 
     tutor.send = send  # type: ignore[method-assign]
@@ -507,7 +513,7 @@ def test_silence_with_no_attempts_does_not_arm_the_echo_flag():
 
     tutor._run_db = run_db  # type: ignore[method-assign]
 
-    async def speak(text, *, echo_reference=True, pause_s=0.0):
+    async def speak(text, *, parts=None, echo_reference=True, pause_s=0.0):
         tutor.spoken.append((text, echo_reference))
 
     tutor.speak = speak  # type: ignore[method-assign]
@@ -563,7 +569,7 @@ def test_silence_models_one_point_at_the_last_rung():
 
     tutor._run_db = run_db  # type: ignore[method-assign]
 
-    async def speak(text, *, echo_reference=True, pause_s=0.0):
+    async def speak(text, *, parts=None, echo_reference=True, pause_s=0.0):
         tutor.spoken.append((text, echo_reference))
 
     tutor.speak = speak  # type: ignore[method-assign]
@@ -652,7 +658,7 @@ def test_pause_nudge_reads_the_whole_turn(monkeypatch):
     tutor._vad_speaking = False
     tutor.stt_provider = "deepgram"
 
-    async def speak(text, *, echo_reference=True, pause_s=0.0):
+    async def speak(text, *, parts=None, echo_reference=True, pause_s=0.0):
         tutor.spoken.append(text)
 
     tutor.speak = speak  # type: ignore[method-assign]
