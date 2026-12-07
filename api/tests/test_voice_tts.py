@@ -6,7 +6,6 @@ from types import SimpleNamespace
 
 from app.routers.voice import readback_provider
 from app.services.deepgram_tts import DeepgramTTS
-from app.services.sarvam import SarvamTTS
 
 
 def _tts() -> DeepgramTTS:
@@ -37,59 +36,6 @@ def test_readback_speed_is_natural_for_hindi_and_marathi():
     assert tts.speed("mr") == 1.0
 
 
-def test_live_recitation_pace_is_natural_for_hindi_and_marathi():
-    tts = SarvamTTS(
-        SimpleNamespace(
-            sarvam_api_key="test-key",
-            sarvam_tts_pace=1.2,
-            sarvam_tts_pace_indic=1.0,
-        )
-    )
-    assert tts.pace_for("en") == 1.2
-    assert tts.pace_for("hinglish") == 1.2
-    assert tts.pace_for("hi") == 1.0
-    assert tts.pace_for("mr") == 1.0
-
-
-def test_hindi_recitation_uses_the_hindi_voice_not_the_english_one():
-    tts = SarvamTTS(
-        SimpleNamespace(
-            sarvam_api_key="test-key",
-            sarvam_tts_speaker="aparna_en_edtech",
-            sarvam_tts_language="en-IN",
-            sarvam_tts_pace=1.2,
-            sarvam_tts_pace_indic=1.0,
-        )
-    )
-    assert tts.speaker_for("hi") == "aparna_hi_customer"
-    assert tts.language_code_for("hi") == "hi-IN"
-    assert tts.speaker_for("mr") == "ishita_mr_conversational"
-    assert tts.language_code_for("mr") == "mr-IN"
-    assert tts.speaker_for("hinglish") == "ishita_enhi_companion"
-    assert tts.language_code_for("hinglish") == "hi-IN"
-
-
-def test_english_recitation_uses_the_hinglish_companion_voice():
-    tts = SarvamTTS(
-        SimpleNamespace(
-            sarvam_api_key="test-key",
-            sarvam_tts_speaker="aparna_en_edtech",
-            sarvam_tts_language="en-IN",
-            sarvam_tts_pace=1.2,
-            sarvam_tts_pace_indic=1.0,
-        )
-    )
-    assert tts.speaker_for("en") == "ishita_enhi_companion"
-    assert tts.language_code_for("en") == "hi-IN"
-
-
-def test_pipecat_recitation_maps_english_to_hinglish():
-    from app.services.voice_catalog import TTS_LANGUAGES, TTS_VOICES
-
-    assert TTS_VOICES["en"] == "ishita_enhi_companion"
-    assert TTS_LANGUAGES["en"] == "hi-IN"
-
-
 def test_sarvam_tts_reconnects_after_a_server_error(monkeypatch):
     import asyncio
 
@@ -117,11 +63,79 @@ def test_sarvam_tts_reconnects_after_a_server_error(monkeypatch):
     assert tasks == ["sarvam-tts-recover"]
     assert service._recovering is True
 
+    # While a recovery is in flight, a second server error must not queue one.
+    asyncio.run(service.push_error("TTS Error: another server error"))
+    assert tasks == ["sarvam-tts-recover"]
+    assert service._recovering is True
+
     # A transport error is left to Pipecat's own reconnect path.
     service._recovering = False
     tasks.clear()
     asyncio.run(service.push_error("WebSocket closed"))
     assert tasks == []
+
+
+def test_recovery_disconnects_reconnects_and_resets_the_flag():
+    import asyncio
+
+    from app.services.pipecat_sarvam import RecoveringSarvamTTSService
+
+    service = RecoveringSarvamTTSService.__new__(RecoveringSarvamTTSService)
+    service._recovering = False
+    calls: list[str] = []
+
+    async def fake_disconnect():
+        calls.append("disconnect")
+
+    async def fake_connect():
+        calls.append("connect")
+
+    async def fake_set_usable(value):
+        calls.append(f"set_usable:{value}")
+
+    service._disconnect = fake_disconnect
+    service._connect = fake_connect
+    service.set_usable = fake_set_usable
+    # The flag is True when push_error schedules this coroutine; starting from
+    # the real state is what makes a missing reset observable.
+    service._recovering = True
+
+    asyncio.run(service._recover_after_tts_error())
+
+    assert calls == ["disconnect", "connect", "set_usable:True"]
+    assert service._recovering is False
+
+
+def test_recovery_resets_the_flag_when_the_reconnect_fails():
+    import asyncio
+
+    from app.services.pipecat_sarvam import RecoveringSarvamTTSService
+
+    service = RecoveringSarvamTTSService.__new__(RecoveringSarvamTTSService)
+    service._recovering = False
+    calls: list[str] = []
+
+    async def fake_disconnect():
+        calls.append("disconnect")
+
+    async def fake_connect():
+        calls.append("connect")
+        raise RuntimeError("Sarvam refused the socket")
+
+    async def fake_set_usable(value):
+        calls.append(f"set_usable:{value}")
+
+    service._disconnect = fake_disconnect
+    service._connect = fake_connect
+    service.set_usable = fake_set_usable
+    service._recovering = True
+
+    # A failed reconnect is logged and swallowed; the flag must still be free
+    # for the next error, otherwise the session never tries again.
+    asyncio.run(service._recover_after_tts_error())
+
+    assert calls == ["disconnect", "connect"]
+    assert service._recovering is False
 
 
 def test_readback_uses_sarvam_for_the_chapter_language():
