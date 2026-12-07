@@ -126,16 +126,29 @@ def _upgrade_legacy_schema() -> None:
 
 
 def init_db() -> None:
-    from sqlalchemy import inspect
+    from sqlalchemy import inspect, text
 
     from . import models  # noqa: F401  (register tables)
 
     tables = set(inspect(engine).get_table_names())
+    versioned = False
+    if "alembic_version" in tables:
+        # The table can exist without a row after a stamp that failed midway.
+        # Treating that as migrated sends upgrade() at tables that already
+        # exist ("subjects already exists").
+        with engine.connect() as connection:
+            versioned = (
+                connection.execute(
+                    text("SELECT 1 FROM alembic_version LIMIT 1")
+                ).first()
+                is not None
+            )
     if not tables:
         _upgrade_schema()
-    elif "alembic_version" not in tables:
-        # An existing deployment from before migrations. Adopt it exactly
-        # once; a half-stamped database would be worse than the ALTERs.
+    elif not versioned:
+        # An existing deployment from before migrations, or a half-stamped
+        # one. Adopt it exactly once; a half-stamped database would be worse
+        # than the ALTERs.
         _upgrade_legacy_schema()
         _stamp_schema()
     else:

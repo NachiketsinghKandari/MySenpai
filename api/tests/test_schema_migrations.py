@@ -43,6 +43,29 @@ def test_the_baseline_migration_matches_the_models(tmp_path, monkeypatch):
     assert diff == []
 
 
+def test_an_empty_alembic_version_table_is_adopted(tmp_path, monkeypatch):
+    """A failed stamp leaves the table behind with no row; do not upgrade over it."""
+    engine = sa.create_engine(f"sqlite:///{tmp_path / 'half-stamped.db'}")
+    Base.metadata.create_all(engine)
+    with engine.begin() as connection:
+        connection.execute(
+            sa.text(
+                "CREATE TABLE alembic_version (version_num VARCHAR(32) NOT NULL)"
+            )
+        )
+
+    monkeypatch.setattr(db_module, "engine", engine)
+    init_db()
+
+    with engine.connect() as connection:
+        assert (
+            connection.execute(
+                sa.text("SELECT version_num FROM alembic_version")
+            ).scalar_one()
+            == "0001_baseline"
+        )
+
+
 def test_init_db_migrates_a_legacy_schema(tmp_path, monkeypatch):
     engine = sa.create_engine(f"sqlite:///{tmp_path / 'legacy.db'}")
     with engine.begin() as connection:
