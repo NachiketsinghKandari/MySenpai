@@ -310,7 +310,18 @@ class Settings(BaseSettings):
     def _tts_override(self, language: str) -> str | None:
         return _clean(getattr(self, f"tts_provider_{language}", None)) or None
 
-    def _require_key(self, provider: str, source: str) -> str:
+    def _require_key(
+        self,
+        provider: str,
+        source: str,
+        *,
+        allowed: tuple[str, ...] = STT_CHOICES,
+    ) -> str:
+        if provider not in allowed:
+            options = ", ".join(allowed)
+            raise VoiceConfigError(
+                f"Unknown {source}={provider!r}. Use one of: {options}."
+            )
         if provider == "browser":
             return "browser"
         if provider == "sarvam":
@@ -344,11 +355,15 @@ class Settings(BaseSettings):
 
         override = self._tts_override(lang)
         if override and override != "auto":
-            return self._require_key(override, f"TTS_PROVIDER_{lang.upper()}")
+            return self._require_key(
+                override,
+                f"TTS_PROVIDER_{lang.upper()}",
+                allowed=TTS_CHOICES,
+            )
 
         choice = self.tts_choice
         if choice != "auto":
-            return self._require_key(choice, "TTS_PROVIDER")
+            return self._require_key(choice, "TTS_PROVIDER", allowed=TTS_CHOICES)
 
         return "sarvam" if self.sarvam_api_key else "browser"
 
@@ -365,11 +380,15 @@ class Settings(BaseSettings):
 
         override = self._stt_override(lang)
         if override and override != "auto":
-            return self._require_key(override, f"STT_PROVIDER_{lang.upper()}")
+            return self._require_key(
+                override,
+                f"STT_PROVIDER_{lang.upper()}",
+                allowed=STT_CHOICES,
+            )
 
         choice = self.stt_choice
         if choice != "auto":
-            return self._require_key(choice, "STT_PROVIDER")
+            return self._require_key(choice, "STT_PROVIDER", allowed=STT_CHOICES)
 
         if lang == "en":
             if self.deepgram_api_key:

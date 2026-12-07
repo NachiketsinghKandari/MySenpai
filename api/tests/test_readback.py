@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import threading
 import time
 from types import SimpleNamespace
 
@@ -29,6 +30,7 @@ def _tutor() -> TutorProcessor:
     tutor.spoken = []
     tutor.revealed = []
     tutor.db = SimpleNamespace(commit=lambda: None)
+    tutor._db_lock = threading.Lock()
     tutor._advance_after_reveal = None
     tutor._follow_up_after_reveal = ""
     tutor._reveal_task = None

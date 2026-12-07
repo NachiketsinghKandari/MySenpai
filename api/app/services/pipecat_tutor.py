@@ -1768,7 +1768,11 @@ class TutorProcessor(FrameProcessor):
                 needs_practice_message(self.session.language),
                 echo_reference=False,
             )
-            self._close_and_advance(question, progress, complete=False)
+            await self._run_db(
+                lambda: self._close_and_advance(
+                    question, progress, complete=False
+                )
+            )
         await self._advance("", advanced=True)
 
     async def _start_readback(self, question: Question, progress: QuestionProgress) -> bool:
@@ -1871,7 +1875,11 @@ class TutorProcessor(FrameProcessor):
                 )
             progress_payload = progress_out(progress, question).model_dump(mode="json")
             closed_index = self.index
-            self._close_and_advance(question, progress, complete=complete)
+            await self._run_db(
+                lambda: self._close_and_advance(
+                    question, progress, complete=complete
+                )
+            )
         await self.send({"type": "transcript.final", "text": text, "source": "readback"})
         await self.send(
             {
@@ -1908,7 +1916,11 @@ class TutorProcessor(FrameProcessor):
             if not current:
                 return
             question, progress = current
-            self._close_and_advance(question, progress, complete=False)
+            await self._run_db(
+                lambda: self._close_and_advance(
+                    question, progress, complete=False
+                )
+            )
         await self._advance("", advanced=True)
 
     def _close_progress(
@@ -2072,6 +2084,8 @@ class TutorProcessor(FrameProcessor):
                 self._idle_timer,
                 self._coach_task,
                 self._playback_task,
+                self._readback_cap_task,
+                self._prefetch_task,
                 self._reveal_task,
             )
             if task is not None
@@ -2082,6 +2096,8 @@ class TutorProcessor(FrameProcessor):
         self._idle_timer = None
         self._coach_task = None
         self._playback_task = None
+        self._readback_cap_task = None
+        self._prefetch_task = None
         self._reveal_task = None
         self._advance_after_reveal = None
         self._follow_up_after_reveal = ""

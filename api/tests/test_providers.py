@@ -64,6 +64,12 @@ def test_forced_sarvam_without_key_fails_loudly():
         settings.resolve_stt_provider("hi")
 
 
+def test_deepgram_is_not_a_tts_provider():
+    settings = _settings(tts_provider="deepgram", deepgram_api_key="key")
+    with pytest.raises(VoiceConfigError, match="Unknown TTS_PROVIDER"):
+        settings.resolve_tts_provider("en")
+
+
 def test_unknown_stt_provider_is_rejected():
     settings = _settings(stt_provider="whisper")
     with pytest.raises(VoiceConfigError, match="Unknown STT_PROVIDER"):
