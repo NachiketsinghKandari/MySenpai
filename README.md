@@ -100,7 +100,15 @@ Two things keep it low:
    ```bash
    cd api && python -m app.prewarm --dry-run   # what is missing, ₹0 spent
    cd api && python -m app.prewarm             # compile the missing lines
+   cd api && python -m app.prewarm --prune --dry-run   # stale rows and bytes
+   cd api && python -m app.prewarm --prune             # delete them
    ```
+
+   `--prune` deletes stored speech whose identity no longer matches the
+   current settings — an old `ASSET_VERSION`, voice, model, pace or sample
+   rate — together with its object. It compiles nothing and ignores
+   `--chapter`. Content that left the question bank is not pruned here; that
+   is a separate content-lifecycle job. Run the dry-run first.
 
    A line that is not compiled — a name, a number, a runtime coaching sentence —
    still falls through to Sarvam. The cache is a fast path, never a dependency.

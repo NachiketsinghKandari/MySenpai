@@ -16,7 +16,7 @@ current tests:
 | B1 | `ensure_asset` can pay twice under concurrency | `tts_assets.py:257-353`: load → synthesize → insert | Two callers both call Sarvam before one loses the unique-key race. The DB prevents duplicate rows, not duplicate spend. |
 | B2 | A ready row with a missing object is never repaired | `tts_assets.py:214-218` returns `None` on a missing object; `ensure_asset:270-272` returns any existing row without checking storage | A deleted/failed object stays a permanent miss; prewarm never recompiles it. |
 | B3 | Old `ASSET_VERSION` rows/objects are never pruned | `object_storage.py:153,225,290` has `delete`; nothing calls it for TTS assets | Storage grows without bound across voice, pace, and asset-version changes. |
-| B4 | The L1 cache is count-based | `cached_tts.py:43,94-108`: 64 clips | One long answer clip can evict dozens of short prompts; memory is not bounded by bytes. |
+| B4 | The L1 cache is count-based | `cached_tts.py:43,94-108`: 64 clips | The 64-item bound ignores bytes. Repeated long answers displace short prompts one-for-one while retained PCM grows without bound (64 × 150 s ≈ 461 MB per session). A single insertion evicts at most one entry. |
 
 The Pipecat 1.18.0 cache is **not** a fix for any of these. It is an
 eval-harness cache for the simulated user's voice, it rejects
@@ -135,7 +135,9 @@ Add `TTSClip.byte_size` = `len(self.pcm) * 2` (16-bit mono).
 - On a hit, `move_to_end` and return.
 - On a miss, fetch the clip.
 - If `clip.byte_size > CACHE_MAX_BYTES`, do not cache it; return it directly.
-  This prevents a single long answer from flushing the whole cache.
+  This prevents one long answer from consuming the budget or being retained
+  when it cannot fit. The count cap was never the whole bug; the missing byte
+  bound was.
 - Insert, add to `_cache_bytes`.
 - Evict oldest while `_cache_bytes > CACHE_MAX_BYTES` **or**
   `len(_cache) > CACHE_MAX_ITEMS`; subtract evicted bytes.

@@ -20,11 +20,14 @@ import io
 import logging
 import sys
 import tempfile
+import threading
 import wave
+import weakref
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 
 from ..config import Settings
@@ -74,6 +77,61 @@ def asset_key(cache_key_value: str) -> str:
     return f"tts/{cache_key_value[:2]}/{cache_key_value}.wav"
 
 
+class _LoopLocks:
+    """Per-key compile locks for one event loop."""
+
+    __slots__ = ("locks", "waiters")
+
+    def __init__(self) -> None:
+        self.locks: dict[str, asyncio.Lock] = {}
+        self.waiters: dict[str, int] = {}
+
+
+# `asyncio.Lock` binds to the loop that first waits on it, so the registry is
+# keyed by loop: a process (or a test runner) may serve several loops over its
+# lifetime without a stale lock ever raising "attached to a different loop".
+_registries: weakref.WeakKeyDictionary[asyncio.AbstractEventLoop, _LoopLocks] = (
+    weakref.WeakKeyDictionary()
+)
+_registries_guard = threading.Lock()
+
+
+def _registry() -> _LoopLocks:
+    loop = asyncio.get_running_loop()
+    with _registries_guard:
+        registry = _registries.get(loop)
+        if registry is None:
+            registry = _LoopLocks()
+            _registries[loop] = registry
+        return registry
+
+
+@asynccontextmanager
+async def _asset_lock(key: str):
+    """One in-flight compile per key, per process and event loop.
+
+    The waiter count lets the last caller remove the lock, so a long-running
+    process does not retain one lock object per line it has ever compiled.
+    Cancellation still runs the ``finally`` and releases its slot.
+    """
+    registry = _registry()
+    lock = registry.locks.get(key)
+    if lock is None:
+        lock = asyncio.Lock()
+        registry.locks[key] = lock
+    registry.waiters[key] = registry.waiters.get(key, 0) + 1
+    try:
+        async with lock:
+            yield
+    finally:
+        remaining = registry.waiters.get(key, 1) - 1
+        if remaining > 0:
+            registry.waiters[key] = remaining
+        else:
+            registry.waiters.pop(key, None)
+            registry.locks.pop(key, None)
+
+
 def _decode_wav(data: bytes) -> tuple[array.array, int]:
     with wave.open(io.BytesIO(data), "rb") as handle:
         if handle.getnchannels() != 1 or handle.getsampwidth() != 2:
@@ -119,6 +177,11 @@ class TTSClip:
 
     def word(self, index: int) -> WordMark | None:
         return self.words.word(index)
+
+    @property
+    def byte_size(self) -> int:
+        """The size this clip adds to the live cache: 16-bit mono PCM."""
+        return len(self.pcm) * 2
 
     def to_wav(self) -> bytes:
         """Re-encode the PCM. The live cache keeps one copy, not two."""
@@ -229,97 +292,135 @@ async def ensure_asset(
     settings: Settings,
     storage: ObjectStorage | None = None,
 ) -> TTSAsset:
-    """Compile one line if it is missing. Idempotent and safe to re-run."""
+    """Compile one line if it is missing. Idempotent and safe to re-run.
+
+    Concurrent callers for the same line in one process share one synthesis:
+    the per-key lock is rechecked against both the row and the stored object
+    before any provider call. The database unique key remains the cross-process
+    guard; two workers may both synthesize, and the loser keeps the winner's
+    row.
+    """
     text = normalize_text(text)
     if not text:
         raise ValueError("Cannot compile an empty line.")
     voice, _language_code, model, pace = asset_identity(text, language, settings)
     key = cache_key(text, language, settings)
-
-    existing = await asyncio.to_thread(_load_row, key)
-    if existing is not None:
-        return existing
-
     storage = storage or get_object_storage()
     if storage.backend == "off":
         raise SarvamError("Object storage is off; a TTS asset cannot be stored.")
 
-    wav = await synthesize_wav(text, language, settings)
-    samples, rate = _decode_wav(wav)
-    duration = clip_duration_ms(samples, rate)
-    # Recognize the finished clip once. The ordinal mapping keeps the authored
-    # token even when the transcript spells it differently; if the pass fails,
-    # the local envelope estimate is still good enough to ship.
-    alignment = await align_wav(text, wav, language, settings, duration)
-    tokens = text.split()
-    if alignment is not None:
-        try:
-            marks = WordMarks.build(
-                tokens,
-                [span.start_ms for span in alignment.spans],
-                text=text,
-                duration_ms=duration,
-                source=ALIGNMENT_VERSION,
-                ends_ms=[span.end_ms for span in alignment.spans],
-            )
-        except MarksError:
-            logger.info("Aligned marks rejected for %r; using the envelope.", text[:60])
+    existing = await asyncio.to_thread(_load_row, key)
+    if existing is not None and await storage.exists(existing.object_key):
+        return existing
+
+    async with _asset_lock(key):
+        # Another caller may have compiled this line while we waited.
+        existing = await asyncio.to_thread(_load_row, key)
+        if existing is not None and await storage.exists(existing.object_key):
+            return existing
+
+        wav = await synthesize_wav(text, language, settings)
+        samples, rate = _decode_wav(wav)
+        duration = clip_duration_ms(samples, rate)
+        # Recognize the finished clip once. The ordinal mapping keeps the authored
+        # token even when the transcript spells it differently; if the pass fails,
+        # the local envelope estimate is still good enough to ship.
+        alignment = await align_wav(text, wav, language, settings, duration)
+        tokens = text.split()
+        if alignment is not None:
+            try:
+                marks = WordMarks.build(
+                    tokens,
+                    [span.start_ms for span in alignment.spans],
+                    text=text,
+                    duration_ms=duration,
+                    source=ALIGNMENT_VERSION,
+                    ends_ms=[span.end_ms for span in alignment.spans],
+                )
+            except MarksError:
+                logger.info("Aligned marks rejected for %r; using the envelope.", text[:60])
+                marks = None
+        else:
             marks = None
-    else:
-        marks = None
-    if marks is None:
-        # `samples` is already a compact array('h'); converting it to a Python
-        # list buys 10% in the scan and costs several megabytes per long line.
-        marks = word_spans(
-            tokens,
-            duration,
-            samples,
-            rate,
+        if marks is None:
+            # `samples` is already a compact array('h'); converting it to a Python
+            # list buys 10% in the scan and costs several megabytes per long line.
+            marks = word_spans(
+                tokens,
+                duration,
+                samples,
+                rate,
+                text=text,
+                source=ENVELOPE_VERSION,
+            )
+        object_key = asset_key(key)
+
+        with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as handle:
+            handle.write(wav)
+            temp_path = Path(handle.name)
+        try:
+            await storage.put_file(object_key, temp_path, "audio/wav")
+        finally:
+            temp_path.unlink(missing_ok=True)
+
+        values = {
+            "object_key": object_key,
+            "storage_backend": storage.backend,
+            "media_type": "audio/wav",
+            "sample_rate": rate,
+            "duration_ms": duration,
+            "byte_size": len(wav),
+            "words": marks.as_dict(),
+            "marks_source": marks.source,
+            "marks_schema": 2,
+            "status": "ready",
+            "error": None,
+        }
+
+        if existing is not None:
+            # The row survived but its object did not (a failed upload, a
+            # lifecycle rule, a manual delete). Repair that row in place; a
+            # duplicate insert would violate the unique key.
+            with SessionLocal() as db:
+                row = db.get(TTSAsset, existing.id)
+                if row is None:
+                    row = db.scalar(select(TTSAsset).where(TTSAsset.cache_key == key))
+                if row is not None:
+                    for name, value in values.items():
+                        setattr(row, name, value)
+                    db.commit()
+                    db.refresh(row)
+                    logger.info(
+                        "tts_asset_repaired cache_key=%s object_key=%s",
+                        key,
+                        object_key,
+                        extra={"cache_key": key, "object_key": object_key},
+                    )
+                    return row
+
+        row = TTSAsset(
+            id=new_id("tts"),
+            cache_key=key,
             text=text,
-            source=ENVELOPE_VERSION,
+            language=language,
+            voice=voice,
+            model=model,
+            pace=pace,
+            **values,
         )
-    object_key = asset_key(key)
-
-    with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as handle:
-        handle.write(wav)
-        temp_path = Path(handle.name)
-    try:
-        await storage.put_file(object_key, temp_path, "audio/wav")
-    finally:
-        temp_path.unlink(missing_ok=True)
-
-    row = TTSAsset(
-        id=new_id("tts"),
-        cache_key=key,
-        text=text,
-        language=language,
-        voice=voice,
-        model=model,
-        pace=pace,
-        object_key=object_key,
-        storage_backend=storage.backend,
-        media_type="audio/wav",
-        sample_rate=rate,
-        duration_ms=duration,
-        byte_size=len(wav),
-        words=marks.as_dict(),
-        marks_source=marks.source,
-        marks_schema=2,
-        status="ready",
-    )
-    try:
-        with SessionLocal() as db:
-            db.add(row)
-            db.commit()
-            db.refresh(row)
-    except IntegrityError:
-        # Another worker compiled the same line first. Keep its row.
-        with SessionLocal() as db:
-            stored = db.scalar(select(TTSAsset).where(TTSAsset.cache_key == key))
-            if stored is not None:
-                return stored
-        raise
-    return row
+        try:
+            with SessionLocal() as db:
+                db.add(row)
+                db.commit()
+                db.refresh(row)
+        except IntegrityError:
+            # Another worker compiled the same line first. Keep its row.
+            with SessionLocal() as db:
+                stored = db.scalar(select(TTSAsset).where(TTSAsset.cache_key == key))
+                if stored is not None:
+                    return stored
+            raise
+        return row
 
 
 def spoken_lines(question, language: str) -> list[str]:
@@ -398,7 +499,9 @@ async def prewarm_chapter(
     missing: list[str] = []
     for text in unique:
         row = await asyncio.to_thread(_load_row, cache_key(text, language, settings))
-        if row is None:
+        # A row whose object disappeared is still a missing line: the compile
+        # path repairs it in place instead of skipping it forever.
+        if row is None or not await storage.exists(row.object_key):
             missing.append(text)
 
     compiled = 0
@@ -421,3 +524,69 @@ async def prewarm_chapter(
         "failed": failed,
         "chars": sum(len(text) for text in missing),
     }
+
+
+async def prune_assets(
+    settings: Settings,
+    storage: ObjectStorage | None = None,
+    *,
+    dry_run: bool = True,
+) -> dict:
+    """Delete rows and objects whose identity no longer matches the settings.
+
+    A row is stale when ``cache_key(row.text, row.language, settings)`` differs
+    from the stored key: the asset version, voice, model, pace or sample rate
+    changed, so the row can never be read again. Content orphans — rows on the
+    current key whose line left the question bank — are deliberately out of
+    scope for this job.
+
+    ``dry_run`` reports the same counts and bytes without deleting anything.
+    """
+    storage = storage or get_object_storage()
+    with SessionLocal() as db:
+        rows = list(db.scalars(select(TTSAsset)).all())
+
+    stale = [
+        row
+        for row in rows
+        if cache_key(row.text, row.language, settings) != row.cache_key
+    ]
+    summary = {
+        "rows": len(rows),
+        "stale": len(stale),
+        "deleted": 0,
+        "objects": 0,
+        "bytes": 0,
+        "dry_run": dry_run,
+    }
+    if dry_run:
+        # Report what an apply run would free, and touch nothing.
+        summary["bytes"] = sum(int(row.byte_size or 0) for row in stale)
+        return summary
+
+    deleted_ids: list[str] = []
+    for row in stale:
+        freed = int(row.byte_size or 0)
+        try:
+            if await storage.exists(row.object_key):
+                await storage.delete(row.object_key)
+                summary["objects"] += 1
+        except Exception:  # keep the row; a later run retries it
+            logger.exception("Could not delete stale TTS object %s", row.object_key)
+            continue
+        deleted_ids.append(row.id)
+        summary["deleted"] += 1
+        summary["bytes"] += freed
+        logger.info(
+            "tts_asset_pruned cache_key=%s bytes=%s",
+            row.cache_key,
+            freed,
+            extra={"cache_key": row.cache_key, "bytes": freed},
+        )
+
+    if deleted_ids:
+        with SessionLocal() as db:
+            for row_id in deleted_ids:
+                db.execute(delete(TTSAsset).where(TTSAsset.id == row_id))
+            db.commit()
+    return summary

@@ -40,7 +40,12 @@ from .tts_assets import TTSClip, lookup_clip
 logger = logging.getLogger(__name__)
 
 CHUNK_MS = 20
-CACHE_SIZE = 64
+# The L1 cache is bounded by memory, not by line count: one long answer must
+# not be able to flush a session's worth of short prompts. Both limits are
+# module constants so a small container can lower them without a settings
+# surface.
+CACHE_MAX_BYTES = 64 * 1024 * 1024
+CACHE_MAX_ITEMS = 128
 
 
 class CachedSpeechMixin:
@@ -63,6 +68,7 @@ class CachedSpeechMixin:
         self._storage = storage or get_object_storage()
         self._enabled = enabled
         self._cache: OrderedDict[str, TTSClip] = OrderedDict()
+        self._cache_bytes = 0
         self._queue: asyncio.Queue[TTSClip] = asyncio.Queue()
         self._worker: asyncio.Task | None = None
         self._playing = False
@@ -102,9 +108,27 @@ class CachedSpeechMixin:
         clip = await lookup_clip(key, self._language, self._app_settings, self._storage)
         if clip is None:
             return None
+        # One clip larger than the whole budget is still spoken, but storing it
+        # would evict every short prompt and then immediately empty the cache
+        # again. Return it directly.
+        if clip.byte_size > CACHE_MAX_BYTES:
+            return clip
         self._cache[key] = clip
-        if len(self._cache) > CACHE_SIZE:
-            self._cache.popitem(last=False)
+        self._cache_bytes += clip.byte_size
+        while self._cache_bytes > CACHE_MAX_BYTES or len(self._cache) > CACHE_MAX_ITEMS:
+            evicted_key, evicted = self._cache.popitem(last=False)
+            self._cache_bytes -= evicted.byte_size
+            logger.debug(
+                "tts_cache_evicted evicted=%s items=%s bytes=%s",
+                evicted_key,
+                len(self._cache),
+                self._cache_bytes,
+                extra={
+                    "evicted": evicted_key,
+                    "items": len(self._cache),
+                    "bytes": self._cache_bytes,
+                },
+            )
         return clip
 
     async def prefetch(self, text: str) -> None:
@@ -205,3 +229,4 @@ class CachedSpeechMixin:
                 pass
             self._worker = None
         self._cache.clear()
+        self._cache_bytes = 0

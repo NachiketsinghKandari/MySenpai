@@ -5,10 +5,16 @@ Run it from cron (or a one-shot container) once a day:
     python -m app.prewarm                 # every chapter
     python -m app.prewarm --dry-run       # report what is missing, spend nothing
     python -m app.prewarm --chapter chp-nutrition
+    python -m app.prewarm --prune --dry-run   # stale rows and bytes, deletes nothing
+    python -m app.prewarm --prune             # delete stale rows and objects
 
 Only missing lines are synthesized, so a second run in the same day is free.
 The printed ``chars`` total is the billable size of the run at
 ``TTS_INR_PER_1K_CHARS`` (default ₹2.00 per 1,000 characters).
+
+``--prune`` compiles nothing, ignores ``--chapter`` and deletes only rows whose
+identity (asset version, voice, model, pace or sample rate) no longer matches
+the current settings. Run it with ``--dry-run`` first.
 """
 
 from __future__ import annotations
@@ -24,7 +30,7 @@ from sqlalchemy import select
 from .config import get_settings
 from .db import SessionLocal, init_db
 from .models import Chapter
-from .services.tts_assets import prewarm_chapter
+from .services.tts_assets import prewarm_chapter, prune_assets
 
 logger = logging.getLogger("mysenpai.prewarm")
 
@@ -69,11 +75,21 @@ def main() -> int:
         action="store_true",
         help="Report missing lines without calling the TTS provider.",
     )
+    parser.add_argument(
+        "--prune",
+        action="store_true",
+        help="Delete stale stored-speech rows and objects. Compiles nothing.",
+    )
     parser.add_argument("--verbose", action="store_true")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO if args.verbose else logging.WARNING)
 
     init_db()
+    if args.prune:
+        summary = asyncio.run(prune_assets(get_settings(), dry_run=args.dry_run))
+        print(json.dumps(summary, ensure_ascii=False))
+        return 0
+
     reports = asyncio.run(run(args.chapters, dry_run=args.dry_run))
     total_chars = sum(report["chars"] for report in reports)
     total_failed = sum(len(report["failed"]) for report in reports)
