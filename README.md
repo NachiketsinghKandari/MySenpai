@@ -239,11 +239,13 @@ Tunnel). Five things that are not optional:
 5. **One volume, one seed.** Keep the `mysenpai-data` volume. Delete it only
    when you want a fresh database; the seed runs on an empty one.
 
-Two limits are on by default: registration allows 30 attempts per client IP
-and class-code joining allows 10 per account, each in 10 minutes
-(`REGISTER_RATE_LIMIT`, `JOIN_RATE_LIMIT`, `RATE_LIMIT_WINDOW_SECONDS`). Joins
-are keyed by account, not IP, so 30 students on one school network can still
-join. The counter lives in the API process, so it resets on restart and is per
+Three limits are on by default: login allows 10 attempts per email + IP,
+registration allows 30 per client IP, and class-code joining allows 10 per
+account, each in 10 minutes (`LOGIN_RATE_LIMIT`, `REGISTER_RATE_LIMIT`,
+`JOIN_RATE_LIMIT`, `RATE_LIMIT_WINDOW_SECONDS`). Login is keyed by email + IP
+so one account cannot be sprayed and a shared classroom IP does not lock out
+the rest of the class; joins are keyed by account for the same reason. The
+counter lives in the API process, so it resets on restart and is per
 container. That is enough for one API container; a multi-replica deployment
 would need a shared store. Every response also carries
 `Referrer-Policy: no-referrer`, so a class link's token is not handed to third
