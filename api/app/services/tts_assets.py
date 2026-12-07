@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import array
 import asyncio
-import base64
 import hashlib
 import io
 import logging
@@ -25,7 +24,6 @@ import wave
 from dataclasses import dataclass
 from pathlib import Path
 
-import httpx
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
@@ -34,7 +32,7 @@ from ..db import SessionLocal
 from ..models import TTSAsset, new_id
 from .alignment import ALIGNMENT_VERSION, ENVELOPE_VERSION, align_wav
 from .object_storage import ObjectStorage, get_object_storage
-from .sarvam import TTS_URL, SarvamError
+from .sarvam import BUILD_TTS, SarvamError, SarvamTTS
 from .speech_text import pause_parts
 from .voice_catalog import language_code_for, pace_for, voice_for
 from .word_marks import MarksError, WordMark, WordMarks, normalize_text
@@ -42,7 +40,7 @@ from .word_timing import word_spans
 
 logger = logging.getLogger(__name__)
 
-SAMPLE_RATE = 24000
+SAMPLE_RATE = BUILD_TTS.sample_rate
 MAX_CHARS = 2400
 ASSET_VERSION = "wav24-v1"
 
@@ -220,38 +218,9 @@ async def lookup_clip(
 
 
 async def synthesize_wav(text: str, language: str, settings: Settings) -> bytes:
-    voice, language_code, model, pace = asset_identity(text, language, settings)
-    payload = {
-        "text": normalize_text(text)[:MAX_CHARS],
-        "model": model,
-        "speaker": voice,
-        "language_code": language_code,
-        "pace": pace,
-        "output_audio_codec": "wav",
-        "speech_sample_rate": SAMPLE_RATE,
-        "enable_preprocessing": True,
-    }
-    async with httpx.AsyncClient(timeout=60.0) as client:
-        response = None
-        for attempt in range(3):
-            response = await client.post(
-                TTS_URL,
-                headers={"api-subscription-key": settings.sarvam_api_key or ""},
-                json=payload,
-            )
-            if response.status_code != 429 and response.status_code < 500:
-                break
-            # The daily run can outpace the per-minute quota on a large bank;
-            # back off rather than leaving half a chapter uncompiled.
-            await asyncio.sleep(1.5 * (attempt + 1))
-    if response is None or response.status_code >= 400:
-        raise SarvamError(
-            f"Sarvam TTS failed ({response.status_code}): {response.text[:300]}"
-        )
-    audios = (response.json() or {}).get("audios") or []
-    if not audios:
-        raise SarvamError("Sarvam TTS returned no audio.")
-    return base64.b64decode(audios[0])
+    """Compatibility wrapper: compile a line with the build TTS policy."""
+    audio, _ = await SarvamTTS(settings).synthesize(text, language, format=BUILD_TTS)
+    return audio
 
 
 async def ensure_asset(

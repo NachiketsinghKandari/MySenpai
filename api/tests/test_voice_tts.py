@@ -84,7 +84,7 @@ def test_english_recitation_uses_the_hinglish_companion_voice():
 
 
 def test_pipecat_recitation_maps_english_to_hinglish():
-    from app.routers.pipecat_ws import TTS_LANGUAGES, TTS_VOICES
+    from app.services.voice_catalog import TTS_LANGUAGES, TTS_VOICES
 
     assert TTS_VOICES["en"] == "ishita_enhi_companion"
     assert TTS_LANGUAGES["en"] == "hi-IN"
@@ -95,7 +95,7 @@ def test_sarvam_tts_reconnects_after_a_server_error(monkeypatch):
 
     from pipecat.services.sarvam.tts import SarvamTTSService
 
-    from app.routers.pipecat_ws import RecoveringSarvamTTSService
+    from app.services.pipecat_sarvam import RecoveringSarvamTTSService
 
     service = RecoveringSarvamTTSService.__new__(RecoveringSarvamTTSService)
     service._recovering = False

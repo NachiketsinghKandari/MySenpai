@@ -82,7 +82,7 @@ class VoiceRunner:
         self.stt: SarvamSTT | None = None
         self.stt_task: asyncio.Task | None = None
         self.tts: SarvamTTS | None = None
-        if settings.resolve_tts_provider() == "sarvam":
+        if settings.resolve_tts_provider(session.language) == "sarvam":
             self.tts = SarvamTTS(settings)
         # Resolve for the session language: a forced Deepgram setting keeps
         # this legacy path on Sarvam only when Sarvam is actually selected.

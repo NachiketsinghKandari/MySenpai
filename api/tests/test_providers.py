@@ -12,6 +12,10 @@ def _settings(**overrides) -> Settings:
         "deepgram_api_key": "deepgram-test",
         "voice_provider": "auto",
         "tts_provider": None,
+        "tts_provider_en": None,
+        "tts_provider_hi": None,
+        "tts_provider_hinglish": None,
+        "tts_provider_mr": None,
         "stt_provider": "auto",
         "stt_provider_en": None,
         "stt_provider_hi": None,
@@ -105,3 +109,75 @@ def test_voice_routing_reports_every_language():
     }
     assert routing["choice"] == {"tts": "auto", "stt": "auto"}
     assert routing["vad"] == "silero"
+
+
+def test_tts_routing_matrix_per_language():
+    settings = _settings(
+        tts_provider_en="browser",
+        tts_provider_hi="sarvam",
+        tts_provider_hinglish="browser",
+        tts_provider_mr="sarvam",
+    )
+    assert settings.resolve_tts_provider("en") == "browser"
+    assert settings.resolve_tts_provider("hi") == "sarvam"
+    assert settings.resolve_tts_provider("hinglish") == "browser"
+    assert settings.resolve_tts_provider("mr") == "sarvam"
+    # An unsupported session language resolves as English, like STT does.
+    assert settings.resolve_tts_provider("kn") == "browser"
+
+
+def test_tts_language_override_beats_global():
+    settings = _settings(tts_provider="browser", tts_provider_mr="sarvam")
+    assert settings.resolve_tts_provider("en") == "browser"
+    assert settings.resolve_tts_provider("mr") == "sarvam"
+
+
+def test_tts_global_forced_provider_beats_auto():
+    settings = _settings(tts_provider="browser")
+    for language in ("en", "hi", "hinglish", "mr"):
+        assert settings.resolve_tts_provider(language) == "browser"
+
+
+def test_tts_auto_without_key_is_browser():
+    settings = _settings(sarvam_api_key=None)
+    for language in ("en", "hi", "hinglish", "mr"):
+        assert settings.resolve_tts_provider(language) == "browser"
+
+
+def test_tts_override_with_missing_key_raises():
+    settings = _settings(sarvam_api_key=None, tts_provider_mr="sarvam")
+    assert settings.resolve_tts_provider("en") == "browser"
+    with pytest.raises(VoiceConfigError, match="TTS_PROVIDER_MR"):
+        settings.resolve_tts_provider("mr")
+
+
+def test_voice_config_errors_collects_a_broken_tts_override():
+    settings = _settings(tts_provider_mr="google")
+    errors = settings.voice_config_errors()
+    assert len(errors) == 1
+    assert "TTS_PROVIDER_MR" in errors[0]
+
+
+def test_voice_routing_reports_tts_per_language():
+    routing = _settings(tts_provider_mr="browser").voice_routing()
+    assert routing["tts"] == "sarvam"
+    assert routing["tts_by_language"] == {
+        "en": "sarvam",
+        "hi": "sarvam",
+        "hinglish": "sarvam",
+        "mr": "browser",
+    }
+
+
+def test_readback_policy_unchanged():
+    """Readback keeps English on Deepgram and Indic on Sarvam."""
+    from app.routers.voice import readback_provider
+
+    settings = _settings(tts_provider="browser", tts_provider_mr="sarvam")
+    assert readback_provider("en", settings) == "deepgram"
+    assert readback_provider("hinglish", settings) == "sarvam"
+    assert readback_provider("hi", settings) == "sarvam"
+    assert readback_provider("mr", settings) == "sarvam"
+
+    no_key = _settings(sarvam_api_key=None, tts_provider_hi="browser")
+    assert readback_provider("hi", no_key) == "deepgram"

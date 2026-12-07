@@ -27,12 +27,13 @@ from ..config import VoiceConfigError, get_settings
 from ..db import get_db
 from ..deps import user_from_ws_token
 from ..models import Chapter, LearningSession, Question
+from ..services import voice_catalog
 from ..services.audio_maintenance import save_recorded_audio
-from ..services.cached_tts import CachedSpeechMixin
 from ..services.cost import SessionLedger
 from ..services.deepgram_stt import NonFinalizingDeepgramSTT, build_keyterms
 from ..services.object_storage import get_object_storage
 from ..services.pipecat_json import MySenpaiFrameSerializer
+from ..services.pipecat_sarvam import CachedSarvamTTSService
 from ..services.pipecat_tutor import TutorProcessor, WebSocketTTSSink
 from ..services.session_recorder import (
     MicMixTap,
@@ -42,48 +43,10 @@ from ..services.session_recorder import (
 )
 from ..services.speech_gate import SpeechGateProcessor
 from ..services.vad import create_vad
-from ..services.voice_catalog import TTS_LANGUAGES, TTS_VOICES
 
 router = APIRouter(tags=["voice"])
 
 logger = logging.getLogger(__name__)
-
-
-class RecoveringSarvamTTSService(SarvamTTSService):
-    """Sarvam's WebSocket can reject one long answer and then stop speaking.
-
-    The text itself is valid: the same answer succeeds over REST and on a fresh
-    socket. The long-lived session is what goes bad after an interruption. On
-    the first server-side TTS error, throw the socket away and reconnect so the
-    next line still has a voice instead of the pipeline writing the service off
-    after three silent contexts.
-    """
-
-    def __init__(self, **kwargs):
-        super().__init__(**kwargs)
-        self._recovering = False
-
-    async def push_error(self, error_msg: str, *args, **kwargs):
-        await super().push_error(error_msg, *args, **kwargs)
-        if self._recovering or not error_msg.startswith("TTS Error:"):
-            return
-        self._recovering = True
-        self.create_task(self._recover_after_tts_error(), name="sarvam-tts-recover")
-
-    async def _recover_after_tts_error(self) -> None:
-        try:
-            await self._disconnect()
-            await self._connect()
-            await self.set_usable(True)
-            logger.info("Reconnected Sarvam TTS after a server error")
-        except Exception:
-            logger.exception("Could not reconnect Sarvam TTS")
-        finally:
-            self._recovering = False
-
-
-class CachedSarvamTTSService(CachedSpeechMixin, RecoveringSarvamTTSService):
-    """Sarvam with a stored-audio fast path for compiled lines."""
 
 
 STT_LANGUAGES = {
@@ -219,7 +182,7 @@ async def pipecat_voice_session(
         stt_provider,
         tts_provider,
         settings.vad_provider,
-        settings.sarvam_pace_for(language),
+        voice_catalog.pace_for(language, settings),
     )
 
     await websocket.accept()
@@ -282,9 +245,11 @@ async def pipecat_voice_session(
         "sample_rate": 24000,
         "settings": SarvamTTSService.Settings(
             model=settings.sarvam_tts_model,
-            voice=TTS_VOICES[language],
-            language=TTS_LANGUAGES[language],
-            pace=settings.sarvam_pace_for(language),
+            voice=voice_catalog.voice_for(language, settings.sarvam_tts_speaker),
+            language=voice_catalog.language_code_for(
+                language, settings.sarvam_tts_language
+            ),
+            pace=voice_catalog.pace_for(language, settings),
             min_buffer_size=30,
             max_chunk_length=150,
             enable_preprocessing=True,

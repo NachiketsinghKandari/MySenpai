@@ -7,7 +7,19 @@ guards, which run before the media pipeline starts.
 
 from __future__ import annotations
 
+import inspect
 from uuid import uuid4
+
+from app.routers import pipecat_ws
+from app.services import pipecat_sarvam
+
+
+def test_pipecat_sarvam_classes_are_not_defined_in_router():
+    """Recovery and cache composition live in the service, not the router."""
+    source = inspect.getsource(pipecat_ws)
+    assert "class RecoveringSarvamTTSService" not in source
+    assert "class CachedSarvamTTSService" not in source
+    assert pipecat_ws.CachedSarvamTTSService is pipecat_sarvam.CachedSarvamTTSService
 
 
 def _create_session(client, headers) -> str:

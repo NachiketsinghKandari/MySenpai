@@ -75,6 +75,10 @@ class Settings(BaseSettings):
     voice_provider: str = "auto"
     stt_provider: str = "auto"
     tts_provider: str | None = None
+    tts_provider_en: str | None = None
+    tts_provider_hi: str | None = None
+    tts_provider_hinglish: str | None = None
+    tts_provider_mr: str | None = None
     stt_provider_en: str | None = None
     stt_provider_hi: str | None = None
     stt_provider_hinglish: str | None = None
@@ -295,8 +299,11 @@ class Settings(BaseSettings):
     def stt_choice(self) -> str:
         return _clean(self.stt_provider) or "auto"
 
-    def _language_override(self, language: str) -> str | None:
+    def _stt_override(self, language: str) -> str | None:
         return _clean(getattr(self, f"stt_provider_{language}", None)) or None
+
+    def _tts_override(self, language: str) -> str | None:
+        return _clean(getattr(self, f"tts_provider_{language}", None)) or None
 
     def _require_key(self, provider: str, source: str) -> str:
         if provider == "browser":
@@ -319,11 +326,26 @@ class Settings(BaseSettings):
             f"Unknown {source}={provider!r}. Use auto, deepgram, sarvam, or browser."
         )
 
-    def resolve_tts_provider(self) -> str:
+    def resolve_tts_provider(self, language: str = "en") -> str:
+        """Resolve the TTS provider for a session language.
+
+        Precedence: a per-language override, then TTS_PROVIDER, then auto.
+        "auto" keeps the original routing: Sarvam when a key is present, else
+        the browser. A forced provider is honoured or raises.
+        """
+        lang = (language or "en").strip().lower()
+        if lang not in VOICE_LANGUAGES:
+            lang = "en"
+
+        override = self._tts_override(lang)
+        if override and override != "auto":
+            return self._require_key(override, f"TTS_PROVIDER_{lang.upper()}")
+
         choice = self.tts_choice
-        if choice == "auto":
-            return "sarvam" if self.sarvam_api_key else "browser"
-        return self._require_key(choice, "TTS_PROVIDER")
+        if choice != "auto":
+            return self._require_key(choice, "TTS_PROVIDER")
+
+        return "sarvam" if self.sarvam_api_key else "browser"
 
     def resolve_stt_provider(self, language: str) -> str:
         """Resolve the STT provider for a session language.
@@ -336,7 +358,7 @@ class Settings(BaseSettings):
         if lang not in VOICE_LANGUAGES:
             lang = "en"
 
-        override = self._language_override(lang)
+        override = self._stt_override(lang)
         if override and override != "auto":
             return self._require_key(override, f"STT_PROVIDER_{lang.upper()}")
 
@@ -358,11 +380,7 @@ class Settings(BaseSettings):
 
     def resolve_voice_providers(self, language: str) -> tuple[str, str]:
         """Return (tts_provider, stt_provider) for a session language."""
-        return self.resolve_tts_provider(), self.resolve_stt_provider(language)
-
-    def sarvam_pace_for(self, language: str) -> float:
-        """TTS pace for one language. English keeps its tuned classroom pace."""
-        return self.sarvam_tts_pace_indic if language in {"hi", "mr"} else self.sarvam_tts_pace
+        return self.resolve_tts_provider(language), self.resolve_stt_provider(language)
 
     def deepgram_speed_for(self, language: str) -> float:
         """One-shot read-back speed. Hindi/Marathi read at natural speed."""
@@ -375,10 +393,13 @@ class Settings(BaseSettings):
     def voice_config_errors(self) -> list[str]:
         """Every provider problem the operator needs to fix, deduplicated."""
         errors: list[str] = []
-        try:
-            self.resolve_tts_provider()
-        except VoiceConfigError as exc:
-            errors.append(str(exc))
+        for language in VOICE_LANGUAGES:
+            try:
+                self.resolve_tts_provider(language)
+            except VoiceConfigError as exc:
+                message = str(exc)
+                if message not in errors:
+                    errors.append(message)
         for language in VOICE_LANGUAGES:
             try:
                 self.resolve_stt_provider(language)
@@ -438,6 +459,10 @@ class Settings(BaseSettings):
 
         return {
             "tts": safe(self.resolve_tts_provider),
+            "tts_by_language": {
+                language: safe(self.resolve_tts_provider, language)
+                for language in VOICE_LANGUAGES
+            },
             "stt": {
                 language: safe(self.resolve_stt_provider, language)
                 for language in VOICE_LANGUAGES
