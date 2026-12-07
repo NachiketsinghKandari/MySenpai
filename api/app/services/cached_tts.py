@@ -118,10 +118,26 @@ class CachedSpeechMixin:
             return
         try:
             await self._clip_for(text)
-        except Exception:  # noqa: BLE001 - prefetch must never break a lesson
+        except Exception:
             logger.debug(
                 "TTS prefetch failed for %r", (text or "")[:60], exc_info=True
             )
+
+    async def clip_for(self, text: str) -> TTSClip | None:
+        """Return the cached/stored clip for a line, or None.
+
+        The tutor uses this for the reveal payload. It is the same lookup the
+        prefetch already warmed, so the marks cost no extra storage read.
+        """
+        if not self._enabled:
+            return None
+        try:
+            return await self._clip_for(text)
+        except Exception:
+            logger.debug(
+                "TTS clip lookup failed for %r", (text or "")[:60], exc_info=True
+            )
+            return None
 
     def _drain_queue(self) -> None:
         while not self._queue.empty():

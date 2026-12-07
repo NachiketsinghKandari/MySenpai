@@ -15,6 +15,7 @@ from app.services.tts_assets import (
     encode_wav,
     normalize_text,
 )
+from app.services.word_marks import WordMarks
 from app.services.word_timing import word_spans, word_starts_from_pcm
 
 
@@ -75,19 +76,19 @@ def test_word_timings_anchor_on_a_pause():
     assert 1400 <= max(starts) <= 1650
 
     spans = word_spans(words, 2000, list(samples), SAMPLE_RATE)
-    assert [span.word for span in spans] == words
-    assert spans[0].start_ms < spans[-1].start_ms
-    assert spans[-1].end_ms <= 2000
+    assert [span.text for span in spans.words] == words
+    assert spans.words[0].start_ms < spans.words[-1].start_ms
+    assert spans.words[-1].end_ms <= 2000
     assert all(
-        spans[index].end_ms == spans[index + 1].start_ms
-        for index in range(len(spans) - 1)
+        spans.words[index].end_ms == spans.words[index + 1].start_ms
+        for index in range(len(spans.words) - 1)
     )
 
 
 def test_word_timings_fall_back_when_the_clip_is_quiet():
     assert word_starts_from_pcm([0] * SAMPLE_RATE, SAMPLE_RATE, ["a", "b"]) is None
     spans = word_spans(["a", "b"], 600, [0] * 600, SAMPLE_RATE)
-    assert [span.start_ms for span in spans] == [0, 300]
+    assert [span.start_ms for span in spans.words] == [0, 300]
 
 
 def test_slice_keeps_a_little_air_and_stays_inside_the_clip():
@@ -98,7 +99,13 @@ def test_slice_keeps_a_little_air_and_stays_inside_the_clip():
         language="en",
         sample_rate=SAMPLE_RATE,
         duration_ms=clip_duration_ms(samples, SAMPLE_RATE),
-        words=[],
+        words=WordMarks.build(
+            ["a", "b"],
+            [0, 1000],
+            text="a b",
+            duration_ms=clip_duration_ms(samples, SAMPLE_RATE),
+            source="test",
+        ),
         pcm=samples,
     )
     data = clip.slice_wav(1000, 1100, lead_ms=90, tail_ms=120)

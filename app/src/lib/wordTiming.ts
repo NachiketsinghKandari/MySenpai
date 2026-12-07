@@ -1,10 +1,57 @@
 // Word timing for the answer reveal.
 //
-// Sarvam TTS does not return word timestamps, but the browser receives the
-// whole answer clip before it plays. That is enough to do better than an even
-// split: find where the speech actually is, use the pauses as anchors, and
-// distribute the words inside each spoken run by syllable weight. The result is
-// a start time per displayed word, measured from the start of the clip.
+// Sarvam TTS does not return word timestamps, but the server compiles the
+// canonical `WordMarks` envelope from the clip it stored. When that envelope is
+// present, the browser uses its starts directly; the PCM estimator below is
+// only the fallback for a reveal whose clip was never compiled.
+
+export interface WordMark {
+  index: number;
+  text: string;
+  start_ms: number;
+  end_ms: number;
+}
+
+export interface WordMarks {
+  schema: number;
+  unit: 'ms';
+  epoch: 'clip';
+  end: 'exclusive';
+  duration_ms: number;
+  text_sha256: string;
+  token_count: number;
+  words: WordMark[];
+}
+
+export function marksForWords(
+  marks: WordMarks | null | undefined,
+  words: string[],
+): WordMarks | null {
+  if (!marks) return null;
+  if (
+    marks.schema !== 2 ||
+    marks.unit !== 'ms' ||
+    marks.epoch !== 'clip' ||
+    marks.end !== 'exclusive'
+  ) {
+    return null;
+  }
+  if (marks.token_count !== words.length || marks.words.length !== words.length) {
+    return null;
+  }
+  for (let index = 0; index < words.length; index += 1) {
+    const mark = marks.words[index];
+    if (mark.index !== index || mark.text !== words[index]) return null;
+    if (!Number.isFinite(mark.start_ms) || !Number.isFinite(mark.end_ms)) return null;
+    if (mark.start_ms < 0 || mark.start_ms >= mark.end_ms) return null;
+    if (mark.end_ms > marks.duration_ms) return null;
+  }
+  return marks;
+}
+
+export function wordStartsFromMarks(marks: WordMarks): number[] {
+  return marks.words.map((word) => word.start_ms);
+}
 
 export function estimateWordStarts(words: string[], durationMs: number): number[] {
   if (!words.length) return [];

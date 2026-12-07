@@ -11,6 +11,7 @@ from app.seed import HINDI_QUESTIONS, MARATHI_QUESTIONS, QUESTIONS
 from app.services.coaching import needs_practice_message
 from app.services.dialogue import evaluate_answer
 from app.services.pipecat_tutor import TutorProcessor
+from app.services.word_marks import WordMarks
 
 
 def _tutor() -> TutorProcessor:
@@ -414,6 +415,37 @@ def test_a_clean_complete_answer_reveals_the_whole_answer_before_advancing():
     assert tutor._advance_after_reveal == "next"
     # The short "That's right" verdict is replaced by the answer itself.
     assert all(text != "That's right — you explained it fully." for text, _ in tutor.spoken)
+
+
+def test_the_reveal_carries_the_canonical_marks_when_the_clip_exists():
+    tutor, question, progress = _handler_harness("en")
+    question.follow_up = None
+    tokens = question.expected_answer.split()
+    duration = len(tokens) * 300 + 200
+    marks = WordMarks.build(
+        tokens,
+        [index * 300 for index in range(len(tokens))],
+        text=question.expected_answer,
+        duration_ms=duration,
+        source="stt-nova3-v1",
+        ends_ms=[
+            index * 300 + 280 for index in range(len(tokens))
+        ],
+    )
+
+    async def clip_for(_text: str):
+        return SimpleNamespace(words=marks)
+
+    tutor.clip_for = clip_for
+
+    asyncio.run(tutor.handle_student_text(question.expected_answer))
+
+    reveal = next(payload for payload in tutor.sent if payload["type"] == "answer.reveal")
+    assert reveal["marks"] == marks.as_dict()
+    assert reveal["duration_ms"] == duration
+    assert reveal["text_sha256"] == marks.text_sha256
+    assert reveal["marks_source"] == "stt-nova3-v1"
+    assert progress.complete is True
 
 
 def test_a_shaky_complete_answer_stays_open_for_one_repeat():

@@ -312,6 +312,8 @@ class TutorProcessor(FrameProcessor):
         # Load the answer clip while the child is still answering. Wired by
         # the router to the cached TTS service; None keeps tests isolated.
         self.prefetch: Callable[[str], Awaitable[None]] | None = None
+        # The same cached clips carry the canonical word marks for the reveal.
+        self.clip_for: Callable[[str], Awaitable[Any]] | None = None
         self._prefetch_task: asyncio.Task | None = None
         self.tutor_name = get_settings().tutor_name
         self.chapter = db.get(Chapter, session.chapter_id)
@@ -653,15 +655,15 @@ class TutorProcessor(FrameProcessor):
         if plan is None or not plan.answer:
             return False
         mode = "say" if plan.ask_repeat else "show"
-        await self.send(
-            {
-                "type": "answer.reveal",
-                "question_id": question.id,
-                "answer": plan.answer,
-                "points": spoken_points(question),
-                "mode": mode,
-            }
-        )
+        reveal = {
+            "type": "answer.reveal",
+            "question_id": question.id,
+            "answer": plan.answer,
+            "points": spoken_points(question),
+            "mode": mode,
+        }
+        reveal.update(await self._answer_marks(plan.answer))
+        await self.send(reveal)
         # Record the model answer under the question it belongs to. In the
         # clean path the index advances before the clip is spoken, so recording
         # inside `speak()` would file it under the next question.
@@ -792,6 +794,26 @@ class TutorProcessor(FrameProcessor):
             raise
         except Exception:  # noqa: BLE001 - a warm cache is never required
             logger.debug("Answer prefetch failed", exc_info=True)
+
+    async def _answer_marks(self, answer: str) -> dict:
+        """The reveal envelope for the answer, already warmed by prefetch."""
+        clip_for = getattr(self, "clip_for", None)
+        if clip_for is None or not answer:
+            return {}
+        try:
+            clip = await clip_for(answer)
+        except Exception:  # noqa: BLE001 - the client can fall back to PCM
+            logger.debug("Answer clip lookup failed for the reveal", exc_info=True)
+            return {}
+        if clip is None:
+            return {}
+        marks = clip.words
+        return {
+            "marks": marks.as_dict(),
+            "duration_ms": marks.duration_ms,
+            "text_sha256": marks.text_sha256,
+            "marks_source": marks.source,
+        }
 
     async def ask_current(self, intro: str = "", *, speak: bool = True) -> None:
         current = self._current()
@@ -1773,15 +1795,15 @@ class TutorProcessor(FrameProcessor):
         # be mistaken for the child reading.
         self._graded_turn_text = ""
         self._graded_turn_at = 0.0
-        await self.send(
-            {
-                "type": "answer.reveal",
-                "question_id": question.id,
-                "answer": answer,
-                "points": spoken_points(question),
-                "mode": "say",
-            }
-        )
+        reveal = {
+            "type": "answer.reveal",
+            "question_id": question.id,
+            "answer": answer,
+            "points": spoken_points(question),
+            "mode": "say",
+        }
+        reveal.update(await self._answer_marks(answer))
+        await self.send(reveal)
         # The answer is the read-along target. It is not the echo guard; the
         # child is supposed to repeat it, so that guard must stay out of the way.
         await self.speak(answer, echo_reference=False)

@@ -45,7 +45,13 @@ import {
   type SpeechRecognitionLike,
 } from '../lib/speech';
 import type { AnswerLanguage } from '../types';
-import { estimateWordStarts, wordStartsFromPcm } from '../lib/wordTiming';
+import {
+  estimateWordStarts,
+  marksForWords,
+  wordStartsFromMarks,
+  wordStartsFromPcm,
+  type WordMarks,
+} from '../lib/wordTiming';
 import { mergeHeard } from '../lib/readback';
 import { recitationCopy } from '../lib/recitationCopy';
 
@@ -59,6 +65,10 @@ interface AnswerRevealState {
   words: string[];
   activeWord: number;
   wordStartsMs?: number[];
+  /** The server's canonical marks. When present they own the tokenization. */
+  marks?: WordMarks;
+  /** The envelope was present but rejected; never estimate over it. */
+  marksRejected?: boolean;
   exiting?: boolean;
   /** "say" means Tara is modelling an answer the child could not give. */
   mode: 'show' | 'say';
@@ -90,6 +100,10 @@ interface RecitationEvent {
   progress?: ApiProgress;
   index?: number;
   total?: number;
+  marks?: WordMarks;
+  duration_ms?: number;
+  text_sha256?: string;
+  marks_source?: string;
   voice_provider?: 'sarvam' | 'browser';
   stt_provider?: 'sarvam' | 'deepgram' | 'browser';
   language?: string;
@@ -219,7 +233,13 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   // another. Starting a second source while the first is still audible is what
   // made Senpai talk over himself.
   const playbackQueueRef = useRef<
-    { samples: Int16Array; sampleRate: number; isReveal?: boolean; wordStartsMs?: number[] }[]
+    {
+      samples: Int16Array;
+      sampleRate: number;
+      isReveal?: boolean;
+      wordStartsMs?: number[];
+      suppressHighlight?: boolean;
+    }[]
   >([]);
   const playbackTimerRef = useRef<number | null>(null);
   // Normal tutor lines are scheduled chunk by chunk as they download. The
@@ -259,6 +279,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   const revealFocusRef = useRef(false);
   const revealClipRef = useRef(false);
   const revealSectionRef = useRef<HTMLElement | null>(null);
+  const marksWarningRef = useRef(false);
   const readbackFinishTimerRef = useRef<number | null>(null);
   // The recognizer rebuilds every result of its current run. Remember what was
   // already heard when the run started so a revised word replaces the run's
@@ -384,12 +405,13 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     clock: () => number,
     totalMs: number,
     wordStartsMs?: number[],
+    suppress = false,
   ) {
     const current = revealRef.current;
     if (!current) return;
     clearRevealTimer();
     const words = current.words;
-    if (!words.length) return;
+    if (!words.length || suppress) return;
     const starts =
       wordStartsMs && wordStartsMs.length === words.length
         ? wordStartsMs
@@ -777,10 +799,16 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     revealClipRef.current = false;
     if (!chunks.length) {
       if (isReveal && revealRef.current && !revealStartedRef.current) {
-        // Server TTS missing: still walk the words at reading pace.
+        // Server TTS missing: still walk the words at reading pace, unless
+        // the server sent marks we rejected. A rejected envelope never falls
+        // back to an estimate.
+        const current = revealRef.current;
         revealStartedRef.current = true;
-        const words = revealRef.current.words;
-        startRevealHighlight(() => 0, Math.max(2000, words.length * 380));
+        if (!current.marksRejected) {
+          const total = current.marks?.duration_ms ?? Math.max(2000, current.words.length * 380);
+          const starts = current.marks ? wordStartsFromMarks(current.marks) : undefined;
+          startRevealHighlight(() => 0, total, starts);
+        }
       }
       finishPlaybackQueue();
       return;
@@ -788,10 +816,24 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     const samples = mergePcm(chunks);
     const sampleRate = playbackSampleRateRef.current;
     let wordStartsMs: number[] | undefined;
+    let suppressHighlight = false;
     if (isReveal && revealRef.current) {
-      wordStartsMs = wordStartsFromPcm(samples, sampleRate, revealRef.current.words) ?? undefined;
+      const current = revealRef.current;
+      if (current.marksRejected) {
+        suppressHighlight = true;
+      } else if (current.marks) {
+        wordStartsMs = wordStartsFromMarks(current.marks);
+      } else {
+        wordStartsMs = wordStartsFromPcm(samples, sampleRate, current.words) ?? undefined;
+      }
     }
-    playbackQueueRef.current.push({ samples, sampleRate, isReveal, wordStartsMs });
+    playbackQueueRef.current.push({
+      samples,
+      sampleRate,
+      isReveal,
+      wordStartsMs,
+      suppressHighlight,
+    });
     playNextAssistantAudio();
   }
 
@@ -818,7 +860,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       finishPlaybackQueue();
       return;
     }
-    const { samples, sampleRate, isReveal, wordStartsMs } = next;
+    const { samples, sampleRate, isReveal, wordStartsMs, suppressHighlight } = next;
     try {
       const context =
         playbackContextRef.current ??
@@ -852,12 +894,14 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       notePlaybackStarted(context);
       if (isReveal && revealRef.current && !revealStartedRef.current) {
         revealStartedRef.current = true;
-        const startedAt = context.currentTime;
-        startRevealHighlight(
-          () => Math.max(0, (context.currentTime - startedAt) * 1000),
-          (samples.length / sampleRate) * 1000,
-          wordStartsMs,
-        );
+        if (!suppressHighlight) {
+          const startedAt = context.currentTime;
+          startRevealHighlight(
+            () => Math.max(0, (context.currentTime - startedAt) * 1000),
+            (samples.length / sampleRate) * 1000,
+            wordStartsMs,
+          );
+        }
       }
     } catch {
       playbackSourceRef.current = null;
@@ -866,8 +910,12 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       );
       if (isReveal && revealRef.current && !revealStartedRef.current) {
         revealStartedRef.current = true;
-        const words = revealRef.current.words;
-        startRevealHighlight(() => 0, Math.max(2000, words.length * 380));
+        if (!suppressHighlight) {
+          const current = revealRef.current;
+          const total = current.marks?.duration_ms ?? Math.max(2000, current.words.length * 380);
+          const starts = current.marks ? wordStartsFromMarks(current.marks) : undefined;
+          startRevealHighlight(() => 0, total, starts);
+        }
       }
       playNextAssistantAudio();
     }
@@ -1592,7 +1640,16 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         return;
       case 'answer.reveal': {
         const answer = (event.answer ?? '').trim();
-        const words = answer.split(/\s+/).filter(Boolean);
+        const answerWords = answer.split(/\s+/).filter(Boolean);
+        const accepted = marksForWords(event.marks, answerWords);
+        const marksRejected = Boolean(event.marks) && accepted === null;
+        if (marksRejected && !marksWarningRef.current) {
+          marksWarningRef.current = true;
+          console.warn(
+            'Rejected answer word marks: token_count/text does not match the answer. Underlining is off for this reveal.',
+          );
+        }
+        const words = accepted ? accepted.words.map((word) => word.text) : answerWords;
         if (revealExitTimerRef.current) {
           window.clearTimeout(revealExitTimerRef.current);
           revealExitTimerRef.current = null;
@@ -1607,6 +1664,8 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
           points: event.points ?? [],
           words,
           activeWord: -1,
+          marks: accepted ?? undefined,
+          marksRejected,
           mode: event.mode === 'say' ? 'say' : 'show',
           phase: 'read',
           heard: '',
@@ -2116,6 +2175,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
                   answer={reveal.answer}
                   points={reveal.points}
                   activeWord={reveal.activeWord}
+                  marks={reveal.marks}
                   exiting={reveal.exiting}
                   question={prompt}
                   copy={copy}

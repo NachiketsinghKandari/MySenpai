@@ -26,6 +26,8 @@ from .db import SessionLocal, init_db
 from .models import TTSAsset
 from .services.alignment import ALIGNMENT_VERSION, align_wav
 from .services.object_storage import get_object_storage
+from .services.tts_assets import _decode_wav, clip_duration_ms
+from .services.word_marks import MarksError, WordMarks
 
 logger = logging.getLogger("mysenpai.align")
 
@@ -35,30 +37,71 @@ async def _one(
     text: str,
     language: str,
     object_key: str,
-    duration_ms: int,
     *,
     settings,
     storage,
     semaphore: asyncio.Semaphore,
-) -> tuple[str, list[dict] | None, str]:
+) -> tuple[str, dict | None, str, int]:
     async with semaphore:
         try:
             wav = await storage.get_bytes(object_key)
             if not wav:
-                return row_id, None, "missing"
+                return row_id, None, "missing", 0
+            samples, rate = _decode_wav(wav)
+            duration_ms = clip_duration_ms(samples, rate)
             alignment = await align_wav(
                 text, wav, language, settings, duration_ms
             )
             if alignment is None:
-                return row_id, None, "fallback"
-            return (
-                row_id,
-                [span.as_dict() for span in alignment.spans],
-                ALIGNMENT_VERSION,
+                return row_id, None, "fallback", duration_ms
+            marks = WordMarks.build(
+                [span.text for span in alignment.spans],
+                [span.start_ms for span in alignment.spans],
+                text=text,
+                duration_ms=duration_ms,
+                source=ALIGNMENT_VERSION,
+                ends_ms=[span.end_ms for span in alignment.spans],
             )
+            return row_id, marks.as_dict(), ALIGNMENT_VERSION, duration_ms
+        except MarksError as exc:
+            logger.warning("Could not canonicalise marks for %s: %s", row_id, exc)
+            return row_id, None, "failed", 0
         except Exception:
             logger.exception("Could not align %s", row_id)
-            return row_id, None, "failed"
+            return row_id, None, "failed", 0
+
+
+async def _upgrade_one(
+    row_id: str,
+    text: str,
+    object_key: str,
+    words,
+    marks_source: str,
+    *,
+    storage,
+    semaphore: asyncio.Semaphore,
+) -> tuple[str, dict | None, str, int, str]:
+    """Rewrite one legacy row from its WAV, with no provider call at all."""
+    async with semaphore:
+        try:
+            wav = await storage.get_bytes(object_key)
+            if not wav:
+                return row_id, None, "missing", 0, marks_source
+            samples, rate = _decode_wav(wav)
+            duration_ms = clip_duration_ms(samples, rate)
+            marks = WordMarks.from_storage(
+                words,
+                text=text,
+                duration_ms=duration_ms,
+                source=marks_source or "envelope-v1",
+            )
+            return row_id, marks.as_dict(), "upgraded", duration_ms, marks.source
+        except MarksError as exc:
+            logger.warning("Could not upgrade marks for %s: %s", row_id, exc)
+            return row_id, None, "failed", 0, marks_source
+        except Exception:
+            logger.exception("Could not upgrade %s", row_id)
+            return row_id, None, "failed", 0, marks_source
 
 
 async def run(
@@ -115,7 +158,6 @@ async def run(
                 row.text,
                 row.language,
                 row.object_key,
-                int(row.duration_ms or 0),
                 settings=settings,
                 storage=storage,
                 semaphore=semaphore,
@@ -125,20 +167,112 @@ async def run(
     )
 
     updates = []
-    for row_id, words, source in results:
+    for row_id, words, source, duration_ms in results:
         if words is None:
             summary[source] += 1
         else:
             summary["aligned"] += 1
-            updates.append((row_id, words))
+            updates.append((row_id, words, source, duration_ms))
 
     if updates:
         with SessionLocal() as db:
-            for row_id, words in updates:
+            for row_id, words, source, duration_ms in updates:
                 db.execute(
                     update(TTSAsset)
                     .where(TTSAsset.id == row_id)
-                    .values(words=words, marks_source=ALIGNMENT_VERSION)
+                    .values(
+                        words=words,
+                        marks_source=source,
+                        marks_schema=2,
+                        duration_ms=duration_ms,
+                    )
+                )
+            db.commit()
+
+    print(json.dumps(summary, ensure_ascii=False))
+    return summary
+
+
+async def run_upgrade(
+    *,
+    language: str | None = None,
+    limit: int | None = None,
+    dry_run: bool = False,
+    force: bool = False,
+    concurrency: int = 8,
+) -> dict:
+    """Rewrite legacy ``[{i,w,s,e}]`` rows to the canonical v2 envelope.
+
+    This reads the stored WAV only to get the PCM duration; it never calls TTS
+    or STT. A row whose legacy indices do not match its text is reported as
+    failed and left untouched.
+    """
+    with SessionLocal() as db:
+        query = select(TTSAsset).where(TTSAsset.status == "ready")
+        if language:
+            query = query.where(TTSAsset.language == language)
+        query = query.order_by(TTSAsset.created_at)
+        rows = list(db.scalars(query).all())
+
+    targets = [
+        row
+        for row in rows
+        if force
+        or (row.marks_schema or 1) < 2
+        or isinstance(row.words, list)
+    ]
+    if limit:
+        targets = targets[:limit]
+
+    summary = {
+        "rows": len(rows),
+        "targets": len(targets),
+        "upgraded": 0,
+        "already": len(rows) - len(targets),
+        "missing": 0,
+        "failed": 0,
+    }
+    if dry_run:
+        print(json.dumps(summary, ensure_ascii=False))
+        return summary
+
+    storage = get_object_storage()
+    semaphore = asyncio.Semaphore(max(1, concurrency))
+    results = await asyncio.gather(
+        *(
+            _upgrade_one(
+                row.id,
+                row.text,
+                row.object_key,
+                row.words,
+                row.marks_source,
+                storage=storage,
+                semaphore=semaphore,
+            )
+            for row in targets
+        )
+    )
+
+    updates = []
+    for row_id, words, status, duration_ms, source in results:
+        if words is None:
+            summary[status] += 1
+        else:
+            summary["upgraded"] += 1
+            updates.append((row_id, words, duration_ms, source))
+
+    if updates:
+        with SessionLocal() as db:
+            for row_id, words, duration_ms, source in updates:
+                db.execute(
+                    update(TTSAsset)
+                    .where(TTSAsset.id == row_id)
+                    .values(
+                        words=words,
+                        marks_schema=2,
+                        duration_ms=duration_ms,
+                        marks_source=source,
+                    )
                 )
             db.commit()
 
@@ -159,6 +293,11 @@ def main() -> int:
         "--force", action="store_true", help="Re-align rows already marked as STT."
     )
     parser.add_argument(
+        "--upgrade-marks",
+        action="store_true",
+        help="Rewrite legacy word-mark lists to the v2 envelope. No provider calls.",
+    )
+    parser.add_argument(
         "--concurrency",
         type=int,
         default=None,
@@ -170,6 +309,17 @@ def main() -> int:
 
     init_db()
     settings = get_settings()
+    if args.upgrade_marks:
+        summary = asyncio.run(
+            run_upgrade(
+                language=args.language,
+                limit=args.limit,
+                dry_run=args.dry_run,
+                force=args.force,
+                concurrency=args.concurrency or settings.tts_alignment_concurrency,
+            )
+        )
+        return 1 if summary["failed"] else 0
     summary = asyncio.run(
         run(
             language=args.language,

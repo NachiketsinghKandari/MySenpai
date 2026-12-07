@@ -23,7 +23,8 @@ from itertools import pairwise
 import httpx
 
 from ..config import Settings
-from .word_timing import WordSpan, _distribute
+from .word_marks import MarksError, WordMark, WordMarks, normalize_text
+from .word_timing import _distribute
 
 logger = logging.getLogger(__name__)
 
@@ -49,7 +50,7 @@ _AUTH_FAILED = False
 
 @dataclass(frozen=True)
 class Alignment:
-    spans: list[WordSpan]
+    spans: list[WordMark]
     method: str  # "single" | "ordinal" | "aligned"
     ratio: float
 
@@ -116,9 +117,9 @@ def words_from_response(payload: dict) -> list[dict]:
 
 
 def _fill_gaps(
-    starts: list[int | None],
+    starts: list[float | None],
     source: list[str],
-    duration_ms: int,
+    duration_s: float,
 ) -> bool:
     """Interpolate source words the transcript dropped.
 
@@ -140,32 +141,56 @@ def _fill_gaps(
         if left is None and right is None:
             return False
         if left is None:
-            begin = max(0.0, float(right) - 140.0 * (last - first))
+            begin = max(0.0, float(right) - 0.140 * (last - first))
         else:
             begin = float(left)
         if right is None:
             end = min(
-                float(duration_ms or begin + 300.0 * (last - first)),
-                begin + 300.0 * (last - first),
+                float(duration_s or begin + 0.300 * (last - first)),
+                begin + 0.300 * (last - first),
             )
         else:
             end = float(right)
         # Leave a little air around a dropped word instead of placing it on
         # the previous onset. With one word this centres it between the two
         # known neighbours.
-        if right is not None and end - begin > 120.0:
-            begin += 60.0
-            end -= 60.0
+        if right is not None and end - begin > 0.120:
+            begin += 0.060
+            end -= 0.060
         if end <= begin:
-            end = begin + 120.0 * max(1, last - first)
+            end = begin + 0.120 * max(1, last - first)
         _distribute(
             source,
             list(range(first, last)),
             begin,
             end,
             output=starts,  # type: ignore[arg-type]
+            ndigits=None,
         )
     return True
+
+
+def _marks_from_seconds(
+    tokens: list[str],
+    starts_s: list[float],
+    ends_s: list[float],
+    *,
+    text: str | None,
+    duration_ms: int,
+) -> WordMarks | None:
+    """Convert provider seconds once, then let the canonical builder decide."""
+    try:
+        return WordMarks.build(
+            tokens,
+            [round(value * 1000.0) for value in starts_s],
+            text=text if text is not None else " ".join(tokens),
+            duration_ms=duration_ms,
+            source=ALIGNMENT_VERSION,
+            ends_ms=[round(value * 1000.0) for value in ends_s],
+        )
+    except MarksError:
+        logger.info("Alignment marks rejected by the canonical builder")
+        return None
 
 
 def map_words(
@@ -174,6 +199,7 @@ def map_words(
     duration_ms: int,
     *,
     min_ratio: float = 0.75,
+    text: str | None = None,
 ) -> Alignment | None:
     """Map recognized words to the authored tokens by order.
 
@@ -181,17 +207,23 @@ def map_words(
     the only key, so a misspelt transcript word still takes its authored
     neighbour's timing. Anything else is aligned by sequence; unmatched source
     words are interpolated, ASR insertions are ignored.
+
+    Deepgram works in seconds. Those values stay in seconds until the end,
+    where they are converted once and handed to ``WordMarks.build``.
     """
-    source = [word for word in source if word and word.strip()]
+    # Keep every authored token, punctuation included. Filtering one would
+    # shift the indices the client underlines.
+    tokens = [str(word) for word in source]
     asr = [word for word in asr if word and word.get("word")]
-    if not source or not asr:
+    if not tokens or not asr:
         return None
 
+    duration_s = max(0.0, float(duration_ms or 0)) / 1000.0
     raw_starts = [float(entry["start"]) for entry in asr]
     if any(later < earlier - 0.25 for earlier, later in pairwise(raw_starts)):
         return None
 
-    source_keys = [_normalise(word) for word in source]
+    source_keys = [_normalise(word) for word in tokens]
     asr_keys = [_normalise(str(word["word"])) for word in asr]
     matcher = difflib.SequenceMatcher(
         None, source_keys, asr_keys, autojunk=False
@@ -200,74 +232,80 @@ def map_words(
 
     # A one-word line is just that word. ASR may split it ("sun light") or
     # spell it differently; the first onset is still the only sensible mark.
-    if len(source) == 1:
-        start = round(float(asr[0]["start"]) * 1000.0)
+    if len(tokens) == 1:
+        start = max(0.0, float(asr[0]["start"]))
         if duration_ms:
-            start = min(start, max(0, duration_ms - 40))
-        end = int(duration_ms or (start + 400))
-        end = max(start + 40, min(end, duration_ms or end))
-        return Alignment(
-            spans=[WordSpan(0, source[0], max(0, start), end)],
-            method="single",
-            ratio=ratio,
+            start = min(start, max(0.0, duration_s - 0.040))
+            end = duration_s
+        else:
+            end = start + 0.400
+        end = max(start + 0.040, min(end, duration_s or end))
+        marks = _marks_from_seconds(
+            tokens,
+            [start],
+            [end],
+            text=text,
+            duration_ms=duration_ms or round(end * 1000.0),
         )
+        if marks is None:
+            return None
+        return Alignment(spans=list(marks.words), method="single", ratio=ratio)
 
     opcodes = matcher.get_opcodes()
     ordinal = (
-        len(source) == len(asr)
+        len(tokens) == len(asr)
         and all(
             tag in {"equal", "replace"} and (i2 - i1) == (j2 - j1)
             for tag, i1, i2, j1, j2 in opcodes
         )
         and all(
             _length_close(source_keys[index], asr_keys[index])
-            for index in range(len(source))
+            for index in range(len(tokens))
         )
     )
     # When the counts match and there is no insert/delete, position is the
-    # only key: a misheard token ("take sin" for "takes in") still occupies
-    # the right slot. Short aligned lines also get a little more room for a
+    # only key: a misheard token ("take sin" for "takes in") still occupies the
+    # right slot. Short aligned lines also get a little more room for a
     # merged word ("dal roots" -> "dalroots").
     if ordinal:
         threshold = 0.4
-    elif len(source) <= 8:
+    elif len(tokens) <= 8:
         threshold = min(min_ratio, 0.7)
     else:
         threshold = min_ratio
     if ratio < threshold:
         return None
 
-    starts: list[int | None] = [None] * len(source)
+    starts: list[float | None] = [None] * len(tokens)
     if ordinal:
         for index, entry in enumerate(asr):
-            starts[index] = round(float(entry["start"]) * 1000.0)
+            starts[index] = float(entry["start"])
     else:
         for tag, i1, i2, j1, j2 in opcodes:
             if tag in {"equal", "replace"} and (i2 - i1) == (j2 - j1):
                 for offset in range(i2 - i1):
-                    starts[i1 + offset] = round(
-                        float(asr[j1 + offset]["start"]) * 1000.0
-                    )
+                    starts[i1 + offset] = float(asr[j1 + offset]["start"])
             elif tag == "replace" and i1 < i2 and j1 < j2:
-                begin = float(asr[j1]["start"]) * 1000.0
+                begin = float(asr[j1]["start"])
                 if j2 < len(asr):
-                    end = float(asr[j2]["start"]) * 1000.0
+                    end = float(asr[j2]["start"])
                 else:
                     end = min(
-                        float(duration_ms or begin + 300.0),
-                        begin + 300.0 * (i2 - i1),
+                        duration_s or begin + 0.300,
+                        begin + 0.300 * (i2 - i1),
                     )
                 if end <= begin:
-                    end = begin + 120.0 * (i2 - i1)
+                    end = begin + 0.120 * (i2 - i1)
                 _distribute(
-                    source,
+                    tokens,
                     list(range(i1, i2)),
                     begin,
                     end,
                     output=starts,  # type: ignore[arg-type]
+                    ndigits=None,
                 )
             # ASR-only words (insert) are deliberately ignored.
-        if not _fill_gaps(starts, source, duration_ms):
+        if not _fill_gaps(starts, tokens, duration_s):
             return None
 
     if any(start is None for start in starts):
@@ -276,26 +314,25 @@ def map_words(
     # Deepgram's onsets can be slightly past the file on the last word, and
     # two words can share a start on fast speech. Keep them inside the clip
     # and strictly ordered; the slice code assumes both.
-    previous = -40
+    previous = -0.040
     for index, value in enumerate(starts):
-        start = max(0, round(float(value)))
+        start = max(0.0, float(value))
         if duration_ms:
-            start = min(start, max(0, duration_ms - 40))
-        start = max(start, previous + 40)
+            start = min(start, max(0.0, duration_s - 0.040))
+        start = max(start, previous + 0.040)
         starts[index] = start
         previous = start
 
-    end_limit = int(duration_ms or (previous + 300))
-    spans: list[WordSpan] = []
-    for index, word in enumerate(source):
-        start = int(starts[index])
-        end = int(starts[index + 1]) if index + 1 < len(source) else end_limit
-        end = max(start + 40, min(end, end_limit))
-        spans.append(WordSpan(index=index, word=word, start_ms=start, end_ms=end))
+    end_limit = duration_s or (previous + 0.300)
+    ends: list[float] = []
+    for index, start in enumerate(starts):
+        end = starts[index + 1] if index + 1 < len(starts) else end_limit
+        end = max(start + 0.040, min(float(end), end_limit))
+        ends.append(end)
 
-    if duration_ms and starts[-1] >= duration_ms + 100:
+    if duration_ms and starts[-1] >= duration_s + 0.100:
         return None
-    if any(span.end_ms - span.start_ms > 2000 for span in spans):
+    if any(end - start > 2.0 for start, end in zip(starts, ends)):
         return None
 
     confidences = sorted(
@@ -308,8 +345,17 @@ def map_words(
         if median < 0.5:
             return None
 
+    marks = _marks_from_seconds(
+        tokens,
+        [float(value) for value in starts],
+        ends,
+        text=text,
+        duration_ms=duration_ms or round(end_limit * 1000.0),
+    )
+    if marks is None:
+        return None
     return Alignment(
-        spans=spans,
+        spans=list(marks.words),
         method="ordinal" if ordinal else "aligned",
         ratio=ratio,
     )
@@ -386,10 +432,11 @@ async def align_wav(
         logger.warning("Alignment returned non-JSON for %r", text[:60])
         return None
     alignment = map_words(
-        text.split(),
+        normalize_text(text).split(),
         words_from_response(payload),
         duration_ms,
         min_ratio=settings.tts_alignment_min_ratio,
+        text=text,
     )
     if alignment is None:
         logger.info("Alignment rejected %r; keeping the envelope marks.", text[:60])

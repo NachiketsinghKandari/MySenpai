@@ -129,10 +129,16 @@ def test_init_db_migrates_a_legacy_schema(tmp_path, monkeypatch):
         assert {"chunk_states", "correction_tries"} <= _columns(
             connection, "question_progress"
         )
-        assert "marks_source" in _columns(connection, "tts_assets")
+        assert {"marks_source", "marks_schema"} <= _columns(connection, "tts_assets")
         assert (
             connection.execute(
                 sa.text("SELECT marks_source FROM tts_assets WHERE id = 'tts-legacy'")
             ).scalar_one()
             == "envelope-v1"
+        )
+        assert (
+            connection.execute(
+                sa.text("SELECT marks_schema FROM tts_assets WHERE id = 'tts-legacy'")
+            ).scalar_one()
+            == 1
         )

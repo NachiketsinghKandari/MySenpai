@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
@@ -16,7 +16,8 @@ from ..services.deepgram_tts import DeepgramTTS, DeepgramTTSError
 from ..services.dialogue import question_text
 from ..services.sarvam import SarvamError, SarvamTTS
 from ..services.speech_text import pause_parts
-from ..services.tts_assets import lookup_clip
+from ..services.tts_assets import TTSClip, lookup_clip
+from ..services.word_marks import MarksError, WordMarks, normalise_marks
 
 router = APIRouter(prefix="/api/voice", tags=["voice"])
 
@@ -25,10 +26,42 @@ router = APIRouter(prefix="/api/voice", tags=["voice"])
 # Deepgram's Indian English voice.
 SARVAM_READBACK_LANGUAGES = frozenset({"hi", "mr", "hinglish"})
 
-# A compiled clip is addressed by the hash of its own text, so it can never
-# change. Let the browser and the CDN keep it; a repeat then costs nothing and
-# is instant.
-IMMUTABLE_AUDIO = {"Cache-Control": "private, max-age=86400, immutable"}
+
+def _audio_headers(marks: WordMarks) -> dict[str, str]:
+    """Revalidate every time: the URL is stable, the clip behind it may not be."""
+    return {
+        "Cache-Control": "private, max-age=0, must-revalidate",
+        "ETag": f'"{marks.text_sha256}"',
+    }
+
+
+def _not_modified(request: Request, marks: WordMarks) -> bool:
+    etag = f'"{marks.text_sha256}"'
+    candidates = {
+        value.strip()
+        for value in (request.headers.get("if-none-match") or "").split(",")
+        if value.strip()
+    }
+    return etag in candidates or f"W/{etag}" in candidates
+
+
+def _validated_marks(clip: TTSClip, *, source: str = "voice") -> WordMarks:
+    """Never slice a row the canonical builder rejects."""
+    try:
+        return normalise_marks(
+            source,
+            clip.words.as_dict(),
+            text=clip.text,
+            duration_ms=clip.duration_ms,
+        )
+    except MarksError as exc:
+        raise HTTPException(
+            status_code=404,
+            detail=(
+                "This word's timing is unavailable. Run the word-mark upgrade "
+                "(python -m app.align_assets --upgrade-marks)."
+            ),
+        ) from exc
 
 
 def readback_provider(language: str, settings: Settings) -> str:
@@ -41,6 +74,7 @@ def readback_provider(language: str, settings: Settings) -> str:
 
 @router.get("/tts")
 async def speak(
+    request: Request,
     text: Annotated[str, Query(min_length=1, max_length=2400)],
     user: AudioUser,
     language: Annotated[str, Query(max_length=20)] = "en",
@@ -56,10 +90,13 @@ async def speak(
     if provider == "sarvam":
         cached = await lookup_clip(text, language, settings)
         if cached is not None:
+            headers = _audio_headers(cached.words)
+            if _not_modified(request, cached.words):
+                return Response(status_code=304, headers=headers)
             return Response(
                 content=cached.to_wav(),
                 media_type="audio/wav",
-                headers=IMMUTABLE_AUDIO,
+                headers=headers,
             )
         try:
             audio, media_type = await SarvamTTS(settings).synthesize(text, language)
@@ -86,6 +123,7 @@ async def speak(
 
 @router.get("/word")
 async def speak_word(
+    request: Request,
     question_id: Annotated[str, Query(min_length=1, max_length=64)],
     index: Annotated[int, Query(ge=0, le=200)],
     user: AudioUser,
@@ -107,14 +145,27 @@ async def speak_word(
     for part in [item for item in pause_parts(text) if item.strip()]:
         words = part.split()
         if index < offset + len(words):
-            clip = await lookup_clip(part, language, settings)
+            try:
+                clip = await lookup_clip(part, language, settings, strict=True)
+            except MarksError as exc:
+                raise HTTPException(
+                    status_code=404,
+                    detail=(
+                        "This word's timing is unavailable. Run the word-mark "
+                        "upgrade (python -m app.align_assets --upgrade-marks)."
+                    ),
+                ) from exc
             if clip is not None:
-                span = clip.word(index - offset)
-                if span is not None:
+                marks = _validated_marks(clip)
+                span = marks.word(index - offset)
+                if span is not None and span.start_ms < span.end_ms:
+                    headers = _audio_headers(marks)
+                    if _not_modified(request, marks):
+                        return Response(status_code=304, headers=headers)
                     return Response(
-                        content=clip.slice_wav(span["s"], span["e"]),
+                        content=clip.slice_wav(span.start_ms, span.end_ms),
                         media_type="audio/wav",
-                        headers=IMMUTABLE_AUDIO,
+                        headers=headers,
                     )
             break
         offset += len(words)

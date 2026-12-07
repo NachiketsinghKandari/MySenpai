@@ -15,29 +15,15 @@ from __future__ import annotations
 
 import re
 from collections.abc import Sequence
-from dataclasses import dataclass
+
+from .word_marks import WordMarks
 
 FRAME_MS = 20.0
 MIN_CLIP_MS = 400.0
 MIN_SPAN_MS = 240.0
 MIN_REGION_MS = 60.0
 MERGE_GAP_MS = 70.0
-
-
-@dataclass(frozen=True)
-class WordSpan:
-    index: int
-    word: str
-    start_ms: int
-    end_ms: int
-
-    def as_dict(self) -> dict:
-        return {
-            "i": self.index,
-            "w": self.word,
-            "s": self.start_ms,
-            "e": self.end_ms,
-        }
+ENVELOPE_VERSION = "envelope-v1"
 
 
 def speech_weight(word: str) -> float:
@@ -65,8 +51,9 @@ def _distribute(
     end_ms: float,
     *,
     include_pause: bool = False,
-    output: list[int] | None = None,
-) -> list[int]:
+    output: list[int] | list[float] | None = None,
+    ndigits: int | None = 0,
+) -> list[int] | list[float]:
     span = max(1.0, end_ms - start_ms)
     weights = [
         speech_weight(words[index]) + (pause_weight(words[index]) if include_pause else 0.0)
@@ -77,7 +64,8 @@ def _distribute(
     if output is None:
         output = [0] * len(words)
     for position, index in enumerate(indices):
-        output[index] = round(start_ms + (elapsed / total) * span)
+        value = start_ms + (elapsed / total) * span
+        output[index] = value if ndigits is None else round(value, ndigits)
         elapsed += weights[position]
     return output
 
@@ -200,28 +188,42 @@ def word_spans(
     duration_ms: float,
     samples: list[int] | None = None,
     sample_rate: int = 24000,
-) -> list[WordSpan]:
-    """Turn word starts into ``[start, end)`` spans, one per word."""
-    clean = [word for word in words if word and word.strip()]
-    if not clean:
-        return []
+    *,
+    text: str | None = None,
+    source: str = ENVELOPE_VERSION,
+) -> WordMarks:
+    """Turn word starts into the canonical ``[start, end)`` envelope.
+
+    Every authored token is kept, including punctuation-only ones: filtering
+    here would shift every later index against the text the child sees.
+    """
+    tokens = [str(word) for word in words]
+    total = int(max(1.0, float(duration_ms or 0)))
+    spans_text = text if text is not None else " ".join(tokens)
+    if not tokens:
+        return WordMarks.build(
+            [],
+            [],
+            text=spans_text,
+            duration_ms=total,
+            source=source,
+        )
+
     starts = None
     if samples is not None:
-        starts = word_starts_from_pcm(samples, sample_rate, clean)
+        starts = word_starts_from_pcm(samples, sample_rate, tokens)
     if starts is None:
-        starts = estimate_word_starts(clean, duration_ms)
+        starts = estimate_word_starts(tokens, total)
 
-    spans: list[WordSpan] = []
-    total = int(max(1.0, float(duration_ms or 0)))
-    for index, word in enumerate(clean):
-        start = max(0, min(total, int(starts[index])))
-        end = total if index + 1 >= len(clean) else max(start, int(starts[index + 1]))
-        spans.append(
-            WordSpan(
-                index=index,
-                word=word,
-                start_ms=start,
-                end_ms=min(total, end),
-            )
-        )
-    return spans
+    ends = [
+        starts[index + 1] if index + 1 < len(starts) else total
+        for index in range(len(starts))
+    ]
+    return WordMarks.build(
+        tokens,
+        starts,
+        text=spans_text,
+        duration_ms=total,
+        source=source,
+        ends_ms=ends,
+    )

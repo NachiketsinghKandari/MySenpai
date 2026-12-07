@@ -158,9 +158,10 @@ class TTSAsset(Base):
 
     The row is content-addressed: the cache key hashes the exact text plus the
     voice, model and pace, so the same line is stored once no matter how many
-    chapters or sessions say it. `words` holds ``[{i, w, s, e}]`` in
-    milliseconds, which is what lets the app replay a single word from the
-    stored clip instead of synthesizing it again.
+    chapters or sessions say it. `words` holds the canonical v2 envelope
+    (``schema/unit/epoch/end/duration_ms/text_sha256/token_count/words``),
+    which is what lets the app replay a single word from the stored clip
+    instead of synthesizing it again.
     """
 
     __tablename__ = "tts_assets"
@@ -178,11 +179,15 @@ class TTSAsset(Base):
     sample_rate: Mapped[int] = mapped_column(Integer, default=24000)
     duration_ms: Mapped[int] = mapped_column(Integer, default=0)
     byte_size: Mapped[int] = mapped_column(Integer, default=0)
-    words: Mapped[list] = mapped_column(JSON, default=list)
+    words: Mapped[dict] = mapped_column(JSON, default=dict)
     # "stt-nova3-v1" when the marks came from recognizing the clip, or
     # "envelope-v1" when they came from the local PCM estimate. The backfill
-    # uses this to skip rows it has already aligned.
+    # uses this to skip rows it has already aligned. It is the only provider
+    # label in the storage shape.
     marks_source: Mapped[str] = mapped_column(String(32), default="envelope-v1")
+    # 1 = legacy ``[{i,w,s,e}]`` list, 2 = the canonical envelope. The read
+    # path upgrades lazily; the CLI rewrites legacy rows in place.
+    marks_schema: Mapped[int] = mapped_column(Integer, default=1)
     status: Mapped[str] = mapped_column(String(20), default="ready")  # ready | failed
     error: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

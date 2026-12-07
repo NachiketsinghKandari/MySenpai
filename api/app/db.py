@@ -87,10 +87,12 @@ def init_db() -> None:
 
 
 def _ensure_tts_asset_marks_column() -> None:
-    """Record whether a clip's word marks came from STT or the PCM estimate.
+    """Record where a clip's marks came from and which schema they use.
 
-    Existing rows were compiled with the envelope estimator, so they start as
-    ``envelope-v1`` and the backfill can recognize them.
+    Existing rows were compiled with the legacy ``[{i,w,s,e}]`` list, so they
+    start at ``marks_schema = 1``. The data upgrade is a one-time CLI
+    (``python -m app.align_assets --upgrade-marks``), not a full-table scan on
+    every API start. The read path also upgrades a legacy list in memory.
     """
     with engine.begin() as connection:
         existing = {
@@ -104,10 +106,23 @@ def _ensure_tts_asset_marks_column() -> None:
                     "VARCHAR(32) DEFAULT 'envelope-v1'"
                 )
             )
+        if "marks_schema" not in existing:
+            connection.execute(
+                text(
+                    "ALTER TABLE tts_assets ADD COLUMN marks_schema "
+                    "INTEGER DEFAULT 1"
+                )
+            )
         connection.execute(
             text(
                 "UPDATE tts_assets SET marks_source = 'envelope-v1' "
                 "WHERE marks_source IS NULL OR marks_source = ''"
+            )
+        )
+        connection.execute(
+            text(
+                "UPDATE tts_assets SET marks_schema = 1 "
+                "WHERE marks_schema IS NULL"
             )
         )
 

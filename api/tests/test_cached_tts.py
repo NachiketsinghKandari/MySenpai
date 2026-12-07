@@ -7,8 +7,8 @@ import pytest
 from pipecat.frames.frames import (
     EndFrame,
     InterruptionFrame,
-    TTSSpeakFrame,
     TTSAudioRawFrame,
+    TTSSpeakFrame,
     TTSStartedFrame,
     TTSStoppedFrame,
 )
@@ -18,6 +18,7 @@ from app.config import Settings
 from app.services.cached_tts import CachedSpeechMixin
 from app.services.cost import SessionLedger
 from app.services.tts_assets import SAMPLE_RATE, TTSClip, clip_duration_ms
+from app.services.word_marks import WordMarks
 
 
 class Base(FrameProcessor):
@@ -43,13 +44,16 @@ class Recorder(CachedSpeechMixin, Base):
 
 def clip(seconds: float, text: str = "hello") -> TTSClip:
     samples = array.array("h", [1200] * int(SAMPLE_RATE * seconds))
+    duration = clip_duration_ms(samples, SAMPLE_RATE)
     return TTSClip(
         cache_key="test",
         text=text,
         language="en",
         sample_rate=SAMPLE_RATE,
-        duration_ms=clip_duration_ms(samples, SAMPLE_RATE),
-        words=[],
+        duration_ms=duration,
+        words=WordMarks.build(
+            [text], [0], text=text, duration_ms=duration, source="test"
+        ),
         pcm=samples,
     )
 

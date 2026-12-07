@@ -19,7 +19,6 @@ import base64
 import hashlib
 import io
 import logging
-import re
 import sys
 import tempfile
 import wave
@@ -38,6 +37,7 @@ from .object_storage import ObjectStorage, get_object_storage
 from .sarvam import TTS_URL, SarvamError
 from .speech_text import pause_parts
 from .voice_catalog import language_code_for, pace_for, voice_for
+from .word_marks import MarksError, WordMark, WordMarks, normalize_text
 from .word_timing import word_spans
 
 logger = logging.getLogger(__name__)
@@ -45,10 +45,6 @@ logger = logging.getLogger(__name__)
 SAMPLE_RATE = 24000
 MAX_CHARS = 2400
 ASSET_VERSION = "wav24-v1"
-
-
-def normalize_text(text: str) -> str:
-    return re.sub(r"\s+", " ", (text or "").strip())
 
 
 def asset_identity(text: str, language: str, settings: Settings) -> tuple[str, str, str, float]:
@@ -119,14 +115,12 @@ class TTSClip:
     language: str
     sample_rate: int
     duration_ms: int
-    words: list[dict]
+    words: WordMarks
     pcm: array.array
     marks_source: str = ENVELOPE_VERSION
 
-    def word(self, index: int) -> dict | None:
-        if 0 <= index < len(self.words):
-            return self.words[index]
-        return None
+    def word(self, index: int) -> WordMark | None:
+        return self.words.word(index)
 
     def to_wav(self) -> bytes:
         """Re-encode the PCM. The live cache keeps one copy, not two."""
@@ -141,30 +135,48 @@ class TTSClip:
         tail_ms: int = 120,
     ) -> bytes:
         """One word (or phrase), with a little air so it does not clip."""
+        # The PCM is the authority. A legacy row may still carry a stale
+        # duration, and slicing past len(pcm) would append silence or shorten
+        # the file depending on the backend.
+        total_ms = (len(self.pcm) / self.sample_rate) * 1000.0 if self.sample_rate > 0 else 0.0
         start = max(0, int(start_ms) - lead_ms)
-        end = min(self.duration_ms, int(end_ms) + tail_ms)
+        end = min(total_ms, int(end_ms) + tail_ms)
         if end <= start:
-            end = min(self.duration_ms, start + 200)
+            end = min(total_ms, start + 200)
         first = int(start * self.sample_rate / 1000)
-        last = max(first + 1, int(end * self.sample_rate / 1000))
+        last = min(len(self.pcm), max(first + 1, int(end * self.sample_rate / 1000)))
         return encode_wav(self.pcm[first:last], self.sample_rate)
 
 
-def _row_to_clip(row: TTSAsset, data: bytes) -> TTSClip | None:
+def _row_to_clip(row: TTSAsset, data: bytes, *, strict: bool = False) -> TTSClip | None:
     try:
         samples, rate = _decode_wav(data)
     except Exception:  # noqa: BLE001 - a broken object must read as a miss
         logger.warning("Stored TTS asset %s is not a readable WAV", row.cache_key)
+        return None
+    duration = clip_duration_ms(samples, rate)
+    source = getattr(row, "marks_source", ENVELOPE_VERSION) or ENVELOPE_VERSION
+    try:
+        marks = WordMarks.from_storage(
+            row.words,
+            text=row.text,
+            duration_ms=duration,
+            source=source,
+        )
+    except MarksError as exc:
+        logger.warning("Stored TTS asset %s has invalid word marks: %s", row.cache_key, exc)
+        if strict:
+            raise
         return None
     return TTSClip(
         cache_key=row.cache_key,
         text=row.text,
         language=row.language,
         sample_rate=rate,
-        duration_ms=row.duration_ms or clip_duration_ms(samples, rate),
-        words=list(row.words or []),
+        duration_ms=duration,
+        words=marks,
         pcm=samples,
-        marks_source=getattr(row, "marks_source", ENVELOPE_VERSION) or ENVELOPE_VERSION,
+        marks_source=marks.source,
     )
 
 
@@ -183,8 +195,14 @@ async def lookup_clip(
     language: str,
     settings: Settings,
     storage: ObjectStorage | None = None,
+    *,
+    strict: bool = False,
 ) -> TTSClip | None:
-    """Return the stored clip for this exact line, or None on a miss."""
+    """Return the stored clip for this exact line, or None on a miss.
+
+    ``strict`` is for the word route: a stored row whose marks cannot be made
+    canonical must read as a clear 404, not as "not compiled yet".
+    """
     text = normalize_text(text)
     if not text or len(text) > MAX_CHARS:
         return None
@@ -198,7 +216,7 @@ async def lookup_clip(
         # The row and the object disagree; treat it as a miss and let the
         # compiler repair it rather than serving a broken clip.
         return None
-    return _row_to_clip(row, data)
+    return _row_to_clip(row, data, strict=strict)
 
 
 async def synthesize_wav(text: str, language: str, settings: Settings) -> bytes:
@@ -264,15 +282,33 @@ async def ensure_asset(
     # token even when the transcript spells it differently; if the pass fails,
     # the local envelope estimate is still good enough to ship.
     alignment = await align_wav(text, wav, language, settings, duration)
+    tokens = text.split()
     if alignment is not None:
-        words = [span.as_dict() for span in alignment.spans]
-        marks_source = ALIGNMENT_VERSION
+        try:
+            marks = WordMarks.build(
+                tokens,
+                [span.start_ms for span in alignment.spans],
+                text=text,
+                duration_ms=duration,
+                source=ALIGNMENT_VERSION,
+                ends_ms=[span.end_ms for span in alignment.spans],
+            )
+        except MarksError:
+            logger.info("Aligned marks rejected for %r; using the envelope.", text[:60])
+            marks = None
     else:
+        marks = None
+    if marks is None:
         # `samples` is already a compact array('h'); converting it to a Python
         # list buys 10% in the scan and costs several megabytes per long line.
-        spans = word_spans(text.split(), duration, samples, rate)
-        words = [span.as_dict() for span in spans]
-        marks_source = ENVELOPE_VERSION
+        marks = word_spans(
+            tokens,
+            duration,
+            samples,
+            rate,
+            text=text,
+            source=ENVELOPE_VERSION,
+        )
     object_key = asset_key(key)
 
     with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as handle:
@@ -297,8 +333,9 @@ async def ensure_asset(
         sample_rate=rate,
         duration_ms=duration,
         byte_size=len(wav),
-        words=words,
-        marks_source=marks_source,
+        words=marks.as_dict(),
+        marks_source=marks.source,
+        marks_schema=2,
         status="ready",
     )
     try:

@@ -39,6 +39,7 @@ from ..services.dialogue import (
 )
 from ..services.sarvam import SarvamError, SarvamSTT, SarvamTTS
 from ..services.text import merge_transcript, normalize
+from ..services.tts_assets import lookup_clip
 
 router = APIRouter(tags=["voice"])
 logger = logging.getLogger(__name__)
@@ -166,6 +167,40 @@ class VoiceRunner:
             }
         )
 
+    async def _reveal_payload(
+        self,
+        *,
+        question_id: str,
+        answer: str,
+        points: list[str],
+        mode: str,
+    ) -> dict:
+        """The reveal event, with the canonical envelope when a clip exists."""
+        payload = {
+            "type": "answer.reveal",
+            "question_id": question_id,
+            "answer": answer,
+            "points": points,
+            "mode": mode,
+        }
+        try:
+            clip = await lookup_clip(answer, self.session.language, self.settings)
+        except Exception:  # noqa: BLE001 - the client falls back to PCM
+            logger.debug("Reveal clip lookup failed", exc_info=True)
+            return payload
+        if clip is None:
+            return payload
+        marks = clip.words
+        payload.update(
+            {
+                "marks": marks.as_dict(),
+                "duration_ms": marks.duration_ms,
+                "text_sha256": marks.text_sha256,
+                "marks_source": marks.source,
+            }
+        )
+        return payload
+
     async def ask_current(self, intro: str = "") -> None:
         current = self._current()
         if not current:
@@ -273,13 +308,12 @@ class VoiceRunner:
         self._readback_text = ""
         self._readback_target = answer
         await self.send(
-            {
-                "type": "answer.reveal",
-                "question_id": question.id,
-                "answer": answer,
-                "points": spoken_points(question),
-                "mode": "say",
-            }
+            await self._reveal_payload(
+                question_id=question.id,
+                answer=answer,
+                points=spoken_points(question),
+                mode="say",
+            )
         )
         await self.speak(answer)
         return True
@@ -453,13 +487,12 @@ class VoiceRunner:
             if plan is not None and plan.answer:
                 mode = "say" if plan.ask_repeat else "show"
                 await self.send(
-                    {
-                        "type": "answer.reveal",
-                        "question_id": question.id,
-                        "answer": plan.answer,
-                        "points": spoken_points(question),
-                        "mode": mode,
-                    }
+                    await self._reveal_payload(
+                        question_id=question.id,
+                        answer=plan.answer,
+                        points=spoken_points(question),
+                        mode=mode,
+                    )
                 )
                 if mode == "say":
                     # Stay on this question until the child repeats the model

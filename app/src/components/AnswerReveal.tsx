@@ -1,10 +1,12 @@
 import type { RefObject } from 'react';
 import { recitationCopy, type RecitationCopy } from '../lib/recitationCopy';
+import type { WordMarks } from '../lib/wordTiming';
 
 export function AnswerReveal({
   answer,
   points,
   activeWord,
+  marks,
   exiting,
   question,
   copy = recitationCopy('en'),
@@ -13,12 +15,17 @@ export function AnswerReveal({
   answer: string;
   points: string[];
   activeWord: number;
+  marks?: WordMarks;
   exiting?: boolean;
   question?: string;
   copy?: RecitationCopy;
   sectionRef?: RefObject<HTMLElement | null>;
 }) {
-  const words = answer.split(/\s+/).filter(Boolean);
+  // The server's marks own the tokenization when present, so the underline
+  // index and the displayed words can never disagree.
+  const words = marks
+    ? marks.words.map((word) => word.text)
+    : answer.split(/\s+/).filter(Boolean);
   const complete = words.length > 0 && activeWord >= words.length - 1;
 
   return (

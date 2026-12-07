@@ -30,7 +30,7 @@ def test_equal_counts_map_by_position_despite_misspellings():
     assert alignment.method == "ordinal"
     assert [span.start_ms for span in alignment.spans] == [200, 900, 1600, 2200]
     # The authored token is kept, not the transcript's spelling.
-    assert alignment.spans[1].word == "पावसाळी"
+    assert alignment.spans[1].text == "पावसाळी"
 
 
 def test_a_one_word_line_uses_the_first_onset_even_when_asr_splits_it():

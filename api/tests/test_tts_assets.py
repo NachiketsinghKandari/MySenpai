@@ -19,7 +19,7 @@ from app.services.tts_assets import (
     lookup_clip,
     spoken_lines,
 )
-from app.services.word_timing import WordSpan
+from app.services.word_marks import WordMark
 
 
 def _tone(seconds: float) -> array.array:
@@ -59,9 +59,11 @@ async def test_ensure_asset_stores_once_and_reuses_it(monkeypatch, tmp_path):
     first = await ensure_asset(text, "en", settings, storage)
     assert first.status == "ready"
     assert first.duration_ms >= 1300
-    assert len(first.words) == 3
-    assert first.words[0]["w"] == "What"
-    assert first.words[-1]["e"] <= first.duration_ms
+    assert first.marks_schema == 2
+    assert first.words["schema"] == 2
+    assert first.words["token_count"] == 3
+    assert first.words["words"][0]["text"] == "What"
+    assert first.words["words"][-1]["end_ms"] <= first.duration_ms
     assert calls == [text]
 
     second = await ensure_asset(text, "en", settings, storage)
@@ -72,7 +74,8 @@ async def test_ensure_asset_stores_once_and_reuses_it(monkeypatch, tmp_path):
     assert clip is not None
     assert clip.cache_key == cache_key(text, "en", settings)
     assert len(clip.pcm) > 0
-    assert clip.words == first.words
+    assert clip.words.as_dict() == first.words
+    assert clip.duration_ms == first.duration_ms
 
 
 @pytest.mark.asyncio
@@ -89,9 +92,9 @@ async def test_ensure_asset_prefers_the_aligned_marks(monkeypatch, tmp_path):
         step = max(80, duration_ms // (len(words) + 1))
         return Alignment(
             spans=[
-                WordSpan(
+                WordMark(
                     index=index,
-                    word=word,
+                    text=word,
                     start_ms=step * (index + 1),
                     end_ms=step * (index + 2),
                 )
@@ -108,12 +111,16 @@ async def test_ensure_asset_prefers_the_aligned_marks(monkeypatch, tmp_path):
     asset = await ensure_asset(text, "en", settings, storage)
 
     assert asset.marks_source == ALIGNMENT_VERSION
-    assert [word["s"] for word in asset.words] == [
+    assert asset.marks_schema == 2
+    assert [word["start_ms"] for word in asset.words["words"]] == [
         max(80, asset.duration_ms // 5) * (index + 1) for index in range(4)
     ]
     clip = await lookup_clip(text, "en", settings, storage)
     assert clip is not None
     assert clip.marks_source == ALIGNMENT_VERSION
+    assert [word.start_ms for word in clip.words.words] == [
+        max(80, asset.duration_ms // 5) * (index + 1) for index in range(4)
+    ]
 
 
 @pytest.mark.asyncio
