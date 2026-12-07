@@ -72,6 +72,26 @@ current ONNX Runtime.
 None of the VAD choices require an API key. Sarvam remains required for TTS,
 and Deepgram is optional for English STT.
 
+## Schema migrations
+
+The schema is owned by Alembic. `init_db()` runs `alembic upgrade head` on
+startup. A database created before migrations existed is adopted once: the
+app creates any missing tables, applies the old additive column upgrades, and
+stamps `0001_baseline`. After that stamp, only migration files change the
+schema; the legacy helpers do not run again.
+
+Add a migration whenever a model changes:
+
+```powershell
+cd api
+alembic revision --autogenerate -m "what changed"
+alembic upgrade head
+```
+
+`tests/test_schema_migrations.py` builds a fresh database from the baseline and
+fails if the migration and `Base.metadata` drift apart. Do not edit a revision
+that has already shipped; add a new one.
+
 ## Turso
 
 Set `TURSO_DATABASE_URL` to the database's `libsql://` URL and

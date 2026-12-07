@@ -16,7 +16,9 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 COPY pyproject.toml ./
+COPY alembic.ini ./
 COPY app ./app
+COPY migrations ./migrations
 
 # turso is an optional extra, but the app uses it whenever TURSO_DATABASE_URL is
 # set, so the container ships the dialect by default.

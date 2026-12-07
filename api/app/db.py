@@ -80,9 +80,38 @@ def get_db() -> Generator[Session, None, None]:
         db.close()
 
 
-def init_db() -> None:
-    from . import models  # noqa: F401  (register tables)
+ALEMBIC_INI = Path(__file__).resolve().parents[1] / "alembic.ini"
+MIGRATIONS_DIR = Path(__file__).resolve().parents[1] / "migrations"
 
+
+def _alembic_config():
+    from alembic.config import Config
+
+    config = Config(str(ALEMBIC_INI))
+    config.set_main_option("script_location", str(MIGRATIONS_DIR))
+    return config
+
+
+def _upgrade_schema() -> None:
+    from alembic import command
+
+    command.upgrade(_alembic_config(), "head")
+
+
+def _stamp_schema() -> None:
+    from alembic import command
+
+    command.stamp(_alembic_config(), "head")
+
+
+def _upgrade_legacy_schema() -> None:
+    """Bring a pre-Alembic database to the baseline before stamping it.
+
+    These helpers are the column additions older releases ran on every boot.
+    They now run once, only when the database has no ``alembic_version`` row;
+    after the stamp, migrations own the schema. ``create_all`` fills in any
+    table the legacy database never had.
+    """
     Base.metadata.create_all(bind=engine)
     _ensure_session_audio_columns()
     _ensure_chapter_language_column()
@@ -94,6 +123,24 @@ def init_db() -> None:
     _ensure_progress_chunk_columns()
     _ensure_session_cost_column()
     _ensure_tts_asset_marks_column()
+
+
+def init_db() -> None:
+    from sqlalchemy import inspect
+
+    from . import models  # noqa: F401  (register tables)
+
+    tables = set(inspect(engine).get_table_names())
+    if not tables:
+        _upgrade_schema()
+    elif "alembic_version" not in tables:
+        # An existing deployment from before migrations. Adopt it exactly
+        # once; a half-stamped database would be worse than the ALTERs.
+        _upgrade_legacy_schema()
+        _stamp_schema()
+    else:
+        _upgrade_schema()
+
     # Carry authored question changes into existing databases. This is
     # independent of SEED_DEMO: demo fixtures and the content those chapters
     # teach are different concerns.

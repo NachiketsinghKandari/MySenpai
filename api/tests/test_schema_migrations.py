@@ -8,9 +8,12 @@ ALTER/backfill branches ran. This test creates the pre-ownership schema first.
 from __future__ import annotations
 
 import sqlalchemy as sa
+from alembic import command
+from alembic.autogenerate import compare_metadata
+from alembic.migration import MigrationContext
 
 from app import db as db_module
-from app.db import init_db
+from app.db import Base, init_db
 
 
 def _columns(connection, table: str) -> set[str]:
@@ -18,6 +21,26 @@ def _columns(connection, table: str) -> set[str]:
         row[1]
         for row in connection.execute(sa.text(f"PRAGMA table_info('{table}')")).all()
     }
+
+
+def test_the_baseline_migration_matches_the_models(tmp_path, monkeypatch):
+    """A fresh database is built by Alembic, not create_all, and has no drift.
+
+    Without this check the baseline could silently omit a column while the
+    tests keep passing because the app only ever writes the fields it touches.
+    """
+    engine = sa.create_engine(f"sqlite:///{tmp_path / 'fresh.db'}")
+    monkeypatch.setattr(db_module, "engine", engine)
+
+    command.upgrade(db_module._alembic_config(), "head")
+
+    with engine.connect() as connection:
+        version = connection.execute(
+            sa.text("SELECT version_num FROM alembic_version")
+        ).scalar_one()
+        assert version == "0001_baseline"
+        diff = compare_metadata(MigrationContext.configure(connection), Base.metadata)
+    assert diff == []
 
 
 def test_init_db_migrates_a_legacy_schema(tmp_path, monkeypatch):
