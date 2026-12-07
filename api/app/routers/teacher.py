@@ -11,13 +11,13 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
-from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse, RedirectResponse
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from ..config import VOICE_LANGUAGES
-from ..deps import CurrentUser, DbSession
+from ..deps import AudioUser, CurrentUser, DbSession
 from ..models import (
     Assignment,
     Chapter,
@@ -53,7 +53,6 @@ from ..schemas import (
     TeacherTurnOut,
     UserOut,
 )
-from ..security import decode_access_token
 from ..services import access
 from ..services.materials import (
     ExtractedQuestion,
@@ -660,27 +659,54 @@ def class_detail(class_id: str, user: CurrentUser, db: DbSession) -> TeacherClas
             )
         )
 
-    assignments: list[TeacherAssignmentSummary] = []
-    student_count = len(students)
-    for assignment in db.scalars(
-        select(Assignment)
-        .join(Chapter, Chapter.id == Assignment.chapter_id)
-        .where(
-            Assignment.classroom_id == classroom.id,
-            access.content_clause(db, user),
-        )
-        .order_by(Assignment.created_at.desc())
-    ).all():
-        chapter = db.get(Chapter, assignment.chapter_id)
-        submitted = (
-            db.scalar(
-                select(func.count(func.distinct(LearningSession.student_id))).where(
-                    LearningSession.assignment_id == assignment.id,
+    assignment_rows = list(
+        db.scalars(
+            select(Assignment)
+            .join(Chapter, Chapter.id == Assignment.chapter_id)
+            .where(
+                Assignment.classroom_id == classroom.id,
+                access.content_clause(db, user),
+            )
+            .order_by(Assignment.created_at.desc())
+        ).all()
+    )
+    assignment_ids = [assignment.id for assignment in assignment_rows]
+    assignment_chapters = (
+        {
+            chapter.id: chapter
+            for chapter in db.scalars(
+                select(Chapter).where(
+                    Chapter.id.in_(
+                        {assignment.chapter_id for assignment in assignment_rows}
+                    )
+                )
+            ).all()
+        }
+        if assignment_rows
+        else {}
+    )
+    submitted_by_assignment = (
+        dict(
+            db.execute(
+                select(
+                    LearningSession.assignment_id,
+                    func.count(func.distinct(LearningSession.student_id)),
+                )
+                .where(
+                    LearningSession.assignment_id.in_(assignment_ids),
                     LearningSession.status == "completed",
                 )
-            )
-            or 0
+                .group_by(LearningSession.assignment_id)
+            ).all()
         )
+        if assignment_ids
+        else {}
+    )
+    assignments: list[TeacherAssignmentSummary] = []
+    student_count = len(students)
+    for assignment in assignment_rows:
+        chapter = assignment_chapters.get(assignment.chapter_id)
+        submitted = submitted_by_assignment.get(assignment.id, 0)
         assignments.append(
             TeacherAssignmentSummary(
                 id=assignment.id,
@@ -895,25 +921,14 @@ def session_detail(
 def session_audio(
     session_id: str,
     audio_id: str,
+    user: AudioUser,
     db: DbSession,
-    request: Request,
-    token: str | None = Query(default=None),
 ):
     """Stream one recording segment, or redirect to a short-lived R2 URL.
 
-    An <audio> element cannot send an Authorization header, so this route also
-    accepts the same token as a query parameter, like the voice WebSocket.
+    ``AudioUser`` accepts the bearer header or the query token used by an
+    <audio> element; the route does not decode the JWT itself.
     """
-    raw = token
-    if not raw:
-        header = request.headers.get("authorization", "")
-        if header.lower().startswith("bearer "):
-            raw = header[7:]
-    payload = decode_access_token(raw) if raw else None
-    user = db.get(User, payload["sub"]) if payload and payload.get("sub") else None
-    if not user:
-        raise HTTPException(status_code=401, detail="Sign in first.")
-
     session = _access_session(db, user, session_id)
     row = db.get(SessionAudio, audio_id)
     if not row or row.session_id != session.id or row.status != "stored":
