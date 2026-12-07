@@ -77,12 +77,39 @@ def init_db() -> None:
     _ensure_enrollment_state_columns()
     _ensure_progress_chunk_columns()
     _ensure_session_cost_column()
+    _ensure_tts_asset_marks_column()
     # Carry authored question changes into existing databases. This is
     # independent of SEED_DEMO: demo fixtures and the content those chapters
     # teach are different concerns.
     from .seed import sync_authored_questions
 
     sync_authored_questions()
+
+
+def _ensure_tts_asset_marks_column() -> None:
+    """Record whether a clip's word marks came from STT or the PCM estimate.
+
+    Existing rows were compiled with the envelope estimator, so they start as
+    ``envelope-v1`` and the backfill can recognize them.
+    """
+    with engine.begin() as connection:
+        existing = {
+            row[1]
+            for row in connection.execute(text("PRAGMA table_info('tts_assets')")).all()
+        }
+        if "marks_source" not in existing:
+            connection.execute(
+                text(
+                    "ALTER TABLE tts_assets ADD COLUMN marks_source "
+                    "VARCHAR(32) DEFAULT 'envelope-v1'"
+                )
+            )
+        connection.execute(
+            text(
+                "UPDATE tts_assets SET marks_source = 'envelope-v1' "
+                "WHERE marks_source IS NULL OR marks_source = ''"
+            )
+        )
 
 
 def _ensure_question_content_columns() -> None:

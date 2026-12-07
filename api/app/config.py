@@ -145,6 +145,13 @@ class Settings(BaseSettings):
     # Cached tutor speech. The daily compiler fills the asset table; a missed
     # line still synthesizes live, so turning this off is a safe rollback.
     tts_cache_enabled: bool = True
+    # Build-time word alignment. The compiler sends each generated WAV through
+    # Deepgram once and stores the word onsets, so replaying a word is a byte
+    # range of the one clip. A failed or low-confidence pass keeps the local
+    # PCM estimate, so the compiler never depends on this being available.
+    tts_alignment_enabled: bool = True
+    tts_alignment_min_ratio: float = 0.75
+    tts_alignment_concurrency: int = 8
     # Speech-gated STT. Audio reaches the provider only while the child is
     # speaking plus a tail long enough for endpointing, instead of for the whole
     # session. The stage is local Silero VAD, so barge-in still works.

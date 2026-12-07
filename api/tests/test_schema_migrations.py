@@ -74,6 +74,18 @@ def test_init_db_migrates_a_legacy_schema(tmp_path, monkeypatch):
                 "'audio/2026/11/ses-x/aud-legacy-assistant.wav', 'stored')"
             )
         )
+        connection.execute(
+            sa.text(
+                "CREATE TABLE tts_assets (id VARCHAR(64) PRIMARY KEY, "
+                "cache_key VARCHAR(64), text TEXT)"
+            )
+        )
+        connection.execute(
+            sa.text(
+                "INSERT INTO tts_assets (id, cache_key, text) "
+                "VALUES ('tts-legacy', 'key', 'Legacy line')"
+            )
+        )
 
     monkeypatch.setattr(db_module, "engine", engine)
     init_db()
@@ -116,4 +128,11 @@ def test_init_db_migrates_a_legacy_schema(tmp_path, monkeypatch):
         assert {"prompt_mr", "hint_mr"} <= _columns(connection, "questions")
         assert {"chunk_states", "correction_tries"} <= _columns(
             connection, "question_progress"
+        )
+        assert "marks_source" in _columns(connection, "tts_assets")
+        assert (
+            connection.execute(
+                sa.text("SELECT marks_source FROM tts_assets WHERE id = 'tts-legacy'")
+            ).scalar_one()
+            == "envelope-v1"
         )

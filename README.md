@@ -105,6 +105,20 @@ Two things keep it low:
    A line that is not compiled — a name, a number, a runtime coaching sentence —
    still falls through to Sarvam. The cache is a fast path, never a dependency.
 
+   Word marks come from the clip itself. The compiler runs one Deepgram pass
+   over each finished WAV and maps the recognized words back to the authored
+   text by position, so a misspelt transcript word still takes its own slot.
+   If that pass fails, the local PCM estimate is used instead. Existing clips
+   can be upgraded without re-synthesizing them:
+
+   ```bash
+   cd api && python -m app.align_assets --dry-run          # rows and ₹ estimate
+   cd api && python -m app.align_assets --concurrency 8    # backfill the marks
+   ```
+
+   `TTS_ALIGNMENT_ENABLED=false` skips the pass entirely. The row records
+   `marks_source` (`stt-nova3-v1` or `envelope-v1`) so a backfill is idempotent.
+
 2. **Speech-gated listening.** The microphone stays open for barge-in, but only
    the child's speech (plus a ~2.8 s endpointing tail) is forwarded to Deepgram
    or Sarvam. The tutor's own voice and the silence between turns are no longer

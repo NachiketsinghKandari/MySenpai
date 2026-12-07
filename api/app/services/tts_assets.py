@@ -33,6 +33,7 @@ from sqlalchemy.exc import IntegrityError
 from ..config import Settings
 from ..db import SessionLocal
 from ..models import TTSAsset, new_id
+from .alignment import ALIGNMENT_VERSION, ENVELOPE_VERSION, align_wav
 from .object_storage import ObjectStorage, get_object_storage
 from .sarvam import TTS_URL, SarvamError
 from .speech_text import pause_parts
@@ -120,6 +121,7 @@ class TTSClip:
     duration_ms: int
     words: list[dict]
     pcm: array.array
+    marks_source: str = ENVELOPE_VERSION
 
     def word(self, index: int) -> dict | None:
         if 0 <= index < len(self.words):
@@ -162,6 +164,7 @@ def _row_to_clip(row: TTSAsset, data: bytes) -> TTSClip | None:
         duration_ms=row.duration_ms or clip_duration_ms(samples, rate),
         words=list(row.words or []),
         pcm=samples,
+        marks_source=getattr(row, "marks_source", ENVELOPE_VERSION) or ENVELOPE_VERSION,
     )
 
 
@@ -257,10 +260,19 @@ async def ensure_asset(
     wav = await synthesize_wav(text, language, settings)
     samples, rate = _decode_wav(wav)
     duration = clip_duration_ms(samples, rate)
-    # `samples` is already a compact array('h'); converting it to a Python
-    # list buys 10% in the scan and costs several megabytes per long line.
-    spans = word_spans(text.split(), duration, samples, rate)
-    words = [span.as_dict() for span in spans]
+    # Recognize the finished clip once. The ordinal mapping keeps the authored
+    # token even when the transcript spells it differently; if the pass fails,
+    # the local envelope estimate is still good enough to ship.
+    alignment = await align_wav(text, wav, language, settings, duration)
+    if alignment is not None:
+        words = [span.as_dict() for span in alignment.spans]
+        marks_source = ALIGNMENT_VERSION
+    else:
+        # `samples` is already a compact array('h'); converting it to a Python
+        # list buys 10% in the scan and costs several megabytes per long line.
+        spans = word_spans(text.split(), duration, samples, rate)
+        words = [span.as_dict() for span in spans]
+        marks_source = ENVELOPE_VERSION
     object_key = asset_key(key)
 
     with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as handle:
@@ -286,6 +298,7 @@ async def ensure_asset(
         duration_ms=duration,
         byte_size=len(wav),
         words=words,
+        marks_source=marks_source,
         status="ready",
     )
     try:

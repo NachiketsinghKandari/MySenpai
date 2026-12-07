@@ -8,6 +8,7 @@ import pytest
 from app.config import Settings
 from app.db import init_db
 from app.models import Question
+from app.services.alignment import ALIGNMENT_VERSION, Alignment
 from app.services.coaching import decide, remaining_message, too_short_message
 from app.services.object_storage import LocalObjectStorage
 from app.services.tts_assets import (
@@ -18,6 +19,7 @@ from app.services.tts_assets import (
     lookup_clip,
     spoken_lines,
 )
+from app.services.word_timing import WordSpan
 
 
 def _tone(seconds: float) -> array.array:
@@ -71,6 +73,47 @@ async def test_ensure_asset_stores_once_and_reuses_it(monkeypatch, tmp_path):
     assert clip.cache_key == cache_key(text, "en", settings)
     assert len(clip.pcm) > 0
     assert clip.words == first.words
+
+
+@pytest.mark.asyncio
+async def test_ensure_asset_prefers_the_aligned_marks(monkeypatch, tmp_path):
+    init_db()
+    storage = LocalObjectStorage(tmp_path)
+    settings = Settings(_env_file=None)
+
+    async def fake_synthesize(text, language, settings):
+        return _wav()
+
+    async def fake_align(text, wav, language, settings, duration_ms):
+        words = text.split()
+        step = max(80, duration_ms // (len(words) + 1))
+        return Alignment(
+            spans=[
+                WordSpan(
+                    index=index,
+                    word=word,
+                    start_ms=step * (index + 1),
+                    end_ms=step * (index + 2),
+                )
+                for index, word in enumerate(words)
+            ],
+            method="ordinal",
+            ratio=1.0,
+        )
+
+    monkeypatch.setattr("app.services.tts_assets.synthesize_wav", fake_synthesize)
+    monkeypatch.setattr("app.services.tts_assets.align_wav", fake_align)
+
+    text = "Align this line once?"
+    asset = await ensure_asset(text, "en", settings, storage)
+
+    assert asset.marks_source == ALIGNMENT_VERSION
+    assert [word["s"] for word in asset.words] == [
+        max(80, asset.duration_ms // 5) * (index + 1) for index in range(4)
+    ]
+    clip = await lookup_clip(text, "en", settings, storage)
+    assert clip is not None
+    assert clip.marks_source == ALIGNMENT_VERSION
 
 
 @pytest.mark.asyncio

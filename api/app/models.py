@@ -179,6 +179,10 @@ class TTSAsset(Base):
     duration_ms: Mapped[int] = mapped_column(Integer, default=0)
     byte_size: Mapped[int] = mapped_column(Integer, default=0)
     words: Mapped[list] = mapped_column(JSON, default=list)
+    # "stt-nova3-v1" when the marks came from recognizing the clip, or
+    # "envelope-v1" when they came from the local PCM estimate. The backfill
+    # uses this to skip rows it has already aligned.
+    marks_source: Mapped[str] = mapped_column(String(32), default="envelope-v1")
     status: Mapped[str] = mapped_column(String(20), default="ready")  # ready | failed
     error: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
