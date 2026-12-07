@@ -564,29 +564,36 @@ async def prune_assets(
         summary["bytes"] = sum(int(row.byte_size or 0) for row in stale)
         return summary
 
-    deleted_ids: list[str] = []
     for row in stale:
         freed = int(row.byte_size or 0)
+        # Claim the row before touching its object. A concurrent ensure_asset
+        # may have repaired this row with a fresh object after the scan; the
+        # cache_key guard leaves that row (and its new object) alone.
+        with SessionLocal() as db:
+            claimed = db.execute(
+                delete(TTSAsset)
+                .where(
+                    TTSAsset.id == row.id,
+                    TTSAsset.cache_key == row.cache_key,
+                )
+                .returning(TTSAsset.id)
+            ).first()
+            db.commit()
+        if claimed is None:
+            continue
+        summary["deleted"] += 1
+        summary["bytes"] += freed
         try:
             if await storage.exists(row.object_key):
                 await storage.delete(row.object_key)
                 summary["objects"] += 1
-        except Exception:  # keep the row; a later run retries it
+        except Exception:
+            # The row is gone; a later sweep can remove the orphan object.
             logger.exception("Could not delete stale TTS object %s", row.object_key)
-            continue
-        deleted_ids.append(row.id)
-        summary["deleted"] += 1
-        summary["bytes"] += freed
         logger.info(
             "tts_asset_pruned cache_key=%s bytes=%s",
             row.cache_key,
             freed,
             extra={"cache_key": row.cache_key, "bytes": freed},
         )
-
-    if deleted_ids:
-        with SessionLocal() as db:
-            for row_id in deleted_ids:
-                db.execute(delete(TTSAsset).where(TTSAsset.id == row_id))
-            db.commit()
     return summary

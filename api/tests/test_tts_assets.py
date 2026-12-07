@@ -10,7 +10,7 @@ from sqlalchemy import select
 
 from app.config import Settings
 from app.db import SessionLocal, init_db
-from app.models import Chapter, Question, TTSAsset
+from app.models import Chapter, Question, Subject, TTSAsset
 from app.services.alignment import ALIGNMENT_VERSION, Alignment
 from app.services.coaching import decide, remaining_message, too_short_message
 from app.services.object_storage import LocalObjectStorage
@@ -482,6 +482,16 @@ async def test_dry_run_reports_a_broken_row_as_missing(monkeypatch):
     text = "Prewarm repair line."
     chapter_id = "chp-prewarm-repair"
     with SessionLocal() as db:
+        if db.get(Subject, "sub-prewarm-repair") is None:
+            db.add(
+                Subject(
+                    id="sub-prewarm-repair",
+                    name="Repair test",
+                    code="REPAIR",
+                    class_level="7",
+                )
+            )
+            db.flush()
         if db.get(Chapter, chapter_id) is None:
             db.add(
                 Chapter(

@@ -3,7 +3,7 @@ from __future__ import annotations
 import secrets
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from .db import SessionLocal
@@ -13,8 +13,12 @@ from .models import (
     Classroom,
     Enrollment,
     LearningSession,
+    MaterialImage,
+    Observation,
     Question,
+    QuestionProgress,
     Subject,
+    Turn,
     User,
 )
 from .security import hash_password
@@ -950,10 +954,31 @@ def seed_demo_data() -> None:
                 .where(Assignment.chapter_id == retired.id)
                 .limit(1)
             )
-            if not used and not assigned:
-                for question in db.scalars(
-                    select(Question).where(Question.chapter_id == retired.id)
-                ):
+            uploaded = db.scalar(
+                select(MaterialImage.id)
+                .where(MaterialImage.chapter_id == retired.id)
+                .limit(1)
+            )
+            if not used and not assigned and not uploaded:
+                questions = list(
+                    db.scalars(
+                        select(Question).where(Question.chapter_id == retired.id)
+                    )
+                )
+                for question in questions:
+                    db.execute(
+                        delete(QuestionProgress).where(
+                            QuestionProgress.question_id == question.id
+                        )
+                    )
+                    db.execute(
+                        delete(Turn).where(Turn.question_id == question.id)
+                    )
+                    db.execute(
+                        delete(Observation).where(
+                            Observation.question_id == question.id
+                        )
+                    )
                     db.delete(question)
                 db.delete(retired)
                 db.flush()

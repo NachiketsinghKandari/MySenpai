@@ -99,6 +99,9 @@ def test_a_teacher_cannot_open_a_student_outside_her_roster(client: TestClient):
                     class_level="Class 7",
                 )
             )
+            # Flush the user before the enrollment: with raw ForeignKeys and
+            # no relationships, SQLAlchemy does not infer the insert order.
+            db.flush()
             db.add(
                 Enrollment(
                     id="enr-lata-only",

@@ -155,6 +155,28 @@ async def test_prune_dry_run_then_apply_removes_only_stale_rows(session_factory)
 
 
 @pytest.mark.asyncio
+async def test_prune_deletes_the_row_before_its_object(session_factory):
+    settings = Settings(_env_file=None)
+
+    class CheckingStorage(PruneStorage):
+        async def delete(self, key):
+            with session_factory() as db:
+                assert db.get(TTSAsset, stale.id) is None
+            await super().delete(key)
+
+    storage = CheckingStorage()
+    stale, stale_object = _add_stale(
+        session_factory, storage, settings, "Delete me first.", byte_size=321
+    )
+
+    report = await prune_assets(settings, storage, dry_run=False)
+
+    assert report["deleted"] == 1
+    assert report["objects"] == 1
+    assert stale_object not in storage.objects
+
+
+@pytest.mark.asyncio
 async def test_prune_keeps_current_row(session_factory):
     settings = Settings(_env_file=None)
     storage = PruneStorage()

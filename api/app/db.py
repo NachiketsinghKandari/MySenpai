@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Generator
 
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine, event, text
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from .config import get_settings
@@ -53,6 +53,22 @@ if settings.turso_database_url:
     # synchronous; no pool setting can rescue that.
     engine_args["pool_recycle"] = 8
 engine = create_engine(database_url, connect_args=connect_args, **engine_args)
+
+
+@event.listens_for(engine, "connect")
+def _enable_sqlite_foreign_keys(dbapi_connection, _connection_record) -> None:
+    """SQLite ignores ForeignKey declarations unless the pragma is on.
+
+    Turso's HTTP dialect owns its connection lifecycle; the local sqlite3
+    driver needs this on every new connection.
+    """
+    if settings.turso_database_url:
+        return
+    cursor = dbapi_connection.cursor()
+    cursor.execute("PRAGMA foreign_keys=ON")
+    cursor.close()
+
+
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False, expire_on_commit=False)
 
 
