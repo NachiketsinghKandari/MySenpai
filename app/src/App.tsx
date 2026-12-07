@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { AppHeader } from './components/AppChrome';
 import { ConfigNotice } from './components/ConfigNotice';
 import { ToastProvider } from './components/Toast';
@@ -6,21 +6,62 @@ import { AuthProvider, useAuth } from './lib/auth';
 import { Link, navigate, useLocation } from './lib/router';
 import { primeVoices } from './lib/speech';
 import { appHeightFromViewport, shouldUpdateAppHeight } from './lib/viewport';
-import { LoginPage } from './pages/LoginPage';
-import { SignupPage } from './pages/SignupPage';
-import { JoinPage } from './pages/JoinPage';
 import { readPendingJoin } from './lib/join';
-import { StudentHomePage } from './pages/StudentHomePage';
-import { LearnPage } from './pages/LearnPage';
-import { RecitePage } from './pages/RecitePage';
-import { SessionReportPage } from './pages/SessionReportPage';
-import { TeacherClassPage } from './pages/TeacherClassPage';
-import { TeacherChapterPage } from './pages/TeacherChapterPage';
-import { TeacherSessionPage } from './pages/TeacherSessionPage';
-import { TeacherStudioPage } from './pages/TeacherStudioPage';
-import { TeacherStudentPage } from './pages/TeacherStudentPage';
-import { UploadPage } from './pages/UploadPage';
 import { Home, Sprout } from 'lucide-react';
+
+const LoginPage = lazy(() =>
+  import('./pages/LoginPage').then((module) => ({ default: module.LoginPage })),
+);
+const SignupPage = lazy(() =>
+  import('./pages/SignupPage').then((module) => ({ default: module.SignupPage })),
+);
+const JoinPage = lazy(() =>
+  import('./pages/JoinPage').then((module) => ({ default: module.JoinPage })),
+);
+const StudentHomePage = lazy(() =>
+  import('./pages/StudentHomePage').then((module) => ({
+    default: module.StudentHomePage,
+  })),
+);
+const LearnPage = lazy(() =>
+  import('./pages/LearnPage').then((module) => ({ default: module.LearnPage })),
+);
+const RecitePage = lazy(() =>
+  import('./pages/RecitePage').then((module) => ({ default: module.RecitePage })),
+);
+const SessionReportPage = lazy(() =>
+  import('./pages/SessionReportPage').then((module) => ({
+    default: module.SessionReportPage,
+  })),
+);
+const TeacherClassPage = lazy(() =>
+  import('./pages/TeacherClassPage').then((module) => ({
+    default: module.TeacherClassPage,
+  })),
+);
+const TeacherChapterPage = lazy(() =>
+  import('./pages/TeacherChapterPage').then((module) => ({
+    default: module.TeacherChapterPage,
+  })),
+);
+const TeacherSessionPage = lazy(() =>
+  import('./pages/TeacherSessionPage').then((module) => ({
+    default: module.TeacherSessionPage,
+  })),
+);
+const TeacherStudioPage = lazy(() =>
+  import('./pages/TeacherStudioPage').then((module) => ({
+    default: module.TeacherStudioPage,
+  })),
+);
+const TeacherStudentPage = lazy(() =>
+  import('./pages/TeacherStudentPage').then((module) => ({
+    default: module.TeacherStudentPage,
+  })),
+);
+const UploadPage = lazy(() =>
+  import('./pages/UploadPage').then((module) => ({ default: module.UploadPage })),
+);
 
 function LoadingScreen() {
   return (
@@ -117,27 +158,17 @@ function AppRoutes() {
     } else if (pathname === '/teacher/upload') {
       teacherPage = <UploadPage />;
     } else if (teacherChapterMatch) {
-      teacherPage = (
-        <TeacherChapterPage
-          chapterId={decodeURIComponent(teacherChapterMatch[1])}
-        />
-      );
+      const chapterId = decodeURIComponent(teacherChapterMatch[1]);
+      teacherPage = <TeacherChapterPage key={chapterId} chapterId={chapterId} />;
     } else if (teacherClassMatch) {
-      teacherPage = (
-        <TeacherClassPage classId={decodeURIComponent(teacherClassMatch[1])} />
-      );
+      const classId = decodeURIComponent(teacherClassMatch[1]);
+      teacherPage = <TeacherClassPage key={classId} classId={classId} />;
     } else if (teacherStudentMatch) {
-      teacherPage = (
-        <TeacherStudentPage
-          studentId={decodeURIComponent(teacherStudentMatch[1])}
-        />
-      );
+      const studentId = decodeURIComponent(teacherStudentMatch[1]);
+      teacherPage = <TeacherStudentPage key={studentId} studentId={studentId} />;
     } else if (teacherSessionMatch) {
-      teacherPage = (
-        <TeacherSessionPage
-          sessionId={decodeURIComponent(teacherSessionMatch[1])}
-        />
-      );
+      const sessionId = decodeURIComponent(teacherSessionMatch[1]);
+      teacherPage = <TeacherSessionPage key={sessionId} sessionId={sessionId} />;
     }
 
     return (
@@ -163,11 +194,14 @@ function AppRoutes() {
   } else if (pathname === '/upload') {
     page = <UploadPage />;
   } else if (reciteMatch) {
-    page = <RecitePage chapterId={decodeURIComponent(reciteMatch[1])} />;
+    const chapterId = decodeURIComponent(reciteMatch[1]);
+    page = <RecitePage key={chapterId} chapterId={chapterId} />;
   } else if (learnMatch) {
-    page = <LearnPage chapterId={decodeURIComponent(learnMatch[1])} />;
+    const chapterId = decodeURIComponent(learnMatch[1]);
+    page = <LearnPage key={chapterId} chapterId={chapterId} />;
   } else if (summaryMatch) {
-    page = <SessionReportPage sessionId={decodeURIComponent(summaryMatch[1])} />;
+    const sessionId = decodeURIComponent(summaryMatch[1]);
+    page = <SessionReportPage key={sessionId} sessionId={sessionId} />;
   }
 
   const immersive = Boolean(reciteMatch || learnMatch);
@@ -219,7 +253,9 @@ export default function App() {
     <AuthProvider>
       <ToastProvider>
         <ConfigNotice />
-        <AppRoutes />
+        <Suspense fallback={<LoadingScreen />}>
+          <AppRoutes />
+        </Suspense>
       </ToastProvider>
     </AuthProvider>
   );
