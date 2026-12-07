@@ -5,7 +5,6 @@ import base64
 import contextlib
 import json
 import logging
-from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, Query, WebSocket, WebSocketDisconnect
 from sqlalchemy import select
@@ -27,16 +26,15 @@ from ..serializers import chapter_summary, progress_out, question_out, session_s
 from ..services.coaching import copy_for, needs_practice_message
 from ..services.dialogue import (
     answer_matches_question,
-    build_summary,
     chunk_labels,
     evaluate_answer,
     hint_text,
-    is_question_covered,
     matched_labels,
     question_text,
     silence_message,
     spoken_points,
 )
+from ..services.lesson_completion import finalize_lesson
 from ..services.sarvam import SarvamError, SarvamSTT, SarvamTTS
 from ..services.text import merge_transcript, normalize
 from ..services.tts_assets import lookup_clip
@@ -665,43 +663,17 @@ class VoiceRunner:
     async def finalize(self) -> None:
         if self.session.status == "completed":
             return
-        progress_rows = list(self.progress.values())
-        progress_map = {
-            row.question_id: {
-                "landed": list(row.landed_labels or []),
-                "missing": list(row.missing_labels or []),
-                "chunk_states": dict(row.chunk_states or {}),
-                "complete": bool(row.complete),
-            }
-            for row in progress_rows
-        }
-        summary = build_summary(self.questions, progress_map)
-        by_id = {question.id: question for question in self.questions}
-        covered = [
-            row
-            for row in progress_rows
-            if row.question_id in by_id
-            and is_question_covered(
-                by_id[row.question_id],
-                landed=list(row.landed_labels or []),
-                missing=list(row.missing_labels or []),
-                complete=bool(row.complete),
-            )
-        ]
-        self.session.summary = summary
-        self.session.status = "completed"
-        self.session.completed_at = datetime.now(timezone.utc)
-        self.session.xp_earned = 10 * len(covered)
-        self.user.xp += self.session.xp_earned
-        self._commit()
+        completion = finalize_lesson(self.db, self.session)
+        if not completion.finalized:
+            return
         self._turn("system", "Session complete.", kind="summary")
         self._commit()
         await self.send(
             {
                 "type": "summary",
                 "session_id": self.session.id,
-                "summary": summary,
-                "xp_earned": self.session.xp_earned,
+                "summary": completion.summary,
+                "xp_earned": completion.xp_earned,
                 "state": session_state(self.db, self.session).model_dump(mode="json"),
             }
         )

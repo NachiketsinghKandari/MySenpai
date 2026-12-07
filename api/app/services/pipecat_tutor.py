@@ -6,7 +6,6 @@ import logging
 import threading
 import time
 from collections.abc import Awaitable, Callable
-from datetime import datetime, timezone
 from typing import Any
 
 from pipecat.frames.frames import (
@@ -53,16 +52,15 @@ from ..services.coaching import (
 from ..services.comparison_coach import check_comparison_mistake
 from ..services.dialogue import (
     answer_matches_question,
-    build_summary,
     chunk_labels,
     evaluate_answer,
     hint_text,
     is_comparison_question,
-    is_question_covered,
     matched_labels,
     question_text,
     spoken_points,
 )
+from ..services.lesson_completion import finalize_lesson
 from ..services.live_coach import LiveCoach
 from ..services.object_storage import get_object_storage
 from ..services.pipecat_frames import (
@@ -2204,42 +2202,15 @@ class TutorProcessor(FrameProcessor):
         if self._readback_text.strip():
             self._turn("student", self._readback_text.strip())
         self._flush_pending(commit=False)
-        progress_rows = list(self.progress.values())
-        progress_map = {
-            row.question_id: {
-                "landed": list(row.landed_labels or []),
-                "missing": list(row.missing_labels or []),
-                "chunk_states": dict(row.chunk_states or {}),
-                "complete": bool(row.complete),
-            }
-            for row in progress_rows
-        }
-        summary = build_summary(self.questions, progress_map)
-        by_id = {question.id: question for question in self.questions}
-        covered = [
-            row
-            for row in progress_rows
-            if row.question_id in by_id
-            and is_question_covered(
-                by_id[row.question_id],
-                landed=list(row.landed_labels or []),
-                missing=list(row.missing_labels or []),
-                complete=bool(row.complete),
-            )
-        ]
-        self.session.summary = summary
-        self.session.status = "completed"
-        self.session.completed_at = datetime.now(timezone.utc)
-        self.session.xp_earned = 10 * len(covered)
-        self.user.xp += self.session.xp_earned
-        self.db.commit()
-        self._turn("system", "Session complete.", kind="summary")
-        self.db.commit()
+        completion = finalize_lesson(self.db, self.session)
+        if completion.finalized:
+            self._turn("system", "Session complete.", kind="summary")
+            self.db.commit()
         return {
             "type": "summary",
             "session_id": self.session.id,
-            "summary": summary,
-            "xp_earned": self.session.xp_earned,
+            "summary": completion.summary,
+            "xp_earned": completion.xp_earned,
             "state": session_state(self.db, self.session).model_dump(mode="json"),
         }
 
