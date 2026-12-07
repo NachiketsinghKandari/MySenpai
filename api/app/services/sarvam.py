@@ -10,6 +10,8 @@ import httpx
 import websockets
 
 from ..config import Settings
+from .voice_catalog import language_code_for as voice_catalog_language
+from .voice_catalog import voice_for
 
 EventHandler = Callable[[dict], Awaitable[None]]
 
@@ -147,24 +149,10 @@ class SarvamTTS:
         self.settings = settings
 
     def speaker_for(self, language: str) -> str:
-        return {
-            # English chapters read with the Hinglish companion voice; see the
-            # pipecat path for why.
-            "en": "ishita_enhi_companion",
-            "hi": "aparna_hi_customer",
-            "hinglish": "ishita_enhi_companion",
-            "mr": "ishita_mr_conversational",
-            "kn": "chaitra_kn_conversation",
-        }.get(language, self.settings.sarvam_tts_speaker)
+        return voice_for(language, self.settings.sarvam_tts_speaker)
 
     def language_code_for(self, language: str) -> str:
-        return {
-            "en": "hi-IN",
-            "hi": "hi-IN",
-            "hinglish": "hi-IN",
-            "mr": "mr-IN",
-            "kn": "kn-IN",
-        }.get(language, self.settings.sarvam_tts_language)
+        return voice_catalog_language(language, self.settings.sarvam_tts_language)
 
     def pace_for(self, language: str) -> float:
         """Hindi/Marathi stay at natural speed; English keeps its tuned pace."""

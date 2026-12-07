@@ -1,0 +1,91 @@
+"""Daily job: turn the question bank into stored speech.
+
+Run it from cron (or a one-shot container) once a day:
+
+    python -m app.prewarm                 # every chapter
+    python -m app.prewarm --dry-run       # report what is missing, spend nothing
+    python -m app.prewarm --chapter chp-nutrition
+
+Only missing lines are synthesized, so a second run in the same day is free.
+The printed ``chars`` total is the billable size of the run at
+``TTS_INR_PER_1K_CHARS`` (default ₹2.00 per 1,000 characters).
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import logging
+import sys
+
+from sqlalchemy import select
+
+from .config import get_settings
+from .db import SessionLocal, init_db
+from .models import Chapter
+from .services.tts_assets import prewarm_chapter
+
+logger = logging.getLogger("mysenpai.prewarm")
+
+
+async def run(chapter_ids: list[str] | None, *, dry_run: bool) -> list[dict]:
+    settings = get_settings()
+    if not settings.sarvam_api_key and not dry_run:
+        raise SystemExit("SARVAM_API_KEY is required to compile audio.")
+
+    with SessionLocal() as db:
+        if chapter_ids:
+            chapters = [db.get(Chapter, chapter_id) for chapter_id in chapter_ids]
+            missing = [
+                chapter_id
+                for chapter_id, chapter in zip(chapter_ids, chapters)
+                if chapter is None
+            ]
+            if missing:
+                raise SystemExit(f"Unknown chapter(s): {', '.join(missing)}")
+    if not chapter_ids:
+        with SessionLocal() as db:
+            chapter_ids = list(db.scalars(select(Chapter.id).order_by(Chapter.id)).all())
+
+    reports = []
+    for chapter_id in chapter_ids:
+        report = await prewarm_chapter(chapter_id, settings, dry_run=dry_run)
+        reports.append(report)
+        print(json.dumps(report, ensure_ascii=False))
+    return reports
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Compile tutor speech for the question bank.")
+    parser.add_argument(
+        "--chapter",
+        action="append",
+        dest="chapters",
+        help="Chapter id to compile. Repeatable. Default: every chapter.",
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Report missing lines without calling the TTS provider.",
+    )
+    parser.add_argument("--verbose", action="store_true")
+    args = parser.parse_args()
+    logging.basicConfig(level=logging.INFO if args.verbose else logging.WARNING)
+
+    init_db()
+    reports = asyncio.run(run(args.chapters, dry_run=args.dry_run))
+    total_chars = sum(report["chars"] for report in reports)
+    total_failed = sum(len(report["failed"]) for report in reports)
+    rate = get_settings().tts_inr_per_1k_chars
+    print(
+        f"compiled={sum(report['compiled'] for report in reports)} "
+        f"missing={sum(report['missing'] for report in reports)} "
+        f"chars={total_chars} "
+        f"estimated_inr={total_chars / 1000 * rate:.2f}"
+    )
+    return 1 if total_failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -148,6 +148,8 @@ class ObjectStorage(Protocol):
 
     async def put_file(self, key: str, path: Path, content_type: str = "application/octet-stream") -> None: ...
 
+    async def get_bytes(self, key: str) -> bytes | None: ...
+
     async def delete(self, key: str) -> None: ...
 
     def local_path(self, key: str) -> Path | None: ...
@@ -209,6 +211,17 @@ class R2ObjectStorage:
     async def put_file(self, key: str, path: Path, content_type: str = "application/octet-stream") -> None:
         await asyncio.to_thread(self._put_sync, key, path, content_type)
 
+    def _get_sync(self, key: str) -> bytes:
+        response = self._get_client().get_object(Bucket=self._settings.r2_bucket, Key=key)
+        return response["Body"].read()
+
+    async def get_bytes(self, key: str) -> bytes | None:
+        try:
+            return await asyncio.to_thread(self._get_sync, key)
+        except Exception:
+            logger.warning("Object not readable from R2: %s", key)
+            return None
+
     async def delete(self, key: str) -> None:
         await asyncio.to_thread(
             self._get_client().delete_object,
@@ -268,6 +281,12 @@ class LocalObjectStorage:
     async def put_file(self, key: str, path: Path, content_type: str = "application/octet-stream") -> None:
         await asyncio.to_thread(self._put_sync, key, path)
 
+    async def get_bytes(self, key: str) -> bytes | None:
+        target = self._resolve(key)
+        if not target.is_file():
+            return None
+        return await asyncio.to_thread(target.read_bytes)
+
     async def delete(self, key: str) -> None:
         target = self._resolve(key)
         await asyncio.to_thread(target.unlink, missing_ok=True)
@@ -291,6 +310,9 @@ class NoopObjectStorage:
 
     async def put_file(self, key: str, path: Path, content_type: str = "application/octet-stream") -> None:
         logger.debug("Object storage is off; dropping %s", key)
+
+    async def get_bytes(self, key: str) -> bytes | None:
+        return None
 
     async def delete(self, key: str) -> None:
         return None
@@ -336,6 +358,17 @@ class AutoObjectStorage:
         except Exception:
             logger.exception("Primary storage delete failed for %s", key)
         await self.fallback.delete(key)
+
+    async def get_bytes(self, key: str) -> bytes | None:
+        # Prefer the local copy: it is a plain disk read and it is also the
+        # copy the writer just verified.
+        local = await self.fallback.get_bytes(key)
+        if local is not None:
+            return local
+        try:
+            return await self.primary.get_bytes(key)
+        except Exception:
+            return None
 
     def local_path(self, key: str) -> Path | None:
         # A fallback copy is readable locally even when the primary is R2.

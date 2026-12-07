@@ -210,6 +210,7 @@ def session_state(db: Session, session: LearningSession) -> SessionState:
         audio_segments=[_audio_out(session, row) for row in segments],
         started_at=to_local(session.started_at) or session.started_at,
         completed_at=to_local(session.completed_at),
+        cost=session.cost,
     )
 
 

@@ -1,0 +1,113 @@
+from __future__ import annotations
+
+import array
+import math
+
+import pytest
+
+from app.config import Settings
+from app.db import init_db
+from app.models import Question
+from app.services.object_storage import LocalObjectStorage
+from app.services.tts_assets import (
+    SAMPLE_RATE,
+    cache_key,
+    encode_wav,
+    ensure_asset,
+    lookup_clip,
+    spoken_lines,
+)
+
+
+def _tone(seconds: float) -> array.array:
+    count = int(SAMPLE_RATE * seconds)
+    return array.array(
+        "h",
+        [int(11000 * math.sin(2 * math.pi * 190 * index / SAMPLE_RATE)) for index in range(count)],
+    )
+
+
+def _wav() -> bytes:
+    # Two voiced runs with a clear gap, which is what the word timer anchors on.
+    samples = (
+        array.array("h", [0] * int(0.15 * SAMPLE_RATE))
+        + _tone(0.45)
+        + array.array("h", [0] * int(0.25 * SAMPLE_RATE))
+        + _tone(0.4)
+        + array.array("h", [0] * int(0.1 * SAMPLE_RATE))
+    )
+    return encode_wav(samples, SAMPLE_RATE)
+
+
+@pytest.mark.asyncio
+async def test_ensure_asset_stores_once_and_reuses_it(monkeypatch, tmp_path):
+    init_db()
+    storage = LocalObjectStorage(tmp_path)
+    settings = Settings(_env_file=None)
+    calls: list[str] = []
+
+    async def fake_synthesize(text, language, settings):
+        calls.append(text)
+        return _wav()
+
+    monkeypatch.setattr("app.services.tts_assets.synthesize_wav", fake_synthesize)
+
+    text = "What is photosynthesis?"
+    first = await ensure_asset(text, "en", settings, storage)
+    assert first.status == "ready"
+    assert first.duration_ms >= 1300
+    assert len(first.words) == 3
+    assert first.words[0]["w"] == "What"
+    assert first.words[-1]["e"] <= first.duration_ms
+    assert calls == [text]
+
+    second = await ensure_asset(text, "en", settings, storage)
+    assert second.id == first.id
+    assert calls == [text]  # no second synthesis call
+
+    clip = await lookup_clip(text, "en", settings, storage)
+    assert clip is not None
+    assert clip.cache_key == cache_key(text, "en", settings)
+    assert len(clip.pcm) > 0
+    assert clip.words == first.words
+
+
+@pytest.mark.asyncio
+async def test_a_known_text_in_another_language_is_a_different_asset(monkeypatch, tmp_path):
+    init_db()
+    storage = LocalObjectStorage(tmp_path)
+    settings = Settings(_env_file=None)
+    calls: list[str] = []
+
+    async def fake_synthesize(text, language, settings):
+        calls.append(language)
+        return _wav()
+
+    monkeypatch.setattr("app.services.tts_assets.synthesize_wav", fake_synthesize)
+    text = "Photosynthesis kya hota hai?"
+    english = await ensure_asset(text, "en", settings, storage)
+    hindi = await ensure_asset(text, "hi", settings, storage)
+    assert english.id != hindi.id
+    assert calls == ["en", "hi"]
+
+
+def test_spoken_lines_match_the_tutor_segments():
+    question = Question(
+        prompt="You have nitrogen. What about the other two?",
+        hint="Think of a leaf as a kitchen.",
+        expected_answer="Plants need nitrogen, phosphorus and potassium.",
+        recall_chunks=[{"label": "uses sunlight"}, {"label": "makes food"}],
+        key_points=[],
+        traps=[],
+    )
+    lines = spoken_lines(question, "en")
+    # The prompt keeps the same beat the live tutor inserts between sentences.
+    assert lines[:2] == [
+        "You have nitrogen.",
+        "What about the other two?",
+    ]
+    assert "Think of a leaf as a kitchen." in lines
+    assert "uses sunlight" in lines
+    assert "makes food" in lines
+    # A hint that repeats the prompt is not compiled twice.
+    assert len(lines) == len(set(lines))

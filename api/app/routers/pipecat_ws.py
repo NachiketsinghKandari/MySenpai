@@ -28,6 +28,8 @@ from ..db import get_db
 from ..deps import user_from_ws_token
 from ..models import Chapter, LearningSession, Question
 from ..services.audio_maintenance import save_recorded_audio
+from ..services.cached_tts import CachedSpeechMixin
+from ..services.cost import SessionLedger
 from ..services.deepgram_stt import NonFinalizingDeepgramSTT, build_keyterms
 from ..services.object_storage import get_object_storage
 from ..services.pipecat_json import MySenpaiFrameSerializer
@@ -38,7 +40,9 @@ from ..services.session_recorder import (
     SessionAudioRecorder,
     TTSMixTap,
 )
+from ..services.speech_gate import SpeechGateProcessor
 from ..services.vad import create_vad
+from ..services.voice_catalog import TTS_LANGUAGES, TTS_VOICES
 
 router = APIRouter(tags=["voice"])
 
@@ -77,6 +81,11 @@ class RecoveringSarvamTTSService(SarvamTTSService):
         finally:
             self._recovering = False
 
+
+class CachedSarvamTTSService(CachedSpeechMixin, RecoveringSarvamTTSService):
+    """Sarvam with a stored-audio fast path for compiled lines."""
+
+
 STT_LANGUAGES = {
     "en": Language.EN_IN,
     "hi": Language.HI_IN,
@@ -94,24 +103,6 @@ DEEPGRAM_LANGUAGES = {
     "hinglish": Language.EN_IN,
     "mr": Language.MR,
 }
-
-TTS_LANGUAGES = {
-    # English chapters use the Hinglish companion voice: the material is
-    # Indian classroom English with Indian names, and the hi-IN model handles
-    # that better than the pure en-IN edtech voice.
-    "en": "hi-IN",
-    "hi": "hi-IN",
-    "hinglish": "hi-IN",
-    "mr": "mr-IN",
-}
-
-TTS_VOICES = {
-    "en": "ishita_enhi_companion",
-    "hi": "aparna_hi_customer",
-    "hinglish": "ishita_enhi_companion",
-    "mr": "ishita_mr_conversational",
-}
-
 
 def _deepgram_keyterms(
     db: Session,
@@ -228,6 +219,8 @@ async def pipecat_voice_session(
 
     await websocket.accept()
 
+    ledger = SessionLedger()
+
     async def send_json(payload: dict) -> None:
         await websocket.send_json(payload)
 
@@ -279,10 +272,10 @@ async def pipecat_voice_session(
             ),
         )
 
-    tts = RecoveringSarvamTTSService(
-        api_key=settings.sarvam_api_key or "",
-        sample_rate=24000,
-        settings=SarvamTTSService.Settings(
+    tts_options = {
+        "api_key": settings.sarvam_api_key or "",
+        "sample_rate": 24000,
+        "settings": SarvamTTSService.Settings(
             model=settings.sarvam_tts_model,
             voice=TTS_VOICES[language],
             language=TTS_LANGUAGES[language],
@@ -291,9 +284,27 @@ async def pipecat_voice_session(
             max_chunk_length=150,
             enable_preprocessing=True,
         ),
+    }
+    # The cache lives inside the TTS service. It has to: Pipecat's TTSService
+    # queues any TTS frames arriving from upstream into an audio context that
+    # only it plays, so a separate processor in front of it would emit audio
+    # into a void. With the cache off it is a pass-through that still counts
+    # characters for the cost ledger.
+    tts = CachedSarvamTTSService(
+        **tts_options,
+        app_settings=settings,
+        language=language,
+        ledger=ledger,
+        enabled=settings.tts_cache_enabled,
     )
 
     vad = VADProcessor(vad_analyzer=create_vad(settings))
+    gate = SpeechGateProcessor(
+        preroll_ms=settings.stt_preroll_ms,
+        tail_ms=settings.stt_tail_ms,
+        ledger=ledger,
+        forward_all=not settings.stt_gate_enabled,
+    )
     recorder = None
     assistant_recorder = None
     mixer = None
@@ -346,7 +357,9 @@ async def pipecat_voice_session(
         turn_silence_s=settings.deepgram_turn_silence_s,
         idle_coach_s=settings.coach_idle_s,
         on_question_start=mixer.start_question if mixer is not None else None,
+        ledger=ledger,
     )
+    tutor.on_speaking_changed = gate.set_assistant_speaking
     sink = WebSocketTTSSink(
         send_json,
         on_speaking_started=tutor.on_assistant_started,
@@ -361,8 +374,10 @@ async def pipecat_voice_session(
         processors.append(mic_tap)
     # Local VAD runs on every provider. Deepgram gets NonFinalizingDeepgramSTT
     # so a VAD stop cannot end the utterance early; Sarvam consumes the frames
-    # to place its own turn boundaries.
-    processors.extend([vad, stt, tutor, tts])
+    # to place its own turn boundaries. The gate forwards the child's speech
+    # (and only that) to the provider, and the TTS service itself plays a
+    # compiled line from storage instead of calling Sarvam.
+    processors.extend([vad, gate, stt, tutor, tts])
     if tts_tap is not None:
         processors.append(tts_tap)
     if assistant_recorder is not None:
@@ -412,5 +427,23 @@ async def pipecat_voice_session(
             await tutor.save_transcript()
         except Exception:
             logger.exception("Could not save the session transcript")
+        try:
+            cost = ledger.snapshot(settings, stt_provider)
+            await tutor.save_cost(cost)
+            logger.info(
+                "Session %s cost: %.2f INR (%.2f INR/min): tts %.2f (saved %.2f), "
+                "stt %.2f for %sms, llm %.2f over %s calls",
+                session_id,
+                cost["inr"],
+                cost["inr_per_minute"],
+                cost["breakdown_inr"]["tts"],
+                cost["cache_saved_inr"],
+                cost["breakdown_inr"]["stt"],
+                int(cost["stt_seconds"] * 1000),
+                cost["breakdown_inr"]["llm"],
+                cost["llm_calls"],
+            )
+        except Exception:
+            logger.exception("Could not record the session cost")
         # Never close the Session while a worker thread may still be committing.
         await tutor.close_db()

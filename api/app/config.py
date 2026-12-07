@@ -140,6 +140,23 @@ class Settings(BaseSettings):
     # the 1.2x classroom pace that was tuned for it.
     sarvam_tts_pace_indic: float = 1.0
 
+    # Cached tutor speech. The daily compiler fills the asset table; a missed
+    # line still synthesizes live, so turning this off is a safe rollback.
+    tts_cache_enabled: bool = True
+    # Speech-gated STT. Audio reaches the provider only while the child is
+    # speaking plus a tail long enough for endpointing, instead of for the whole
+    # session. The stage is local Silero VAD, so barge-in still works.
+    stt_gate_enabled: bool = True
+    stt_preroll_ms: int = 400
+    stt_tail_ms: int = 2800
+
+    # Rupee rates for the session cost ledger. Defaults are pay-as-you-go
+    # rates checked in December 2026; override them when a contract changes.
+    tts_inr_per_1k_chars: float = 2.0
+    stt_inr_per_minute_sarvam: float = 0.49
+    stt_inr_per_minute_deepgram: float = 0.68
+    llm_inr_per_call: float = 0.05
+
     log_level: str = "INFO"
 
     llm_provider: str = "none"

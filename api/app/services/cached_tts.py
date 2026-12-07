@@ -1,0 +1,175 @@
+"""Play stored speech instead of synthesizing it again.
+
+This is a mixin for the live TTS service, not a processor in front of it:
+Pipecat's `TTSService` queues any `TTSAudioRawFrame` that arrives from upstream
+into its own audio-context manager, where nothing would play it. By intercepting
+`TTSSpeakFrame` inside the service and emitting the stored clip directly to the
+next processor, the cache is invisible to the rest of the pipeline.
+
+A line that was never compiled falls through to the normal Sarvam synthesis, so
+names, numbers and runtime coaching lines keep working.
+
+Playback is paced in real time: the sink and the recorder derive the clip
+length from the frames they receive, and a barge-in has to be able to stop
+mid-sentence.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+from collections import OrderedDict
+
+from pipecat.frames.frames import (
+    CancelFrame,
+    EndFrame,
+    Frame,
+    InterruptionFrame,
+    TTSAudioRawFrame,
+    TTSSpeakFrame,
+    TTSStartedFrame,
+    TTSStoppedFrame,
+)
+from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
+
+from ..config import Settings
+from .cost import SessionLedger
+from .object_storage import ObjectStorage, get_object_storage
+from .tts_assets import TTSClip, lookup_clip
+
+logger = logging.getLogger(__name__)
+
+CHUNK_MS = 20
+CACHE_SIZE = 64
+
+
+class CachedSpeechMixin:
+    """Intercept `TTSSpeakFrame` and speak from storage when the line exists."""
+
+    def __init__(
+        self,
+        *,
+        app_settings: Settings,
+        language: str,
+        ledger: SessionLedger | None = None,
+        storage: ObjectStorage | None = None,
+        enabled: bool = True,
+        **kwargs,
+    ) -> None:
+        super().__init__(**kwargs)
+        self._app_settings = app_settings
+        self._language = language
+        self._ledger = ledger
+        self._storage = storage or get_object_storage()
+        self._enabled = enabled
+        self._cache: OrderedDict[str, TTSClip] = OrderedDict()
+        self._queue: asyncio.Queue[TTSClip] = asyncio.Queue()
+        self._worker: asyncio.Task | None = None
+        self._playing = False
+        self._interrupted = False
+
+    async def process_frame(self, frame: Frame, direction: FrameDirection) -> None:
+        if isinstance(frame, TTSSpeakFrame):
+            clip = await self._clip_for(frame.text) if self._enabled else None
+            if clip is not None:
+                self._count(frame.text, cached=True)
+                if self._worker is None:
+                    self._worker = asyncio.create_task(self._drain())
+                self._queue.put_nowait(clip)
+                return
+            self._count(frame.text, cached=False)
+        elif isinstance(frame, InterruptionFrame):
+            self._interrupted = True
+            self._playing = False
+            self._drain_queue()
+        elif isinstance(frame, (EndFrame, CancelFrame)):
+            await self._shutdown()
+
+        await super().process_frame(frame, direction)
+
+    def _count(self, text: str, *, cached: bool) -> None:
+        if self._ledger is not None:
+            self._ledger.count_speech(text, cached=cached)
+
+    async def _clip_for(self, text: str) -> TTSClip | None:
+        key = (text or "").strip()
+        if not key:
+            return None
+        cached = self._cache.get(key)
+        if cached is not None:
+            self._cache.move_to_end(key)
+            return cached
+        clip = await lookup_clip(key, self._language, self._app_settings, self._storage)
+        if clip is None:
+            return None
+        self._cache[key] = clip
+        if len(self._cache) > CACHE_SIZE:
+            self._cache.popitem(last=False)
+        return clip
+
+    def _drain_queue(self) -> None:
+        while not self._queue.empty():
+            try:
+                self._queue.get_nowait()
+                self._queue.task_done()
+            except asyncio.QueueEmpty:
+                break
+
+    async def _emit(self, frame: Frame) -> None:
+        # Deliberately the base method: `TTSService.push_frame` expects an audio
+        # context that this clip does not have.
+        await FrameProcessor.push_frame(self, frame, FrameDirection.DOWNSTREAM)
+
+    async def _drain(self) -> None:
+        try:
+            while True:
+                clip = await self._queue.get()
+                try:
+                    self._interrupted = False
+                    await self._play(clip)
+                finally:
+                    self._queue.task_done()
+        except asyncio.CancelledError:
+            return
+
+    async def _play(self, clip: TTSClip) -> None:
+        self._playing = True
+        loop = asyncio.get_running_loop()
+        started_at = loop.time()
+        samples_per_chunk = max(1, int(clip.sample_rate * CHUNK_MS / 1000))
+        await self._emit(TTSStartedFrame())
+        try:
+            for offset in range(0, len(clip.pcm), samples_per_chunk):
+                if self._interrupted or not self._playing:
+                    return
+                chunk = clip.pcm[offset : offset + samples_per_chunk]
+                await self._emit(
+                    TTSAudioRawFrame(
+                        audio=chunk.tobytes(),
+                        sample_rate=clip.sample_rate,
+                        num_channels=1,
+                    )
+                )
+                played = (offset + len(chunk)) / max(1, clip.sample_rate)
+                delay = started_at + played - loop.time()
+                if delay > 0:
+                    await asyncio.sleep(delay)
+        except asyncio.CancelledError:
+            return
+        finally:
+            self._playing = False
+            if not self._interrupted:
+                await self._emit(TTSStoppedFrame())
+
+    async def _shutdown(self) -> None:
+        self._interrupted = True
+        self._playing = False
+        self._drain_queue()
+        if self._worker is not None:
+            self._worker.cancel()
+            try:
+                await self._worker
+            except asyncio.CancelledError:
+                pass
+            self._worker = None
+        self._cache.clear()

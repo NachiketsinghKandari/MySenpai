@@ -1,0 +1,382 @@
+"""Pre-synthesized tutor speech, addressed by its text.
+
+A line of tutor speech is a pure function of ``(text, language, voice, model,
+pace)``. That makes it cacheable across every chapter and every child. The
+compiler in `app.prewarm` fills this table once a day; the live pipeline reads
+it and only falls back to Sarvam when a line has never been compiled (a name,
+a number, a coaching line assembled at runtime).
+
+Each asset also carries word spans. They are recovered from the audio at build
+time, so replaying one word is a byte range on a stored file rather than a new
+synthesis call.
+"""
+
+from __future__ import annotations
+
+import array
+import asyncio
+import base64
+import hashlib
+import io
+import logging
+import re
+import sys
+import tempfile
+import wave
+from dataclasses import dataclass
+from pathlib import Path
+
+import httpx
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+
+from ..config import Settings
+from ..db import SessionLocal
+from ..models import TTSAsset, new_id
+from .object_storage import ObjectStorage, get_object_storage
+from .sarvam import TTS_URL, SarvamError
+from .speech_text import pause_parts
+from .voice_catalog import language_code_for, pace_for, voice_for
+from .word_timing import word_spans
+
+logger = logging.getLogger(__name__)
+
+SAMPLE_RATE = 24000
+MAX_CHARS = 2400
+ASSET_VERSION = "wav24-v1"
+
+
+def normalize_text(text: str) -> str:
+    return re.sub(r"\s+", " ", (text or "").strip())
+
+
+def asset_identity(text: str, language: str, settings: Settings) -> tuple[str, str, str, float]:
+    """The four values that change how a line sounds."""
+    voice = voice_for(language, settings.sarvam_tts_speaker)
+    language_code = language_code_for(language, settings.sarvam_tts_language)
+    pace = pace_for(language, settings)
+    return voice, language_code, settings.sarvam_tts_model, pace
+
+
+def cache_key(text: str, language: str, settings: Settings) -> str:
+    voice, language_code, model, pace = asset_identity(text, language, settings)
+    raw = "|".join(
+        [
+            ASSET_VERSION,
+            normalize_text(text),
+            language,
+            voice,
+            language_code,
+            model,
+            f"{pace:.2f}",
+            str(SAMPLE_RATE),
+        ]
+    )
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:40]
+
+
+def asset_key(cache_key_value: str) -> str:
+    return f"tts/{cache_key_value[:2]}/{cache_key_value}.wav"
+
+
+def _decode_wav(data: bytes) -> tuple[array.array, int]:
+    with wave.open(io.BytesIO(data), "rb") as handle:
+        if handle.getnchannels() != 1 or handle.getsampwidth() != 2:
+            raise SarvamError("TTS returned more than one channel or a non-16-bit clip.")
+        rate = handle.getframerate()
+        raw = handle.readframes(handle.getnframes())
+    samples = array.array("h")
+    samples.frombytes(raw)
+    if sys.byteorder == "big":
+        samples.byteswap()
+    return samples, rate
+
+
+def encode_wav(samples: array.array, sample_rate: int) -> bytes:
+    if sys.byteorder == "big":
+        samples = array.array("h", samples)
+        samples.byteswap()
+    buffer = io.BytesIO()
+    with wave.open(buffer, "wb") as handle:
+        handle.setnchannels(1)
+        handle.setsampwidth(2)
+        handle.setframerate(sample_rate)
+        handle.writeframes(samples.tobytes())
+    return buffer.getvalue()
+
+
+def clip_duration_ms(samples: array.array, sample_rate: int) -> int:
+    if sample_rate <= 0:
+        return 0
+    return round((len(samples) / sample_rate) * 1000)
+
+
+@dataclass(frozen=True)
+class TTSClip:
+    cache_key: str
+    text: str
+    language: str
+    sample_rate: int
+    duration_ms: int
+    words: list[dict]
+    wav: bytes
+    pcm: array.array
+
+    def word(self, index: int) -> dict | None:
+        if 0 <= index < len(self.words):
+            return self.words[index]
+        return None
+
+    def slice_wav(
+        self,
+        start_ms: int,
+        end_ms: int,
+        *,
+        lead_ms: int = 90,
+        tail_ms: int = 120,
+    ) -> bytes:
+        """One word (or phrase), with a little air so it does not clip."""
+        start = max(0, int(start_ms) - lead_ms)
+        end = min(self.duration_ms, int(end_ms) + tail_ms)
+        if end <= start:
+            end = min(self.duration_ms, start + 200)
+        first = int(start * self.sample_rate / 1000)
+        last = max(first + 1, int(end * self.sample_rate / 1000))
+        return encode_wav(self.pcm[first:last], self.sample_rate)
+
+
+def _row_to_clip(row: TTSAsset, data: bytes) -> TTSClip | None:
+    try:
+        samples, rate = _decode_wav(data)
+    except Exception:  # noqa: BLE001 - a broken object must read as a miss
+        logger.warning("Stored TTS asset %s is not a readable WAV", row.cache_key)
+        return None
+    return TTSClip(
+        cache_key=row.cache_key,
+        text=row.text,
+        language=row.language,
+        sample_rate=rate,
+        duration_ms=row.duration_ms or clip_duration_ms(samples, rate),
+        words=list(row.words or []),
+        wav=data,
+        pcm=samples,
+    )
+
+
+def _load_row(key: str) -> TTSAsset | None:
+    with SessionLocal() as db:
+        return db.scalar(
+            select(TTSAsset).where(
+                TTSAsset.cache_key == key,
+                TTSAsset.status == "ready",
+            )
+        )
+
+
+async def lookup_clip(
+    text: str,
+    language: str,
+    settings: Settings,
+    storage: ObjectStorage | None = None,
+) -> TTSClip | None:
+    """Return the stored clip for this exact line, or None on a miss."""
+    text = normalize_text(text)
+    if not text or len(text) > MAX_CHARS:
+        return None
+    key = cache_key(text, language, settings)
+    row = await asyncio.to_thread(_load_row, key)
+    if row is None:
+        return None
+    storage = storage or get_object_storage()
+    data = await storage.get_bytes(row.object_key)
+    if not data:
+        # The row and the object disagree; treat it as a miss and let the
+        # compiler repair it rather than serving a broken clip.
+        return None
+    return _row_to_clip(row, data)
+
+
+async def synthesize_wav(text: str, language: str, settings: Settings) -> bytes:
+    voice, language_code, model, pace = asset_identity(text, language, settings)
+    payload = {
+        "text": normalize_text(text)[:MAX_CHARS],
+        "model": model,
+        "speaker": voice,
+        "language_code": language_code,
+        "pace": pace,
+        "output_audio_codec": "wav",
+        "speech_sample_rate": SAMPLE_RATE,
+        "enable_preprocessing": True,
+    }
+    async with httpx.AsyncClient(timeout=60.0) as client:
+        response = None
+        for attempt in range(3):
+            response = await client.post(
+                TTS_URL,
+                headers={"api-subscription-key": settings.sarvam_api_key or ""},
+                json=payload,
+            )
+            if response.status_code != 429 and response.status_code < 500:
+                break
+            # The daily run can outpace the per-minute quota on a large bank;
+            # back off rather than leaving half a chapter uncompiled.
+            await asyncio.sleep(1.5 * (attempt + 1))
+    if response is None or response.status_code >= 400:
+        raise SarvamError(
+            f"Sarvam TTS failed ({response.status_code}): {response.text[:300]}"
+        )
+    audios = (response.json() or {}).get("audios") or []
+    if not audios:
+        raise SarvamError("Sarvam TTS returned no audio.")
+    return base64.b64decode(audios[0])
+
+
+async def ensure_asset(
+    text: str,
+    language: str,
+    settings: Settings,
+    storage: ObjectStorage | None = None,
+) -> TTSAsset:
+    """Compile one line if it is missing. Idempotent and safe to re-run."""
+    text = normalize_text(text)
+    if not text:
+        raise ValueError("Cannot compile an empty line.")
+    voice, _language_code, model, pace = asset_identity(text, language, settings)
+    key = cache_key(text, language, settings)
+
+    existing = await asyncio.to_thread(_load_row, key)
+    if existing is not None:
+        return existing
+
+    storage = storage or get_object_storage()
+    if storage.backend == "off":
+        raise SarvamError("Object storage is off; a TTS asset cannot be stored.")
+
+    wav = await synthesize_wav(text, language, settings)
+    samples, rate = _decode_wav(wav)
+    duration = clip_duration_ms(samples, rate)
+    spans = word_spans(text.split(), duration, list(samples), rate)
+    words = [span.as_dict() for span in spans]
+    object_key = asset_key(key)
+
+    with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as handle:
+        handle.write(wav)
+        temp_path = Path(handle.name)
+    try:
+        await storage.put_file(object_key, temp_path, "audio/wav")
+    finally:
+        temp_path.unlink(missing_ok=True)
+
+    row = TTSAsset(
+        id=new_id("tts"),
+        cache_key=key,
+        text=text,
+        language=language,
+        voice=voice,
+        model=model,
+        pace=pace,
+        object_key=object_key,
+        storage_backend=storage.backend,
+        media_type="audio/wav",
+        sample_rate=rate,
+        duration_ms=duration,
+        byte_size=len(wav),
+        words=words,
+        status="ready",
+    )
+    try:
+        with SessionLocal() as db:
+            db.add(row)
+            db.commit()
+            db.refresh(row)
+    except IntegrityError:
+        # Another worker compiled the same line first. Keep its row.
+        with SessionLocal() as db:
+            stored = db.scalar(select(TTSAsset).where(TTSAsset.cache_key == key))
+            if stored is not None:
+                return stored
+        raise
+    return row
+
+
+def spoken_lines(question, language: str) -> list[str]:
+    """Every static line a question needs, split the way the tutor speaks it."""
+    from .dialogue import chunk_labels, hint_text, question_text
+
+    lines: list[str] = []
+    prompt = question_text(question, language)
+    lines.extend(pause_parts(prompt))
+    hint = hint_text(question, language)
+    if hint and hint != prompt:
+        lines.extend(pause_parts(hint))
+    answer = getattr(question, "expected_answer", "") or ""
+    if answer:
+        lines.append(answer)
+    for label in chunk_labels(question):
+        if label:
+            lines.append(label)
+    return [line for line in (normalize_text(item) for item in lines) if line]
+
+
+async def prewarm_chapter(
+    chapter_id: str,
+    settings: Settings,
+    storage: ObjectStorage | None = None,
+    *,
+    dry_run: bool = False,
+) -> dict:
+    """Compile every static line of one chapter and report what is missing."""
+    from ..models import Chapter, Question
+
+    storage = storage or get_object_storage()
+    with SessionLocal() as db:
+        chapter = db.get(Chapter, chapter_id)
+        if chapter is None:
+            raise ValueError(f"Unknown chapter: {chapter_id}")
+        language = chapter.language or "en"
+        questions = list(
+            db.scalars(
+                select(Question)
+                .where(Question.chapter_id == chapter_id)
+                .order_by(Question.number)
+            ).all()
+        )
+        texts: list[str] = []
+        for question in questions:
+            texts.extend(spoken_lines(question, language))
+
+    unique: list[str] = []
+    seen: set[str] = set()
+    for text in texts:
+        key = cache_key(text, language, settings)
+        if key in seen:
+            continue
+        seen.add(key)
+        unique.append(text)
+
+    missing: list[str] = []
+    for text in unique:
+        row = await asyncio.to_thread(_load_row, cache_key(text, language, settings))
+        if row is None:
+            missing.append(text)
+
+    compiled = 0
+    failed: list[str] = []
+    if not dry_run:
+        for text in missing:
+            try:
+                await ensure_asset(text, language, settings, storage)
+                compiled += 1
+            except Exception as exc:  # noqa: BLE001 - one bad line must not stop the chapter
+                logger.warning("Could not compile %r: %s", text[:60], exc)
+                failed.append(text)
+
+    return {
+        "chapter_id": chapter_id,
+        "language": language,
+        "lines": len(unique),
+        "missing": len(missing),
+        "compiled": compiled,
+        "failed": failed,
+        "chars": sum(len(text) for text in missing),
+    }

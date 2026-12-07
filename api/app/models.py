@@ -3,7 +3,17 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from uuid import uuid4
 
-from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    DateTime,
+    Float,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .db import Base
@@ -137,6 +147,40 @@ class Question(Base):
     chapter: Mapped[Chapter] = relationship(back_populates="questions")
 
 
+class TTSAsset(Base):
+    """One pre-synthesized line of tutor speech.
+
+    The row is content-addressed: the cache key hashes the exact text plus the
+    voice, model and pace, so the same line is stored once no matter how many
+    chapters or sessions say it. `words` holds ``[{i, w, s, e}]`` in
+    milliseconds, which is what lets the app replay a single word from the
+    stored clip instead of synthesizing it again.
+    """
+
+    __tablename__ = "tts_assets"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("tts"))
+    cache_key: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    text: Mapped[str] = mapped_column(Text)
+    language: Mapped[str] = mapped_column(String(20), index=True)
+    voice: Mapped[str] = mapped_column(String(80))
+    model: Mapped[str] = mapped_column(String(60))
+    pace: Mapped[float] = mapped_column(Float, default=1.0)
+    object_key: Mapped[str] = mapped_column(String(255))
+    storage_backend: Mapped[str] = mapped_column(String(20), default="local")
+    media_type: Mapped[str] = mapped_column(String(40), default="audio/wav")
+    sample_rate: Mapped[int] = mapped_column(Integer, default=24000)
+    duration_ms: Mapped[int] = mapped_column(Integer, default=0)
+    byte_size: Mapped[int] = mapped_column(Integer, default=0)
+    words: Mapped[list] = mapped_column(JSON, default=list)
+    status: Mapped[str] = mapped_column(String(20), default="ready")  # ready | failed
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow
+    )
+
+
 class Assignment(Base):
     __tablename__ = "assignments"
 
@@ -163,6 +207,10 @@ class LearningSession(Base):
     current_question_index: Mapped[int] = mapped_column(Integer, default=0)
     summary: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     xp_earned: Mapped[int] = mapped_column(Integer, default=0)
+    # What the session actually cost, in rupees, with the per-minute rate. It
+    # is written once when the socket closes so the price of a lesson is a
+    # measured number rather than an estimate from a pricing page.
+    cost: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 

@@ -75,6 +75,7 @@ def init_db() -> None:
     _ensure_classroom_invite_columns()
     _ensure_enrollment_state_columns()
     _ensure_progress_chunk_columns()
+    _ensure_session_cost_column()
 
 
 def _ensure_question_language_columns() -> None:
@@ -246,6 +247,25 @@ def _ensure_enrollment_state_columns() -> None:
                 "WHERE source IS NULL OR source = ''"
             )
         )
+
+
+def _ensure_session_cost_column() -> None:
+    """Add the measured session cost to older databases.
+
+    Written once when the voice socket closes. Null means the session has not
+    been priced yet, not "free".
+    """
+    with engine.begin() as connection:
+        existing = {
+            row[1]
+            for row in connection.execute(
+                text("PRAGMA table_info('learning_sessions')")
+            ).all()
+        }
+        if "cost" not in existing:
+            connection.execute(
+                text("ALTER TABLE learning_sessions ADD COLUMN cost JSON")
+            )
 
 
 def _ensure_progress_chunk_columns() -> None:

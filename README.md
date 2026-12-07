@@ -67,6 +67,53 @@ child to type instead, which is the "key not set" behaviour the brief wants.
 Voice also needs a secure context: `https://` or `localhost`, never a plain
 `http://` IP address.
 
+## The cost of a lesson
+
+Every voice session writes a measured price to `learning_sessions.cost` and
+logs one line when the socket closes:
+
+```
+Session ses-… cost: 0.34 INR (0.11 INR/min): tts 0.00 (saved 0.42),
+stt 0.28 for 34.2s, llm 0.05 over 1 calls
+```
+
+`GET /api/sessions/{id}` returns the same object as `cost`. The useful number is
+**₹/minute**, not ₹/question: a chapter with six short turns and one with two
+long answers are only comparable that way. The rate card is in `.env.example`
+(`*_INR_*`); override it when a provider contract changes.
+
+Two things keep it low:
+
+1. **Stored speech.** `python -m app.prewarm` compiles every static line of the
+   question bank — prompt, hint, model answer and each recall chunk — into one
+   WAV per line, addressed by the hash of its text, voice and pace. A line is
+   synthesized once for the whole product, not once per child. The compiler also
+   records word start/end times, so a stuck word is replayed by seeking inside
+   the stored clip (`GET /api/voice/word?question_id=…&index=…`) instead of
+   paying for another synthesis. Run it once a day; a second run in the same day
+   synthesizes nothing:
+
+   ```bash
+   cd api && python -m app.prewarm --dry-run   # what is missing, ₹0 spent
+   cd api && python -m app.prewarm             # compile the missing lines
+   ```
+
+   A line that is not compiled — a name, a number, a runtime coaching sentence —
+   still falls through to Sarvam. The cache is a fast path, never a dependency.
+
+2. **Speech-gated listening.** The microphone stays open for barge-in, but only
+   the child's speech (plus a ~2.8 s endpointing tail) is forwarded to Deepgram
+   or Sarvam. The tutor's own voice and the silence between turns are no longer
+   billed, and the local Silero VAD still sees every frame, so interrupting the
+   tutor works exactly as before. `STT_GATE_ENABLED=false` restores the old
+   always-streaming behaviour.
+
+Production cron (03:00 daily, one-shot container):
+
+```cron
+0 3 * * * cd /srv/mysenpai && docker compose run --rm api python -m app.prewarm
+```
+
 ## Verify it
 
 ```bash

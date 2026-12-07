@@ -40,6 +40,7 @@ from ..models import (
     utcnow,
 )
 from ..serializers import chapter_summary, progress_out, question_out, session_state
+from .speech_text import pause_parts as _pause_parts
 from ..services.coaching import (
     advance_message,
     copy_for,
@@ -192,26 +193,14 @@ def same_turn_text(candidate: str, graded: str) -> bool:
     return len(left_set & right_set) / max(len(left_set), len(right_set)) >= 0.85
 
 
-_PAUSE_BREAK = re.compile(r"^(.{1,72}?[.!?])\s+(.+)$")
-
-
 def pause_parts(text: str) -> list[str]:
     """Split one spoken line at a single natural beat.
 
-    Sarvam gives a short breath at a full stop but runs a lead-in straight into
-    the question ("You have nitrogen. What about..."). Sending the two halves as
-    separate speech frames and waiting between them makes that beat audible
-    without turning every sentence into a dramatic pause. A long first sentence
-    is left alone; only a short lead-in earns the extra silence.
+    The implementation lives in `speech_text` so the offline audio compiler
+    splits exactly the same way. Kept as a module-level alias because the tutor
+    and its tests call it here.
     """
-    text = (text or "").strip()
-    match = _PAUSE_BREAK.match(text)
-    if not match:
-        return [text]
-    head, tail = match.group(1).strip(), match.group(2).strip()
-    if not tail or len(head.split()) > 9:
-        return [text]
-    return [head, tail]
+    return _pause_parts(text)
 
 
 class WebSocketTTSSink(FrameProcessor):
@@ -301,6 +290,7 @@ class TutorProcessor(FrameProcessor):
         turn_silence_s: float = 2.0,
         idle_coach_s: float = 6.0,
         on_question_start: Callable[[str, int], None] | None = None,
+        ledger=None,
         **kwargs,
     ) -> None:
         super().__init__(**kwargs)
@@ -313,6 +303,10 @@ class TutorProcessor(FrameProcessor):
         self.turn_silence_s = turn_silence_s
         self.idle_coach_s = idle_coach_s
         self.on_question_start = on_question_start
+        self.ledger = ledger
+        # The speech gate opens and closes with playback. Wired by the router;
+        # None keeps the tutor usable in tests.
+        self.on_speaking_changed: Callable[[bool], None] | None = None
         self.tutor_name = get_settings().tutor_name
         self.chapter = db.get(Chapter, session.chapter_id)
         if not self.chapter:
@@ -472,6 +466,15 @@ class TutorProcessor(FrameProcessor):
                 logger.exception("Could not flush buffered turns before close")
                 self.db.rollback()
             self.db.close()
+
+    async def save_cost(self, cost: dict) -> None:
+        """Write the measured price of this session before the DB closes."""
+
+        def write() -> None:
+            self.session.cost = cost
+            self.db.commit()
+
+        await self._run_db(write)
 
     async def save_transcript(self) -> None:
         """Upload transcript.json + .txt before this DB session closes."""
@@ -943,6 +946,9 @@ class TutorProcessor(FrameProcessor):
         # second pause body must not start its own model call while this one is
         # still in flight.
         self._last_coach_at = started
+        ledger = getattr(self, "ledger", None)
+        if ledger is not None:
+            ledger.count_llm()
         correction = await check_comparison_mistake(
             question,
             heard,
@@ -1296,6 +1302,9 @@ class TutorProcessor(FrameProcessor):
         self._cancel_playback_end()
         self._cancel_live_coach()
         self._cancel_idle()
+        notify = getattr(self, "on_speaking_changed", None)
+        if notify:
+            notify(True)
 
     def on_assistant_finished(self, duration_s: float = 0.0, lead_s: float = 0.0) -> None:
         """TTS stopped *generating*; the browser is still playing the clip.
@@ -1340,6 +1349,9 @@ class TutorProcessor(FrameProcessor):
         self._playback_task = None
         self._assistant_speaking = False
         self._assistant_stopped_at = time.monotonic()
+        notify = getattr(self, "on_speaking_changed", None)
+        if notify:
+            notify(False)
         # A nudge spoken over a pause must not eat the turn it answered. If the
         # child's final already arrived, grade it once Tara is quiet.
         if self._pending_stt and not self._vad_speaking:
@@ -1407,6 +1419,9 @@ class TutorProcessor(FrameProcessor):
         self._assistant_stopped_at = time.monotonic()
         self._playback_ends_at = time.monotonic()
         self._last_spoken_at = self._playback_ends_at
+        notify = getattr(self, "on_speaking_changed", None)
+        if notify:
+            notify(False)
         if self._advance_after_reveal:
             # The question is already closed. Do not leave the child looking at
             # a stopped reveal; move on a beat after the interruption.
