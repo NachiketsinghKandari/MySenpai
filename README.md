@@ -322,9 +322,11 @@ the prompt-lab history.
    is the deterministic ladder, `app/src/pages/RecitePage.tsx` is the student
    voice surface, `app/src/styles.css` and `app/src/learn.css` are the design
    system. UI changes follow `AGENTS.md`.
-6. **Before calling it finished:** `cd api && pytest -q`, `cd app && npm run
-   build`, `node .opencode/skills/interface-craft/scripts/audit-ui.mjs`, and
-   `python3 scripts/smoke.py`.
+6. **Before calling it finished:** `./scripts/gate.sh` (pyflakes, backend
+   tests with a timeout, `npm ci`, build and frontend tests), then
+   `node .opencode/skills/interface-craft/scripts/audit-ui.mjs` and
+   `python3 scripts/smoke.py`. CI runs the same gate on Python 3.11/3.13 and
+   Node 22.
 
 ## Pull request notes
 
