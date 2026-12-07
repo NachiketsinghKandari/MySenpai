@@ -47,7 +47,6 @@ from ..services.coaching import (
     is_stop_request,
     nudge_budget,
     remaining_message,
-    remaining_parts,
     silence_may_advance,
 )
 from ..services.comparison_coach import check_comparison_mistake
@@ -567,6 +566,7 @@ class TutorProcessor(FrameProcessor):
         echo_reference: bool = True,
         pause_s: float = 0.0,
         parts: list[str] | None = None,
+        repeatable: bool = False,
     ) -> None:
         text = (text or "").strip()
         if not text:
@@ -580,7 +580,7 @@ class TutorProcessor(FrameProcessor):
         else:
             # Any coaching/feedback line is something the child may repeat.
             key = normalize(text)
-            if key in self._said_lines:
+            if key in self._said_lines and not repeatable:
                 logger.info("Skipped repeated coach line: %r", text[:60])
                 return
             self._said_lines.add(key)
@@ -1075,12 +1075,6 @@ class TutorProcessor(FrameProcessor):
             missing=missing,
             language=self.session.language,
         )
-        parts = remaining_parts(
-            question,
-            landed=landed,
-            missing=missing,
-            language=self.session.language,
-        )
         if not line:
             return
         if normalize(line) in self._said_lines:
@@ -1111,7 +1105,7 @@ class TutorProcessor(FrameProcessor):
             pause_ms,
             line,
         )
-        await self.speak(line, parts=parts, echo_reference=False, pause_s=0.3)
+        await self.speak(line, echo_reference=False, pause_s=0.3)
 
     async def handle_student_text(self, text: str, source: str = "sarvam") -> None:
         if self.session.status != "active" or self.finished:
@@ -1254,7 +1248,19 @@ class TutorProcessor(FrameProcessor):
             # repeat it when the final transcript lands. Traps, corrections,
             # completions and forced advances still get their own line.
             recent_nudge = time.monotonic() - self._pause_nudge_at < 2.5
-            same_as_last = normalize(result.assistant_text) in self._said_lines
+            # Repeating a near miss must still get a correction. The first
+            # correction may be the point's words already, so the repeat is
+            # intentional rather than a loop.
+            repeat_attempt = (
+                (result.meta.get("correction_tries") or {}).get(
+                    result.pending_label or "", 0
+                )
+                >= 2
+            )
+            same_as_last = (
+                normalize(result.assistant_text) in self._said_lines
+                and not repeat_attempt
+            )
             if same_as_last:
                 logger.info("Skipped repeated line: %r", result.assistant_text[:60])
             elif (
@@ -1265,7 +1271,10 @@ class TutorProcessor(FrameProcessor):
                 or not recent_nudge
             ):
                 await self.speak(
-                    result.assistant_text, echo_reference=False, pause_s=0.3
+                    result.assistant_text,
+                    echo_reference=False,
+                    pause_s=0.3,
+                    repeatable=repeat_attempt,
                 )
 
             if result.complete or result.advance:
@@ -1750,12 +1759,7 @@ class TutorProcessor(FrameProcessor):
                 len(missing),
                 len(landed),
             )
-            await self.speak(
-                decision.text,
-                parts=decision.parts,
-                echo_reference=False,
-                pause_s=0.3,
-            )
+            await self.speak(decision.text, echo_reference=False, pause_s=0.3)
             if decision.complete:
                 await self._run_db(
                     lambda: self._close_and_advance(

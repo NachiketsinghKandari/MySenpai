@@ -35,6 +35,7 @@ def _tutor() -> TutorProcessor:
         parts=None,
         echo_reference: bool = True,
         pause_s: float = 0.0,
+        repeatable: bool = False,
     ) -> None:
         tutor.spoken.append((text, echo_reference))
 
@@ -576,7 +577,7 @@ def test_silence_models_one_point_at_the_last_rung():
 
     asyncio.run(tutor._coach_on_silence_body())
 
-    assert tutor.spoken == [("Say it with me: plants make food.", False)]
+    assert tutor.spoken == [("plants make food", False)]
     assert tutor._readback_mode is False
     assert tutor._awaiting_echo is False
     assert tutor._coach_steps[question.id] == 3
@@ -716,7 +717,7 @@ def test_apply_student_turn_escalates_after_a_named_nudge():
 
     assert result.meta["coach_step"] == 3
     assert "awaiting_echo" not in result.meta
-    assert result.assistant_text.startswith("मेरे साथ कहो")
+    assert result.assistant_text == "हामिद"
     assert "?" not in result.assistant_text
 
 

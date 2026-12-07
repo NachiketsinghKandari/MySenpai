@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 from collections import Counter
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any
 
 from .recast import build_recast, finish_line
@@ -242,19 +242,16 @@ _COPY: dict[str, dict[str, str]] = {
         # question that has that term as its answer reads as a contradiction
         # ("Chimta? What did he buy?"), so a cue line carries only the cue.
         "cue_only": "{cue}",
-        "rung2": "What about {term}?",
-        "repeat": "You said that twice. {cue}",
-        "model_chunk": "Say it with me: {model}.",
+        "rung2": "{term}",
+        "repeat": "{term}",
+        "model_chunk": "{model}",
         "needs_practice": "Let's keep this point for practice. Next question.",
         "advance": "Let's move on. Practise {items} next time.",
         "advance_generic": "Let's move on. We will practise this one again.",
-        "too_short": "What about {term}?",
-        "remaining": "You have {items}. What about {term}?",
-        # The spoken playlist says the prefix, then each landed point, then the
+        "too_short": "{term}",
+        "remaining": "{term}",
         # ask. Keeping the three as separate clips lets all of them be
-        # pre-synthesized.
-        "remaining_prefix": "You have:",
-        "remaining_bare": "What about {term}?",
+        "remaining_bare": "{term}",
         "complete": "That's right — you explained it fully.",
         "stop": "Okay. Let's stop here.",
         "try_again": "Let's try that again.",
@@ -268,16 +265,15 @@ _COPY: dict[str, dict[str, str]] = {
             "Aaram se bolo, main madad karungi."
         ),
         "cue_only": "{cue}",
-        "rung2": "{term}?",
-        "repeat": "Aapne wahi do baar kaha. {cue}",
-        "model_chunk": "Mere saath kaho: {model}.",
+        "rung2": "{term}",
+        "repeat": "{term}",
+        "model_chunk": "{model}",
         "needs_practice": "Ise abhyas ke liye rakh lete hain. Agla sawaal.",
         "advance": "Aage badhte hain. Agli baar {items} ka abhyas karna.",
         "advance_generic": "Aage badhte hain. Ise agli baar phir karenge.",
-        "too_short": "{term}?",
-        "remaining": "Aapne {items} kaha. {term}?",
-        "remaining_prefix": "Aapne kaha:",
-        "remaining_bare": "{term}?",
+        "too_short": "{term}",
+        "remaining": "{term}",
+        "remaining_bare": "{term}",
         "complete": "Sahi hai — aapne poora samjhaya.",
         "stop": "Theek hai. Yahan rukte hain.",
         "try_again": "Chalo phir se koshish karein.",
@@ -291,15 +287,15 @@ _COPY: dict[str, dict[str, str]] = {
             "आराम से बोलो, मैं मदद करूँगी।"
         ),
         "cue_only": "{cue}",
-        "rung2": "{term}?",
-        "repeat": "आपने वही दो बार कहा। {cue}",
-        "model_chunk": "मेरे साथ कहो: {model}।",
+        "rung2": "{term}",
+        "repeat": "{term}",
+        "model_chunk": "{model}",
         "needs_practice": "इसे अभ्यास के लिए रख लेते हैं। अगला सवाल।",
         "advance": "आगे बढ़ते हैं। अगली बार {items} का अभ्यास करना।",
         "advance_generic": "आगे बढ़ते हैं। इसे अगली बार फिर करेंगे।",
-        "too_short": "{term}?",
-        "remaining": "{term}?",
-        "remaining_bare": "{term}?",
+        "too_short": "{term}",
+        "remaining": "{term}",
+        "remaining_bare": "{term}",
         "complete": "सही है — आपने पूरा समझाया।",
         "stop": "ठीक है। यहीं रुकते हैं।",
         "try_again": "चलो फिर से कोशिश करें।",
@@ -313,15 +309,15 @@ _COPY: dict[str, dict[str, str]] = {
             "घाई नको, मी मदत करते."
         ),
         "cue_only": "{cue}",
-        "rung2": "{term}?",
-        "repeat": "तुम्ही तेच दोन वेळा म्हणालात. {cue}",
-        "model_chunk": "माझ्यासोबत म्हणा: {model}.",
+        "rung2": "{term}",
+        "repeat": "{term}",
+        "model_chunk": "{model}",
         "needs_practice": "हे सरावासाठी ठेवूया. पुढचा प्रश्न.",
         "advance": "पुढे जाऊया. पुढच्या वेळी {items} चा सराव करा.",
         "advance_generic": "पुढे जाऊया. हे पुढच्या वेळी पुन्हा करू.",
-        "too_short": "{term}?",
-        "remaining": "{term}?",
-        "remaining_bare": "{term}?",
+        "too_short": "{term}",
+        "remaining": "{term}",
+        "remaining_bare": "{term}",
         "complete": "बरोबर — तुम्ही पूर्ण समजावून सांगितले.",
         "stop": "ठीक आहे. इथे थांबूया.",
         "try_again": "चला, पुन्हा प्रयत्न करूया.",
@@ -351,9 +347,6 @@ class CoachDecision:
     advance: bool = False
     complete: bool = False
     chunk: str = ""
-    # When the line was composed from pieces that are already compiled, this
-    # is the playlist the tutor speaks instead of synthesizing `text`.
-    parts: list[str] = field(default_factory=list)
 
 
 def is_too_short(text: str) -> bool:
@@ -601,11 +594,16 @@ def decide(
 ) -> CoachDecision:
     """Pick the next spoken line for a stalled turn.
 
+    A correction says the point's own words and nothing else. "You have...
+    What about..." was a second sentence wrapped around one word, and a child
+    who is already unsure does not need the wrapper. The first ask is the one
+    exception: with nothing landed there is no deviation to correct yet, so a
+    cue question is still the right opening.
+
     `step` is how many coaching turns this question has already had. One rung
     per stalled turn; the ladder is capped so a stuck child is never
     interrogated.
     """
-    copy = copy_for(language)
     index = _chunk_index(question)
     step = max(0, int(step))
 
@@ -614,9 +612,6 @@ def decide(
 
     budget = nudge_budget(missing)
     first = spoken_of(index, missing[0])
-    # The hint describes the first key point only. Attaching it to a different
-    # missing point appends an unrelated phrase ("Next: Candles. objects that
-    # give out light").
     first_label = next(iter(index), "")
     if normalize(missing[0]) != normalize(first_label):
         default_cue = ""
@@ -631,90 +626,46 @@ def decide(
         default_cue if normalize(target_label) == normalize(first_label) else "",
     )
 
-    # Help is the strongest signal: model the exact point now. The child repeats
-    # that point, not the whole answer; the rest of the answer is already
-    # tracked and asking for it again was the loop this replaced.
+    # Help is the strongest signal: say the exact point. The child repeats it,
+    # not the whole answer; the rest is already tracked.
     if reason == "explicit_help":
         return CoachDecision(
-            text=copy["model_chunk"].format(model=first) if first else "",
+            text=first,
             step=budget + 1,
             reason="explicit_help",
             chunk=missing[0],
         )
 
     if step >= budget:
-        if not first:
-            return CoachDecision(text="", step=budget + 1, reason="capped")
-        # The nudge budget is spent. Model this point and wait for the child to
-        # say it, then continue from the next point.
+        # The nudge budget is spent. Say the point and wait for the child to
+        # repeat it, then continue from the next point.
         return CoachDecision(
-            text=copy["model_chunk"].format(model=first),
+            text=first,
             step=budget + 1,
             reason="capped",
             chunk=missing[0],
         )
 
-    if step > 0:
+    if step > 0 or repeated is not None or landed:
         return CoachDecision(
-            text=copy["rung2"].format(term=target),
-            step=step + 1,
-            reason=reason,
+            text=target,
+            step=step + 1 if step > 0 else 1,
+            reason="repeated" if repeated is not None else reason,
         )
-
-    if repeated is not None:
-        # Reflect the repetition without naming the word again: saying the
-        # answer term and then asking its question is the contradiction this
-        # ladder must never produce.
-        text = (
-            copy["repeat"].format(cue=cue)
-            if cue
-            else copy["remaining_bare"].format(term=target)
-        )
-        return CoachDecision(text=text, step=1, reason="repeated")
-
-    if landed:
-        # A cue line asks only the question. Naming the next point here and
-        # then asking its cue is the "Chimta? What did he buy?" contradiction.
-        if cue:
-            return CoachDecision(
-                text=copy["cue_only"].format(cue=cue), step=1, reason=reason
-            )
-        text = _fit_items(
-            copy,
-            "remaining",
-            landed[-2:],
-            index,
-            language=language,
-            term=target,
-        )
-        if text:
-            return CoachDecision(
-                text=text,
-                step=1,
-                reason=reason,
-                parts=remaining_parts(
-                    question,
-                    landed=landed,
-                    missing=missing,
-                    language=language,
-                    limit=2,
-                ),
-            )
 
     return CoachDecision(
-        text=copy["cue_only"].format(cue=cue)
-        if cue
-        else copy["remaining_bare"].format(term=target),
+        text=cue or target,
         step=1,
         reason=reason,
     )
 
 
 def too_short_message(question: Any, *, missing: list[str], language: str = "en") -> str:
-    copy = copy_for(language)
     index = _chunk_index(question)
-    first = spoken_of(index, missing[0]) if missing else ""
-    return copy["too_short"].format(term=first)
+    label = missing[0] if missing else ""
+    if not label:
+        return ""
+    return cue_of(index, label) or spoken_of(index, label)
 
 
 def remaining_message(
@@ -726,49 +677,17 @@ def remaining_message(
 ) -> str:
     """One short line naming only what the child has left to say.
 
-    This is what a 1.5 s pause gets. It never restarts the explanation and
-    never repeats a line the tutor already used.
+    This is what a 1.5 s pause gets. It never restarts the explanation, never
+    repeats a line the tutor already used, and carries no wrapper: the point's
+    words are the correction. Before the child has said anything there is no
+    deviation yet, so the cue question is the opening ask.
     """
-    copy = copy_for(language)
-    index = _chunk_index(question)
     if not missing:
         return ""
-    first = spoken_of(index, missing[0])
-    if landed:
-        items = natural_list(
-            [spoken_of(index, label) for label in landed[-1:]], language
-        )
-        return copy["remaining"].format(items=items, term=first)
-    return copy["remaining_bare"].format(term=first)
-
-
-def remaining_parts(
-    question: Any,
-    *,
-    landed: list[str],
-    missing: list[str],
-    language: str = "en",
-    limit: int = 1,
-) -> list[str]:
-    """`remaining_message` cut into clips that are already in storage.
-
-    Each part is a sentence-like unit on purpose: the TTS provider gives every
-    clip its own final intonation, so "You have:" + "sunlight" + "What about
-    water?" is read as a list rather than as one running sentence. That is the
-    price of never synthesizing the same words twice.
-    """
-    if not missing:
-        return []
-    copy = copy_for(language)
     index = _chunk_index(question)
-    term = spoken_of(index, missing[0])
-    parts: list[str] = []
-    prefix = copy.get("remaining_prefix", "")
-    if landed and prefix:
-        parts.append(prefix)
-        parts.extend(spoken_of(index, label) for label in landed[-limit:])
-    parts.append(copy["remaining_bare"].format(term=term))
-    return [part for part in parts if part.strip()]
+    if landed:
+        return spoken_of(index, missing[0])
+    return cue_of(index, missing[0]) or spoken_of(index, missing[0])
 
 
 # Copy that never takes a value. One clip per language, shared by every chapter.
@@ -785,34 +704,25 @@ FIXED_COPY_KEYS = (
 
 def fixed_lines(language: str = "en") -> list[str]:
     copy = copy_for(language)
-    lines = [copy[key] for key in FIXED_COPY_KEYS]
-    prefix = copy.get("remaining_prefix", "")
-    if prefix:
-        lines.append(prefix)
-    return [line for line in lines if line.strip()]
+    return [copy[key] for key in FIXED_COPY_KEYS if copy[key].strip()]
 
 
 def spoken_chunk_lines(question: Any, language: str = "en") -> list[str]:
-    """Every line the coaching ladder can build from one recall chunk.
+    """The point's words and its cue: every line a correction can need.
 
-    These are the lines `decide`, `too_short_message`, `model_chunk_message`
-    and `cue_of` would otherwise synthesize on the turn that needs them. They
-    are finite per question, so the daily job can compile them all.
+    The ladder, the short-answer line and the model line all speak the point
+    itself now, so one clip per point covers them. The cue is only used for the
+    opening ask, before the child has said anything.
     """
-    copy = copy_for(language)
     index = _chunk_index(question)
     lines: list[str] = []
     for label in index:
         term = spoken_of(index, label)
-        if not term:
-            continue
-        lines.append(copy["rung2"].format(term=term))
-        lines.append(copy["remaining_bare"].format(term=term))
-        lines.append(copy["too_short"].format(term=term))
-        lines.append(copy["model_chunk"].format(model=term))
+        if term:
+            lines.append(term)
         cue = cue_of(index, label)
         if cue:
-            lines.append(copy["cue_only"].format(cue=cue))
+            lines.append(cue)
     return [line for line in lines if line.strip()]
 
 
@@ -916,7 +826,6 @@ __all__ = [
     "nudge_budget",
     "recast_chunk_message",
     "remaining_message",
-    "remaining_parts",
     "silence_may_advance",
     "spoken_chunk_lines",
     "spoken_of",

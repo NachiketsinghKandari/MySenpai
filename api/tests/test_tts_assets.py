@@ -8,7 +8,7 @@ import pytest
 from app.config import Settings
 from app.db import init_db
 from app.models import Question
-from app.services.coaching import decide, remaining_parts, too_short_message
+from app.services.coaching import decide, remaining_message, too_short_message
 from app.services.object_storage import LocalObjectStorage
 from app.services.tts_assets import (
     SAMPLE_RATE,
@@ -111,40 +111,52 @@ def test_spoken_lines_match_the_tutor_segments():
     assert "uses sunlight" in lines
     assert "makes food" in lines
     # The coaching ladder is compiled too, not built at runtime.
-    assert "Say it with me: uses sunlight." in lines
-    assert "What about makes food?" in lines
+    assert "uses sunlight" in lines
+    assert "makes food" in lines
     assert "That's right — you explained it fully." in lines
     # A hint that repeats the prompt is not compiled twice.
     assert len(lines) == len(set(lines))
 
 
-def test_the_remaining_playlist_is_made_only_of_compiled_clips():
+def test_a_correction_is_only_the_point_words():
     question = Question(
         prompt="What is photosynthesis?",
         hint="Think of a kitchen.",
         expected_answer="Plants use sunlight and water to make food.",
         recall_chunks=[
-            {"label": "uses sunlight"},
-            {"label": "makes food"},
-            {"label": "releases oxygen"},
+            {"label": "uses sunlight", "cue": "What do plants catch from the sun?"},
+            {"label": "makes food", "cue": ""},
+            {"label": "releases oxygen", "cue": ""},
         ],
         key_points=[],
         traps=[],
     )
     compiled = set(spoken_lines(question, "en"))
-    parts = remaining_parts(
+
+    # Mid-answer, the tutor corrects with the missing point's words.
+    line = remaining_message(
         question,
         landed=["uses sunlight"],
         missing=["makes food"],
         language="en",
     )
-    assert parts == ["You have:", "uses sunlight", "What about makes food?"]
-    assert set(parts) <= compiled
+    assert line == "makes food"
+    assert "What about" not in line
+    assert "You have" not in line
+    assert line in compiled
+
+    # Before anything is said, the cue question is the opening ask.
+    opening = remaining_message(
+        question,
+        landed=[],
+        missing=["uses sunlight"],
+        language="en",
+    )
+    assert opening == "What do plants catch from the sun?"
+    assert opening in compiled
 
 
-def test_the_ladder_and_the_short_answer_line_are_compiled():
-    from app.services.coaching import remaining_parts
-
+def test_the_ladder_and_the_short_answer_line_are_words_only():
     question = Question(
         prompt="What is photosynthesis?",
         hint="Think of a kitchen.",
@@ -157,7 +169,7 @@ def test_the_ladder_and_the_short_answer_line_are_compiled():
         traps=[],
     )
     compiled = set(spoken_lines(question, "en"))
-    assert too_short_message(question, missing=["makes food"]) in compiled
+    assert too_short_message(question, missing=["makes food"]) == "makes food"
     for step in (0, 1):
         decision = decide(
             question,
@@ -167,8 +179,9 @@ def test_the_ladder_and_the_short_answer_line_are_compiled():
             step=step,
             language="en",
         )
-        if decision.text:
-            assert decision.text in compiled, decision.text
+        assert decision.text == "makes food"
+        assert "?" not in decision.text
+        assert decision.text in compiled
     help_decision = decide(
         question,
         landed=[],
@@ -178,7 +191,6 @@ def test_the_ladder_and_the_short_answer_line_are_compiled():
         reason="explicit_help",
         language="en",
     )
+    assert help_decision.text == "makes food"
+    assert "Say it with me" not in help_decision.text
     assert help_decision.text in compiled
-    assert remaining_parts(
-        question, landed=[], missing=["makes food"], language="hi"
-    ) == ["makes food?"]
