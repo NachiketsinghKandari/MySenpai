@@ -13,7 +13,9 @@ Two kinds of recording exist:
 Files are written to disk while the session runs; they are never accumulated
 in memory as a whole session. Upload happens when a segment closes (question
 boundary, or pipeline stop). A failed upload is kept in ``pending/`` and
-retried on the next startup.
+retried on the next startup. The metadata row is reserved before the object is
+written, and the spool is deleted only after the row reaches ``stored``, so a
+crash leaves a retryable pair instead of an orphaned object or a missing file.
 """
 
 from __future__ import annotations
@@ -56,10 +58,84 @@ class RecordedAudio:
     byte_size: int
     duration_ms: int
     sample_rate: int
-    status: str  # stored | pending | failed
+    status: str  # uploading | stored | pending | failed
     track: str = "mic"
     question_id: str | None = None
     question_number: int | None = None
+
+
+async def _upload_recording(
+    *,
+    storage: ObjectStorage,
+    path: Path,
+    result: RecordedAudio,
+    upload_timeout_s: float,
+    pending_dir: Path,
+    on_status: Callable[[RecordedAudio], Awaitable[None]] | None,
+    label: str,
+) -> Path:
+    """Persist the row, upload, persist the final status, then delete the spool.
+
+    The row must exist before the object so a crash cannot leave bytes with no
+    metadata. The spool must survive until the final row update so a database
+    blip is retried by the startup recovery job instead of losing the file.
+    """
+    if on_status is not None:
+        try:
+            result.status = "uploading"
+            await on_status(result)
+        except Exception:
+            logger.exception(
+                "Could not reserve %s metadata for %s", label, result.object_key
+            )
+            result.status = "pending"
+            return _move_to_pending(path, pending_dir)
+
+    try:
+        await asyncio.wait_for(
+            storage.put_file(result.object_key, path),
+            timeout=upload_timeout_s,
+        )
+        result.status = "stored"
+    except Exception:
+        logger.exception(
+            "%s upload failed for %s; keeping it in pending/",
+            label.capitalize(),
+            result.object_key,
+        )
+        result.status = "pending"
+        return _move_to_pending(path, pending_dir)
+
+    if on_status is not None:
+        try:
+            await on_status(result)
+        except Exception:
+            logger.exception(
+                "Could not persist %s metadata for %s", label, result.object_key
+            )
+            result.status = "pending"
+            return _move_to_pending(path, pending_dir)
+
+    path.unlink(missing_ok=True)
+    logger.info(
+        "Stored %s %s (%s, %.1fs)",
+        label,
+        result.object_key,
+        result.storage_backend,
+        result.duration_ms / 1000,
+    )
+    return path
+
+
+def _move_to_pending(path: Path, pending_dir: Path) -> Path:
+    try:
+        pending_dir.mkdir(parents=True, exist_ok=True)
+        target = pending_dir / path.name
+        path.replace(target)
+        return target
+    except Exception:
+        logger.exception("Could not move %s to pending/", path)
+        return path
 
 
 class _BaseRecorder(FrameProcessor):
@@ -79,7 +155,7 @@ class SessionAudioRecorder(_BaseRecorder):
         spool_dir: str | Path,
         upload_timeout_s: float = 20.0,
         track: str = "mic",
-        on_complete: Callable[[RecordedAudio], Awaitable[None]] | None = None,
+        on_status: Callable[[RecordedAudio], Awaitable[None]] | None = None,
         **kwargs,
     ) -> None:
         super().__init__(**kwargs)
@@ -91,7 +167,7 @@ class SessionAudioRecorder(_BaseRecorder):
         self.spool_dir = Path(spool_dir)
         self.pending_dir = self.spool_dir.parent / "pending"
         self.upload_timeout_s = upload_timeout_s
-        self.on_complete = on_complete
+        self.on_status = on_status
 
         self.spool_dir.mkdir(parents=True, exist_ok=True)
         self.path = self.spool_dir / self._spool_name(self.recording_id, self.track)
@@ -174,42 +250,16 @@ class SessionAudioRecorder(_BaseRecorder):
                 track=self.track,
             )
 
-            try:
-                await asyncio.wait_for(
-                    self.storage.put_file(self.object_key, self.path),
-                    timeout=self.upload_timeout_s,
-                )
-                result.status = "stored"
-                self.path.unlink(missing_ok=True)
-                logger.info(
-                    "Stored session audio %s (%s, %.1fs)",
-                    self.object_key,
-                    self.storage.backend,
-                    result.duration_ms / 1000,
-                )
-            except Exception:
-                logger.exception(
-                    "Audio upload failed for %s; keeping it in pending/", self.object_key
-                )
-                result.status = "pending"
-                self._move_to_pending()
-
-            if self.on_complete:
-                try:
-                    await self.on_complete(result)
-                except Exception:
-                    logger.exception("Could not persist audio metadata for %s", self.object_key)
-
+            self.path = await _upload_recording(
+                storage=self.storage,
+                path=self.path,
+                result=result,
+                upload_timeout_s=self.upload_timeout_s,
+                pending_dir=self.pending_dir,
+                on_status=self.on_status,
+                label="session audio",
+            )
             return result
-
-    def _move_to_pending(self) -> None:
-        try:
-            self.pending_dir.mkdir(parents=True, exist_ok=True)
-            target = self.pending_dir / self.path.name
-            self.path.replace(target)
-            self.path = target
-        except Exception:
-            logger.exception("Could not move %s to pending/", self.path)
 
 
 @dataclass
@@ -254,7 +304,7 @@ class QuestionAudioMixer:
         storage: ObjectStorage,
         spool_dir: str | Path,
         upload_timeout_s: float = 20.0,
-        on_complete: Callable[[RecordedAudio], Awaitable[None]] | None = None,
+        on_status: Callable[[RecordedAudio], Awaitable[None]] | None = None,
         clock: Callable[[], float] | None = None,
     ) -> None:
         self.session_id = session_id
@@ -262,7 +312,7 @@ class QuestionAudioMixer:
         self.spool_dir = Path(spool_dir)
         self.pending_dir = self.spool_dir.parent / "pending"
         self.upload_timeout_s = upload_timeout_s
-        self.on_complete = on_complete
+        self.on_status = on_status
         self.sample_rate = MIX_SAMPLE_RATE
         self._clock = clock or time.monotonic
         self.spool_dir.mkdir(parents=True, exist_ok=True)
@@ -444,39 +494,15 @@ class QuestionAudioMixer:
             question_number=segment.question_number,
         )
 
-        try:
-            await asyncio.wait_for(
-                self.storage.put_file(object_key, path),
-                timeout=self.upload_timeout_s,
-            )
-            result.status = "stored"
-            path.unlink(missing_ok=True)
-            logger.info(
-                "Stored question audio %s (%s, %.1fs)",
-                object_key,
-                self.storage.backend,
-                duration_ms / 1000,
-            )
-        except Exception:
-            logger.exception(
-                "Question audio upload failed for %s; keeping it in pending/", object_key
-            )
-            result.status = "pending"
-            self._move_to_pending(path)
-
-        if self.on_complete:
-            try:
-                await self.on_complete(result)
-            except Exception:
-                logger.exception("Could not persist audio metadata for %s", object_key)
-
-    def _move_to_pending(self, path: Path) -> None:
-        try:
-            self.pending_dir.mkdir(parents=True, exist_ok=True)
-            target = self.pending_dir / path.name
-            path.replace(target)
-        except Exception:
-            logger.exception("Could not move %s to pending/", path)
+        await _upload_recording(
+            storage=self.storage,
+            path=path,
+            result=result,
+            upload_timeout_s=self.upload_timeout_s,
+            pending_dir=self.pending_dir,
+            on_status=self.on_status,
+            label="question audio",
+        )
 
 
 class MicMixTap(FrameProcessor):

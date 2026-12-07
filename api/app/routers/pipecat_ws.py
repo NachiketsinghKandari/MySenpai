@@ -272,7 +272,7 @@ async def pipecat_voice_session(
                 spool_dir=Path(settings.storage_local_dir) / "spool",
                 upload_timeout_s=settings.audio_upload_timeout_s,
                 track="mic",
-                on_complete=save_recorded_audio,
+                on_status=save_recorded_audio,
             )
             assistant_recorder = SessionAudioRecorder(
                 session_id=session.id,
@@ -280,14 +280,14 @@ async def pipecat_voice_session(
                 spool_dir=Path(settings.storage_local_dir) / "spool",
                 upload_timeout_s=settings.audio_upload_timeout_s,
                 track="assistant",
-                on_complete=save_recorded_audio,
+                on_status=save_recorded_audio,
             )
             mixer = QuestionAudioMixer(
                 session_id=session.id,
                 storage=get_object_storage(),
                 spool_dir=Path(settings.storage_local_dir) / "spool",
                 upload_timeout_s=settings.audio_upload_timeout_s,
-                on_complete=save_recorded_audio,
+                on_status=save_recorded_audio,
             )
             mic_tap = MicMixTap(mixer)
             tts_tap = TTSMixTap(mixer)

@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import asyncio
-import math
 import struct
 import wave
 from array import array
@@ -85,15 +84,15 @@ def test_each_question_is_its_own_file_with_both_voices(tmp_path):
     clock = FakeClock()
     completed = []
 
-    async def on_complete(result) -> None:
-        completed.append(result)
+    async def on_status(result) -> None:
+        completed.append((result.question_number, result.status))
 
     mixer = QuestionAudioMixer(
         session_id="ses-test",
         storage=storage,
         spool_dir=tmp_path / "spool",
         upload_timeout_s=2,
-        on_complete=on_complete,
+        on_status=on_status,
         clock=clock,
     )
 
@@ -124,9 +123,12 @@ def test_each_question_is_its_own_file_with_both_voices(tmp_path):
     # The gap between the two turns is silence, not a compressed track.
     assert _peak(samples, rate, 0.5) == 0
 
-    assert sorted(item.question_number for item in completed) == [1, 2]
-    assert {item.question_id for item in completed} == {"qst-1", "qst-2"}
-    assert all(math.isfinite(item.duration_ms) for item in completed)
+    assert sorted(completed) == [
+        (1, "stored"),
+        (1, "uploading"),
+        (2, "stored"),
+        (2, "uploading"),
+    ]
 
 
 def test_a_short_question_does_not_upload_an_empty_file(tmp_path):
