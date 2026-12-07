@@ -44,6 +44,7 @@ os.environ["LLM_VISION_MODEL"] = ""
 os.environ["LLM_HEADERS"] = ""
 os.environ["SEMANTIC_GRADER_ENABLED"] = "false"
 os.environ["REGISTER_RATE_LIMIT"] = "30"
+os.environ["LOGIN_RATE_LIMIT"] = "10"
 os.environ["JOIN_RATE_LIMIT"] = "10"
 os.environ["RATE_LIMIT_WINDOW_SECONDS"] = "600"
 

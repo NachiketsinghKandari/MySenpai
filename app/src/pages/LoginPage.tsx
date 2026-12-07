@@ -5,22 +5,29 @@ import { readPendingJoin } from '../lib/join';
 import { Link, navigate } from '../lib/router';
 import { InstallApp } from '../components/InstallApp';
 
-const DEMO_ACCOUNTS = [
-  {
-    label: 'Aryan · Class 7',
-    email: 'aryan@mysenpai.app',
-    password: 'mysenpai123',
-    role: 'Student',
-    icon: Mic,
-  },
-  {
-    label: 'Meera · Teacher',
-    email: 'meera@mysenpai.app',
-    password: 'mysenpai123',
-    role: 'Teacher',
-    icon: GraduationCap,
-  },
-];
+// Demo credentials are a local convenience, not a production feature. Vite
+// replaces import.meta.env.DEV at build time, so the accounts and the
+// auto-submit buttons are removed from a production bundle.
+const DEMO_ENABLED = import.meta.env.DEV;
+const DEMO_ACCOUNTS = DEMO_ENABLED
+  ? [
+      {
+        label: 'Aryan · Class 7',
+        email: 'aryan@mysenpai.app',
+        password: 'mysenpai123',
+        role: 'Student',
+        icon: Mic,
+      },
+      {
+        label: 'Meera · Teacher',
+        email: 'meera@mysenpai.app',
+        password: 'mysenpai123',
+        role: 'Teacher',
+        icon: GraduationCap,
+      },
+    ]
+  : [];
+const DEMO_STUDENT = DEMO_ACCOUNTS[0];
 
 export function LoginPage() {
   const { signIn } = useAuth();
@@ -96,7 +103,7 @@ export function LoginPage() {
               <input
                 ref={emailRef}
                 type="email"
-                defaultValue="aryan@mysenpai.app"
+                defaultValue={DEMO_STUDENT?.email ?? ''}
                 autoComplete="email"
                 inputMode="email"
                 enterKeyHint="next"
@@ -111,7 +118,7 @@ export function LoginPage() {
               <input
                 ref={passwordRef}
                 type="password"
-                defaultValue="mysenpai123"
+                defaultValue={DEMO_STUDENT?.password ?? ''}
                 autoComplete="current-password"
                 enterKeyHint="go"
                 autoCapitalize="none"
@@ -138,36 +145,42 @@ export function LoginPage() {
 
           <InstallApp variant="login" />
 
-          <div className="auth-divider">
-            <span>or use a demo account</span>
-          </div>
-          <div className="demo-accounts">
-            {DEMO_ACCOUNTS.map((account) => {
-              const Icon = account.icon;
-              return (
-                <button
-                  key={account.email}
-                  type="button"
-                  className="demo-account"
-                  onClick={() => {
-                    if (emailRef.current) emailRef.current.value = account.email;
-                    if (passwordRef.current) passwordRef.current.value = account.password;
-                    void submit(account.email, account.password);
-                  }}
-                  disabled={busy}
-                >
-                  <span className={`demo-icon tone-${account.role === 'Teacher' ? 'amber' : 'teal'}`}>
-                    <Icon size={18} />
-                  </span>
-                  <span>
-                    <strong>{account.label}</strong>
-                    <small>{account.role} view</small>
-                  </span>
-                  <ArrowRight size={16} />
-                </button>
-              );
-            })}
-          </div>
+          {DEMO_ENABLED && (
+            <>
+              <div className="auth-divider">
+                <span>or use a demo account</span>
+              </div>
+              <div className="demo-accounts">
+                {DEMO_ACCOUNTS.map((account) => {
+                  const Icon = account.icon;
+                  return (
+                    <button
+                      key={account.email}
+                      type="button"
+                      className="demo-account"
+                      onClick={() => {
+                        if (emailRef.current) emailRef.current.value = account.email;
+                        if (passwordRef.current) passwordRef.current.value = account.password;
+                        void submit(account.email, account.password);
+                      }}
+                      disabled={busy}
+                    >
+                      <span
+                        className={`demo-icon tone-${account.role === 'Teacher' ? 'amber' : 'teal'}`}
+                      >
+                        <Icon size={18} />
+                      </span>
+                      <span>
+                        <strong>{account.label}</strong>
+                        <small>{account.role} view</small>
+                      </span>
+                      <ArrowRight size={16} />
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          )}
         </div>
       </section>
     </div>

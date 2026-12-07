@@ -1,14 +1,17 @@
-"""A small in-process rate limiter for the two brute-force surfaces.
+"""A small in-process rate limiter for the brute-force surfaces.
 
-Signup is open and class codes are short, so both need a ceiling. There is no
-Redis in this stack and no background worker; a module-level sliding window is
-honest for a single container. It resets on restart and is per worker, which is
-fine for the deployment the README documents.
+Signup is open, login accepts a password and class codes are short, so all
+three need a ceiling. There is no Redis in this stack and no background worker;
+a module-level sliding window is honest for a single container. It resets on
+restart and is per worker, which is fine for the deployment the README
+documents.
 
 Buckets are keyed differently on purpose:
 
 * **register** is per client IP, because there is no account yet. The ceiling is
   generous: a whole class may sign up through one school NAT.
+* **login** is per email + IP, so one account cannot be sprayed and a shared
+  classroom IP does not lock out every other student.
 * **join** is per account, because the caller is signed in. Keying by IP would
   punish exactly that classroom; keying by student still stops code guessing.
 """
@@ -33,7 +36,7 @@ def reset_rate_limits() -> None:
         _attempts.clear()
 
 
-def _client_key(request: Request) -> str:
+def client_key(request: Request) -> str:
     # The API sits behind nginx in compose, so the first forwarded hop is the
     # real client. Exposing the API directly only lets a caller weaken their
     # own limit.
@@ -71,6 +74,6 @@ def rate_limit(bucket: str, limit: int):
     """A dependency that limits by client IP."""
 
     def dependency(request: Request) -> None:
-        check_rate_limit(bucket, _client_key(request), limit)
+        check_rate_limit(bucket, client_key(request), limit)
 
     return dependency

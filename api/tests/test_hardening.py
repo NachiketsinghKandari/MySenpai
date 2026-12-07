@@ -30,6 +30,33 @@ def test_registration_is_rate_limited(client: TestClient):
     assert int(blocked.headers["retry-after"]) > 0
 
 
+def test_login_is_rate_limited_so_passwords_cannot_be_brute_forced(
+    client: TestClient,
+):
+    for _ in range(10):
+        response = client.post(
+            "/api/auth/login",
+            json={"email": "aryan@mysenpai.app", "password": "wrong"},
+        )
+        assert response.status_code == 401, response.text
+
+    blocked = client.post(
+        "/api/auth/login",
+        json={"email": "aryan@mysenpai.app", "password": "wrong"},
+    )
+    assert blocked.status_code == 429
+    assert "Too many attempts" in blocked.json()["detail"]
+    assert int(blocked.headers["retry-after"]) > 0
+
+    # The bucket is per email, not a global IP lock. A different account
+    # behind the same classroom NAT can still sign in.
+    other = client.post(
+        "/api/auth/login",
+        json={"email": "meera@mysenpai.app", "password": "wrong"},
+    )
+    assert other.status_code == 401, other.text
+
+
 def test_joining_is_rate_limited_so_codes_cannot_be_brute_forced(
     client: TestClient,
 ):

@@ -65,10 +65,13 @@ class Settings(BaseSettings):
     jwt_secret: str = "dev-only-change-me-please-use-a-64-char-secret"
     jwt_expires_minutes: int = 60 * 24 * 7
 
-    # Open signup and short class codes are the two brute-force surfaces. The
-    # limiter is in-process (no Redis) and per container; that is enough for
-    # the single-container deployment this project targets.
+    # Open signup, login and short class codes are the brute-force surfaces.
+    # The limiter is in-process (no Redis) and per container; that is enough
+    # for the single-container deployment this project targets. Login is
+    # keyed by email + IP so one account cannot be sprayed and a shared
+    # classroom IP does not lock out every other account.
     register_rate_limit: int = 30
+    login_rate_limit: int = 10
     join_rate_limit: int = 10
     rate_limit_window_seconds: int = 600
 
@@ -231,7 +234,9 @@ class Settings(BaseSettings):
     r2_endpoint: str | None = None
     r2_public_base_url: str | None = None
 
-    seed_demo: bool = True
+    # Demo accounts share a password printed in the README. Seeding is a
+    # local/test convenience, never a production default.
+    seed_demo: bool = False
 
     @property
     def r2_endpoint_url(self) -> str | None:
@@ -408,6 +413,25 @@ class Settings(BaseSettings):
                 if message not in errors:
                     errors.append(message)
         return errors
+
+    def seed_config_errors(self) -> list[str]:
+        """Demo accounts share a password published in the repository.
+
+        They are useful for the local demo and tests, but seeding a public
+        deployment hands a stranger a teacher login. Refuse to boot outside
+        the development environments rather than silently creating them.
+        """
+        if not self.seed_demo:
+            return []
+        if _clean(self.app_env) in {"", "dev", "test", "local"}:
+            return []
+        return [
+            (
+                "SEED_DEMO creates accounts with a password published in the "
+                "repository. Set APP_ENV=dev or test for a demo, or turn "
+                "SEED_DEMO off outside development."
+            )
+        ]
 
     def security_config_errors(self) -> list[str]:
         """Problems that make a deployment unsafe to expose.

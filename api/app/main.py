@@ -3,11 +3,12 @@ from __future__ import annotations
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
 
 from .config import get_settings
-from .db import init_db
+from .db import SessionLocal, engine, init_db
 from .routers import (
     auth,
     catalog,
@@ -49,6 +50,12 @@ async def lifespan(app: FastAPI):
             logger.error("Security configuration: %s", error)
         raise RuntimeError("Unsafe security configuration: " + " | ".join(security_errors))
 
+    seed_errors = settings.seed_config_errors()
+    if seed_errors:
+        for error in seed_errors:
+            logger.error("Seed configuration: %s", error)
+        raise RuntimeError("Unsafe demo seed configuration: " + " | ".join(seed_errors))
+
     routing = settings.voice_routing()
     logger.info(
         "Voice routing: tts=%s stt=%s vad=%s",
@@ -81,6 +88,7 @@ async def lifespan(app: FastAPI):
         seed_demo_data()
     await maintain_audio_store()
     yield
+    engine.dispose()
 
 
 app = FastAPI(
@@ -124,12 +132,28 @@ app.include_router(pipecat_ws.router)
 
 
 @app.get("/api/health")
-def health() -> dict:
-    return {
+def health(response: Response) -> dict:
+    """A container gate should fail when the database is unreachable.
+
+    Turso can pause or lose its stream while the process still accepts HTTP.
+    A health check that only proves the Python process is alive would keep
+    routing traffic at a broken database.
+    """
+    payload = {
         "ok": True,
         "service": settings.app_name,
         "voice": settings.voice_routing(),
+        "db": "ok",
     }
+    try:
+        with SessionLocal() as db:
+            db.execute(text("SELECT 1"))
+    except Exception:
+        logger.exception("Health check could not reach the database")
+        response.status_code = 503
+        payload["ok"] = False
+        payload["db"] = "unavailable"
+    return payload
 
 
 @app.get("/api/config", response_model=VoiceConfig)

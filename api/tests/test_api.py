@@ -5,6 +5,24 @@ def test_health(client):
     response = client.get("/api/health")
     assert response.status_code == 200
     assert response.json()["ok"] is True
+    assert response.json()["db"] == "ok"
+
+
+def test_health_fails_when_the_database_is_unreachable(client, monkeypatch):
+    from app import main as main_module
+
+    class BrokenSession:
+        def __enter__(self):
+            raise RuntimeError("database is down")
+
+        def __exit__(self, *exc_info):
+            return False
+
+    monkeypatch.setattr(main_module, "SessionLocal", BrokenSession)
+    response = client.get("/api/health")
+    assert response.status_code == 503
+    assert response.json()["ok"] is False
+    assert response.json()["db"] == "unavailable"
 
 
 def test_login_rejects_bad_password(client):

@@ -30,6 +30,10 @@ check after any change: the database seeds itself, the student can finish a
 typed answer, and the teacher class view loads. No `.env` file and no account
 setup are needed for the demo.
 
+Demo accounts are local-only. The compose file sets `APP_ENV=dev` and
+`SEED_DEMO=true`; outside dev and test the API refuses to seed, and a
+production web build removes the demo buttons and prefilled credentials.
+
 A teacher can make a class in the studio. The class page gives a short code and
 an invite link; a student who opens the link, or types the code at `/join`,
 joins that class and only then appears on the roster. A student can be in more
