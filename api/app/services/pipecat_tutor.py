@@ -742,7 +742,7 @@ class TutorProcessor(FrameProcessor):
             self.on_question_start(question.id, question.number)
         await self.speak(question_text(question, self.session.language))
 
-    async def _start_after_client_ready(self, delay: float = 8.0) -> None:
+    async def _start_after_client_ready(self, delay: float = 15.0) -> None:
         """A watchdog for an old client that never sends the ready frame."""
         try:
             await asyncio.sleep(delay)

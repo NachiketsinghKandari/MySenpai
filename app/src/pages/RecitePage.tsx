@@ -1728,7 +1728,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     // The server holds the first question until this frame. Wait for the
     // playback context to actually run (a suspended context swallows the
     // opening words), and give the mic prompt a short window to resolve. The
-    // five-second cap keeps a dismissed prompt from leaving the lesson silent.
+    // ten-second cap keeps a dismissed prompt from leaving the lesson silent.
     if (readySentRef.current) return;
     const context = playbackContextRef.current ?? openPlaybackContext();
     playbackContextRef.current = context;
@@ -1740,7 +1740,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     }
     await Promise.race([
       micPromiseRef.current ?? Promise.resolve(null),
-      new Promise((resolve) => window.setTimeout(resolve, 5000)),
+      new Promise((resolve) => window.setTimeout(resolve, 10000)),
     ]);
     if (readySentRef.current) return;
     readySentRef.current = true;

@@ -208,7 +208,7 @@ class VoiceRunner:
         self._started = True
         await self.ask_current()
 
-    async def _start_after_ready(self, delay: float = 8.0) -> None:
+    async def _start_after_ready(self, delay: float = 15.0) -> None:
         try:
             await asyncio.sleep(delay)
         except asyncio.CancelledError:
