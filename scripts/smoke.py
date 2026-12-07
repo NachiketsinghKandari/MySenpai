@@ -119,6 +119,9 @@ async def tutor_reply(base: str, session_id: str, stt_provider: str, token: str)
     url = websocket_url(base, path, token)
 
     async with websockets.connect(url, open_timeout=30, max_size=None) as socket:
+        # The live socket holds the first question until the browser can play
+        # audio. The smoke test has no microphone; say it is ready explicitly.
+        await socket.send(json.dumps({"type": "ready"}))
         loop = asyncio.get_running_loop()
         deadline = loop.time() + 40
         seen: set[str] = set()
