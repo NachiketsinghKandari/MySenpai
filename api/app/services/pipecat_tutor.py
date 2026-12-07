@@ -73,6 +73,7 @@ from ..services.pipecat_frames import (
     TutorRepeatFrame,
     TutorSilenceFrame,
 )
+from ..services.question_content import model_answer
 from ..services.text import (
     count_words,
     merge_transcript,
@@ -308,6 +309,10 @@ class TutorProcessor(FrameProcessor):
         # The speech gate opens and closes with playback. Wired by the router;
         # None keeps the tutor usable in tests.
         self.on_speaking_changed: Callable[[bool], None] | None = None
+        # Load the answer clip while the child is still answering. Wired by
+        # the router to the cached TTS service; None keeps tests isolated.
+        self.prefetch: Callable[[str], Awaitable[None]] | None = None
+        self._prefetch_task: asyncio.Task | None = None
         self.tutor_name = get_settings().tutor_name
         self.chapter = db.get(Chapter, session.chapter_id)
         if not self.chapter:
@@ -764,6 +769,30 @@ class TutorProcessor(FrameProcessor):
             progress_out(progress, question).model_dump(mode="json"),
         )
 
+    def _prefetch_answer(self, question: Question) -> None:
+        """Warm the full answer's clip while the child is still answering."""
+        prefetch = self.prefetch
+        if prefetch is None:
+            return
+        answer = model_answer(question)
+        if not answer:
+            return
+        if self._prefetch_task is not None and not self._prefetch_task.done():
+            self._prefetch_task.cancel()
+        self._prefetch_task = asyncio.create_task(
+            self._prefetch_safely(prefetch, answer)
+        )
+
+    async def _prefetch_safely(
+        self, prefetch: Callable[[str], Awaitable[None]], text: str
+    ) -> None:
+        try:
+            await prefetch(text)
+        except asyncio.CancelledError:
+            raise
+        except Exception:  # noqa: BLE001 - a warm cache is never required
+            logger.debug("Answer prefetch failed", exc_info=True)
+
     async def ask_current(self, intro: str = "", *, speak: bool = True) -> None:
         current = self._current()
         if not current:
@@ -783,6 +812,9 @@ class TutorProcessor(FrameProcessor):
                 "total": len(self.questions),
             }
         )
+        # The answer text is known now. Put its audio in the session cache so
+        # the reveal is a hit, not a storage round trip in front of the child.
+        self._prefetch_answer(question)
         if not speak:
             return
         prompt = question_text(question, self.session.language)

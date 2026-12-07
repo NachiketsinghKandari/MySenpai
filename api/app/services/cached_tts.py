@@ -107,6 +107,22 @@ class CachedSpeechMixin:
             self._cache.popitem(last=False)
         return clip
 
+    async def prefetch(self, text: str) -> None:
+        """Load a line into the clip cache before the tutor needs to say it.
+
+        The answer is known when the question is asked. Fetching it then means
+        the reveal is a cache hit instead of a database read, object fetch and
+        WAV decode in front of the child's first word.
+        """
+        if not self._enabled:
+            return
+        try:
+            await self._clip_for(text)
+        except Exception:  # noqa: BLE001 - prefetch must never break a lesson
+            logger.debug(
+                "TTS prefetch failed for %r", (text or "")[:60], exc_info=True
+            )
+
     def _drain_queue(self) -> None:
         while not self._queue.empty():
             try:

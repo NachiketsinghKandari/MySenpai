@@ -34,6 +34,8 @@ def _tutor() -> TutorProcessor:
     tutor._readback_cap_task = None
     tutor._readback_cap_s = 20.0
     tutor.on_question_start = None
+    tutor.prefetch = None
+    tutor._prefetch_task = None
     tutor._asked_first = False
 
     async def send(payload: dict) -> None:
@@ -64,6 +66,21 @@ def _question(answer: str = "Plants make food."):
         expected_answer=answer,
         recall_chunks=[{"label": "plants make food", "spoken": "plants make food"}],
     )
+
+
+@pytest.mark.asyncio
+async def test_the_answer_clip_is_warmed_when_the_question_is_asked():
+    tutor = _tutor()
+    seen: list[str] = []
+
+    async def prefetch(text: str) -> None:
+        seen.append(text)
+
+    tutor.prefetch = prefetch
+    tutor._prefetch_answer(_question())
+    await asyncio.sleep(0)
+
+    assert seen == ["Plants make food."]
 
 
 def test_readback_models_the_whole_answer_and_waits():

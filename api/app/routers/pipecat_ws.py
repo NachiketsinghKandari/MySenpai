@@ -360,6 +360,9 @@ async def pipecat_voice_session(
         ledger=ledger,
     )
     tutor.on_speaking_changed = gate.set_assistant_speaking
+    # The answer is known when the question is asked. Warm its clip while the
+    # child is thinking so the reveal does not start with storage I/O.
+    tutor.prefetch = tts.prefetch
     sink = WebSocketTTSSink(
         send_json,
         on_speaking_started=tutor.on_assistant_started,

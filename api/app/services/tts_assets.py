@@ -119,13 +119,16 @@ class TTSClip:
     sample_rate: int
     duration_ms: int
     words: list[dict]
-    wav: bytes
     pcm: array.array
 
     def word(self, index: int) -> dict | None:
         if 0 <= index < len(self.words):
             return self.words[index]
         return None
+
+    def to_wav(self) -> bytes:
+        """Re-encode the PCM. The live cache keeps one copy, not two."""
+        return encode_wav(self.pcm, self.sample_rate)
 
     def slice_wav(
         self,
@@ -158,7 +161,6 @@ def _row_to_clip(row: TTSAsset, data: bytes) -> TTSClip | None:
         sample_rate=rate,
         duration_ms=row.duration_ms or clip_duration_ms(samples, rate),
         words=list(row.words or []),
-        wav=data,
         pcm=samples,
     )
 
@@ -255,7 +257,9 @@ async def ensure_asset(
     wav = await synthesize_wav(text, language, settings)
     samples, rate = _decode_wav(wav)
     duration = clip_duration_ms(samples, rate)
-    spans = word_spans(text.split(), duration, list(samples), rate)
+    # `samples` is already a compact array('h'); converting it to a Python
+    # list buys 10% in the scan and costs several megabytes per long line.
+    spans = word_spans(text.split(), duration, samples, rate)
     words = [span.as_dict() for span in spans]
     object_key = asset_key(key)
 

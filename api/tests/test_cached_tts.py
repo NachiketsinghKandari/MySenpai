@@ -17,7 +17,7 @@ from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
 from app.config import Settings
 from app.services.cached_tts import CachedSpeechMixin
 from app.services.cost import SessionLedger
-from app.services.tts_assets import SAMPLE_RATE, TTSClip, clip_duration_ms, encode_wav
+from app.services.tts_assets import SAMPLE_RATE, TTSClip, clip_duration_ms
 
 
 class Base(FrameProcessor):
@@ -50,7 +50,6 @@ def clip(seconds: float, text: str = "hello") -> TTSClip:
         sample_rate=SAMPLE_RATE,
         duration_ms=clip_duration_ms(samples, SAMPLE_RATE),
         words=[],
-        wav=encode_wav(samples, SAMPLE_RATE),
         pcm=samples,
     )
 
@@ -106,6 +105,26 @@ async def test_a_miss_falls_through_to_the_live_service(monkeypatch):
     assert service.emitted == []
     assert ledger.tts_live_chars == len("a name")
     assert ledger.tts_cached_chars == 0
+
+
+@pytest.mark.asyncio
+async def test_prefetch_warms_the_cache_before_the_line_is_spoken(monkeypatch):
+    stored = clip(0.06)
+    calls: list[str] = []
+
+    async def fake_lookup(text, language, settings, storage=None):
+        calls.append(text)
+        return stored
+
+    monkeypatch.setattr("app.services.cached_tts.lookup_clip", fake_lookup)
+    service = Recorder(app_settings=Settings(_env_file=None), language="en")
+
+    await service.prefetch("the full answer")
+
+    assert calls == ["the full answer"]
+    assert service._cache["the full answer"] is stored
+    # Prefetch is silent: it loads audio, it does not queue a frame.
+    assert service.emitted == []
 
 
 @pytest.mark.asyncio

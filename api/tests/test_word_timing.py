@@ -99,7 +99,6 @@ def test_slice_keeps_a_little_air_and_stays_inside_the_clip():
         sample_rate=SAMPLE_RATE,
         duration_ms=clip_duration_ms(samples, SAMPLE_RATE),
         words=[],
-        wav=encode_wav(samples, SAMPLE_RATE),
         pcm=samples,
     )
     data = clip.slice_wav(1000, 1100, lead_ms=90, tail_ms=120)

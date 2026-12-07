@@ -57,7 +57,7 @@ async def speak(
         cached = await lookup_clip(text, language, settings)
         if cached is not None:
             return Response(
-                content=cached.wav,
+                content=cached.to_wav(),
                 media_type="audio/wav",
                 headers=IMMUTABLE_AUDIO,
             )
