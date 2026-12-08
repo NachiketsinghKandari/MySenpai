@@ -1752,7 +1752,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     send({ type: 'ready' });
   }
 
-  function connect(sessionId: string, provider: 'sarvam' | 'deepgram' | 'browser' = 'sarvam') {
+  function connect(sessionId: string) {
     // One session, one socket. A previous socket would keep its own STT
     // pipeline alive and both would send turns for the same microphone.
     const previous = socketRef.current;
@@ -1770,7 +1770,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         // Already closed.
       }
     }
-    const socket = new WebSocket(recitationSocketUrl(sessionId, provider));
+    const socket = new WebSocket(recitationSocketUrl(sessionId));
     socketRef.current = socket;
     readySentRef.current = false;
     socket.onopen = () => {
@@ -1854,7 +1854,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       // Set this before connect(): its onopen handler runs before React can
       // re-render, and startListening must already know the real provider.
       sttProviderRef.current = created.stt_provider;
-      connect(created.session_id, created.stt_provider);
+      connect(created.session_id);
     } catch (err) {
       setStage('setup');
       setLoadError(messageOf(err, copy.notices.sessionCouldNotStart));

@@ -148,7 +148,7 @@ def test_websocket_typed_recitation(client, auth):
         json={"chapter_id": "chp-nutrition", "language": "en"},
     ).json()
     session_id = created["session_id"]
-    url = f"/ws/sessions/{session_id}?token={auth['access_token']}"
+    url = f"/ws/pipecat/sessions/{session_id}?token={auth['access_token']}"
 
     with client.websocket_connect(url) as socket:
         ready = socket.receive_json()
@@ -214,7 +214,7 @@ def test_websocket_short_prefix_continues_the_model_answer(client, auth):
     assert created.status_code == 200, created.text
     session_id = created.json()["session_id"]
 
-    url = f"/ws/sessions/{session_id}?token={auth['access_token']}"
+    url = f"/ws/pipecat/sessions/{session_id}?token={auth['access_token']}"
     with client.websocket_connect(url) as socket:
         assert socket.receive_json()["type"] == "ready"
         socket.send_json({"type": "ready"})
@@ -264,7 +264,7 @@ def test_websocket_correct_chlorophyll_answer_does_not_emit_trap(client, auth):
         session.current_question_index = 1
         db.commit()
 
-    url = f"/ws/sessions/{session_id}?token={auth['access_token']}"
+    url = f"/ws/pipecat/sessions/{session_id}?token={auth['access_token']}"
     with client.websocket_connect(url) as socket:
         assert socket.receive_json()["type"] == "ready"
         socket.send_json({"type": "ready"})
@@ -311,6 +311,6 @@ def test_websocket_rejects_missing_token(client, auth):
 
     # The name says WebSocket, so open one. The HTTP session-create check that
     # used to live here left the voice socket's auth branch untested.
-    with client.websocket_connect(f"/ws/sessions/{session_id}") as socket:
+    with client.websocket_connect(f"/ws/pipecat/sessions/{session_id}") as socket:
         message = socket.receive_json()
         assert message == {"type": "error", "message": "Sign in first."}

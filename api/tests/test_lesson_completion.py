@@ -78,7 +78,7 @@ def test_socket_completion_then_http_end_does_not_award_twice(client, auth, head
     with SessionLocal() as db:
         before = _xp(db, user_id)
 
-    url = f"/ws/sessions/{session_id}?token={auth['access_token']}"
+    url = f"/ws/pipecat/sessions/{session_id}?token={auth['access_token']}"
     with client.websocket_connect(url) as socket:
         assert socket.receive_json()["type"] == "ready"
         socket.send_json({"type": "ready"})

@@ -21,8 +21,6 @@ from sqlalchemy.orm import Session
 
 from ..settings import VoiceConfigError, get_settings
 from ..database import get_db
-from ..dependencies import user_from_ws_token
-from ..database_models import LearningSession
 from ..providers.contracts import SttRequest, TtsRequest
 from ..providers.registry import LIVE_STT, LIVE_TTS, build_live_stt, build_live_tts
 from ..voice.audio_maintenance import save_recorded_audio
@@ -40,7 +38,7 @@ from ..voice.session_recorder import (
 )
 from ..voice.speech_gate import SpeechGateProcessor
 from ..voice.voice_activity import create_vad
-from ..voice.origin_policy import origin_allowed
+from ..voice.ws_admission import admit_voice_socket, reject_voice_socket
 
 router = APIRouter(tags=["voice"])
 
@@ -57,12 +55,6 @@ DEEPGRAM_LANGUAGES = {
 }
 
 
-async def _reject(websocket: WebSocket, message: str, code: int) -> None:
-    await websocket.accept()
-    await websocket.send_json({"type": "error", "message": message})
-    await websocket.close(code=code)
-
-
 @router.websocket("/ws/pipecat/sessions/{session_id}")
 async def pipecat_voice_session(
     websocket: WebSocket,
@@ -71,28 +63,17 @@ async def pipecat_voice_session(
     db: Session = Depends(get_db),
 ) -> None:
     settings = get_settings()
-    user = user_from_ws_token(db, token)
-    if not user:
+    admission = await admit_voice_socket(
+        websocket=websocket,
+        db=db,
+        session_id=session_id,
+        token=token,
+        settings=settings,
+    )
+    if admission is None:
         db.close()
-        await _reject(websocket, "Sign in first.", 4401)
         return
-
-    session = db.get(LearningSession, session_id)
-    if not session or session.student_id != user.id:
-        db.close()
-        await _reject(websocket, "Session not found.", 4404)
-        return
-
-    origin = websocket.headers.get("origin")
-    if not origin_allowed(origin, settings):
-        db.close()
-        logger.warning("Rejected voice session %s from origin %s", session_id, origin)
-        await _reject(
-            websocket,
-            "This page is not allowed to open a voice session.",
-            4403,
-        )
-        return
+    user, session = admission.user, admission.session
 
     language = session.language if session.language in STT_LANGUAGES else "en"
     try:
@@ -100,10 +81,12 @@ async def pipecat_voice_session(
     except VoiceConfigError as exc:
         db.close()
         logger.error("Rejected voice session %s: %s", session_id, exc)
-        await _reject(websocket, str(exc), 4403)
+        await reject_voice_socket(websocket, str(exc), 4403)
         return
 
-    if tts_provider not in LIVE_TTS or stt_provider not in LIVE_STT:
+    if (tts_provider not in LIVE_TTS and tts_provider != "browser") or (
+        stt_provider not in LIVE_STT and stt_provider != "browser"
+    ):
         db.close()
         logger.error(
             "Rejected voice session %s: resolved tts=%s stt=%s",
@@ -111,7 +94,9 @@ async def pipecat_voice_session(
             tts_provider,
             stt_provider,
         )
-        await _reject(websocket, "The selected voice providers are not configured.", 4403)
+        await reject_voice_socket(
+            websocket, "The selected voice providers are not configured.", 4403
+        )
         return
 
     logger.info(
@@ -145,9 +130,16 @@ async def pipecat_voice_session(
         ),
     )
 
-    stt = build_live_stt(
-        stt_provider,
-        SttRequest(language=language, settings=settings, db=db, session=session),
+    # Browser providers are the keyless fallback: the browser sends text
+    # transcripts and speaks the text the tutor returns. Everything else uses
+    # the streaming services.
+    stt = (
+        None
+        if stt_provider == "browser"
+        else build_live_stt(
+            stt_provider,
+            SttRequest(language=language, settings=settings, db=db, session=session),
+        )
     )
 
     # The cache lives inside the TTS service. It has to: Pipecat's TTSService
@@ -155,18 +147,25 @@ async def pipecat_voice_session(
     # only it plays, so a separate processor in front of it would emit audio
     # into a void. With the cache off it is a pass-through that still counts
     # characters for the cost ledger.
-    tts = build_live_tts(
-        tts_provider,
-        TtsRequest(language=language, settings=settings, ledger=ledger),
+    tts = (
+        None
+        if tts_provider == "browser"
+        else build_live_tts(
+            tts_provider,
+            TtsRequest(language=language, settings=settings, ledger=ledger),
+        )
     )
 
-    vad = VADProcessor(vad_analyzer=create_vad(settings))
-    gate = SpeechGateProcessor(
-        preroll_ms=settings.stt_preroll_ms,
-        tail_ms=settings.stt_tail_ms,
-        ledger=ledger,
-        forward_all=not settings.stt_gate_enabled,
-    )
+    vad = None
+    gate = None
+    if stt is not None:
+        vad = VADProcessor(vad_analyzer=create_vad(settings))
+        gate = SpeechGateProcessor(
+            preroll_ms=settings.stt_preroll_ms,
+            tail_ms=settings.stt_tail_ms,
+            ledger=ledger,
+            forward_all=not settings.stt_gate_enabled,
+        )
     recorder = None
     assistant_recorder = None
     mixer = None
@@ -221,12 +220,14 @@ async def pipecat_voice_session(
         on_question_start=mixer.start_question if mixer is not None else None,
         ledger=ledger,
     )
-    tutor.on_speaking_changed = gate.set_assistant_speaking
-    # The answer is known when the question is asked. Warm its clip while the
-    # child is thinking so the reveal does not start with storage I/O.
-    tutor.prefetch = tts.prefetch
-    tutor.clip_for = tts.clip_for
-    tutor.play_clip = tts.play_clip
+    if gate is not None:
+        tutor.on_speaking_changed = gate.set_assistant_speaking
+    if tts is not None:
+        # The answer is known when the question is asked. Warm its clip while
+        # the child is thinking so the reveal does not start with storage I/O.
+        tutor.prefetch = tts.prefetch
+        tutor.clip_for = tts.clip_for
+        tutor.play_clip = tts.play_clip
     sink = WebSocketTTSSink(
         send_json,
         on_speaking_started=tutor.on_assistant_started,
@@ -239,16 +240,22 @@ async def pipecat_voice_session(
         processors.append(recorder)
     if mic_tap is not None:
         processors.append(mic_tap)
-    # Local VAD runs on every provider. Deepgram gets NonFinalizingDeepgramSTT
-    # so a VAD stop cannot end the utterance early; Sarvam consumes the frames
-    # to place its own turn boundaries. The gate forwards the child's speech
-    # (and only that) to the provider, and the TTS service itself plays a
-    # compiled line from storage instead of calling Sarvam.
-    processors.extend([vad, gate, stt, tutor, tts])
-    if tts_tap is not None:
-        processors.append(tts_tap)
-    if assistant_recorder is not None:
-        processors.append(assistant_recorder)
+    # Local VAD runs on every streaming provider. Deepgram gets
+    # NonFinalizingDeepgramSTT so a VAD stop cannot end the utterance early;
+    # Sarvam consumes the frames to place its own turn boundaries. The gate
+    # forwards the child's speech (and only that) to the provider, and the TTS
+    # service itself plays a compiled line from storage instead of calling
+    # Sarvam. Browser mode has neither service: text frames go straight to the
+    # tutor and the browser speaks the reply.
+    if stt is not None and vad is not None and gate is not None:
+        processors.extend([vad, gate, stt])
+    processors.append(tutor)
+    if tts is not None:
+        processors.append(tts)
+        if tts_tap is not None:
+            processors.append(tts_tap)
+        if assistant_recorder is not None:
+            processors.append(assistant_recorder)
     processors.append(sink)
     pipeline = Pipeline(processors)
     worker = PipelineWorker(
@@ -274,6 +281,9 @@ async def pipecat_voice_session(
         pass
     finally:
         await runner.cancel()
+        # No background tutor task may touch the DB after this point; the
+        # request-scoped session closes as soon as the handler returns.
+        await tutor.shutdown()
         # Upload the recordings while the handler is still alive. A failed
         # upload is moved to pending/ and retried later; it never blocks the
         # transcript or the next session.

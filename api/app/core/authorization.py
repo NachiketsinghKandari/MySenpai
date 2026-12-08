@@ -38,9 +38,8 @@ def teacher_class_ids(db: Session, user: User) -> list[str]:
     )
 
 
-def teacher_student_ids(db: Session, user: User) -> list[str]:
-    """Students actively enrolled in one of this teacher's classes."""
-    class_ids = teacher_class_ids(db, user)
+def teacher_student_ids_for_classes(db: Session, class_ids: list[str]) -> list[str]:
+    """Students actively enrolled in any of these classes."""
     if not class_ids:
         return []
     return list(
@@ -53,6 +52,11 @@ def teacher_student_ids(db: Session, user: User) -> list[str]:
             .distinct()
         ).all()
     )
+
+
+def teacher_student_ids(db: Session, user: User) -> list[str]:
+    """Students actively enrolled in one of this teacher's classes."""
+    return teacher_student_ids_for_classes(db, teacher_class_ids(db, user))
 
 
 def teacher_chapter_ids(db: Session, user: User) -> list[str]:

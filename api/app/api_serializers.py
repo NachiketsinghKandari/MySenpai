@@ -136,41 +136,63 @@ def progress_out(
     )
 
 
-def _audio_out(session: LearningSession, row: SessionAudio) -> AudioOut:
-    track = row.track or (
+def audio_track(row: SessionAudio) -> str:
+    return row.track or (
         "assistant" if row.object_key.endswith("-assistant.wav") else "mic"
     )
+
+
+def audio_label(row: SessionAudio) -> str:
+    track = audio_track(row)
+    if track == "mix" and row.question_number:
+        return f"Question {row.question_number}"
+    return "Tara only" if track == "assistant" else "Full session"
+
+
+def canonical_audio_rows(rows: list[SessionAudio]) -> list[SessionAudio]:
+    """Prefer one mixed recording per question over the legacy tracks.
+
+    A new session stores a mix, a microphone track and an assistant track.
+    Counting all three would triple the duration and show every question
+    twice in the teacher's player.
+    """
+    mixes = sorted(
+        (row for row in rows if audio_track(row) == "mix" and row.question_number),
+        key=lambda row: (row.question_number or 0, row.created_at),
+    )
+    if mixes:
+        return mixes
+    assistant = [row for row in rows if audio_track(row) == "assistant"]
+    return assistant or rows
+
+
+def preferred_audio(rows: list[SessionAudio]) -> SessionAudio | None:
+    """Pick one recording for the legacy single-audio field."""
+    mixes = sorted(
+        (row for row in rows if audio_track(row) == "mix" and row.question_number),
+        key=lambda row: row.question_number or 0,
+    )
+    if mixes:
+        return mixes[0]
+    assistant = [row for row in rows if audio_track(row) == "assistant"]
+    if assistant:
+        return assistant[-1]
+    return rows[-1] if rows else None
+
+
+def _audio_out(session: LearningSession, row: SessionAudio) -> AudioOut:
     return AudioOut(
         id=row.id,
         status=row.status,
         duration_ms=row.duration_ms,
         byte_size=row.byte_size,
         content_type=row.content_type,
-        track=track,
+        track=audio_track(row),
         question_id=row.question_id,
         question_number=row.question_number,
-        label=(
-            f"Question {row.question_number}"
-            if row.question_number and track == "mix"
-            else "Full session" if track == "mic" else "Tara only"
-        ),
+        label=audio_label(row),
         url=f"/api/sessions/{session.id}/audio/{row.id}",
     )
-
-
-def _preferred_audio(rows: list[SessionAudio]) -> SessionAudio | None:
-    """Pick one recording for the legacy single-audio field.
-
-    A per-question mix is the only recording that contains both voices, so it
-    wins even when older session-level tracks exist.
-    """
-    mixes = [row for row in rows if (row.track or "") == "mix" and row.question_number]
-    if mixes:
-        return min(mixes, key=lambda row: row.question_number or 0)
-    assistant = [row for row in rows if (row.track or "") == "assistant"]
-    if assistant:
-        return assistant[-1]
-    return rows[-1] if rows else None
 
 
 def session_state(db: Session, session: LearningSession) -> SessionState:
@@ -190,7 +212,7 @@ def session_state(db: Session, session: LearningSession) -> SessionState:
             .order_by(SessionAudio.created_at.asc())
         ).all()
     )
-    audio_row = _preferred_audio(audio_rows)
+    audio_row = preferred_audio(audio_rows)
     question_by_id = {
         question.id: question
         for question in db.scalars(

@@ -219,6 +219,9 @@ class Settings(BaseSettings):
 
     object_storage: str = "auto"  # auto | r2 | local | off
     storage_local_dir: str = "./data/storage"
+    # Generated speech is read on every turn. Keep a bounded local copy so a
+    # warm process reads from disk instead of paying an R2 round trip.
+    storage_cache_max_mb: int = 512
     audio_recording_enabled: bool = True
     audio_retention_days: int = 30
     audio_upload_timeout_s: float = 20.0
@@ -401,14 +404,6 @@ class Settings(BaseSettings):
     def resolve_voice_providers(self, language: str) -> tuple[str, str]:
         """Return (tts_provider, stt_provider) for a session language."""
         return self.resolve_tts_provider(language), self.resolve_stt_provider(language)
-
-    def deepgram_speed_for(self, language: str) -> float:
-        """One-shot read-back speed. Hindi/Marathi read at natural speed."""
-        return (
-            self.deepgram_tts_speed_indic
-            if language in {"hi", "mr"}
-            else self.deepgram_tts_speed
-        )
 
     def voice_config_errors(self) -> list[str]:
         """Every provider problem the operator needs to fix, deduplicated."""

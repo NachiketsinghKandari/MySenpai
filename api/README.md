@@ -47,13 +47,10 @@ root; it also verifies the keyless path.
 Deepgram TTS (Aura) is intentionally not enabled yet: Aura has no Hindi or
 Marathi voices, and Sarvam already covers TTS for every mode.
 
-The app uses two WebSocket paths:
-
-- `/ws/pipecat/sessions/{session_id}` — Pipecat orchestration
-- `/ws/sessions/{session_id}` — legacy direct-Sarvam/browser fallback
-
-The frontend automatically uses the legacy path when no realtime STT provider
-is configured.
+The app uses one WebSocket path: `/ws/pipecat/sessions/{session_id}`. When no
+realtime STT/TTS provider is configured, the same route runs the keyless
+browser fallback: the browser sends `transcript` frames and receives text for
+its own speech synthesis. There is no second tutor runtime.
 
 On Windows, Pipecat's Silero VAD needs a known-good ONNX Runtime build; the
 project pins `onnxruntime==1.20.1` for Windows. Linux deployments can use the
@@ -157,20 +154,19 @@ lifecycle rule as a backstop to the application-level retention job.
 
 ## Recitation WebSocket
 
-Pipecat path: `ws://localhost:8010/ws/pipecat/sessions/{session_id}?token={jwt}`
+Path: `ws://localhost:8010/ws/pipecat/sessions/{session_id}?token={jwt}`
 
-Legacy path: `ws://localhost:8010/ws/sessions/{session_id}?token={jwt}`
-
-The browser sends the same compact JSON on both paths:
+The browser sends compact JSON:
 
 - `{"type":"audio","data":"<base64 PCM16 16k mono>"}` when using Sarvam or Deepgram STT
 - `{"type":"transcript","text":"...","final":true}` for browser STT or typed fallback
 - `{"type":"silence"}` / `{"type":"interrupt"}` / `{"type":"end"}`
 
-The Pipecat path emits `ready`, `question`, `assistant` (streaming text),
+The socket emits `ready`, `question`, `assistant` (streaming text),
 `assistant.start`, `assistant.audio` (base64 PCM), `assistant.end`,
 `transcript.partial`, `transcript.final`, `progress`, `speech.start`,
-`speech.stop`, `trap` and `summary`.
+`speech.stop`, `trap` and `summary`. In browser-TTS mode, `assistant` carries
+the text with no audio and the client speaks it.
 
 ## Meaning before words
 

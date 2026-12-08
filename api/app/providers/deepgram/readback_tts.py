@@ -12,6 +12,7 @@ import httpx
 
 from ...settings import Settings
 from ...tutor.language import LANGUAGES
+from ...voice.voice_catalog import deepgram_speed_for
 from ..contracts import MAX_TTS_CHARS, ProviderError
 
 DEEPGRAM_SPEAK_URL = "https://api.deepgram.com/v2/speak"
@@ -43,16 +44,7 @@ class DeepgramTTS:
         return VOICE_BY_LANGUAGE.get(language, VOICE_BY_LANGUAGE["en"])
 
     def speed(self, language: str = "en") -> float:
-        # Flux accepts 0.5-1.5 in 0.05 steps. Hindi/Marathi read at natural
-        # speed; English keeps the faster classroom pace.
-        if hasattr(self.settings, "deepgram_speed_for"):
-            raw = self.settings.deepgram_speed_for(language)
-        elif language in {"hi", "mr"}:
-            raw = getattr(self.settings, "deepgram_tts_speed_indic", 1.0)
-        else:
-            raw = self.settings.deepgram_tts_speed
-        raw = raw or 1.0
-        return round(round(min(1.5, max(0.5, raw)) / 0.05) * 0.05, 2)
+        return deepgram_speed_for(language, self.settings)
 
     def _params(self, language: str) -> dict[str, str]:
         # Leave the encoding unspecified: the default is already mp3, while an

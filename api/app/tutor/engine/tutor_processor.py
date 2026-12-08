@@ -273,6 +273,13 @@ class TutorProcessor(SessionWriter, FrameProcessor):
         self.lock = asyncio.Lock()
         self.started = False
         self.finished = False
+        # The browser can send its ready frame while the first question is
+        # still being serialized. Speaking before that frame is sent loses the
+        # question on the client, so `on_client_ready` waits for this event.
+        self._question_ready = asyncio.Event()
+        # The ready watchdog is a task like the rest; shutdown must own it so
+        # it cannot speak into a closed socket.
+        self._ready_task: asyncio.Task | None = None
         self._pending_stt = ""
         self._last_interim = ""
         self._last_interim_at = 0.0
@@ -414,32 +421,43 @@ class TutorProcessor(SessionWriter, FrameProcessor):
                 return
             self._said_lines.add(key)
             self._last_coach_line = text
-        payload = {"type": "assistant", "text": text, "streaming": True}
-        if reveal:
-            # The client buffers this clip as a whole so the word clock can be
-            # computed from the finished PCM. An explicit flag is sturdier than
-            # matching the text against the reveal event.
-            payload["reveal"] = True
-        await self.send(payload)
-        # Queue the audio before the write. One Turso round trip in front of
-        # every line is audible; the transcript row can land a moment later.
-        segments = parts or (pause_parts(text) if pause_s > 0 else [text])
-        segments = [segment for segment in segments if segment.strip()]
-        epoch = self._speech_epoch
-        for index, segment in enumerate(segments):
-            if index and pause_s > 0:
-                # The next frame is not queued yet, so this gap survives even
-                # when the provider synthesizes faster than real time.
-                await asyncio.sleep(pause_s)
-            if epoch != self._speech_epoch:
-                # The child interrupted during the gap. Queueing the rest of
-                # the line now would start a fresh clip over their answer.
-                logger.info("Stopped remaining parts after a barge-in.")
-                return
-            await self.push_frame(
-                TTSSpeakFrame(text=segment, append_to_context=False),
-                FrameDirection.DOWNSTREAM,
-            )
+        if getattr(self, "voice_provider", "sarvam") == "browser":
+            # The browser owns speech synthesis in the keyless fallback. Send
+            # the whole line once so the client can speak it, and keep the
+            # tutor's playback clock moving without a TTS service.
+            payload = {"type": "assistant", "text": text, "audio": None, "mime": None}
+            if reveal:
+                payload["reveal"] = True
+            await self.send(payload)
+            self.on_assistant_started()
+            self.on_assistant_finished(max(1.0, len(text.split()) / 2.5), 0.0)
+        else:
+            payload = {"type": "assistant", "text": text, "streaming": True}
+            if reveal:
+                # The client buffers this clip as a whole so the word clock can
+                # be computed from the finished PCM. An explicit flag is
+                # sturdier than matching the text against the reveal event.
+                payload["reveal"] = True
+            await self.send(payload)
+            # Queue the audio before the write. One Turso round trip in front
+            # of every line is audible; the transcript row can land later.
+            segments = parts or (pause_parts(text) if pause_s > 0 else [text])
+            segments = [segment for segment in segments if segment.strip()]
+            epoch = self._speech_epoch
+            for index, segment in enumerate(segments):
+                if index and pause_s > 0:
+                    # The next frame is not queued yet, so this gap survives
+                    # even when the provider synthesizes faster than real time.
+                    await asyncio.sleep(pause_s)
+                if epoch != self._speech_epoch:
+                    # The child interrupted during the gap. Queueing the rest
+                    # of the line now would start a fresh clip over their answer.
+                    logger.info("Stopped remaining parts after a barge-in.")
+                    return
+                await self.push_frame(
+                    TTSSpeakFrame(text=segment, append_to_context=False),
+                    FrameDirection.DOWNSTREAM,
+                )
         if record:
             try:
                 await self._run_db(lambda: self._record_assistant_turn(text))
@@ -542,10 +560,15 @@ class TutorProcessor(SessionWriter, FrameProcessor):
         # the mic prompt. Speaking into a suspended audio context loses the
         # opening words, which is exactly what the first live test heard.
         await self.ask_current(speak=False)
-        asyncio.create_task(self._start_after_client_ready())
+        self._ready_task = asyncio.create_task(self._start_after_client_ready())
 
     async def on_client_ready(self) -> None:
         """The browser is listening and its audio context is running."""
+        if self._asked_first or self.session.status != "active" or self.finished:
+            return
+        ready = getattr(self, "_question_ready", None)
+        if ready is not None:
+            await ready.wait()
         if self._asked_first or self.session.status != "active" or self.finished:
             return
         self._asked_first = True
@@ -568,6 +591,33 @@ class TutorProcessor(SessionWriter, FrameProcessor):
             return
         logger.info("Client did not send ready; speaking the first question anyway.")
         await self.on_client_ready()
+
+    async def shutdown(self) -> None:
+        """Stop every background task before the router closes the DB session."""
+        self.finished = True
+        names = (
+            "_ready_task",
+            "_prefetch_task",
+            "_playback_task",
+            "_reveal_task",
+            "_idle_timer",
+            "_readback_cap_task",
+            "_pending_timer",
+            "_coach_task",
+        )
+        tasks = [getattr(self, name, None) for name in names]
+        for task in tasks:
+            if task is not None and not task.done():
+                task.cancel()
+        for task in tasks:
+            if task is None:
+                continue
+            try:
+                await task
+            except asyncio.CancelledError:
+                pass
+            except Exception:  # noqa: BLE001 - shutdown must finish
+                logger.debug("Tutor background task failed during shutdown", exc_info=True)
 
 
     def _prefetch_answer(self, question: Question) -> None:
@@ -617,6 +667,7 @@ class TutorProcessor(SessionWriter, FrameProcessor):
     async def ask_current(self, intro: str = "", *, speak: bool = True) -> None:
         current = self._current()
         if not current:
+            self._question_ready.set()
             await self.finalize()
             return
         question, progress = current
@@ -633,6 +684,7 @@ class TutorProcessor(SessionWriter, FrameProcessor):
                 "total": len(self.questions),
             }
         )
+        self._question_ready.set()
         # The answer text is known now. Put its audio in the session cache so
         # the reveal is a hit, not a storage round trip in front of the child.
         self._prefetch_answer(question)
@@ -1199,6 +1251,8 @@ class TutorProcessor(SessionWriter, FrameProcessor):
 
     def on_assistant_started(self) -> None:
         """Senpai started speaking: the child is listening, not stalling."""
+        if self.finished:
+            return
         self._assistant_speaking = True
         self._assistant_started_at = time.monotonic()
         self._cancel_playback_end()
@@ -1216,6 +1270,8 @@ class TutorProcessor(SessionWriter, FrameProcessor):
         from its first chunk, so ``lead_s`` of it has already played; the
         reveal is buffered by the client and starts only now.
         """
+        if self.finished:
+            return
         clip = max(0.0, float(duration_s or 0.0))
         now = time.monotonic()
         if self._advance_after_reveal:
@@ -1809,6 +1865,10 @@ class TutorProcessor(SessionWriter, FrameProcessor):
         if self._readback_text.strip():
             self._turn("student", self._readback_text.strip())
         self._flush_pending(commit=False)
+        if self.ledger is not None:
+            # The summary is the client's close signal. Record the measured
+            # cost before sending it, so a socket close cannot race the write.
+            self.session.cost = self.ledger.snapshot(get_settings(), self.stt_provider)
         completion = finalize_lesson(self.db, self.session)
         if completion.finalized:
             self._turn("system", "Session complete.", kind="summary")

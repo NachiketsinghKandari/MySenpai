@@ -24,6 +24,11 @@ logger = logging.getLogger(__name__)
 
 _SAFE_KEY = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]*$")
 
+# Generated speech is read on every turn, so a local copy pays for itself.
+# Recordings and uploads are one-shot and would only fill the disk.
+CACHE_PREFIXES = ("tts/",)
+CACHE_PRUNE_EVERY = 64
+
 
 def object_key(*parts: str) -> str:
     """Join and validate a server-generated key against traversal."""
@@ -267,11 +272,49 @@ class LocalObjectStorage:
     async def put_file(self, key: str, path: Path, content_type: str = "application/octet-stream") -> None:
         await asyncio.to_thread(self._put_sync, key, path)
 
+    def _put_bytes_sync(self, key: str, data: bytes) -> None:
+        target = self._resolve(key)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        # A cache read must never observe half an object while a fill is in
+        # flight, so write beside the target and replace it atomically.
+        temp = target.with_name(f".{target.name}.{threading.get_ident()}.tmp")
+        temp.write_bytes(data)
+        temp.replace(target)
+
+    async def put_bytes(self, key: str, data: bytes) -> None:
+        await asyncio.to_thread(self._put_bytes_sync, key, data)
+
     async def get_bytes(self, key: str) -> bytes | None:
         target = self._resolve(key)
         if not target.is_file():
             return None
         return await asyncio.to_thread(target.read_bytes)
+
+    def prune(self, prefix: str, max_bytes: int) -> int:
+        """Delete the oldest cached objects until ``prefix`` fits the budget."""
+        if max_bytes <= 0:
+            return 0
+        base = (self.root / prefix).resolve()
+        if not base.is_dir() or not base.is_relative_to(self.root.resolve()):
+            return 0
+        entries: list[tuple[float, int, Path]] = []
+        for path in base.rglob("*"):
+            if not path.is_file():
+                continue
+            stat = path.stat()
+            entries.append((stat.st_mtime, stat.st_size, path))
+        total = sum(size for _, size, _ in entries)
+        removed = 0
+        for _, size, path in sorted(entries, key=lambda entry: (entry[0], entry[2].name)):
+            if total <= max_bytes:
+                break
+            try:
+                path.unlink()
+            except FileNotFoundError:
+                continue
+            total -= size
+            removed += 1
+        return removed
 
     async def exists(self, key: str) -> bool:
         return self._resolve(key).is_file()
@@ -322,25 +365,83 @@ class NoopObjectStorage:
 
 
 class AutoObjectStorage:
-    """Try R2 first, keep a local copy when it is unreachable.
+    """R2 is canonical; local disk is a bounded hot cache and a fallback.
 
     ``auto`` never fails a lesson because storage is down; ``r2`` stays strict.
+    Generated speech is mirrored locally so a warm process reads from disk.
     """
 
     backend = "auto"
     enabled = True
 
-    def __init__(self, primary: ObjectStorage, fallback: ObjectStorage) -> None:
+    def __init__(
+        self,
+        primary: ObjectStorage,
+        fallback: ObjectStorage,
+        *,
+        cache_prefixes: tuple[str, ...] = CACHE_PREFIXES,
+        cache_max_bytes: int = 0,
+    ) -> None:
         self.primary = primary
         self.fallback = fallback
+        self._cache_prefixes = tuple(cache_prefixes)
+        self._cache_max_bytes = max(0, int(cache_max_bytes))
+        self._writes_since_prune = 0
+
+    def _cacheable(self, key: str) -> bool:
+        return any(key.startswith(prefix) for prefix in self._cache_prefixes)
+
+    async def _mirror_file(self, key: str, path: Path, content_type: str) -> None:
+        try:
+            await self.fallback.put_file(key, path, content_type)
+        except Exception:
+            # The canonical copy is already in R2. A failed cache fill must
+            # not turn a successful compile into a lesson outage.
+            logger.warning("Could not cache %s locally", key, exc_info=True)
+
+    async def _cache_bytes(self, key: str, data: bytes) -> None:
+        put_bytes = getattr(self.fallback, "put_bytes", None)
+        if put_bytes is None:
+            return
+        try:
+            await put_bytes(key, data)
+        except Exception:
+            logger.warning("Could not cache %s locally", key, exc_info=True)
+
+    async def prune_cache(self) -> int:
+        """Trim every cached prefix to the configured budget."""
+        if self._cache_max_bytes <= 0:
+            return 0
+        prune = getattr(self.fallback, "prune", None)
+        if prune is None:
+            return 0
+        removed = 0
+        for prefix in self._cache_prefixes:
+            removed += await asyncio.to_thread(prune, prefix, self._cache_max_bytes)
+        if removed:
+            logger.info("Pruned %s cached speech objects", removed)
+        return removed
+
+    async def _maybe_prune(self) -> None:
+        self._writes_since_prune += 1
+        if self._writes_since_prune < CACHE_PRUNE_EVERY:
+            return
+        self._writes_since_prune = 0
+        try:
+            await self.prune_cache()
+        except Exception:
+            logger.warning("Local speech cache prune failed", exc_info=True)
 
     async def put_file(self, key: str, path: Path, content_type: str = "application/octet-stream") -> None:
         try:
             await self.primary.put_file(key, path, content_type)
-            return
         except Exception:
             logger.exception("Primary storage failed for %s; keeping it locally", key)
-        await self.fallback.put_file(key, path, content_type)
+            await self.fallback.put_file(key, path, content_type)
+            return
+        if self._cacheable(key):
+            await self._mirror_file(key, path, content_type)
+            await self._maybe_prune()
 
     async def exists(self, key: str) -> bool:
         return await self.primary.exists(key) or await self.fallback.exists(key)
@@ -359,9 +460,13 @@ class AutoObjectStorage:
         if local is not None:
             return local
         try:
-            return await self.primary.get_bytes(key)
+            data = await self.primary.get_bytes(key)
         except Exception:  # noqa: BLE001 - the local copy already missed; this is a miss
             return None
+        if data is not None and self._cacheable(key):
+            await self._cache_bytes(key, data)
+            await self._maybe_prune()
+        return data
 
     def local_path(self, key: str) -> Path | None:
         # A fallback copy is readable locally even when the primary is R2.
@@ -392,6 +497,7 @@ def build_object_storage(settings: Settings) -> ObjectStorage:
                 return AutoObjectStorage(
                     R2ObjectStorage(settings),
                     LocalObjectStorage(settings.storage_local_dir),
+                    cache_max_bytes=settings.storage_cache_max_mb * 1024 * 1024,
                 )
             except Exception:
                 logger.exception("R2 is configured but unavailable; using local storage")

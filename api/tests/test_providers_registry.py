@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from app.settings import Settings, VoiceConfigError
+from app.settings import VoiceConfigError
 from app.providers.contracts import SttRequest, TtsRequest
 from app.providers.registry import (
     LIVE_STT,
@@ -14,14 +14,7 @@ from app.providers.registry import (
     build_live_tts,
     build_readback_tts,
 )
-
-
-def _settings() -> Settings:
-    return Settings(
-        _env_file=None,
-        sarvam_api_key="sarvam-test",
-        deepgram_api_key="deepgram-test",
-    )
+from factories import settings as _settings
 
 
 def test_live_registry_covers_every_configured_provider():

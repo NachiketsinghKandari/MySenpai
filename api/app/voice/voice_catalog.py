@@ -34,3 +34,18 @@ def language_code_for(language: str, fallback: str = DEFAULT_TTS_LANGUAGE) -> st
 
 def pace_for(language: str, settings) -> float:
     return settings.sarvam_tts_pace_indic if language in INDIC_LANGUAGES else settings.sarvam_tts_pace
+
+
+def deepgram_speed_for(language: str, settings) -> float:
+    """One read-back speed, clamped to the range Flux accepts.
+
+    Hindi and Marathi read at natural speed; English and Hinglish keep the
+    faster classroom pace.
+    """
+    raw = (
+        settings.deepgram_tts_speed_indic
+        if language in INDIC_LANGUAGES
+        else settings.deepgram_tts_speed
+    )
+    raw = raw or 1.0
+    return round(round(min(1.5, max(0.5, raw)) / 0.05) * 0.05, 2)

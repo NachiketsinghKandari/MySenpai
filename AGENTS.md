@@ -58,7 +58,9 @@ This is the canonical list; `SKILL.md` points here rather than restating it.
   (ladder/continuation) → `voice/cached_speech.py` (stored clips). One language profile
   per language lives in `tutor/language/`; external vendors live in
   `providers/<vendor>/` and implement `providers/contracts.py`, with
-  `providers/registry.py` as the only selection point. See `docs/architecture.md`
+  `providers/registry.py` as the only selection point. `/ws/pipecat/sessions` is the
+  only voice socket; browser providers are a text-only fallback inside it. See
+  `docs/architecture.md`
   for the diagram and naming rules.
 - All 13 pages in `app/src/pages/` are lazy-imported by `app/src/App.tsx`; there are no legacy
   pages. Routes: `/login`, `/signup`, `/join`, `/join/:token`, `/`, `/learn/:chapterId`,

@@ -15,9 +15,10 @@ object.
 | 1 Delete junk | done | `LiveCoach`, dead copy keys, `cue_of`, `complete_message`, `tutor_name` attr, dead config, unused readback/reveal helpers |
 | 2 One 2.0 s pause | done | both providers accumulate finals; `_decide_pending` is the single nudge-or-grade decision; fast path and `transcript_looks_complete` deleted |
 | 3 Slice the answer clip | done | `continuation_span`, `slice_pcm`, `play_clip`; aligned marks only, live speech fallback |
-| 4 Language profiles | partial | `tutor/language/` is the one registry (one data module per language); `VOICE_LANGUAGES`, the catalog, STT maps, aligner, read-back voices and `natural_list` derive from it; `pause_parts` splits on `।`. The `Tutor`/`TutorOut`/`Say` object split and `VoiceRunner` retirement are **not** done. |
+| 4 Language profiles | partial | `tutor/language/` is the one registry (one data module per language); `VOICE_LANGUAGES`, the catalog, STT maps, aligner, read-back voices and `natural_list` derive from it; `pause_parts` splits on `।`. The `Tutor`/`TutorOut`/`Say` object split is **not** done. |
 | 5 Core extraction | not started | `tutor_core.py` would need the turn-taking rewrite that Phase 4 deferred. |
-| 6 Naming + adapters | done | modules named by subject/role; `providers/contracts.py` and `READBACK_TTS`; 597 tests |
+| 6 Naming + adapters | done | modules named by subject/role; `providers/contracts.py` and `READBACK_TTS`; 602 tests |
+| 7 One socket | done | `/ws/sessions` and `VoiceRunner` deleted; browser STT/TTS run as text-only providers inside the Pipecat route; shared `ws_admission.py` |
 
 The pause/overlap/language work is the user-visible simplification. The object split and the
 ~266-line core remain the architecture branch; they are behaviour-neutral and deserve their own
@@ -282,7 +283,6 @@ python3 scripts/smoke.py --base http://127.0.0.1:8010   # needs a running server
 
 ## Open questions
 
-- Keep or delete the keyless `/ws/sessions` path (`VoiceRunner`)?
 - Is the 2 s pause a grade, a nudge, or a single decision that picks one? (Plan says: one decision
   at the same deadline.)
 - Do we want the overlap to start at the child's exact word mark, or one token earlier when the

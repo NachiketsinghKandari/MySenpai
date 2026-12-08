@@ -29,20 +29,10 @@ from app.voice.speech_assets import (
     encode_wav,
 )
 from app.voice.word_marks import text_sha256
+from factories import settings as _settings
 
 HINDI_TEXT = "सूरज पूरब से उगता है"
 MISS_TEXT = "यह पंक्ति अभी तक संकलित नहीं है"
-
-
-def _settings() -> Settings:
-    return Settings(
-        _env_file=None,
-        sarvam_api_key="readback-test",
-        sarvam_tts_speaker="aparna_en_edtech",
-        sarvam_tts_language="en-IN",
-        sarvam_tts_pace=1.2,
-        sarvam_tts_pace_indic=1.0,
-    )
 
 
 def _legacy(words: list[str], duration_ms: int) -> list[dict[str, Any]]:

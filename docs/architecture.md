@@ -20,6 +20,12 @@ browser mic (AEC on)
   → WebSocketTTSSink → browser          api/app/tutor/engine/tutor_processor.py
 ```
 
+There is one socket, `/ws/pipecat/sessions/{session_id}`. The keyless fallback
+runs through the same route: browser speech recognition sends `transcript`
+frames, and a browser TTS provider sends the line as text for
+`speechSynthesis` instead of starting a media service. The legacy
+`/ws/sessions` runner is deleted.
+
 ## Package map
 
 | Package | Owns |
@@ -43,7 +49,7 @@ consistent enough to find a module without opening it:
 | persistence | `database.py`, `session_writer.py`, `session_cost.py`, `object_storage.py` |
 | provider adapter | `streaming_stt.py`, `streaming_tts.py`, `rest_tts.py`, `readback_tts.py`, `word_alignment.py` |
 | policy / pure logic | `grading.py`, `coaching.py`, `lesson_policy.py`, `question_content.py`, `recast.py` |
-| transport | `live_tutor_ws.py`, `browser_voice_ws.py`, `voice_readback.py`, `chapter_catalog.py` |
+| transport | `live_tutor_ws.py`, `voice_readback.py`, `chapter_catalog.py`; `ws_admission.py` for the shared socket gate |
 
 ## Adapter contracts
 
@@ -150,6 +156,12 @@ point, verdicts, compiled follow-ups), addressed by text + voice + pace, with
 canonical word marks (`stt-nova3-v1` when the Deepgram alignment pass succeeds,
 `envelope-v1` otherwise). The live cache keeps the decoded PCM in L1.
 
+Storage has three tiers. R2 is canonical. `AutoObjectStorage` mirrors `tts/`
+objects to local disk and reads local first, so a warm process avoids an R2
+round trip; `STORAGE_CACHE_MAX_MB` caps that cache and the oldest clips are
+pruned. The process memory cache is the third tier. Recordings and uploads are
+not mirrored: they are one-shot and would only fill the disk.
+
 A continuation is **not** a new line. `TutorProcessor` slices the already-warm
 answer clip from the echoed word's `start_ms` to the last continuation word's
 `end_ms`, and `CachedSpeechMixin.play_clip` queues that PCM directly. A missing
@@ -205,6 +217,5 @@ file and `docs/plan-pipeline-simplification.md`, not a comment thread.
 - No device-side clip cache: "preloaded" means compiled on the server and warm
   in the server's L1.
 - No per-language tutor subclass. The state machine is one implementation.
-- The legacy `/ws/sessions` runner (`routers/browser_voice_ws.py`) still carries
-  the keyless browser path and duplicates some policy. It is a retirement
-  candidate; the Pipecat route is the supported live tutor.
+- No second voice runtime. `/ws/pipecat/sessions` is the only socket; keyless
+  browser providers are a text-only fallback inside it, not a separate tutor.

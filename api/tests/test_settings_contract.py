@@ -9,7 +9,8 @@ from __future__ import annotations
 
 import pytest
 
-from app.settings import Settings, VoiceConfigError
+from app.settings import VoiceConfigError
+from factories import settings as _settings
 
 
 def test_the_test_environment_does_not_read_the_developer_dotenv():
@@ -23,25 +24,8 @@ def test_the_test_environment_does_not_read_the_developer_dotenv():
     assert not settings.deepgram_api_key
 
 
-def _settings(**overrides) -> Settings:
-    base: dict = {
-        "_env_file": None,
-        "voice_provider": "auto",
-        "tts_provider": None,
-        "stt_provider": "auto",
-        "stt_provider_en": None,
-        "stt_provider_hi": None,
-        "stt_provider_hinglish": None,
-        "stt_provider_mr": None,
-        "sarvam_api_key": None,
-        "deepgram_api_key": None,
-    }
-    base.update(overrides)
-    return Settings(**base)
-
-
 def test_auto_with_only_deepgram_still_listens_to_indic():
-    settings = _settings(deepgram_api_key="deepgram-test")
+    settings = _settings(deepgram_api_key="deepgram-test", sarvam_api_key=None)
     for language in ("en", "hi", "hinglish", "mr"):
         assert settings.resolve_stt_provider(language) == "deepgram"
     # No Sarvam key means no Sarvam voice.
@@ -49,14 +33,14 @@ def test_auto_with_only_deepgram_still_listens_to_indic():
 
 
 def test_auto_with_only_sarvam_still_listens_to_english():
-    settings = _settings(sarvam_api_key="sarvam-test")
+    settings = _settings(sarvam_api_key="sarvam-test", deepgram_api_key=None)
     for language in ("en", "hi", "hinglish", "mr"):
         assert settings.resolve_stt_provider(language) == "sarvam"
     assert settings.resolve_tts_provider() == "sarvam"
 
 
 def test_forced_tts_without_a_key_fails_loudly():
-    settings = _settings(tts_provider="sarvam")
+    settings = _settings(tts_provider="sarvam", sarvam_api_key=None)
     with pytest.raises(VoiceConfigError, match="SARVAM_API_KEY"):
         settings.resolve_tts_provider()
 

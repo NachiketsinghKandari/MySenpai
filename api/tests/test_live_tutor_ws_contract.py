@@ -1,8 +1,7 @@
-"""Contract for the production voice socket.
+"""Contract for the one production voice socket.
 
-The suite previously tested only the legacy browser socket. These tests pin
-the pipecat socket's authentication, ownership, origin and configuration
-guards, which run before the media pipeline starts.
+These tests pin authentication, ownership, origin and browser-fallback
+admission on the same Pipecat route the realtime providers use.
 """
 
 from __future__ import annotations
@@ -100,14 +99,15 @@ def test_live_tutor_ws_rejects_a_foreign_origin(client, auth):
         )
 
 
-def test_live_tutor_ws_rejects_browser_providers_with_a_clear_message(client, auth):
-    """The pipecat socket is the Sarvam/Deepgram path, not the browser path."""
+def test_live_tutor_ws_accepts_browser_providers(client, auth):
+    """Keyless mode runs on the same socket, with text instead of media."""
     session_id = _create_session(
         client, {"Authorization": f"Bearer {auth['access_token']}"}
     )
     with client.websocket_connect(
         f"/ws/pipecat/sessions/{session_id}?token={auth['access_token']}"
     ) as socket:
-        assert _error(socket)["message"] == (
-            "The selected voice providers are not configured."
-        )
+        ready = socket.receive_json()
+        assert ready["type"] == "ready"
+        assert ready["voice_provider"] == "browser"
+        assert ready["stt_provider"] == "browser"

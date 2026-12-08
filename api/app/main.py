@@ -11,7 +11,6 @@ from .settings import get_settings
 from .database import SessionLocal, engine, init_db
 from .routers import (
     auth,
-    browser_voice_ws,
     chapter_catalog,
     classrooms,
     live_tutor_ws,
@@ -127,7 +126,6 @@ app.include_router(classrooms.student_router)
 app.include_router(classrooms.teacher_router)
 app.include_router(materials.router)
 app.include_router(voice_readback.router)
-app.include_router(browser_voice_ws.router)
 app.include_router(live_tutor_ws.router)
 
 

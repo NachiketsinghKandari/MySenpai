@@ -14,25 +14,11 @@ from typing import Any, Self
 
 import pytest
 
-from app.settings import Settings
 from app.providers.sarvam import rest_tts as sarvam_tts
 from app.providers.sarvam.errors import SarvamError
 from app.providers.sarvam.rest_tts import BUILD_TTS, LIVE_TTS, SarvamTTS
 from app.voice.voice_catalog import language_code_for, pace_for, voice_for
-
-
-def _settings(**overrides: Any) -> Settings:
-    base: dict[str, Any] = {
-        "_env_file": None,
-        "sarvam_api_key": "sarvam-test",
-        "sarvam_tts_model": "bulbul:v4-flash",
-        "sarvam_tts_speaker": "aparna_en_edtech",
-        "sarvam_tts_language": "en-IN",
-        "sarvam_tts_pace": 1.2,
-        "sarvam_tts_pace_indic": 1.0,
-    }
-    base.update(overrides)
-    return Settings(**base)
+from factories import settings as _settings
 
 
 def _audio_body(payload: bytes = b"audio") -> dict[str, list[str]]:
