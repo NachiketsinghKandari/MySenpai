@@ -12,7 +12,7 @@ from collections import Counter
 from dataclasses import dataclass
 from typing import Any
 
-from .languages import copy_for
+from ..tutor.language import copy_for
 from .question_content import (
     chunk_index,
     model_answer,

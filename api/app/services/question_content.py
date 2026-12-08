@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from .languages import authored_field, profile_for
+from ..tutor.language import authored_field, profile_for
 from .text import normalize
 
 

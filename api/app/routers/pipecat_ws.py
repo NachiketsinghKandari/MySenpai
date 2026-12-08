@@ -30,7 +30,7 @@ from ..services import voice_catalog
 from ..services.audio_maintenance import save_recorded_audio
 from ..services.cost import SessionLedger
 from ..services.deepgram_stt import NonFinalizingDeepgramSTT, build_keyterms
-from ..services.languages import LANGUAGES, profile_for
+from ..tutor.language import LANGUAGES, profile_for
 from ..services.object_storage import get_object_storage
 from ..services.pipecat_json import MySenpaiFrameSerializer
 from ..services.pipecat_sarvam import CachedSarvamTTSService

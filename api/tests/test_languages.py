@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 from app.config import VOICE_LANGUAGES, Settings
 from app.services import voice_catalog
-from app.services.languages import LANGUAGES, copy_for, profile_for
+from app.tutor.language import LANGUAGES, copy_for, profile_for
 from app.services.question_content import hint_text, prompt_text
 from app.services.recast import finish_line
 

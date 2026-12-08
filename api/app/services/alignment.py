@@ -23,7 +23,7 @@ from itertools import pairwise
 import httpx
 
 from ..config import Settings
-from .languages import LANGUAGES
+from ..tutor.language import LANGUAGES
 from .word_marks import MarksError, WordMark, WordMarks, normalize_text
 from .word_timing import _distribute
 

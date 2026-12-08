@@ -20,7 +20,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from .languages import profile_for
+from ..tutor.language import profile_for
 from .text import STOPWORDS, content_words, normalize, same_word, sentence_case
 
 DEFAULT_OVERLAP_WORDS = 3

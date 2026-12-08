@@ -7,7 +7,7 @@ up under another and every line misses. Keep the mapping here and import it.
 
 from __future__ import annotations
 
-from .languages import LANGUAGES
+from ..tutor.language import LANGUAGES
 
 DEFAULT_TTS_VOICE = "aparna_en_edtech"
 DEFAULT_TTS_LANGUAGE = "en-IN"

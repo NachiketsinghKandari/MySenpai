@@ -15,7 +15,7 @@ from ..deps import AudioUser
 from ..models import Question
 from ..services.deepgram_tts import DeepgramTTS, DeepgramTTSError
 from ..services.dialogue import question_text
-from ..services.languages import LANGUAGES
+from ..tutor.language import LANGUAGES
 from ..services.sarvam import SarvamError, SarvamTTS
 from ..services.speech_text import pause_parts
 from ..services.tts_assets import TTSClip, lookup_clip

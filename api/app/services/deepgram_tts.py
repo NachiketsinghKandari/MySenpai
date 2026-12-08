@@ -11,7 +11,7 @@ from __future__ import annotations
 import httpx
 
 from ..config import Settings
-from .languages import LANGUAGES
+from ..tutor.language import LANGUAGES
 
 DEEPGRAM_SPEAK_URL = "https://api.deepgram.com/v2/speak"
 
