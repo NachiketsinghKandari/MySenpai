@@ -1,14 +1,8 @@
-"""Sarvam provider: shared errors and request shapes."""
+"""Sarvam endpoints, TTS formats and limits."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-
-from ..contracts import ProviderError
-
-
-class SarvamError(ProviderError):
-    pass
 
 
 @dataclass(frozen=True)
@@ -42,6 +36,5 @@ __all__ = [
     "MAX_TTS_CHARS",
     "STT_URL",
     "TTS_URL",
-    "SarvamError",
     "TTSFormat",
 ]

@@ -17,7 +17,8 @@ import websockets
 from ...settings import Settings
 from ...tutor.language import profile_for
 from ..contracts import SttRequest
-from .api import STT_URL, SarvamError
+from .config import STT_URL
+from .errors import SarvamError
 
 EventHandler = Callable[[dict], Awaitable[None]]
 

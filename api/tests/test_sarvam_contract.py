@@ -16,7 +16,8 @@ import pytest
 
 from app.settings import Settings
 from app.providers.sarvam import rest_tts as sarvam_tts
-from app.providers.sarvam.rest_tts import BUILD_TTS, LIVE_TTS, SarvamError, SarvamTTS
+from app.providers.sarvam.errors import SarvamError
+from app.providers.sarvam.rest_tts import BUILD_TTS, LIVE_TTS, SarvamTTS
 from app.voice.voice_catalog import language_code_for, pace_for, voice_for
 
 

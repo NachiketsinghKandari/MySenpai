@@ -69,7 +69,7 @@ def test_an_unregistered_readback_provider_is_a_config_error():
 def test_provider_errors_share_one_base():
     from app.providers.contracts import ProviderError
     from app.providers.deepgram.readback_tts import DeepgramTTSError
-    from app.providers.sarvam.api import SarvamError
+    from app.providers.sarvam.errors import SarvamError
 
     assert issubclass(SarvamError, ProviderError)
     assert issubclass(DeepgramTTSError, ProviderError)

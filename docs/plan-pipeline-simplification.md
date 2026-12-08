@@ -32,7 +32,7 @@ historical; the current tree is:
 api/app/
   tutor/       engine/tutor_processor.py, pedagogy/, session/, language/, text_utils.py
   providers/   contracts.py, registry.py,
-               sarvam/{api,streaming_stt,rest_tts,streaming_tts}.py,
+               sarvam/{config,errors,streaming_stt,rest_tts,streaming_tts}.py,
                deepgram/{streaming_stt,readback_tts,word_alignment}.py
   voice/       word_marks, word_timing, speech_text, voice_activity, speech_gate,
                origin_policy, session_recorder, voice_catalog, speech_assets,

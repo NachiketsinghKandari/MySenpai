@@ -12,14 +12,8 @@ from ...settings import Settings
 from ...voice.voice_catalog import language_code_for as voice_catalog_language
 from ...voice.voice_catalog import pace_for as voice_catalog_pace
 from ...voice.voice_catalog import voice_for
-from .api import (
-    BUILD_TTS,
-    LIVE_TTS,
-    MAX_TTS_CHARS,
-    TTS_URL,
-    SarvamError,
-    TTSFormat,
-)
+from .config import BUILD_TTS, LIVE_TTS, MAX_TTS_CHARS, TTS_URL, TTSFormat
+from .errors import SarvamError
 
 
 class SarvamTTS:
@@ -94,4 +88,4 @@ class SarvamTTS:
         return base64.b64decode(audios[0]), format.media_type
 
 
-__all__ = ["BUILD_TTS", "LIVE_TTS", "SarvamError", "SarvamTTS", "TTSFormat"]
+__all__ = ["BUILD_TTS", "LIVE_TTS", "SarvamTTS", "TTSFormat"]
