@@ -64,3 +64,12 @@ def test_readback_adapters_share_one_contract():
 def test_an_unregistered_readback_provider_is_a_config_error():
     with pytest.raises(VoiceConfigError):
         build_readback_tts("browser", _settings())
+
+
+def test_provider_errors_share_one_base():
+    from app.providers.contracts import ProviderError
+    from app.providers.deepgram.readback_tts import DeepgramTTSError
+    from app.providers.sarvam.api import SarvamError
+
+    assert issubclass(SarvamError, ProviderError)
+    assert issubclass(DeepgramTTSError, ProviderError)

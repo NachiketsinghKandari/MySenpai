@@ -57,7 +57,9 @@ This is the canonical list; `SKILL.md` points here rather than restating it.
   `tutor/pedagogy/grading.py` (grading) → `tutor/pedagogy/coaching.py`
   (ladder/continuation) → `voice/cached_speech.py` (stored clips). One language profile
   per language lives in `tutor/language/`; external vendors live in
-  `providers/`; see `docs/architecture.md` for the diagram.
+  `providers/<vendor>/` and implement `providers/contracts.py`, with
+  `providers/registry.py` as the only selection point. See `docs/architecture.md`
+  for the diagram and naming rules.
 - All 13 pages in `app/src/pages/` are lazy-imported by `app/src/App.tsx`; there are no legacy
   pages. Routes: `/login`, `/signup`, `/join`, `/join/:token`, `/`, `/learn/:chapterId`,
   `/recite/:chapterId`, `/report/session/:id`, `/upload`, `/teacher`, `/teacher/upload`,

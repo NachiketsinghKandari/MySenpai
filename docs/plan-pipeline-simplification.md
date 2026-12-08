@@ -17,11 +17,11 @@ object.
 | 3 Slice the answer clip | done | `continuation_span`, `slice_pcm`, `play_clip`; aligned marks only, live speech fallback |
 | 4 Language profiles | partial | `tutor/language/` is the one registry (one data module per language); `VOICE_LANGUAGES`, the catalog, STT maps, aligner, read-back voices and `natural_list` derive from it; `pause_parts` splits on `।`. The `Tutor`/`TutorOut`/`Say` object split and `VoiceRunner` retirement are **not** done. |
 | 5 Core extraction | not started | `tutor_core.py` would need the turn-taking rewrite that Phase 4 deferred. |
-| 6 Naming + adapters | done | modules named by subject/role; `providers/contracts.py` and `READBACK_TTS`; 596 tests |
+| 6 Naming + adapters | done | modules named by subject/role; `providers/contracts.py` and `READBACK_TTS`; 597 tests |
 
 The pause/overlap/language work is the user-visible simplification. The object split and the
 ~266-line core remain the architecture branch; they are behaviour-neutral and deserve their own
-change with the 596-test suite as the guard.
+change with the 597-test suite as the guard.
 
 ### Folder migration (8 Dec 2026)
 
