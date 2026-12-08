@@ -65,16 +65,23 @@ class Settings(BaseSettings):
     jwt_secret: str = "dev-only-change-me-please-use-a-64-char-secret"
     jwt_expires_minutes: int = 60 * 24 * 7
 
-    # Open signup and short class codes are the two brute-force surfaces. The
-    # limiter is in-process (no Redis) and per container; that is enough for
-    # the single-container deployment this project targets.
+    # Open signup, login and short class codes are the brute-force surfaces.
+    # The limiter is in-process (no Redis) and per container; that is enough
+    # for the single-container deployment this project targets. Login is
+    # keyed by email + IP so one account cannot be sprayed and a shared
+    # classroom IP does not lock out every other account.
     register_rate_limit: int = 30
+    login_rate_limit: int = 10
     join_rate_limit: int = 10
     rate_limit_window_seconds: int = 600
 
     voice_provider: str = "auto"
     stt_provider: str = "auto"
     tts_provider: str | None = None
+    tts_provider_en: str | None = None
+    tts_provider_hi: str | None = None
+    tts_provider_hinglish: str | None = None
+    tts_provider_mr: str | None = None
     stt_provider_en: str | None = None
     stt_provider_hi: str | None = None
     stt_provider_hinglish: str | None = None
@@ -120,7 +127,9 @@ class Settings(BaseSettings):
     turn_confirm_fast_s: float = 1.4
     # A mid-answer pause longer than this gets one short "what is still
     # missing" line. It must not commit the turn or advance the question.
-    pause_nudge_s: float = 1.5
+    # Four seconds leaves room for a child to think mid-sentence; the old
+    # 1.5 s nudge talked over slow recitations.
+    pause_nudge_s: float = 4.0
     # Silence after Senpai stops speaking before the next coaching rung is
     # offered. 0 disables the server-side nudge.
     coach_idle_s: float = 6.0
@@ -129,8 +138,8 @@ class Settings(BaseSettings):
     sarvam_stt_model: str = "saaras:v4"
     sarvam_stt_language: str = "auto"
     sarvam_stt_mode: str = "transcribe"
-    # Sarvam's own end-of-turn timer. Keep it above the 1.5 s pause nudge so a
-    # short pause is coached, not graded and counted as a failed attempt.
+    # Sarvam's own end-of-turn timer. A 2.5 s pause is long enough to be the
+    # end of the turn, so the provider grades it instead of a mid-turn nudge.
     sarvam_stt_silence_ms: int = 2500
     sarvam_tts_model: str = "bulbul:v4-flash"
     sarvam_tts_speaker: str = "aparna_en_edtech"
@@ -139,6 +148,30 @@ class Settings(BaseSettings):
     # Hindi and Marathi are easier to follow at natural speed. English keeps
     # the 1.2x classroom pace that was tuned for it.
     sarvam_tts_pace_indic: float = 1.0
+
+    # Cached tutor speech. The daily compiler fills the asset table; a missed
+    # line still synthesizes live, so turning this off is a safe rollback.
+    tts_cache_enabled: bool = True
+    # Build-time word alignment. The compiler sends each generated WAV through
+    # Deepgram once and stores the word onsets, so replaying a word is a byte
+    # range of the one clip. A failed or low-confidence pass keeps the local
+    # PCM estimate, so the compiler never depends on this being available.
+    tts_alignment_enabled: bool = True
+    tts_alignment_min_ratio: float = 0.75
+    tts_alignment_concurrency: int = 8
+    # Speech-gated STT. Audio reaches the provider only while the child is
+    # speaking plus a tail long enough for endpointing, instead of for the whole
+    # session. The stage is local Silero VAD, so barge-in still works.
+    stt_gate_enabled: bool = True
+    stt_preroll_ms: int = 400
+    stt_tail_ms: int = 2800
+
+    # Rupee rates for the session cost ledger. Defaults are pay-as-you-go
+    # rates checked in December 2026; override them when a contract changes.
+    tts_inr_per_1k_chars: float = 2.0
+    stt_inr_per_minute_sarvam: float = 0.49
+    stt_inr_per_minute_deepgram: float = 0.68
+    llm_inr_per_call: float = 0.05
 
     log_level: str = "INFO"
 
@@ -201,7 +234,9 @@ class Settings(BaseSettings):
     r2_endpoint: str | None = None
     r2_public_base_url: str | None = None
 
-    seed_demo: bool = True
+    # Demo accounts share a password printed in the README. Seeding is a
+    # local/test convenience, never a production default.
+    seed_demo: bool = False
 
     @property
     def r2_endpoint_url(self) -> str | None:
@@ -269,10 +304,24 @@ class Settings(BaseSettings):
     def stt_choice(self) -> str:
         return _clean(self.stt_provider) or "auto"
 
-    def _language_override(self, language: str) -> str | None:
+    def _stt_override(self, language: str) -> str | None:
         return _clean(getattr(self, f"stt_provider_{language}", None)) or None
 
-    def _require_key(self, provider: str, source: str) -> str:
+    def _tts_override(self, language: str) -> str | None:
+        return _clean(getattr(self, f"tts_provider_{language}", None)) or None
+
+    def _require_key(
+        self,
+        provider: str,
+        source: str,
+        *,
+        allowed: tuple[str, ...] = STT_CHOICES,
+    ) -> str:
+        if provider not in allowed:
+            options = ", ".join(allowed)
+            raise VoiceConfigError(
+                f"Unknown {source}={provider!r}. Use one of: {options}."
+            )
         if provider == "browser":
             return "browser"
         if provider == "sarvam":
@@ -293,11 +342,30 @@ class Settings(BaseSettings):
             f"Unknown {source}={provider!r}. Use auto, deepgram, sarvam, or browser."
         )
 
-    def resolve_tts_provider(self) -> str:
+    def resolve_tts_provider(self, language: str = "en") -> str:
+        """Resolve the TTS provider for a session language.
+
+        Precedence: a per-language override, then TTS_PROVIDER, then auto.
+        "auto" keeps the original routing: Sarvam when a key is present, else
+        the browser. A forced provider is honoured or raises.
+        """
+        lang = (language or "en").strip().lower()
+        if lang not in VOICE_LANGUAGES:
+            lang = "en"
+
+        override = self._tts_override(lang)
+        if override and override != "auto":
+            return self._require_key(
+                override,
+                f"TTS_PROVIDER_{lang.upper()}",
+                allowed=TTS_CHOICES,
+            )
+
         choice = self.tts_choice
-        if choice == "auto":
-            return "sarvam" if self.sarvam_api_key else "browser"
-        return self._require_key(choice, "TTS_PROVIDER")
+        if choice != "auto":
+            return self._require_key(choice, "TTS_PROVIDER", allowed=TTS_CHOICES)
+
+        return "sarvam" if self.sarvam_api_key else "browser"
 
     def resolve_stt_provider(self, language: str) -> str:
         """Resolve the STT provider for a session language.
@@ -310,13 +378,17 @@ class Settings(BaseSettings):
         if lang not in VOICE_LANGUAGES:
             lang = "en"
 
-        override = self._language_override(lang)
+        override = self._stt_override(lang)
         if override and override != "auto":
-            return self._require_key(override, f"STT_PROVIDER_{lang.upper()}")
+            return self._require_key(
+                override,
+                f"STT_PROVIDER_{lang.upper()}",
+                allowed=STT_CHOICES,
+            )
 
         choice = self.stt_choice
         if choice != "auto":
-            return self._require_key(choice, "STT_PROVIDER")
+            return self._require_key(choice, "STT_PROVIDER", allowed=STT_CHOICES)
 
         if lang == "en":
             if self.deepgram_api_key:
@@ -332,11 +404,7 @@ class Settings(BaseSettings):
 
     def resolve_voice_providers(self, language: str) -> tuple[str, str]:
         """Return (tts_provider, stt_provider) for a session language."""
-        return self.resolve_tts_provider(), self.resolve_stt_provider(language)
-
-    def sarvam_pace_for(self, language: str) -> float:
-        """TTS pace for one language. English keeps its tuned classroom pace."""
-        return self.sarvam_tts_pace_indic if language in {"hi", "mr"} else self.sarvam_tts_pace
+        return self.resolve_tts_provider(language), self.resolve_stt_provider(language)
 
     def deepgram_speed_for(self, language: str) -> float:
         """One-shot read-back speed. Hindi/Marathi read at natural speed."""
@@ -349,10 +417,13 @@ class Settings(BaseSettings):
     def voice_config_errors(self) -> list[str]:
         """Every provider problem the operator needs to fix, deduplicated."""
         errors: list[str] = []
-        try:
-            self.resolve_tts_provider()
-        except VoiceConfigError as exc:
-            errors.append(str(exc))
+        for language in VOICE_LANGUAGES:
+            try:
+                self.resolve_tts_provider(language)
+            except VoiceConfigError as exc:
+                message = str(exc)
+                if message not in errors:
+                    errors.append(message)
         for language in VOICE_LANGUAGES:
             try:
                 self.resolve_stt_provider(language)
@@ -361,6 +432,25 @@ class Settings(BaseSettings):
                 if message not in errors:
                     errors.append(message)
         return errors
+
+    def seed_config_errors(self) -> list[str]:
+        """Demo accounts share a password published in the repository.
+
+        They are useful for the local demo and tests, but seeding a public
+        deployment hands a stranger a teacher login. Refuse to boot outside
+        the development environments rather than silently creating them.
+        """
+        if not self.seed_demo:
+            return []
+        if _clean(self.app_env) in {"", "dev", "test", "local"}:
+            return []
+        return [
+            (
+                "SEED_DEMO creates accounts with a password published in the "
+                "repository. Set APP_ENV=dev or test for a demo, or turn "
+                "SEED_DEMO off outside development."
+            )
+        ]
 
     def security_config_errors(self) -> list[str]:
         """Problems that make a deployment unsafe to expose.
@@ -412,6 +502,10 @@ class Settings(BaseSettings):
 
         return {
             "tts": safe(self.resolve_tts_provider),
+            "tts_by_language": {
+                language: safe(self.resolve_tts_provider, language)
+                for language in VOICE_LANGUAGES
+            },
             "stt": {
                 language: safe(self.resolve_stt_provider, language)
                 for language in VOICE_LANGUAGES

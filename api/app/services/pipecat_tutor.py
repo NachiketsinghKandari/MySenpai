@@ -3,11 +3,8 @@ from __future__ import annotations
 import asyncio
 import base64
 import logging
-import re
-import threading
 import time
 from collections.abc import Awaitable, Callable
-from datetime import datetime, timezone
 from typing import Any
 
 from pipecat.frames.frames import (
@@ -24,60 +21,59 @@ from pipecat.frames.frames import (
     VADUserStoppedSpeakingFrame,
 )
 from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
-from sqlalchemy import insert, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..config import get_settings
 from ..models import (
     Chapter,
     LearningSession,
-    Observation,
     Question,
     QuestionProgress,
-    Turn,
     User,
     new_id,
     utcnow,
 )
-from ..serializers import chapter_summary, progress_out, question_out, session_state
+from ..serializers import chapter_summary, progress_out, session_state
 from ..services.coaching import (
     advance_message,
     copy_for,
     decide,
     is_next_request,
     is_stop_request,
+    needs_practice_message,
     nudge_budget,
     remaining_message,
     silence_may_advance,
 )
 from ..services.comparison_coach import check_comparison_mistake
 from ..services.dialogue import (
-    answer_matches_question,
-    build_summary,
     chunk_labels,
-    evaluate_answer,
     hint_text,
     is_comparison_question,
-    is_question_covered,
     matched_labels,
     question_text,
     spoken_points,
 )
+from ..services.lesson_completion import finalize_lesson
 from ..services.live_coach import LiveCoach
-from ..services.object_storage import get_object_storage
 from ..services.pipecat_frames import (
     TutorEndFrame,
     TutorHintFrame,
     TutorReadbackFrame,
+    TutorReadyFrame,
     TutorRepeatFrame,
     TutorSilenceFrame,
 )
+from ..services.question_content import model_answer
+from ..services.readback import settle_readback
 from ..services.text import (
     count_words,
     merge_transcript,
     normalize,
 )
-from ..services.transcripts import save_session_transcript
+from .session_writer import SessionWriter
+from .speech_text import pause_parts as _pause_parts
 
 SendJson = Callable[[dict], Awaitable[None]]
 
@@ -192,26 +188,14 @@ def same_turn_text(candidate: str, graded: str) -> bool:
     return len(left_set & right_set) / max(len(left_set), len(right_set)) >= 0.85
 
 
-_PAUSE_BREAK = re.compile(r"^(.{1,72}?[.!?])\s+(.+)$")
-
-
 def pause_parts(text: str) -> list[str]:
     """Split one spoken line at a single natural beat.
 
-    Sarvam gives a short breath at a full stop but runs a lead-in straight into
-    the question ("You have nitrogen. What about..."). Sending the two halves as
-    separate speech frames and waiting between them makes that beat audible
-    without turning every sentence into a dramatic pause. A long first sentence
-    is left alone; only a short lead-in earns the extra silence.
+    The implementation lives in `speech_text` so the offline audio compiler
+    splits exactly the same way. Kept as a module-level alias because the tutor
+    and its tests call it here.
     """
-    text = (text or "").strip()
-    match = _PAUSE_BREAK.match(text)
-    if not match:
-        return [text]
-    head, tail = match.group(1).strip(), match.group(2).strip()
-    if not tail or len(head.split()) > 9:
-        return [text]
-    return [head, tail]
+    return _pause_parts(text)
 
 
 class WebSocketTTSSink(FrameProcessor):
@@ -286,7 +270,7 @@ class WebSocketTTSSink(FrameProcessor):
         await self.push_frame(frame, direction)
 
 
-class TutorProcessor(FrameProcessor):
+class TutorProcessor(SessionWriter, FrameProcessor):
     """Recitation state machine on top of Pipecat's STT/VAD/TTS pipeline."""
 
     def __init__(
@@ -301,18 +285,31 @@ class TutorProcessor(FrameProcessor):
         turn_silence_s: float = 2.0,
         idle_coach_s: float = 6.0,
         on_question_start: Callable[[str, int], None] | None = None,
+        ledger=None,
         **kwargs,
     ) -> None:
-        super().__init__(**kwargs)
-        self.db = db
-        self.user = user
-        self.session = session
+        super().__init__(
+            db=db,
+            user=user,
+            session=session,
+            stt_provider=stt_provider,
+            voice_provider=voice_provider,
+            **kwargs,
+        )
         self.send_json = send_json
-        self.voice_provider = voice_provider
-        self.stt_provider = stt_provider
         self.turn_silence_s = turn_silence_s
         self.idle_coach_s = idle_coach_s
         self.on_question_start = on_question_start
+        self.ledger = ledger
+        # The speech gate opens and closes with playback. Wired by the router;
+        # None keeps the tutor usable in tests.
+        self.on_speaking_changed: Callable[[bool], None] | None = None
+        # Load the answer clip while the child is still answering. Wired by
+        # the router to the cached TTS service; None keeps tests isolated.
+        self.prefetch: Callable[[str], Awaitable[None]] | None = None
+        # The same cached clips carry the canonical word marks for the reveal.
+        self.clip_for: Callable[[str], Awaitable[Any]] | None = None
+        self._prefetch_task: asyncio.Task | None = None
         self.tutor_name = get_settings().tutor_name
         self.chapter = db.get(Chapter, session.chapter_id)
         if not self.chapter:
@@ -332,11 +329,6 @@ class TutorProcessor(FrameProcessor):
         }
         self.index = min(session.current_question_index, max(0, len(self.questions) - 1))
         self.lock = asyncio.Lock()
-        # Every session owns one SQLAlchemy Session. A threading lock (not an
-        # asyncio one) is what keeps it single-threaded even if a worker thread
-        # outlives the coroutine that started it, which is exactly what happens
-        # when the socket closes mid-commit.
-        self._db_lock = threading.Lock()
         self.started = False
         self.finished = False
         self._pending_stt = ""
@@ -365,6 +357,11 @@ class TutorProcessor(FrameProcessor):
         self._readback_mode = False
         self._readback_text = ""
         self._readback_target = ""
+        # A caught repeat must not sit open forever. The cap is the hard stop
+        # after which the question is recorded for practice and the lesson
+        # moves on, even if the child never says the model answer.
+        self._readback_cap_task: asyncio.Task | None = None
+        self._readback_cap_s = 20.0
         # Duplicate guard for Deepgram's interim final plus polished final for
         # the same child turn.
         self._graded_turn_text = ""
@@ -385,10 +382,6 @@ class TutorProcessor(FrameProcessor):
         self._vad_was_echo = False
         # Live coaching. The model only nudges; it never grades or advances.
         self.live_coach = LiveCoach()
-        # Turns and observations are held here and written in batches. One
-        # commit per exchange is a Turso round trip in the audio path.
-        self._pending_turns: list[dict] = []
-        self._pending_obs: list[dict] = []
         self._coach_task: asyncio.Task | None = None
         self._last_coach_line = ""
         self._last_coach_at = 0.0
@@ -398,12 +391,16 @@ class TutorProcessor(FrameProcessor):
         # key identifies one ask: the missing point plus how much has landed.
         self._nudge_key: tuple[str, int] | None = None
         self._nudge_at = 0.0
-        # Legacy reveal timeline. New turns close immediately and never speak
-        # the whole answer; these fields keep an old client's reveal event and
-        # a reconnect harmless.
+        # End-of-question reveal. A finished answer is shown and spoken, and a
+        # shaky answer is offered once more as a read-along. These fields keep
+        # the clip and the next prompt in the right order.
         self._advance_after_reveal: str | None = None
         self._follow_up_after_reveal: str = ""
         self._reveal_task: asyncio.Task | None = None
+        # The browser unlocks playback and resolves the mic prompt after the
+        # socket opens. The first question must wait for that, or its opening
+        # words play into a suspended audio context and are lost.
+        self._asked_first = False
         # Every coaching line said about the current question. `_last_coach_line`
         # alone lets an A -> B -> A pattern repeat A.
         self._said_lines: set[str] = set()
@@ -417,82 +414,8 @@ class TutorProcessor(FrameProcessor):
         if self.db.in_transaction():
             self.db.commit()
 
-    def _load_coach_steps(self) -> dict[str, int]:
-        steps: dict[str, int] = {}
-        rows = self.db.scalars(
-            select(Observation)
-            .where(Observation.session_id == self.session.id)
-            .order_by(Observation.created_at)
-        ).all()
-        for row in rows:
-            if row.question_id is None:
-                continue
-            if row.kind == "landed":
-                steps[row.question_id] = 0
-            elif row.kind == "coach":
-                steps[row.question_id] = steps.get(row.question_id, 0) + 1
-        return steps
-
     def coach_step(self, question_id: str) -> int:
         return int(self._coach_steps.get(question_id, 0))
-
-    async def _run_db(self, work: Callable[[], Any]) -> Any:
-        """Run one synchronous database step on a worker thread.
-
-        The app talks to Turso over HTTP, so a commit is a network round trip.
-        Running it on the event loop would pause the audio pipeline of every
-        other child in the room. The threading lock keeps this session's
-        Session single-threaded, which is all SQLAlchemy requires.
-        """
-        return await asyncio.to_thread(self._run_db_locked, work)
-
-    def _run_db_locked(self, work: Callable[[], Any]) -> Any:
-        with self._db_lock:
-            try:
-                return work()
-            except Exception:
-                # A failed flush leaves the Session poisoned: every later
-                # statement raises PendingRollbackError until it is reset.
-                self.db.rollback()
-                raise
-            # No commit here on purpose. Reads do not open a server
-            # transaction with this driver, and a commit after every read
-            # would flush the in-memory progress the buffer is meant to hold.
-            # Writes commit at the question boundary and at session close.
-
-    async def close_db(self) -> None:
-        """Close this session's Session after any worker thread is finished."""
-        await asyncio.to_thread(self._close_db_locked)
-
-    def _close_db_locked(self) -> None:
-        with self._db_lock:
-            try:
-                self._flush_pending()
-            except Exception:
-                logger.exception("Could not flush buffered turns before close")
-                self.db.rollback()
-            self.db.close()
-
-    async def save_transcript(self) -> None:
-        """Upload transcript.json + .txt before this DB session closes."""
-        try:
-            await self._run_db(self._flush_pending)
-        except Exception:
-            logger.exception("Could not flush buffered turns for %s", self.session.id)
-        try:
-            await save_session_transcript(
-                db=self.db,
-                session=self.session,
-                user=self.user,
-                storage=get_object_storage(),
-                run_db=self._run_db,
-                stt_provider=self.stt_provider,
-                tts_provider=self.voice_provider,
-            )
-        except Exception:
-            # Losing the artifact is bad, but never as bad as losing the
-            # session close path after the audio has already uploaded.
-            logger.exception("Could not save transcript for %s", self.session.id)
 
     def live_heard(self, text: str) -> list[str]:
         """Which expected points the current partial already covers."""
@@ -508,42 +431,7 @@ class TutorProcessor(FrameProcessor):
             # The browser may have closed while TTS was finishing.
             pass
 
-    def _turn(self, speaker: str, text: str, kind: str = "final") -> None:
-        if not text.strip():
-            return
-        question_id = (
-            self.questions[self.index].id
-            if 0 <= self.index < len(self.questions)
-            else None
-        )
-        self._pending_turns.append(
-            {
-                "id": new_id("trn"),
-                "session_id": self.session.id,
-                "question_id": question_id,
-                "speaker": speaker,
-                "kind": kind,
-                "text": text.strip(),
-                "created_at": utcnow(),
-            }
-        )
 
-    def _flush_pending(self, *, commit: bool = True) -> None:
-        """Write buffered turns and observations in two statements.
-
-        A live turn used to commit a row per assistant line, per grade and per
-        observation, each a Turso round trip. Batching keeps the audio path
-        free of database latency; durability moves to the question boundary
-        and to session close.
-        """
-        if self._pending_turns:
-            self.db.execute(insert(Turn).values(self._pending_turns))
-            self._pending_turns = []
-        if self._pending_obs:
-            self.db.execute(insert(Observation).values(self._pending_obs))
-            self._pending_obs = []
-        if commit:
-            self.db.commit()
 
     def _current(self) -> tuple[Question, QuestionProgress] | None:
         while self.index < len(self.questions):
@@ -554,8 +442,6 @@ class TutorProcessor(FrameProcessor):
             self.index += 1
         return None
 
-    def _record_assistant_turn(self, text: str) -> None:
-        self._turn("assistant", text)
 
     async def speak(
         self,
@@ -564,6 +450,9 @@ class TutorProcessor(FrameProcessor):
         echo_reference: bool = True,
         pause_s: float = 0.0,
         parts: list[str] | None = None,
+        repeatable: bool = False,
+        reveal: bool = False,
+        record: bool = True,
     ) -> None:
         text = (text or "").strip()
         if not text:
@@ -577,12 +466,18 @@ class TutorProcessor(FrameProcessor):
         else:
             # Any coaching/feedback line is something the child may repeat.
             key = normalize(text)
-            if key in self._said_lines:
+            if key in self._said_lines and not repeatable:
                 logger.info("Skipped repeated coach line: %r", text[:60])
                 return
             self._said_lines.add(key)
             self._last_coach_line = text
-        await self.send({"type": "assistant", "text": text, "streaming": True})
+        payload = {"type": "assistant", "text": text, "streaming": True}
+        if reveal:
+            # The client buffers this clip as a whole so the word clock can be
+            # computed from the finished PCM. An explicit flag is sturdier than
+            # matching the text against the reveal event.
+            payload["reveal"] = True
+        await self.send(payload)
         # Queue the audio before the write. One Turso round trip in front of
         # every line is audible; the transcript row can land a moment later.
         segments = parts or (pause_parts(text) if pause_s > 0 else [text])
@@ -602,11 +497,81 @@ class TutorProcessor(FrameProcessor):
                 TTSSpeakFrame(text=segment, append_to_context=False),
                 FrameDirection.DOWNSTREAM,
             )
-        try:
-            await self._run_db(lambda: self._record_assistant_turn(text))
-        except Exception:
-            # A missing transcript line is better than a silent tutor.
-            logger.exception("Could not record the assistant turn")
+        if record:
+            try:
+                await self._run_db(lambda: self._record_assistant_turn(text))
+            except Exception:
+                # A missing transcript line is better than a silent tutor.
+                logger.exception("Could not record the assistant turn")
+
+    async def _deliver_completion(
+        self,
+        question: Question,
+        progress: QuestionProgress,
+        result: Any,
+    ) -> bool:
+        """Show and speak the finished answer, then move on or ask for a repeat.
+
+        A clean answer gets the full answer as a read-back and the next question
+        follows the clip. A shaky or capped answer gets the same read-back, but
+        stays open for one spoken repeat; the client's read-along panel already
+        knows how to collect it.
+        """
+        plan = getattr(result, "completion", None)
+        if plan is None or not plan.answer:
+            return False
+        mode = "say" if plan.ask_repeat else "show"
+        reveal = {
+            "type": "answer.reveal",
+            "question_id": question.id,
+            "answer": plan.answer,
+            "points": spoken_points(question),
+            "mode": mode,
+        }
+        reveal.update(await self._answer_marks(plan.answer))
+        await self.send(reveal)
+        # Record the model answer under the question it belongs to. In the
+        # clean path the index advances before the clip is spoken, so recording
+        # inside `speak()` would file it under the next question.
+        self._turn("assistant", plan.answer)
+        if plan.ask_repeat:
+            # The question stays current until the child repeats the answer or
+            # the cap closes it. `handle_readback_done` owns the close.
+            self._readback_mode = True
+            self._readback_text = ""
+            self._readback_target = plan.answer
+            self._awaiting_echo = True
+            self._graded_turn_text = ""
+            self._graded_turn_at = 0.0
+        else:
+            # Close now, but do not ask the next question until the reveal clip
+            # has played. `on_assistant_finished` schedules that advance.
+            closed_index = self.index
+            await self._run_db(
+                lambda: self._close_and_advance(
+                    question, progress, complete=result.complete
+                )
+            )
+            closed_payload = progress_out(progress, question).model_dump(mode="json")
+            await self.send(
+                {
+                    "type": "progress",
+                    "progress": closed_payload,
+                    "index": closed_index,
+                    "total": len(self.questions),
+                }
+            )
+            self._advance_after_reveal = "next"
+            self._follow_up_after_reveal = ""
+            self._cancel_reveal_advance()
+        await self.speak(
+            plan.answer,
+            echo_reference=False,
+            repeatable=True,
+            reveal=True,
+            record=False,
+        )
+        return True
 
     async def send_ready(self) -> None:
         chapter_payload = await self._run_db(
@@ -629,23 +594,84 @@ class TutorProcessor(FrameProcessor):
             return
         self.started = True
         await self.send_ready()
-        # No spoken introduction. The setup screen already says what this is;
-        # repeating "Hi, I am Tara, let's recite..." for every chapter is noise.
-        # Start with the first question.
-        await self.ask_current()
+        # Show the first question immediately so the screen is never blank, but
+        # do not speak it until the browser has unlocked playback and resolved
+        # the mic prompt. Speaking into a suspended audio context loses the
+        # opening words, which is exactly what the first live test heard.
+        await self.ask_current(speak=False)
+        asyncio.create_task(self._start_after_client_ready())
 
-    def _prepare_question(self, question: Question, progress: QuestionProgress) -> tuple[dict, dict]:
-        progress.missing_labels = [
-            label for label in chunk_labels(question) if label not in (progress.landed_labels or [])
-        ]
-        self.session.current_question_index = self.index
-        self.db.commit()
-        return (
-            question_out(question).model_dump(mode="json"),
-            progress_out(progress, question).model_dump(mode="json"),
+    async def on_client_ready(self) -> None:
+        """The browser is listening and its audio context is running."""
+        if self._asked_first or self.session.status != "active" or self.finished:
+            return
+        self._asked_first = True
+        current = self._current()
+        if not current:
+            await self.finalize()
+            return
+        question, _progress = current
+        if self.on_question_start:
+            self.on_question_start(question.id, question.number)
+        await self.speak(question_text(question, self.session.language))
+
+    async def _start_after_client_ready(self, delay: float = 15.0) -> None:
+        """A watchdog for an old client that never sends the ready frame."""
+        try:
+            await asyncio.sleep(delay)
+        except asyncio.CancelledError:
+            return
+        if self._asked_first:
+            return
+        logger.info("Client did not send ready; speaking the first question anyway.")
+        await self.on_client_ready()
+
+
+    def _prefetch_answer(self, question: Question) -> None:
+        """Warm the full answer's clip while the child is still answering."""
+        prefetch = self.prefetch
+        if prefetch is None:
+            return
+        answer = model_answer(question)
+        if not answer:
+            return
+        if self._prefetch_task is not None and not self._prefetch_task.done():
+            self._prefetch_task.cancel()
+        self._prefetch_task = asyncio.create_task(
+            self._prefetch_safely(prefetch, answer)
         )
 
-    async def ask_current(self, intro: str = "") -> None:
+    async def _prefetch_safely(
+        self, prefetch: Callable[[str], Awaitable[None]], text: str
+    ) -> None:
+        try:
+            await prefetch(text)
+        except asyncio.CancelledError:
+            raise
+        except Exception:  # noqa: BLE001 - a warm cache is never required
+            logger.debug("Answer prefetch failed", exc_info=True)
+
+    async def _answer_marks(self, answer: str) -> dict:
+        """The reveal envelope for the answer, already warmed by prefetch."""
+        clip_for = getattr(self, "clip_for", None)
+        if clip_for is None or not answer:
+            return {}
+        try:
+            clip = await clip_for(answer)
+        except Exception:  # noqa: BLE001 - the client can fall back to PCM
+            logger.debug("Answer clip lookup failed for the reveal", exc_info=True)
+            return {}
+        if clip is None:
+            return {}
+        marks = clip.words
+        return {
+            "marks": marks.as_dict(),
+            "duration_ms": marks.duration_ms,
+            "text_sha256": marks.text_sha256,
+            "marks_source": marks.source,
+        }
+
+    async def ask_current(self, intro: str = "", *, speak: bool = True) -> None:
         current = self._current()
         if not current:
             await self.finalize()
@@ -664,6 +690,11 @@ class TutorProcessor(FrameProcessor):
                 "total": len(self.questions),
             }
         )
+        # The answer text is known now. Put its audio in the session cache so
+        # the reveal is a hit, not a storage round trip in front of the child.
+        self._prefetch_answer(question)
+        if not speak:
+            return
         prompt = question_text(question, self.session.language)
         intro = intro.strip()
         if intro:
@@ -681,100 +712,6 @@ class TutorProcessor(FrameProcessor):
         else:
             await self.speak(text)
 
-    def _apply_student_turn(
-        self,
-        question: Question,
-        progress: QuestionProgress,
-        text: str,
-        source: str,
-    ) -> tuple[Any, dict]:
-        """Grade one turn and persist everything it changed. Runs in a thread."""
-        self._turn("student", text)
-        landed_before = list(progress.landed_labels or [])
-        missing_before = [
-            label for label in chunk_labels(question) if label not in landed_before
-        ]
-        coach_step = self.coach_step(question.id)
-        # The 1.5 s pause nudge may already have named this point ("चिमटा?").
-        # Asking its cue immediately afterwards would repeat the answer-then-
-        # question contradiction across two turns. Escalate to the model instead.
-        if (
-            missing_before
-            and self._nudge_key == (missing_before[0], len(landed_before))
-            and time.monotonic() - self._nudge_at < 30
-        ):
-            coach_step = max(coach_step, 2)
-        result = evaluate_answer(
-            question,
-            text,
-            landed=landed_before,
-            stage=progress.stage,
-            attempts=progress.attempts,
-            coach_step=coach_step,
-            previous_text=self._last_student_text,
-            language=self.session.language,
-            chunk_states=dict(progress.chunk_states or {}),
-            correction_tries=dict(progress.correction_tries or {}),
-        )
-        self._last_student_text = text
-        previous_landed = set(progress.landed_labels or [])
-        progress.stage = result.stage
-        progress.attempts = int(result.meta.get("attempts", progress.attempts + 1))
-        progress.landed_labels = result.landed
-        progress.missing_labels = result.missing
-        progress.chunk_states = dict(
-            result.meta.get("chunk_states") or result.chunk_states or {}
-        )
-        progress.correction_tries = dict(
-            result.meta.get("correction_tries") or {}
-        )
-
-        for label in result.landed:
-            if label in previous_landed:
-                continue
-            self._pending_obs.append(
-                {
-                    "id": new_id("obs"),
-                    "session_id": self.session.id,
-                    "question_id": question.id,
-                    "kind": "landed",
-                    "label": label,
-                    "note": None,
-                    "created_at": utcnow(),
-                }
-            )
-            # New understanding resets the stall ladder.
-            self._coach_steps[question.id] = 0
-        if result.trap:
-            self._pending_obs.append(
-                {
-                    "id": new_id("obs"),
-                    "session_id": self.session.id,
-                    "question_id": question.id,
-                    "kind": "misconception",
-                    "label": result.trap.get("wrong_claim", "misconception"),
-                    "note": result.trap.get("correction"),
-                    "created_at": utcnow(),
-                }
-            )
-        coach_reason = result.meta.get("coach_reason")
-        if coach_reason:
-            self._coach_steps[question.id] = int(
-                result.meta.get("coach_step", self.coach_step(question.id))
-            )
-            self._pending_obs.append(
-                {
-                    "id": new_id("obs"),
-                    "session_id": self.session.id,
-                    "question_id": question.id,
-                    "kind": "coach",
-                    "label": coach_reason,
-                    "note": result.assistant_text,
-                    "created_at": utcnow(),
-                }
-            )
-        self._awaiting_echo = bool(result.meta.get("awaiting_echo"))
-        return result, progress_out(progress, question).model_dump(mode="json")
 
     # -- duplex audio -----------------------------------------------------
 
@@ -905,30 +842,7 @@ class TutorProcessor(FrameProcessor):
         self._cancel_live_coach()
         self._coach_task = asyncio.create_task(self._run_live_coach(partial))
 
-    def _record_live_coach(self, question: Question, decision: Any) -> None:
-        self.db.add(
-            Observation(
-                session_id=self.session.id,
-                question_id=question.id,
-                kind="live_coach",
-                label=decision.action,
-                note=decision.say,
-            )
-        )
-        self.db.commit()
 
-    def _record_pause_nudge(self, question: Question, line: str, pause_ms: int) -> None:
-        self._pending_obs.append(
-            {
-                "id": new_id("obs"),
-                "session_id": self.session.id,
-                "question_id": question.id,
-                "kind": "pause",
-                "label": f"pause:{pause_ms}",
-                "note": line,
-                "created_at": utcnow(),
-            }
-        )
 
     async def _check_comparison_pause(self, question: Question, heard: str) -> None:
         """Correct a wrongly stated comparison point, or say nothing.
@@ -943,6 +857,9 @@ class TutorProcessor(FrameProcessor):
         # second pause body must not start its own model call while this one is
         # still in flight.
         self._last_coach_at = started
+        ledger = getattr(self, "ledger", None)
+        if ledger is not None:
+            ledger.count_llm()
         correction = await check_comparison_mistake(
             question,
             heard,
@@ -1008,7 +925,7 @@ class TutorProcessor(FrameProcessor):
                 self._coach_task = None
 
     async def _run_live_coach_body(self, partial: str) -> None:
-        """A 1.5 s mid-answer pause gets one short line or none at all.
+        """A mid-answer pause gets one short line or none at all.
 
         For a normal recall answer this is deliberately deterministic: no
         "let's build it together", no restarting the explanation, and no
@@ -1068,6 +985,8 @@ class TutorProcessor(FrameProcessor):
             landed=landed,
             missing=missing,
             language=self.session.language,
+            attempts=progress.attempts,
+            heard=heard,
         )
         if not line:
             return
@@ -1108,6 +1027,25 @@ class TutorProcessor(FrameProcessor):
         if not text:
             return
         if self._readback_mode:
+            if is_stop_request(text):
+                # "Stop" is a session command even while the answer is on
+                # screen. It must not be filed as a failed read-back.
+                self._cancel_readback_cap()
+                self._readback_mode = False
+                self._readback_text = ""
+                self._readback_target = ""
+                self._awaiting_echo = False
+                await self.send(
+                    {"type": "transcript.final", "text": text, "source": source}
+                )
+                await self.speak(
+                    copy_for(self.session.language).get(
+                        "stop", "Okay. Let's stop here."
+                    ),
+                    echo_reference=False,
+                )
+                await self.finalize()
+                return
             if is_next_request(text):
                 await self._skip_readback(text)
                 return
@@ -1123,6 +1061,7 @@ class TutorProcessor(FrameProcessor):
             # only the last clause survives and every earlier word is marked
             # missed. Do not grade or advance until the client says it is done.
             self._readback_text = merge_transcript(self._readback_text, text)
+            self._arm_readback_cap()
             logger.debug(
                 "Readback heard (%s): %r", source, self._readback_text[-160:]
             )
@@ -1183,6 +1122,18 @@ class TutorProcessor(FrameProcessor):
                 await self.finalize()
                 return
             question, progress = current
+            if (
+                progress.stage == "followup"
+                and source not in {"typed", "browser"}
+                and self._last_student_text
+                and same_turn_text(text, self._last_student_text)
+            ):
+                # A polished duplicate of the main answer often lands just as
+                # the follow-up is asked. It is not an answer to the follow-up;
+                # grading it closed the extra question without the child saying
+                # anything.
+                logger.info("Dropped duplicate main answer during the follow-up.")
+                return
             grade_started = time.monotonic()
             result, progress_payload = await self._run_db(
                 lambda: self._apply_student_turn(
@@ -1238,11 +1189,28 @@ class TutorProcessor(FrameProcessor):
             if result.trap:
                 await self.send({"type": "trap", "trap": result.trap})
             await self.send({"type": "thinking"})
-            # If the 1.5 s pause nudge already named the missing part, do not
+            # If the pause nudge already named the missing part, do not
             # repeat it when the final transcript lands. Traps, corrections,
             # completions and forced advances still get their own line.
             recent_nudge = time.monotonic() - self._pause_nudge_at < 2.5
-            same_as_last = normalize(result.assistant_text) in self._said_lines
+            # Repeating a near miss must still get a correction. The first
+            # correction may be the point's words already, so the repeat is
+            # intentional rather than a loop.
+            repeat_attempt = (
+                (result.meta.get("correction_tries") or {}).get(
+                    result.pending_label or "", 0
+                )
+                >= 2
+            )
+            if await self._deliver_completion(question, progress, result):
+                # The next question is scheduled by the reveal clip, or by the
+                # child's repeat. Do not also speak the short verdict line.
+                return
+
+            same_as_last = (
+                normalize(result.assistant_text) in self._said_lines
+                and not repeat_attempt
+            )
             if same_as_last:
                 logger.info("Skipped repeated line: %r", result.assistant_text[:60])
             elif (
@@ -1252,9 +1220,27 @@ class TutorProcessor(FrameProcessor):
                 or result.advance
                 or not recent_nudge
             ):
-                await self.speak(
-                    result.assistant_text, echo_reference=False, pause_s=0.3
-                )
+                if result.stage == "followup" and result.meta.get("follow_up"):
+                    # Speak two compiled clips instead of one uncached
+                    # concatenation: the verdict and the follow-up intro.
+                    copy = copy_for(self.session.language)
+                    intro = copy["followup_intro"].format(
+                        follow_up=result.meta["follow_up"]
+                    )
+                    await self.speak(
+                        result.assistant_text,
+                        echo_reference=False,
+                        pause_s=0.35,
+                        parts=[copy["complete"], intro],
+                        repeatable=repeat_attempt,
+                    )
+                else:
+                    await self.speak(
+                        result.assistant_text,
+                        echo_reference=False,
+                        pause_s=0.3,
+                        repeatable=repeat_attempt,
+                    )
 
             if result.complete or result.advance:
                 # Every point landed (or the correction budget is spent). Close
@@ -1266,11 +1252,6 @@ class TutorProcessor(FrameProcessor):
                 )
                 await self._advance("", advanced=True)
 
-    def _advance_index(self, *, commit: bool = True) -> None:
-        self.index += 1
-        self.session.current_question_index = self.index
-        if commit:
-            self.db.commit()
 
     async def _advance(self, intro: str, *, advanced: bool = False) -> None:
         self._cancel_idle()
@@ -1296,6 +1277,9 @@ class TutorProcessor(FrameProcessor):
         self._cancel_playback_end()
         self._cancel_live_coach()
         self._cancel_idle()
+        notify = getattr(self, "on_speaking_changed", None)
+        if notify:
+            notify(True)
 
     def on_assistant_finished(self, duration_s: float = 0.0, lead_s: float = 0.0) -> None:
         """TTS stopped *generating*; the browser is still playing the clip.
@@ -1320,6 +1304,12 @@ class TutorProcessor(FrameProcessor):
             # The next question waits for the answer clip, not for the idle
             # coach. The exact clip length is better than the fallback estimate.
             self._schedule_reveal_advance(clip)
+        elif self._readback_mode:
+            # The read-along starts when the clip ends. Start the cap clock
+            # then, not while the child is still listening to the model.
+            self._arm_readback_cap(
+                self._playback_ends_at - time.monotonic() + self._readback_cap_s
+            )
         else:
             self._arm_idle(self._playback_ends_at - now + self.idle_coach_s)
 
@@ -1340,6 +1330,9 @@ class TutorProcessor(FrameProcessor):
         self._playback_task = None
         self._assistant_speaking = False
         self._assistant_stopped_at = time.monotonic()
+        notify = getattr(self, "on_speaking_changed", None)
+        if notify:
+            notify(False)
         # A nudge spoken over a pause must not eat the turn it answered. If the
         # child's final already arrived, grade it once Tara is quiet.
         if self._pending_stt and not self._vad_speaking:
@@ -1407,6 +1400,9 @@ class TutorProcessor(FrameProcessor):
         self._assistant_stopped_at = time.monotonic()
         self._playback_ends_at = time.monotonic()
         self._last_spoken_at = self._playback_ends_at
+        notify = getattr(self, "on_speaking_changed", None)
+        if notify:
+            notify(False)
         if self._advance_after_reveal:
             # The question is already closed. Do not leave the child looking at
             # a stopped reveal; move on a beat after the interruption.
@@ -1414,6 +1410,11 @@ class TutorProcessor(FrameProcessor):
             self._reveal_task = asyncio.create_task(
                 self._advance_after_reveal_delay(0.4)
             )
+            return
+        if self._readback_mode:
+            # The child cut the model short, probably to repeat it. Start the
+            # bounded window now; an interrupted read-along has no other timer.
+            self._arm_readback_cap()
             return
         self._arm_idle(self.idle_coach_s)
 
@@ -1455,18 +1456,49 @@ class TutorProcessor(FrameProcessor):
             return
         await self._coach_on_silence()
 
-    def _record_coach(self, question: Question, decision: Any) -> None:
-        self._pending_obs.append(
-            {
-                "id": new_id("obs"),
-                "session_id": self.session.id,
-                "question_id": question.id,
-                "kind": "coach",
-                "label": decision.reason,
-                "note": decision.text,
-                "created_at": utcnow(),
-            }
+
+    def _arm_readback_cap(self, delay: float | None = None) -> None:
+        """Give the child a bounded window to repeat the model answer."""
+        self._cancel_readback_cap()
+        cap_s = float(getattr(self, "_readback_cap_s", 20.0))
+        self._readback_cap_task = asyncio.create_task(
+            self._readback_cap_after(cap_s if delay is None else max(0.5, float(delay)))
         )
+
+    def _cancel_readback_cap(self) -> None:
+        task = getattr(self, "_readback_cap_task", None)
+        if task:
+            task.cancel()
+            self._readback_cap_task = None
+
+    async def _readback_cap_after(self, delay: float) -> None:
+        try:
+            await asyncio.sleep(delay)
+        except asyncio.CancelledError:
+            return
+        self._readback_cap_task = None
+        if not self._readback_mode:
+            return
+        async with self.lock:
+            current = self._current()
+            if not current:
+                return
+            question, progress = current
+            self._readback_mode = False
+            self._readback_text = ""
+            self._readback_target = ""
+            self._awaiting_echo = False
+            self._turn("system", "Read-back cap reached.")
+            await self.speak(
+                needs_practice_message(self.session.language),
+                echo_reference=False,
+            )
+            await self._run_db(
+                lambda: self._close_and_advance(
+                    question, progress, complete=False
+                )
+            )
+        await self._advance("", advanced=True)
 
     async def _start_readback(self, question: Question, progress: QuestionProgress) -> bool:
         """Model the whole answer and wait for the child to read it back.
@@ -1490,15 +1522,15 @@ class TutorProcessor(FrameProcessor):
         # be mistaken for the child reading.
         self._graded_turn_text = ""
         self._graded_turn_at = 0.0
-        await self.send(
-            {
-                "type": "answer.reveal",
-                "question_id": question.id,
-                "answer": answer,
-                "points": spoken_points(question),
-                "mode": "say",
-            }
-        )
+        reveal = {
+            "type": "answer.reveal",
+            "question_id": question.id,
+            "answer": answer,
+            "points": spoken_points(question),
+            "mode": "say",
+        }
+        reveal.update(await self._answer_marks(answer))
+        await self.send(reveal)
         # The answer is the read-along target. It is not the echo guard; the
         # child is supposed to repeat it, so that guard must stay out of the way.
         await self.speak(answer, echo_reference=False)
@@ -1517,6 +1549,7 @@ class TutorProcessor(FrameProcessor):
             # child's answer to whatever question is current.
             logger.info("Ignored readback message outside read-along mode.")
             return
+        self._cancel_readback_cap()
         # The server has the whole read-along even when the client's last
         # partial was only the final clause; prefer the fuller transcript.
         text = merge_transcript(self._readback_text, text).strip()
@@ -1536,24 +1569,12 @@ class TutorProcessor(FrameProcessor):
             if not current:
                 return
             question, progress = current
-            labels = chunk_labels(question)
-            covered = set(matched_labels(question.recall_chunks, text))
-            if normalize(text) == normalize(target) or answer_matches_question(
-                question, text
-            ):
-                covered = set(labels)
-            previous = set(progress.landed_labels or [])
-            merged = previous | covered
-            progress.landed_labels = [label for label in labels if label in merged]
-            progress.missing_labels = [
-                label for label in labels if label not in progress.landed_labels
-            ]
-            complete = not progress.missing_labels
-            progress.complete = complete
+            settlement = settle_readback(question, progress, text, target)
+            progress.landed_labels = settlement.landed
+            progress.missing_labels = settlement.missing
+            progress.complete = settlement.complete
             self._turn("student", text)
-            for label in progress.landed_labels:
-                if label in previous:
-                    continue
+            for label in settlement.newly_landed:
                 self._pending_obs.append(
                     {
                         "id": new_id("obs"),
@@ -1567,7 +1588,11 @@ class TutorProcessor(FrameProcessor):
                 )
             progress_payload = progress_out(progress, question).model_dump(mode="json")
             closed_index = self.index
-            self._close_and_advance(question, progress, complete=complete)
+            await self._run_db(
+                lambda: self._close_and_advance(
+                    question, progress, complete=settlement.complete
+                )
+            )
         await self.send({"type": "transcript.final", "text": text, "source": "readback"})
         await self.send(
             {
@@ -1577,6 +1602,11 @@ class TutorProcessor(FrameProcessor):
                 "total": len(self.questions),
             }
         )
+        if not settlement.complete:
+            await self.speak(
+                needs_practice_message(self.session.language),
+                echo_reference=False,
+            )
         await self._advance("", advanced=True)
 
     async def _skip_readback(self, text: str) -> None:
@@ -1587,6 +1617,7 @@ class TutorProcessor(FrameProcessor):
         not to repeat it.
         """
         logger.info("Skipped readback on request: %r", text[:80])
+        self._cancel_readback_cap()
         self._readback_mode = False
         self._readback_text = ""
         self._readback_target = ""
@@ -1598,41 +1629,14 @@ class TutorProcessor(FrameProcessor):
             if not current:
                 return
             question, progress = current
-            self._close_and_advance(question, progress, complete=False)
+            await self._run_db(
+                lambda: self._close_and_advance(
+                    question, progress, complete=False
+                )
+            )
         await self._advance("", advanced=True)
 
-    def _close_progress(
-        self,
-        question: Question,
-        progress: QuestionProgress,
-        *,
-        complete: bool = False,
-        commit: bool = True,
-    ) -> None:
-        # A partial readback still closes the question, but the summary must
-        # remember what was missed. Clearing it unconditionally made an
-        # incomplete readback look complete in the saved session.
-        if complete:
-            progress.missing_labels = []
-        self._awaiting_echo = False
-        self._coach_steps[question.id] = 0
-        if commit:
-            self.db.commit()
 
-    def _close_and_advance(
-        self, question: Question, progress: QuestionProgress, *, complete: bool
-    ) -> None:
-        """Close the question and move the index in one transaction.
-
-        Two separate commits used to leave a graded question open if the
-        second failed, so it was asked again forever.
-        """
-        if complete:
-            progress.complete = True
-        self._flush_pending(commit=False)
-        self._close_progress(question, progress, complete=complete, commit=False)
-        self._advance_index(commit=False)
-        self.db.commit()
 
     async def _coach_on_silence(self) -> None:
         try:
@@ -1709,8 +1713,8 @@ class TutorProcessor(FrameProcessor):
                 stage=progress.stage,
                 step=step,
                 language=self.session.language,
-                default_cue=hint_text(question, self.session.language),
                 reason="silence",
+                attempts=progress.attempts,
             )
             if not decision.text:
                 return
@@ -1762,6 +1766,8 @@ class TutorProcessor(FrameProcessor):
                 self._idle_timer,
                 self._coach_task,
                 self._playback_task,
+                self._readback_cap_task,
+                self._prefetch_task,
                 self._reveal_task,
             )
             if task is not None
@@ -1772,6 +1778,8 @@ class TutorProcessor(FrameProcessor):
         self._idle_timer = None
         self._coach_task = None
         self._playback_task = None
+        self._readback_cap_task = None
+        self._prefetch_task = None
         self._reveal_task = None
         self._advance_after_reveal = None
         self._follow_up_after_reveal = ""
@@ -1892,42 +1900,15 @@ class TutorProcessor(FrameProcessor):
         if self._readback_text.strip():
             self._turn("student", self._readback_text.strip())
         self._flush_pending(commit=False)
-        progress_rows = list(self.progress.values())
-        progress_map = {
-            row.question_id: {
-                "landed": list(row.landed_labels or []),
-                "missing": list(row.missing_labels or []),
-                "chunk_states": dict(row.chunk_states or {}),
-                "complete": bool(row.complete),
-            }
-            for row in progress_rows
-        }
-        summary = build_summary(self.questions, progress_map)
-        by_id = {question.id: question for question in self.questions}
-        covered = [
-            row
-            for row in progress_rows
-            if row.question_id in by_id
-            and is_question_covered(
-                by_id[row.question_id],
-                landed=list(row.landed_labels or []),
-                missing=list(row.missing_labels or []),
-                complete=bool(row.complete),
-            )
-        ]
-        self.session.summary = summary
-        self.session.status = "completed"
-        self.session.completed_at = datetime.now(timezone.utc)
-        self.session.xp_earned = 10 * len(covered)
-        self.user.xp += self.session.xp_earned
-        self.db.commit()
-        self._turn("system", "Session complete.", kind="summary")
-        self.db.commit()
+        completion = finalize_lesson(self.db, self.session)
+        if completion.finalized:
+            self._turn("system", "Session complete.", kind="summary")
+            self.db.commit()
         return {
             "type": "summary",
             "session_id": self.session.id,
-            "summary": summary,
-            "xp_earned": self.session.xp_earned,
+            "summary": completion.summary,
+            "xp_earned": completion.xp_earned,
             "state": session_state(self.db, self.session).model_dump(mode="json"),
         }
 
@@ -2122,6 +2103,10 @@ class TutorProcessor(FrameProcessor):
                 )
             self._vad_was_echo = False
             await self.push_frame(frame, direction)
+            return
+
+        if isinstance(frame, TutorReadyFrame):
+            await self.on_client_ready()
             return
 
         if isinstance(frame, TutorReadbackFrame):

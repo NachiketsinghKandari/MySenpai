@@ -57,8 +57,20 @@ def study_question_out(question: Question) -> StudyQuestionOut:
     )
 
 
-def chapter_summary(db: Session, chapter: Chapter) -> ChapterSummary:
-    count = db.scalar(select(func.count(Question.id)).where(Question.chapter_id == chapter.id)) or 0
+def chapter_summary(
+    db: Session,
+    chapter: Chapter,
+    *,
+    question_count: int | None = None,
+) -> ChapterSummary:
+    count = (
+        question_count
+        if question_count is not None
+        else db.scalar(
+            select(func.count(Question.id)).where(Question.chapter_id == chapter.id)
+        )
+        or 0
+    )
     return ChapterSummary(
         id=chapter.id,
         title=chapter.title,
@@ -210,6 +222,7 @@ def session_state(db: Session, session: LearningSession) -> SessionState:
         audio_segments=[_audio_out(session, row) for row in segments],
         started_at=to_local(session.started_at) or session.started_at,
         completed_at=to_local(session.completed_at),
+        cost=session.cost,
     )
 
 
@@ -357,18 +370,49 @@ def home_out(db: Session, user: User) -> HomeOut:
     ).all():
         active_by_chapter.setdefault(active.chapter_id, active.id)
 
+    chapter_rows = list(
+        db.scalars(
+            select(Chapter)
+            .where(Chapter.published.is_(True), access.content_clause(db, user))
+            .order_by(Chapter.sort_order, Chapter.title)
+        ).all()
+    )
+    chapter_ids = [chapter.id for chapter in chapter_rows]
+    question_counts = (
+        dict(
+            db.execute(
+                select(Question.chapter_id, func.count(Question.id))
+                .where(Question.chapter_id.in_(chapter_ids))
+                .group_by(Question.chapter_id)
+            ).all()
+        )
+        if chapter_ids
+        else {}
+    )
+    subject_ids = {chapter.subject_id for chapter in chapter_rows}
+    chapter_subjects = (
+        {
+            subject.id: subject
+            for subject in db.scalars(
+                select(Subject).where(Subject.id.in_(subject_ids))
+            ).all()
+        }
+        if subject_ids
+        else {}
+    )
+
     chapters: list[HomeChapter] = []
-    for chapter in db.scalars(
-        select(Chapter)
-        .where(Chapter.published.is_(True), access.content_clause(db, user))
-        .order_by(Chapter.sort_order, Chapter.title)
-    ).all():
-        chapter_subject = db.get(Subject, chapter.subject_id)
+    for chapter in chapter_rows:
+        chapter_subject = chapter_subjects.get(chapter.subject_id)
         if not chapter_subject:
             continue
         chapters.append(
             HomeChapter(
-                chapter=chapter_summary(db, chapter),
+                chapter=chapter_summary(
+                    db,
+                    chapter,
+                    question_count=question_counts.get(chapter.id, 0),
+                ),
                 subject=subject_out(chapter_subject),
                 assignment=(
                     assignment_out(assignment_by_chapter[chapter.id])
@@ -379,9 +423,20 @@ def home_out(db: Session, user: User) -> HomeOut:
             )
         )
 
+    teacher_ids = {room.teacher_id for room in classrooms}
+    teachers = (
+        {
+            teacher.id: teacher
+            for teacher in db.scalars(
+                select(User).where(User.id.in_(teacher_ids))
+            ).all()
+        }
+        if teacher_ids
+        else {}
+    )
     home_classrooms: list[HomeClassroom] = []
     for room in classrooms:
-        teacher = db.get(User, room.teacher_id)
+        teacher = teachers.get(room.teacher_id)
         home_classrooms.append(
             HomeClassroom(
                 id=room.id,

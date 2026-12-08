@@ -1,13 +1,13 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from ..config import get_settings
 from ..deps import CurrentUser, DbSession
 from ..models import User
-from ..ratelimit import rate_limit
+from ..ratelimit import check_rate_limit, client_key, rate_limit
 from ..schemas import LoginRequest, RegisterRequest, TokenResponse, UserOut
 from ..security import create_access_token, hash_password, verify_password
 
@@ -71,8 +71,14 @@ def register(
 
 
 @router.post("/login", response_model=TokenResponse)
-def login(payload: LoginRequest, db: DbSession) -> TokenResponse:
-    user = db.scalar(select(User).where(User.email == payload.email.lower().strip()))
+def login(payload: LoginRequest, request: Request, db: DbSession) -> TokenResponse:
+    email = payload.email.lower().strip()
+    check_rate_limit(
+        "login",
+        f"{email}:{client_key(request)}",
+        get_settings().login_rate_limit,
+    )
+    user = db.scalar(select(User).where(User.email == email))
     if not user or not verify_password(payload.password, user.password_hash):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

@@ -21,6 +21,7 @@ from app.services.coaching import (
     too_short_message,
 )
 from app.services.dialogue import evaluate_answer, silence_message
+from app.services.question_content import prompt_text
 from app.services.text import count_words, natural_list
 
 PHOTOSYNTHESIS = QUESTIONS[0]
@@ -48,10 +49,17 @@ def labels(data: dict = PHOTOSYNTHESIS) -> list[str]:
     return [chunk["label"] for chunk in data["recall_chunks"]]
 
 
+def test_every_spoken_point_is_part_of_the_model_answer():
+    q = question()
+    answer = q.expected_answer.casefold()
+    for chunk in q.recall_chunks:
+        assert chunk["spoken"].casefold() in answer, chunk["spoken"]
+
+
 # --- signals ---------------------------------------------------------------
 
 
-def test_a_cued_nudge_asks_the_question_without_naming_the_answer():
+def test_a_partial_answer_gets_the_missing_point_words():
     q = question()
     landed = ["plants make their own food", "uses sunlight", "takes in carbon dioxide"]
     decision = decide(
@@ -61,19 +69,22 @@ def test_a_cued_nudge_asks_the_question_without_naming_the_answer():
         stage="collect",
         step=0,
     )
-    # The cue is the ask. It must not also name the missing answer ("Water?")
-    # in the same breath: that gives the answer and asks for it at once.
-    assert decision.text == "What comes up from the roots?"
-    assert "Water" not in decision.text
+    # A partial answer is corrected with the missing point's words, not a
+    # second sentence wrapped around them.
+    assert decision.text == "water"
+    assert "What about" not in decision.text
     assert "You have" not in decision.text
     assert decision.step == 1
     assert not decision.awaiting_echo
 
 
-def test_nothing_landed_uses_the_cue_form_without_a_you_have_clause():
+def test_nothing_landed_says_the_point_without_a_you_have_clause():
     q = question()
     decision = decide(q, landed=[], missing=labels(), stage="collect", step=0)
-    assert decision.text == "What do plants make for themselves?"
+    # A turn with no landed point is still a deviation: the correction is the
+    # first point's own words, not its cue question.
+    assert decision.text == "make their own food"
+    assert "What do plants make for themselves?" not in decision.text
     assert "You have" not in decision.text
 
 
@@ -91,16 +102,16 @@ def test_ladder_is_one_rung_per_stalled_turn_until_the_budget_then_the_model():
 
     assert first.step == 1
     assert second.step == 2
-    assert second.text.startswith("What about")
+    assert second.text == "sunlight"
     assert third.step == 3
-    assert third.text.startswith("What about")
+    assert third.text == "carbon dioxide"
     assert fourth.step == 4
-    assert fourth.text.startswith("What about")
+    assert fourth.text == "water"
     assert fifth.step == 5
     assert fifth.awaiting_echo is False
     assert fifth.advance is False
     assert fifth.chunk == missing[0]
-    assert "plants making their own food" in fifth.text
+    assert fifth.text == "make their own food"
     assert "?" not in fifth.text
 
 
@@ -166,7 +177,7 @@ def test_explicit_help_models_one_point_without_a_whole_answer_readback():
     assert result.meta["coach_step"] == 0
     assert result.meta["model_chunk"] == labels()[0]
     assert "awaiting_echo" not in result.meta
-    assert result.assistant_text.startswith("Say it with me")
+    assert result.assistant_text == "make their own food"
     assert q.expected_answer not in result.assistant_text
 
 
@@ -178,8 +189,8 @@ def test_capped_ladder_models_one_point_instead_of_moving_on():
     assert decision.advance is False
     assert decision.awaiting_echo is False
     assert decision.chunk == labels()[0]
-    assert decision.text.startswith("Say it with me")
-    assert "plants making their own food" in decision.text
+    assert decision.text == "make their own food"
+    assert "make their own food" in decision.text
     assert "?" not in decision.text
 
 
@@ -193,7 +204,7 @@ def test_explicit_help_after_a_partial_models_the_next_point():
         stage="collect",
         attempts=1,
     )
-    assert result.assistant_text.startswith("Say it with me")
+    assert result.assistant_text == "make their own food"
     assert result.meta["model_chunk"] == labels()[0]
     assert "awaiting_echo" not in result.meta
     assert result.meta["coach_reason"] == "explicit_help"
@@ -212,9 +223,47 @@ def test_a_two_word_fragment_does_not_start_the_ladder():
     )
     assert result.meta["coach_step"] == 0
     assert result.meta.get("coach_reason") is None
-    # It answers gently with the next point instead of starting the ladder.
+    # A fragment is still a deviation; it gets the missing point's words, not
+    # a new cue question.
     assert result.stage == "collect"
-    assert result.assistant_text == "What about plants making their own food?"
+    assert result.assistant_text == "make their own food"
+
+
+def test_a_prefix_of_the_expected_answer_gets_the_next_words():
+    q = question()
+    result = evaluate_answer(
+        q,
+        "Photosynthesis is the process",
+        landed=[],
+        stage="ask",
+        attempts=0,
+    )
+    assert result.assistant_text == "Process in which green plants."
+    assert result.landed == []
+
+
+def test_a_longer_prefix_continues_even_after_a_point_lands():
+    q = question()
+    result = evaluate_answer(
+        q,
+        "Photosynthesis is the process in which green plants use sunlight",
+        landed=[],
+        stage="collect",
+        attempts=0,
+    )
+    assert "uses sunlight" in result.landed
+    assert result.assistant_text == "Sunlight carbon dioxide and water."
+
+
+def test_a_paused_prefix_gets_the_next_words():
+    q = question()
+    line = remaining_message(
+        q,
+        landed=[],
+        missing=labels(),
+        heard="Photosynthesis is the process",
+    )
+    assert line == "Process in which green plants."
 
 
 def test_a_landed_point_resets_the_ladder():
@@ -230,8 +279,8 @@ def test_a_landed_point_resets_the_ladder():
     )
     assert result.landed == ["uses sunlight"]
     assert result.meta["coach_step"] == 1
-    # The reset asks the next cue, without naming the missing answer.
-    assert result.assistant_text == "What do plants make for themselves?"
+    # The reset moves to the first missing point and says its words.
+    assert result.assistant_text == "make their own food"
 
 
 # --- repetition ------------------------------------------------------------
@@ -265,8 +314,8 @@ def test_a_repeat_gets_one_line_then_the_next_rung():
         previous_text=sentence,
     )
     assert repeat.meta["coach_reason"] == "repeated"
-    assert repeat.assistant_text.startswith("You said that twice")
-    assert "chlorophyll" not in repeat.assistant_text.lower()
+    assert repeat.assistant_text == "carbon dioxide"
+    assert "You said that twice" not in repeat.assistant_text
     assert repeat.meta["coach_step"] == 1
 
     again = evaluate_answer(
@@ -278,7 +327,7 @@ def test_a_repeat_gets_one_line_then_the_next_rung():
         coach_step=repeat.meta["coach_step"],
         previous_text=sentence,
     )
-    assert again.assistant_text.startswith("What about")
+    assert again.assistant_text == "water"
 
 
 # --- no whole-answer retell ------------------------------------------------
@@ -296,6 +345,7 @@ def test_a_full_exact_answer_closes_the_question():
     )
     assert result.complete is False
     assert result.stage == "followup"
+    assert result.landed == labels()
     assert "One more question" in result.assistant_text
     assert "Say the whole answer" not in result.assistant_text
 
@@ -346,7 +396,7 @@ def test_explicit_help_at_an_old_retell_stage_models_one_point():
     assert result.complete is False
     assert result.advance is False
     assert result.meta["coach_reason"] == "explicit_help"
-    assert result.assistant_text.startswith("Say it with me")
+    assert result.assistant_text == "make their own food"
     assert "Say the whole answer" not in result.assistant_text
     assert "?" not in result.assistant_text
 
@@ -365,7 +415,7 @@ def test_explicit_help_wins_over_a_trap_and_still_models():
     assert result.trap is None
     assert result.meta["coach_reason"] == "explicit_help"
     assert "awaiting_echo" not in result.meta
-    assert result.assistant_text.startswith("Say it with me")
+    assert result.assistant_text == "make their own food"
     assert "food from soil" not in result.assistant_text.lower()
     assert "?" not in result.assistant_text
 
@@ -394,10 +444,12 @@ def test_followup_help_closes_in_language_without_readback():
 
 def test_silence_offers_the_same_ladder():
     q = question()
-    first = silence_message(q, landed=[], stage="ask", step=0)
-    second = silence_message(q, landed=[], stage="ask", step=1)
-    assert first == "What do plants make for themselves?"
-    assert second.startswith("What about")
+    # With no attempt yet, repeat the question; after an attempt, say the
+    # missing point's words.
+    first = silence_message(q, landed=[], stage="ask", step=0, attempts=0)
+    second = silence_message(q, landed=[], stage="ask", step=1, attempts=1)
+    assert first == "What is photosynthesis?"
+    assert second == "sunlight"
 
 
 # --- copy ------------------------------------------------------------------
@@ -441,8 +493,9 @@ def test_banned_phrases_cover_the_old_silence_copy():
 def test_pause_nudge_names_only_the_next_missing_part():
     q = question()
     line = remaining_message(q, landed=[labels()[0]], missing=labels()[1:])
-    assert line.startswith("You have")
-    assert "What about" in line
+    assert line == "sunlight"
+    assert "You have" not in line
+    assert "What about" not in line
     assert "build it" not in line.lower()
     assert count_words(line) <= MAX_LINE_WORDS
 
@@ -537,8 +590,8 @@ def test_third_person_narration_is_not_mistaken_for_help():
         assert is_explicit_help(phrase) is False, phrase
 
 
-def test_a_cued_nudge_never_names_the_answer_term_and_asks_its_question():
-    """The chimta/chlorophyll bug: "Chimta? What did he buy?" is two asks."""
+def test_a_correction_names_the_point_and_not_its_cue():
+    """A correction is one act: the point's words, never the cue too."""
     cases = (
         (next(q for q in HINDI_QUESTIONS if q["id"] == "q-hindi-eidgah-chimta"), "hi"),
         (next(q for q in QUESTIONS if q["id"] == "q-chlorophyll"), "en"),
@@ -557,11 +610,10 @@ def test_a_cued_nudge_never_names_the_answer_term_and_asks_its_question():
             language=language,
         ).text
         chunk = data["recall_chunks"][0]
-        assert chunk["cue"] in line, (data["id"], line)
-        assert chunk["spoken"] not in line, (data["id"], line)
-
-
-def test_a_repeated_answer_word_is_not_named_before_the_question():
+        assert chunk["spoken"] in line, (data["id"], line)
+        assert chunk["cue"] not in line, (data["id"], line)
+        assert "?" not in line, (data["id"], line)
+def test_a_repeated_answer_gets_the_point_not_the_cue():
     data = next(q for q in QUESTIONS if q["id"] == "q-chlorophyll")
     q = question(data)
     line = decide(
@@ -572,25 +624,29 @@ def test_a_repeated_answer_word_is_not_named_before_the_question():
         step=0,
         repeated="chlorophyll",
     ).text
-    assert "chlorophyll" not in line.lower()
-    assert "What colour is it inside the leaf?" in line
-
-
-def test_explicit_help_speaks_in_the_chapter_language():
-    for language, marker in (("hi", "मेरे साथ कहो"), ("mr", "माझ्यासोबत म्हणा")):
+    chunk = data["recall_chunks"][0]
+    assert line == chunk["spoken"]
+    assert chunk["cue"] not in line
+    assert "?" not in line
+def test_explicit_help_says_the_point_in_the_chapter_language():
+    cases = (
+        (next(q for q in HINDI_QUESTIONS if q["id"] == "q-hindi-eidgah-chimta"), "hi"),
+        (next(q for q in MARATHI_QUESTIONS if q["id"] == "q-marathi-bhitra-fear"), "mr"),
+    )
+    for data, language in cases:
+        q = question(data)
         result = evaluate_answer(
-            question(),
+            q,
             "I don't know",
             landed=[],
             stage="collect",
             attempts=0,
             language=language,
         )
-        assert marker in result.assistant_text, (language, result.assistant_text)
+        expected = data["recall_chunks"][0].get("spoken") or data["recall_chunks"][0]["label"]
+        assert result.assistant_text == expected, (language, result.assistant_text)
         assert "Say it with me" not in result.assistant_text
-        assert result.meta["model_chunk"] == labels()[0]
-
-
+        assert result.meta["model_chunk"] == data["recall_chunks"][0]["label"]
 def test_followup_closes_in_the_chapter_language_without_praise():
     for language in ("hi", "mr", "hinglish"):
         result = evaluate_answer(
@@ -740,8 +796,8 @@ def test_natural_list_uses_the_chapter_language_conjunction():
     assert natural_list(["sunlight", "water"], "en") == "sunlight and water"
 
 
-def test_no_seeded_question_names_the_missing_term_and_asks_its_cue():
-    """One act per line, across every authored question in all languages."""
+def test_a_correction_is_the_point_and_never_its_cue():
+    """Every correction, across every authored question, is one act."""
     for group, language in (
         (QUESTIONS, "en"),
         (QUESTIONS, "hinglish"),
@@ -757,7 +813,12 @@ def test_no_seeded_question_names_the_missing_term_and_asks_its_cue():
                 if not spoken or not cue:
                     continue
                 landed = [label for label in all_labels if label != chunk["label"]]
-                ask = decide(
+                if not landed:
+                    # A one-point question has no landed point to simulate; a
+                    # non-empty landed list is all `decide` needs to know the
+                    # child has started answering.
+                    landed = ["__partial__"]
+                name = decide(
                     q,
                     landed=landed,
                     missing=[chunk["label"]],
@@ -765,18 +826,11 @@ def test_no_seeded_question_names_the_missing_term_and_asks_its_cue():
                     step=0,
                     language=language,
                 ).text
-                name = decide(
-                    q,
-                    landed=landed,
-                    missing=[chunk["label"]],
-                    stage="collect",
-                    step=1,
-                    language=language,
-                ).text
-                assert cue in ask, (data["id"], "ask lost the cue", ask)
-                assert spoken not in ask, (data["id"], "ask named the answer", ask)
                 assert spoken in name, (data["id"], "name lost the point", name)
                 assert cue not in name, (data["id"], "name asked the cue", name)
+                assert "You have" not in name
+                assert "What about" not in name
+
                 model = decide(
                     q,
                     landed=landed,
@@ -785,13 +839,9 @@ def test_no_seeded_question_names_the_missing_term_and_asks_its_cue():
                     step=nudge_budget([chunk["label"]]),
                     language=language,
                 ).text
+                assert model == spoken, (data["id"], "model added a carrier", model)
                 assert "?" not in model, (data["id"], "model asked a question", model)
-                assert cue not in model, (data["id"], "model re-asked the cue", model)
-                assert " ".join(spoken.split()[:6]) in model, (
-                    data["id"],
-                    "model lost the answer",
-                    model,
-                )
+
                 repeated = decide(
                     q,
                     landed=landed,
@@ -801,14 +851,26 @@ def test_no_seeded_question_names_the_missing_term_and_asks_its_cue():
                     language=language,
                     repeated=spoken,
                 ).text
-                assert spoken not in repeated, (
+                assert repeated == spoken, (data["id"], "repeat added a carrier", repeated)
+                assert cue not in repeated, (data["id"], "repeat asked the cue", repeated)
+
+                opening = decide(
+                    q,
+                    landed=[],
+                    missing=[chunk["label"]],
+                    stage="collect",
+                    step=0,
+                    language=language,
+                    reason="silence",
+                    attempts=0,
+                ).text
+                expected_prompt = prompt_text(q, language)
+                assert opening == expected_prompt, (
                     data["id"],
-                    "repeat named the answer",
-                    repeated,
+                    "silent opening lost the question",
+                    opening,
                 )
-                assert cue in repeated, (data["id"], "repeat lost the cue", repeated)
-
-
+                assert cue not in opening, (data["id"], "opening asked the cue", opening)
 def test_hindi_and_marathi_coaching_lines_are_not_english():
     import re
 
@@ -870,8 +932,8 @@ def test_silence_alone_cannot_close_a_question():
     assert silence_may_advance(1) is True
 
 
-def test_uploaded_chapter_without_a_cue_does_not_repeat_the_term():
-    """Uploaded chapters have no cue and hint == key_points[0]; do not stutter."""
+def test_uploaded_chapter_without_a_cue_says_the_point_once():
+    """Uploaded chapters have no cue; the correction is the point itself."""
     chunk = {
         "label": "do not produce light",
         "accepts": ["do not produce light"],
@@ -899,12 +961,8 @@ def test_uploaded_chapter_without_a_cue_does_not_repeat_the_term():
         reason="silence",
         default_cue=q.hint,
     )
-    line = decision.text.lower()
 
-    assert line.count("do not produce light") == 1
-    assert line == "you have non-luminous objects. what about do not produce light?"
-
-
+    assert decision.text == "do not produce light"
 def test_the_hint_is_not_attached_to_a_later_missing_point():
     """The hint describes key point 1; do not append it to key point 2."""
     chunks = [
@@ -931,7 +989,4 @@ def test_the_hint_is_not_attached_to_a_later_missing_point():
         reason="silence",
         default_cue=q.hint,
     )
-    assert decision.text.lower().count("do not produce light") == 1
-    assert decision.text == (
-        "You have do not produce light. What about no light of their own?"
-    )
+    assert decision.text == "no light of their own"

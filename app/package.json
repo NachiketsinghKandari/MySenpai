@@ -8,15 +8,12 @@
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:grader": "vitest run src/test/grader.test.ts",
     "preview": "vite preview"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",
-    "pdfjs-dist": "^4.10.38",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0",
-    "tesseract.js": "^6.0.1"
+    "react-dom": "^19.0.0"
   },
   "devDependencies": {
     "@types/react": "^19.0.0",

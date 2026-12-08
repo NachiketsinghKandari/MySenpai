@@ -1,3 +1,10 @@
+"""Browser-voice transport.
+
+Kept alongside the Pipecat socket because it is the keyless demo path. Both
+sockets use the shared Origin policy and lesson-completion service; new
+cross-cutting rules belong in a service, not in one router.
+"""
+
 from __future__ import annotations
 
 import asyncio
@@ -5,7 +12,6 @@ import base64
 import contextlib
 import json
 import logging
-from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, Query, WebSocket, WebSocketDisconnect
 from sqlalchemy import select
@@ -24,21 +30,22 @@ from ..models import (
     User,
 )
 from ..serializers import chapter_summary, progress_out, question_out, session_state
+from ..services.coaching import copy_for, needs_practice_message
+from ..services.cost import SessionLedger
 from ..services.dialogue import (
-    answer_matches_question,
-    build_summary,
     chunk_labels,
     evaluate_answer,
     hint_text,
-    is_question_covered,
-    matched_labels,
     question_text,
     silence_message,
     spoken_points,
 )
-from ..services.coaching import copy_for
+from ..services.lesson_completion import finalize_lesson
+from ..services.readback import settle_readback
 from ..services.sarvam import SarvamError, SarvamSTT, SarvamTTS
-from ..services.text import merge_transcript, normalize
+from ..services.text import merge_transcript
+from ..services.tts_assets import lookup_clip
+from ..services.voice_origin import origin_allowed
 
 router = APIRouter(tags=["voice"])
 logger = logging.getLogger(__name__)
@@ -59,6 +66,7 @@ class VoiceRunner:
         self.user = user
         self.session = session
         self.settings = settings
+        self.ledger = SessionLedger()
         self.chapter = db.get(Chapter, session.chapter_id)
         if not self.chapter:
             raise RuntimeError("Chapter missing")
@@ -81,7 +89,7 @@ class VoiceRunner:
         self.stt: SarvamSTT | None = None
         self.stt_task: asyncio.Task | None = None
         self.tts: SarvamTTS | None = None
-        if settings.resolve_tts_provider() == "sarvam":
+        if settings.resolve_tts_provider(session.language) == "sarvam":
             self.tts = SarvamTTS(settings)
         # Resolve for the session language: a forced Deepgram setting keeps
         # this legacy path on Sarvam only when Sarvam is actually selected.
@@ -92,6 +100,11 @@ class VoiceRunner:
         self._readback_mode = False
         self._readback_text = ""
         self._readback_target = ""
+        self._readback_cap_task: asyncio.Task | None = None
+        self._readback_cap_s = 25.0
+        self._reveal_task: asyncio.Task | None = None
+        self._ready_task: asyncio.Task | None = None
+        self._started = False
         self._coach_steps: dict[str, int] = {}
         self._last_student_text = ""
 
@@ -128,7 +141,7 @@ class VoiceRunner:
             self.index += 1
         return None
 
-    async def speak(self, text: str) -> None:
+    async def speak(self, text: str, *, reveal: bool = False) -> None:
         text = (text or "").strip()
         if not text:
             return
@@ -137,15 +150,31 @@ class VoiceRunner:
         mime: str | None = None
         tts_error: str | None = None
         if self.tts:
+            clip = None
             try:
-                audio, mime = await self.tts.synthesize(text, self.session.language)
+                clip = await lookup_clip(text, self.session.language, self.settings)
+            except Exception:
+                logger.debug("TTS cache lookup failed", exc_info=True)
+            if clip is not None:
+                audio = clip.to_wav()
+                mime = "audio/wav"
+                self.ledger.count_speech(text, cached=True)
                 if generation != self.generation:
                     return
                 audio_b64 = base64.b64encode(audio).decode("ascii")
-            except SarvamError as exc:
-                tts_error = str(exc)
-            except Exception as exc:  # pragma: no cover - provider/network dependent
-                tts_error = str(exc)
+            else:
+                try:
+                    audio, mime = await self.tts.synthesize(text, self.session.language)
+                    self.ledger.count_speech(text, cached=False)
+                    if generation != self.generation:
+                        return
+                    audio_b64 = base64.b64encode(audio).decode("ascii")
+                except SarvamError as exc:
+                    logger.warning("Sarvam speech failed: %s", exc)
+                    tts_error = "The spoken voice is unavailable."
+                except Exception:  # pragma: no cover - provider/network dependent
+                    logger.exception("Unexpected speech failure")
+                    tts_error = "The spoken voice is unavailable."
         if generation != self.generation:
             return
         self._turn("assistant", text)
@@ -157,8 +186,43 @@ class VoiceRunner:
                 "audio": audio_b64,
                 "mime": mime,
                 "tts_error": tts_error,
+                "reveal": reveal,
             }
         )
+
+    async def _reveal_payload(
+        self,
+        *,
+        question_id: str,
+        answer: str,
+        points: list[str],
+        mode: str,
+    ) -> dict:
+        """The reveal event, with the canonical envelope when a clip exists."""
+        payload = {
+            "type": "answer.reveal",
+            "question_id": question_id,
+            "answer": answer,
+            "points": points,
+            "mode": mode,
+        }
+        try:
+            clip = await lookup_clip(answer, self.session.language, self.settings)
+        except Exception:  # noqa: BLE001 - the client falls back to PCM
+            logger.debug("Reveal clip lookup failed", exc_info=True)
+            return payload
+        if clip is None:
+            return payload
+        marks = clip.words
+        payload.update(
+            {
+                "marks": marks.as_dict(),
+                "duration_ms": marks.duration_ms,
+                "text_sha256": marks.text_sha256,
+                "marks_source": marks.source,
+            }
+        )
+        return payload
 
     async def ask_current(self, intro: str = "") -> None:
         current = self._current()
@@ -185,6 +249,78 @@ class VoiceRunner:
         text = f"{lead} {prompt}".strip() if lead else prompt
         await self.speak(text)
 
+    async def _move_to_next(self) -> None:
+        if self.index < len(self.questions):
+            await self.ask_current(
+                intro=copy_for(self.session.language).get(
+                    "next_question", "Next question."
+                )
+            )
+        else:
+            await self.finalize()
+
+    async def start_once(self) -> None:
+        """Speak the first question after the browser says it can play audio."""
+        if self._started or self.session.status != "active":
+            return
+        self._started = True
+        await self.ask_current()
+
+    async def _start_after_ready(self, delay: float = 15.0) -> None:
+        try:
+            await asyncio.sleep(delay)
+        except asyncio.CancelledError:
+            return
+        if not self._started:
+            logger.info("Client did not send ready; starting the first question anyway.")
+            await self.start_once()
+
+    def _arm_readback_cap(self, delay: float | None = None) -> None:
+        self._cancel_readback_cap()
+        self._readback_cap_task = asyncio.create_task(
+            self._readback_cap_after(
+                self._readback_cap_s if delay is None else max(0.5, float(delay))
+            )
+        )
+
+    def _cancel_readback_cap(self) -> None:
+        if self._readback_cap_task:
+            self._readback_cap_task.cancel()
+            self._readback_cap_task = None
+
+    async def _readback_cap_after(self, delay: float) -> None:
+        try:
+            await asyncio.sleep(delay)
+        except asyncio.CancelledError:
+            return
+        self._readback_cap_task = None
+        if not self._readback_mode:
+            return
+        async with self.lock:
+            current = self._current()
+            if not current:
+                return
+            _question, _progress = current
+            self._readback_mode = False
+            self._readback_text = ""
+            self._readback_target = ""
+            self._turn("system", "Read-back cap reached.")
+            await self.speak(needs_practice_message(self.session.language))
+            self._commit()
+            self.index += 1
+            self.session.current_question_index = self.index
+            self._commit()
+        await self._move_to_next()
+
+    async def _finish_reveal_after(self, answer: str, delay: float) -> None:
+        try:
+            await asyncio.sleep(max(0.5, delay))
+        except asyncio.CancelledError:
+            return
+        self._reveal_task = None
+        await self.send({"type": "answer.reveal.end"})
+        await self._move_to_next()
+
     async def _start_readback(self, question: Question, progress: QuestionProgress) -> bool:
         answer = str(getattr(question, "expected_answer", "") or "").strip()
         if not answer:
@@ -195,13 +331,12 @@ class VoiceRunner:
         self._readback_text = ""
         self._readback_target = answer
         await self.send(
-            {
-                "type": "answer.reveal",
-                "question_id": question.id,
-                "answer": answer,
-                "points": spoken_points(question),
-                "mode": "say",
-            }
+            await self._reveal_payload(
+                question_id=question.id,
+                answer=answer,
+                points=spoken_points(question),
+                mode="say",
+            )
         )
         await self.speak(answer)
         return True
@@ -221,6 +356,7 @@ class VoiceRunner:
             self._readback_text = ""
             self._readback_target = ""
             return
+        self._cancel_readback_cap()
         self._readback_mode = False
         self._readback_text = ""
         target = self._readback_target
@@ -230,23 +366,12 @@ class VoiceRunner:
             if not current:
                 return
             question, progress = current
-            labels = chunk_labels(question)
-            covered = set(matched_labels(question.recall_chunks, text))
-            if normalize(text) == normalize(target) or answer_matches_question(
-                question, text
-            ):
-                covered = set(labels)
-            previous = set(progress.landed_labels or [])
-            merged = previous | covered
-            progress.landed_labels = [label for label in labels if label in merged]
-            progress.missing_labels = [
-                label for label in labels if label not in progress.landed_labels
-            ]
-            progress.complete = not progress.missing_labels
+            settlement = settle_readback(question, progress, text, target)
+            progress.landed_labels = settlement.landed
+            progress.missing_labels = settlement.missing
+            progress.complete = settlement.complete
             self._turn("student", text)
-            for label in progress.landed_labels:
-                if label in previous:
-                    continue
+            for label in settlement.newly_landed:
                 self.db.add(
                     Observation(
                         session_id=self.session.id,
@@ -274,14 +399,9 @@ class VoiceRunner:
                 "total": len(self.questions),
             }
         )
-        if self.index < len(self.questions):
-            await self.ask_current(
-                intro=copy_for(self.session.language).get(
-                    "next_question", "Next question."
-                )
-            )
-        else:
-            await self.finalize()
+        if not progress_payload.get("complete", True):
+            await self.speak(needs_practice_message(self.session.language))
+        await self._move_to_next()
 
     async def handle_student_text(self, text: str, source: str = "sarvam") -> None:
         if self.session.status != "active":
@@ -291,7 +411,8 @@ class VoiceRunner:
             return
         if self._readback_mode:
             self._readback_text = merge_transcript(self._readback_text, text)
-            await self.send({"type": "readback.result", "text": text})
+            self._arm_readback_cap()
+            await self.send({"type": "readback.result", "text": self._readback_text})
             return
         async with self.lock:
             current = self._current()
@@ -373,6 +494,56 @@ class VoiceRunner:
             if result.trap:
                 await self.send({"type": "trap", "trap": result.trap})
             await self.send({"type": "thinking"})
+
+            plan = getattr(result, "completion", None)
+            if plan is not None and plan.answer:
+                mode = "say" if plan.ask_repeat else "show"
+                await self.send(
+                    await self._reveal_payload(
+                        question_id=question.id,
+                        answer=plan.answer,
+                        points=spoken_points(question),
+                        mode=mode,
+                    )
+                )
+                if mode == "say":
+                    # Stay on this question until the child repeats the model
+                    # or the cap closes it for practice.
+                    self._readback_mode = True
+                    self._readback_text = ""
+                    self._readback_target = plan.answer
+                    self._arm_readback_cap()
+                    await self.speak(plan.answer, reveal=True)
+                    return
+                # Clean completion: close the question, let the answer play,
+                # then send the reveal exit before the next prompt.
+                if result.complete:
+                    progress.complete = True
+                    progress.missing_labels = []
+                closed_index = self.index
+                self._commit()
+                self.index += 1
+                self.session.current_question_index = self.index
+                self._commit()
+                await self.send(
+                    {
+                        "type": "progress",
+                        "progress": progress_out(progress, question).model_dump(
+                            mode="json"
+                        ),
+                        "index": closed_index,
+                        "total": len(self.questions),
+                    }
+                )
+                await self.speak(plan.answer, reveal=True)
+                delay = max(2.0, len(plan.answer.split()) / 2.2 + 0.8)
+                if self._reveal_task:
+                    self._reveal_task.cancel()
+                self._reveal_task = asyncio.create_task(
+                    self._finish_reveal_after(plan.answer, delay)
+                )
+                return
+
             await self.speak(result.assistant_text)
 
             if result.complete or result.advance:
@@ -383,14 +554,7 @@ class VoiceRunner:
                 self.index += 1
                 self.session.current_question_index = self.index
                 self._commit()
-                if self.index < len(self.questions):
-                    await self.ask_current(
-                        intro=copy_for(self.session.language).get(
-                            "next_question", "Next question."
-                        )
-                    )
-                else:
-                    await self.finalize()
+                await self._move_to_next()
 
     async def on_stt_event(self, event: dict) -> None:
         kind = event.get("event")
@@ -433,9 +597,10 @@ class VoiceRunner:
             # starts streaming PCM frames.
             await asyncio.sleep(0.2)
 
-        # Start with the first question; the setup screen already introduced
-        # the chapter. A greeting repeated for every chapter is noise.
-        await self.ask_current()
+        # Start with the first question only after the browser can play audio;
+        # the setup screen already introduced the chapter. The watchdog keeps
+        # an old client from waiting forever.
+        self._ready_task = asyncio.create_task(self._start_after_ready())
 
         try:
             while True:
@@ -445,10 +610,15 @@ class VoiceRunner:
                 except json.JSONDecodeError:
                     continue
                 kind = message.get("type")
-                if kind == "audio" and self.stt:
+                if kind == "ready":
+                    await self.start_once()
+                elif kind == "audio" and self.stt:
                     data = message.get("data", "")
                     try:
-                        await self.stt.send_audio(base64.b64decode(data))
+                        audio = base64.b64decode(data)
+                        # Browser capture is 16-bit mono PCM at 16 kHz.
+                        self.ledger.count_listening(len(audio) / 2 / 16_000)
+                        await self.stt.send_audio(audio)
                     except Exception:
                         pass
                 elif kind == "transcript":
@@ -497,12 +667,13 @@ class VoiceRunner:
         assert self.stt is not None
         try:
             await self.stt.run(self.on_stt_event)
-        except Exception as exc:  # pragma: no cover - provider dependent
+        except Exception:  # pragma: no cover - provider dependent
+            logger.exception("Speech recognition disconnected")
             with contextlib.suppress(Exception):
                 await self.send(
                     {
                         "type": "provider.error",
-                        "message": f"Speech recognition disconnected: {exc}",
+                        "message": "Speech recognition disconnected.",
                         "fatal": True,
                     }
                 )
@@ -510,43 +681,20 @@ class VoiceRunner:
     async def finalize(self) -> None:
         if self.session.status == "completed":
             return
-        progress_rows = list(self.progress.values())
-        progress_map = {
-            row.question_id: {
-                "landed": list(row.landed_labels or []),
-                "missing": list(row.missing_labels or []),
-                "chunk_states": dict(row.chunk_states or {}),
-                "complete": bool(row.complete),
-            }
-            for row in progress_rows
-        }
-        summary = build_summary(self.questions, progress_map)
-        by_id = {question.id: question for question in self.questions}
-        covered = [
-            row
-            for row in progress_rows
-            if row.question_id in by_id
-            and is_question_covered(
-                by_id[row.question_id],
-                landed=list(row.landed_labels or []),
-                missing=list(row.missing_labels or []),
-                complete=bool(row.complete),
-            )
-        ]
-        self.session.summary = summary
-        self.session.status = "completed"
-        self.session.completed_at = datetime.now(timezone.utc)
-        self.session.xp_earned = 10 * len(covered)
-        self.user.xp += self.session.xp_earned
-        self._commit()
+        completion = finalize_lesson(self.db, self.session)
+        if not completion.finalized:
+            return
+        self.session.cost = self.ledger.snapshot(
+            self.settings, "sarvam" if self.stt else "browser"
+        )
         self._turn("system", "Session complete.", kind="summary")
         self._commit()
         await self.send(
             {
                 "type": "summary",
                 "session_id": self.session.id,
-                "summary": summary,
-                "xp_earned": self.session.xp_earned,
+                "summary": completion.summary,
+                "xp_earned": completion.xp_earned,
                 "state": session_state(self.db, self.session).model_dump(mode="json"),
             }
         )
@@ -560,6 +708,15 @@ class VoiceRunner:
             raise
 
     async def cleanup(self) -> None:
+        for task in (
+            getattr(self, "_readback_cap_task", None),
+            getattr(self, "_reveal_task", None),
+            getattr(self, "_ready_task", None),
+        ):
+            if task and not task.done():
+                task.cancel()
+                with contextlib.suppress(asyncio.CancelledError, Exception):
+                    await task
         if self.stt:
             await self.stt.close()
         if self.stt_task:
@@ -571,6 +728,14 @@ class VoiceRunner:
                 self.stt_task.cancel()
             with contextlib.suppress(asyncio.CancelledError, Exception):
                 await self.stt_task
+        if self.session.cost is None:
+            try:
+                self.session.cost = self.ledger.snapshot(
+                    self.settings, "sarvam" if self.stt else "browser"
+                )
+                self._commit()
+            except Exception:
+                logger.exception("Could not record the session cost")
         with contextlib.suppress(Exception):
             self.db.rollback()
         self.db.close()
@@ -596,6 +761,20 @@ async def voice_session(
         await websocket.accept()
         await websocket.send_json({"type": "error", "message": "Session not found."})
         await websocket.close(code=4404)
+        db.close()
+        return
+
+    origin = websocket.headers.get("origin")
+    if not origin_allowed(origin, settings):
+        logger.warning("Rejected browser voice session %s from origin %s", session_id, origin)
+        await websocket.accept()
+        await websocket.send_json(
+            {
+                "type": "error",
+                "message": "This page is not allowed to open a voice session.",
+            }
+        )
+        await websocket.close(code=4403)
         db.close()
         return
 

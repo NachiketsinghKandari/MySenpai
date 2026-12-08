@@ -3,7 +3,17 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from uuid import uuid4
 
-from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    DateTime,
+    Float,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .db import Base
@@ -133,8 +143,57 @@ class Question(Base):
     key_points: Mapped[list] = mapped_column(JSON, default=list)
     traps: Mapped[list] = mapped_column(JSON, default=list)
     follow_up: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Who owns this row, and which authored revision it holds. The content sync
+    # may update a seed row; a teacher edit or an uploaded chapter is never
+    # overwritten by it. Default 0 means "unknown/legacy" and is eligible for
+    # the first sync.
+    origin: Mapped[str] = mapped_column(String(20), default="seed")
+    content_version: Mapped[int] = mapped_column(Integer, default=0)
 
     chapter: Mapped[Chapter] = relationship(back_populates="questions")
+
+
+class TTSAsset(Base):
+    """One pre-synthesized line of tutor speech.
+
+    The row is content-addressed: the cache key hashes the exact text plus the
+    voice, model and pace, so the same line is stored once no matter how many
+    chapters or sessions say it. `words` holds the canonical v2 envelope
+    (``schema/unit/epoch/end/duration_ms/text_sha256/token_count/words``),
+    which is what lets the app replay a single word from the stored clip
+    instead of synthesizing it again.
+    """
+
+    __tablename__ = "tts_assets"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("tts"))
+    cache_key: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    text: Mapped[str] = mapped_column(Text)
+    language: Mapped[str] = mapped_column(String(20), index=True)
+    voice: Mapped[str] = mapped_column(String(80))
+    model: Mapped[str] = mapped_column(String(60))
+    pace: Mapped[float] = mapped_column(Float, default=1.0)
+    object_key: Mapped[str] = mapped_column(String(255))
+    storage_backend: Mapped[str] = mapped_column(String(20), default="local")
+    media_type: Mapped[str] = mapped_column(String(40), default="audio/wav")
+    sample_rate: Mapped[int] = mapped_column(Integer, default=24000)
+    duration_ms: Mapped[int] = mapped_column(Integer, default=0)
+    byte_size: Mapped[int] = mapped_column(Integer, default=0)
+    words: Mapped[dict] = mapped_column(JSON, default=dict)
+    # "stt-nova3-v1" when the marks came from recognizing the clip, or
+    # "envelope-v1" when they came from the local PCM estimate. The backfill
+    # uses this to skip rows it has already aligned. It is the only provider
+    # label in the storage shape.
+    marks_source: Mapped[str] = mapped_column(String(32), default="envelope-v1")
+    # 1 = legacy ``[{i,w,s,e}]`` list, 2 = the canonical envelope. The read
+    # path upgrades lazily; the CLI rewrites legacy rows in place.
+    marks_schema: Mapped[int] = mapped_column(Integer, default=1)
+    status: Mapped[str] = mapped_column(String(20), default="ready")  # ready | failed
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow
+    )
 
 
 class Assignment(Base):
@@ -163,6 +222,10 @@ class LearningSession(Base):
     current_question_index: Mapped[int] = mapped_column(Integer, default=0)
     summary: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     xp_earned: Mapped[int] = mapped_column(Integer, default=0)
+    # What the session actually cost, in rupees, with the per-minute rate. It
+    # is written once when the socket closes so the price of a lesson is a
+    # measured number rather than an estimate from a pricing page.
+    cost: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 

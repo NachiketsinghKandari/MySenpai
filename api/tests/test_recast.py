@@ -166,7 +166,7 @@ def test_the_wrapper_recasts_the_missed_point_only():
     assert "provide work in villages" not in line
 
 
-def test_a_retry_gets_a_distinct_line_so_the_voice_path_does_not_drop_it():
+def test_a_retry_repeats_the_point_without_a_carrier():
     q = question(
         {
             "label": "small industries are attached to home",
@@ -181,10 +181,7 @@ def test_a_retry_gets_a_distinct_line_so_the_voice_path_does_not_drop_it():
     )
 
     assert first == "Small industries are attached to home."
-    assert second == (
-        "Say it with me: small industries are attached to home."
-    )
-    assert second != first
+    assert second == "small industries are attached to home"
 
 
 def test_a_wrong_comparison_side_gets_the_side_heading():

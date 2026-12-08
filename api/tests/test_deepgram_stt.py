@@ -6,18 +6,18 @@ from unittest.mock import AsyncMock, MagicMock
 from pipecat.frames.frames import VADUserStoppedSpeakingFrame
 from pipecat.processors.frame_processor import FrameDirection
 from pipecat.services.deepgram.stt import DeepgramSTTService
+from pipecat.transcriptions.language import Language
 
 from app.routers.pipecat_ws import (
     DEEPGRAM_LANGUAGES,
     STT_LANGUAGES,
-    TTS_LANGUAGES,
 )
 from app.services.deepgram_stt import (
     MAX_KEYTERMS,
     NonFinalizingDeepgramSTT,
     build_keyterms,
 )
-from pipecat.transcriptions.language import Language
+from app.services.voice_catalog import TTS_LANGUAGES
 
 
 def _service(cls):

@@ -15,6 +15,14 @@ from .coaching import (
     recast_chunk_message,
     too_short_message,
 )
+from .lesson_policy import CompletionPlan, plan_completion
+from .question_content import (
+    chunk_labels,
+    hint_text,
+)
+from .question_content import (
+    prompt_text as question_text,
+)
 from .text import STOPWORDS, content_words, natural_list, normalize, same_word
 
 # Words that turn a trap phrase into its opposite. Kept explicit even though a
@@ -448,8 +456,8 @@ def matched_labels(chunks: list[dict], text: str) -> list[str]:
         normalized_text, _comparison_groups(comparison_chunks)
     )
     # A short accepted alias ("food") often sits inside another point's full
-    # phrase ("plants making their own food"). Credit the longer point, not
-    # both: the child said one idea, not two.
+    # phrase ("make their own food"). Credit the longer point, not both: the
+    # child said one idea, not two.
     canonical_spans: list[tuple[int, int, str]] = []
     accepted_hits: list[tuple[int, int, str, int]] = []
     for chunk in chunks:
@@ -832,30 +840,6 @@ def _trap_phrase_present(text: str, phrase: str) -> bool:
     return True
 
 
-def question_text(question: Question, language: str = "en") -> str:
-    if language == "hi" and question.prompt_hi:
-        return question.prompt_hi
-    if language == "hinglish" and question.prompt_hinglish:
-        return question.prompt_hinglish
-    if language == "mr" and question.prompt_mr:
-        return question.prompt_mr
-    return question.prompt
-
-
-def hint_text(question: Question, language: str = "en") -> str:
-    if language == "hi" and question.hint_hi:
-        return question.hint_hi
-    if language == "hinglish" and question.hint_hinglish:
-        return question.hint_hinglish
-    if language == "mr" and question.hint_mr:
-        return question.hint_mr
-    return question.hint
-
-
-def chunk_labels(question: Question) -> list[str]:
-    return [str(chunk.get("label", "")).strip() for chunk in question.recall_chunks]
-
-
 @dataclass(slots=True)
 class DialogueResult:
     assistant_text: str
@@ -870,6 +854,10 @@ class DialogueResult:
     chunk_states: dict[str, str] = field(default_factory=dict)
     pending_label: str = ""
     meta: dict[str, Any] = field(default_factory=dict)
+    # The end-of-question read-back, when there is a model answer to show. The
+    # executor decides how to speak it; this field keeps the policy out of the
+    # pipeline.
+    completion: CompletionPlan | None = None
 
 
 def spoken_points(question: Any) -> list[str]:
@@ -943,6 +931,12 @@ def _close_question(
         complete=True,
         chunk_states=states,
         meta=meta,
+        completion=plan_completion(
+            question,
+            states=states,
+            correction_tries=tries,
+            attempts=attempts,
+        ),
     )
 
 
@@ -969,14 +963,21 @@ def evaluate_answer(
 
     if stage == "followup":
         # A follow-up has no modelled answer to read back, so any answer closes
-        # it. Say so in the chapter's language: a Marathi child must not hear
-        # "good thought" in English.
+        # it. The main question's full answer is revealed now, after the child
+        # has finished the whole exchange, so the read-back is not skipped by
+        # the follow-up prompt.
         return DialogueResult(
             assistant_text=copy["followup_done"],
             stage="complete",
             landed=landed,
             missing=[],
             complete=True,
+            completion=plan_completion(
+                question,
+                states=chunk_states or {},
+                correction_tries=correction_tries or {},
+                attempts=attempts,
+            ),
             meta={"attempts": attempts, "coach_step": 0},
         )
 
@@ -1130,6 +1131,13 @@ def evaluate_answer(
                 "chunk_states": states,
                 "correction_tries": tries,
             },
+            completion=plan_completion(
+                question,
+                states=states,
+                correction_tries=tries,
+                missing=missing,
+                force_repeat=True,
+            ),
         )
 
     newly = [label for label in correct if label not in landed]
@@ -1138,7 +1146,7 @@ def evaluate_answer(
     if not newly and is_too_short(text):
         return DialogueResult(
             assistant_text=too_short_message(
-                question, missing=unseen, language=language
+                question, missing=unseen, language=language, heard=text
             ),
             stage="collect",
             landed=correct,
@@ -1164,8 +1172,9 @@ def evaluate_answer(
         step=effective_step,
         repeated=repeated,
         language=language,
-        default_cue=hint_text(question, language),
         reason="stalled",
+        attempts=attempts,
+        heard=text,
     )
     return DialogueResult(
         assistant_text=decision.text,
@@ -1192,6 +1201,7 @@ def silence_message(
     stage: str,
     step: int = 0,
     language: str = "en",
+    attempts: int = 0,
 ) -> str:
     """What Senpai says when the child has said nothing at all."""
     labels = chunk_labels(question)
@@ -1207,8 +1217,8 @@ def silence_message(
         stage=stage,
         step=step,
         language=language,
-        default_cue=hint_text(question, language),
         reason="silence",
+        attempts=attempts,
     ).text
 
 

@@ -16,6 +16,7 @@ from .pipecat_frames import (
     TutorEndFrame,
     TutorHintFrame,
     TutorReadbackFrame,
+    TutorReadyFrame,
     TutorRepeatFrame,
     TutorSilenceFrame,
 )
@@ -71,6 +72,8 @@ class MySenpaiFrameSerializer(FrameSerializer):
             return None
 
         kind = payload.get("type")
+        if kind == "ready":
+            return TutorReadyFrame()
         if kind == "audio":
             encoded = payload.get("data") or ""
             try:

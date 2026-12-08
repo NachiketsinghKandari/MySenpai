@@ -8,9 +8,12 @@ ALTER/backfill branches ran. This test creates the pre-ownership schema first.
 from __future__ import annotations
 
 import sqlalchemy as sa
+from alembic import command
+from alembic.autogenerate import compare_metadata
+from alembic.migration import MigrationContext
 
 from app import db as db_module
-from app.db import init_db
+from app.db import Base, init_db
 
 
 def _columns(connection, table: str) -> set[str]:
@@ -18,6 +21,49 @@ def _columns(connection, table: str) -> set[str]:
         row[1]
         for row in connection.execute(sa.text(f"PRAGMA table_info('{table}')")).all()
     }
+
+
+def test_the_baseline_migration_matches_the_models(tmp_path, monkeypatch):
+    """A fresh database is built by Alembic, not create_all, and has no drift.
+
+    Without this check the baseline could silently omit a column while the
+    tests keep passing because the app only ever writes the fields it touches.
+    """
+    engine = sa.create_engine(f"sqlite:///{tmp_path / 'fresh.db'}")
+    monkeypatch.setattr(db_module, "engine", engine)
+
+    command.upgrade(db_module._alembic_config(), "head")
+
+    with engine.connect() as connection:
+        version = connection.execute(
+            sa.text("SELECT version_num FROM alembic_version")
+        ).scalar_one()
+        assert version == "0001_baseline"
+        diff = compare_metadata(MigrationContext.configure(connection), Base.metadata)
+    assert diff == []
+
+
+def test_an_empty_alembic_version_table_is_adopted(tmp_path, monkeypatch):
+    """A failed stamp leaves the table behind with no row; do not upgrade over it."""
+    engine = sa.create_engine(f"sqlite:///{tmp_path / 'half-stamped.db'}")
+    Base.metadata.create_all(engine)
+    with engine.begin() as connection:
+        connection.execute(
+            sa.text(
+                "CREATE TABLE alembic_version (version_num VARCHAR(32) NOT NULL)"
+            )
+        )
+
+    monkeypatch.setattr(db_module, "engine", engine)
+    init_db()
+
+    with engine.connect() as connection:
+        assert (
+            connection.execute(
+                sa.text("SELECT version_num FROM alembic_version")
+            ).scalar_one()
+            == "0001_baseline"
+        )
 
 
 def test_init_db_migrates_a_legacy_schema(tmp_path, monkeypatch):
@@ -74,6 +120,18 @@ def test_init_db_migrates_a_legacy_schema(tmp_path, monkeypatch):
                 "'audio/2026/11/ses-x/aud-legacy-assistant.wav', 'stored')"
             )
         )
+        connection.execute(
+            sa.text(
+                "CREATE TABLE tts_assets (id VARCHAR(64) PRIMARY KEY, "
+                "cache_key VARCHAR(64), text TEXT)"
+            )
+        )
+        connection.execute(
+            sa.text(
+                "INSERT INTO tts_assets (id, cache_key, text) "
+                "VALUES ('tts-legacy', 'key', 'Legacy line')"
+            )
+        )
 
     monkeypatch.setattr(db_module, "engine", engine)
     init_db()
@@ -116,4 +174,17 @@ def test_init_db_migrates_a_legacy_schema(tmp_path, monkeypatch):
         assert {"prompt_mr", "hint_mr"} <= _columns(connection, "questions")
         assert {"chunk_states", "correction_tries"} <= _columns(
             connection, "question_progress"
+        )
+        assert {"marks_source", "marks_schema"} <= _columns(connection, "tts_assets")
+        assert (
+            connection.execute(
+                sa.text("SELECT marks_source FROM tts_assets WHERE id = 'tts-legacy'")
+            ).scalar_one()
+            == "envelope-v1"
+        )
+        assert (
+            connection.execute(
+                sa.text("SELECT marks_schema FROM tts_assets WHERE id = 'tts-legacy'")
+            ).scalar_one()
+            == 1
         )

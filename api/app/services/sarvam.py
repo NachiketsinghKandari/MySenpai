@@ -4,17 +4,45 @@ import asyncio
 import base64
 import json
 from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
 from urllib.parse import urlencode
 
 import httpx
 import websockets
 
 from ..config import Settings
+from .voice_catalog import language_code_for as voice_catalog_language
+from .voice_catalog import pace_for as voice_catalog_pace
+from .voice_catalog import voice_for
 
 EventHandler = Callable[[dict], Awaitable[None]]
 
 STT_URL = "wss://api.sarvam.ai/speech-to-text-realtime/ws"
 TTS_URL = "https://api.sarvam.ai/text-to-speech"
+
+MAX_TTS_CHARS = 2400
+
+
+@dataclass(frozen=True)
+class TTSFormat:
+    """One explicit TTS policy: live playback or compiled speech.
+
+    Both paths share this request builder; they differ only in the format,
+    timeout and retry budget a caller asks for.
+    """
+
+    codec: str
+    sample_rate: int
+    timeout_s: float
+    retries: int = 0
+    backoff_s: float = 0.0
+    media_type: str = "audio/mpeg"
+
+
+LIVE_TTS = TTSFormat("mp3", 22_050, 30.0, 0, 0.0, "audio/mpeg")
+# The daily compiler can outpace the per-minute quota on a large bank, so the
+# build path backs off instead of leaving half a chapter uncompiled.
+BUILD_TTS = TTSFormat("wav", 24_000, 60.0, 3, 1.5, "audio/wav")
 
 
 class SarvamError(RuntimeError):
@@ -147,58 +175,54 @@ class SarvamTTS:
         self.settings = settings
 
     def speaker_for(self, language: str) -> str:
-        return {
-            # English chapters read with the Hinglish companion voice; see the
-            # pipecat path for why.
-            "en": "ishita_enhi_companion",
-            "hi": "aparna_hi_customer",
-            "hinglish": "ishita_enhi_companion",
-            "mr": "ishita_mr_conversational",
-            "kn": "chaitra_kn_conversation",
-        }.get(language, self.settings.sarvam_tts_speaker)
+        return voice_for(language, self.settings.sarvam_tts_speaker)
 
     def language_code_for(self, language: str) -> str:
-        return {
-            "en": "hi-IN",
-            "hi": "hi-IN",
-            "hinglish": "hi-IN",
-            "mr": "mr-IN",
-            "kn": "kn-IN",
-        }.get(language, self.settings.sarvam_tts_language)
+        return voice_catalog_language(language, self.settings.sarvam_tts_language)
 
     def pace_for(self, language: str) -> float:
         """Hindi/Marathi stay at natural speed; English keeps its tuned pace."""
-        return (
-            self.settings.sarvam_tts_pace_indic
-            if language in {"hi", "mr"}
-            else self.settings.sarvam_tts_pace
-        )
+        return voice_catalog_pace(language, self.settings)
 
-    async def synthesize(self, text: str, language: str = "en") -> tuple[bytes, str]:
+    async def synthesize(
+        self,
+        text: str,
+        language: str = "en",
+        *,
+        format: TTSFormat = LIVE_TTS,
+    ) -> tuple[bytes, str]:
         text = (text or "").strip()
         if not text:
-            return b"", "audio/mpeg"
+            return b"", format.media_type
 
         payload = {
-            "text": text[:2400],
+            "text": text[:MAX_TTS_CHARS],
             "model": self.settings.sarvam_tts_model,
             "speaker": self.speaker_for(language),
             "language_code": self.language_code_for(language),
             "pace": self.pace_for(language),
-            "output_audio_codec": "mp3",
-            "speech_sample_rate": 22050,
+            "output_audio_codec": format.codec,
+            "speech_sample_rate": format.sample_rate,
             "enable_preprocessing": True,
         }
-        async with httpx.AsyncClient(timeout=30.0) as client:
-            response = await client.post(
-                TTS_URL,
-                headers={"api-subscription-key": self.settings.sarvam_api_key or ""},
-                json=payload,
+        attempts = format.retries + 1
+        async with httpx.AsyncClient(timeout=format.timeout_s) as client:
+            response = None
+            for attempt in range(attempts):
+                response = await client.post(
+                    TTS_URL,
+                    headers={"api-subscription-key": self.settings.sarvam_api_key or ""},
+                    json=payload,
+                )
+                if response.status_code != 429 and response.status_code < 500:
+                    break
+                if attempt + 1 < attempts:
+                    await asyncio.sleep(format.backoff_s * (attempt + 1))
+        if response is None or response.status_code >= 400:
+            raise SarvamError(
+                f"Sarvam TTS failed ({response.status_code}): {response.text[:300]}"
             )
-        if response.status_code >= 400:
-            raise SarvamError(f"Sarvam TTS failed ({response.status_code}): {response.text[:300]}")
-        body = response.json()
-        audios = body.get("audios") or []
+        audios = (response.json() or {}).get("audios") or []
         if not audios:
             raise SarvamError("Sarvam TTS returned no audio.")
-        return base64.b64decode(audios[0]), "audio/mpeg"
+        return base64.b64decode(audios[0]), format.media_type

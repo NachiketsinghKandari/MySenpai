@@ -288,6 +288,9 @@ class SessionState(BaseModel):
     audio_segments: list[AudioOut] = []
     started_at: datetime
     completed_at: datetime | None = None
+    # What the lesson cost, written when the voice socket closes. None means
+    # the session was typed or has not been priced yet.
+    cost: dict[str, Any] | None = None
 
 
 class HomeChapter(BaseModel):

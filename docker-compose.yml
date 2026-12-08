@@ -14,6 +14,11 @@ services:
     environment:
       # Keep the audio spool and local object storage on the named volume.
       STORAGE_LOCAL_DIR: /app/data/storage
+      # This compose file is the local demo path described in the README.
+      # Do not reuse it for a public deployment: demo accounts share a
+      # published password.
+      APP_ENV: dev
+      SEED_DEMO: "true"
     volumes:
       - mysenpai-data:/app/data
     ports:

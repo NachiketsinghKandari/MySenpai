@@ -8,11 +8,13 @@
   /* Setup: the start action is the first thing in reach. */
   .recite-setup-page {
     max-width: none;
-    padding: calc(10px + var(--safe-top)) 14px calc(24px + var(--safe-bottom));
+    /* Same box as .learn-page at this breakpoint; the mode switch is
+       right-aligned, so a narrower gutter moved it between modes. */
+    padding: 22px var(--gutter) calc(48px + var(--safe-bottom));
   }
 
   .chapter-mode-row {
-    gap: 8px;
+    gap: 14px;
   }
 
   .chapter-mode-row .back-link,

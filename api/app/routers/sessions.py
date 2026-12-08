@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
-
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse, RedirectResponse
 from sqlalchemy import select
@@ -20,7 +18,8 @@ from ..models import (
 from ..schemas import SessionCreated, SessionCreateRequest, SessionState
 from ..serializers import chapter_summary, progress_out, question_out, session_state
 from ..services import access
-from ..services.dialogue import build_summary, chunk_labels, is_question_covered
+from ..services.dialogue import chunk_labels
+from ..services.lesson_completion import finalize_lesson
 from ..services.object_storage import get_object_storage
 
 router = APIRouter(prefix="/api/sessions", tags=["sessions"])
@@ -267,39 +266,5 @@ def end_session(session_id: str, user: CurrentUser, db: DbSession) -> SessionSta
     session = db.get(LearningSession, session_id)
     if not session or session.student_id != user.id:
         raise HTTPException(status_code=404, detail="Session not found.")
-    if session.status != "completed":
-        questions = db.scalars(
-            select(Question).where(Question.chapter_id == session.chapter_id).order_by(Question.number)
-        ).all()
-        progress_rows = db.scalars(
-            select(QuestionProgress).where(QuestionProgress.session_id == session.id)
-        ).all()
-        progress_map = {
-            row.question_id: {
-                "landed": list(row.landed_labels or []),
-                "missing": list(row.missing_labels or []),
-                "chunk_states": dict(row.chunk_states or {}),
-                "complete": bool(row.complete),
-            }
-            for row in progress_rows
-        }
-        session.summary = build_summary(list(questions), progress_map)
-        session.status = "completed"
-        session.completed_at = datetime.now(timezone.utc)
-        by_id = {question.id: question for question in questions}
-        covered = [
-            row
-            for row in progress_rows
-            if row.question_id in by_id
-            and is_question_covered(
-                by_id[row.question_id],
-                landed=list(row.landed_labels or []),
-                missing=list(row.missing_labels or []),
-                complete=bool(row.complete),
-            )
-        ]
-        session.xp_earned = 10 * len(covered)
-        user.xp += session.xp_earned
-        db.commit()
-        db.refresh(session)
+    finalize_lesson(db, session)
     return session_state(db, session)

@@ -44,9 +44,22 @@ import {
   stopSpeaking,
   type SpeechRecognitionLike,
 } from '../lib/speech';
-import type { AnswerLanguage } from '../types';
-import { estimateWordStarts, wordStartsFromPcm } from '../lib/wordTiming';
+import type { AnswerLanguage } from '../lib/languages';
+import {
+  estimateWordStarts,
+  marksForWords,
+  wordStartsFromMarks,
+  wordStartsFromPcm,
+  type WordMarks,
+} from '../lib/wordTiming';
 import { mergeHeard } from '../lib/readback';
+import {
+  base64ToPcm16,
+  floatToPcm16,
+  mergePcm,
+  openPlaybackContext,
+  pcmToBase64,
+} from '../lib/recitationAudio';
 import { recitationCopy } from '../lib/recitationCopy';
 
 type ReciteStage = 'setup' | 'live' | 'ended';
@@ -59,6 +72,10 @@ interface AnswerRevealState {
   words: string[];
   activeWord: number;
   wordStartsMs?: number[];
+  /** The server's canonical marks. When present they own the tokenization. */
+  marks?: WordMarks;
+  /** The envelope was present but rejected; never estimate over it. */
+  marksRejected?: boolean;
   exiting?: boolean;
   /** "say" means Tara is modelling an answer the child could not give. */
   mode: 'show' | 'say';
@@ -77,6 +94,7 @@ interface RecitationEvent {
   audio?: string | null;
   mime?: string | null;
   streaming?: boolean;
+  reveal?: boolean;
   data?: string;
   sampleRate?: number;
   tts_error?: string | null;
@@ -89,6 +107,10 @@ interface RecitationEvent {
   progress?: ApiProgress;
   index?: number;
   total?: number;
+  marks?: WordMarks;
+  duration_ms?: number;
+  text_sha256?: string;
+  marks_source?: string;
   voice_provider?: 'sarvam' | 'browser';
   stt_provider?: 'sarvam' | 'deepgram' | 'browser';
   language?: string;
@@ -113,60 +135,6 @@ function localizedPrompt(
   if (language === 'mr' && question.prompt_mr) return question.prompt_mr;
   if (language === 'hinglish' && question.prompt_hinglish) return question.prompt_hinglish;
   return question.prompt;
-}
-
-function floatToPcm16(input: Float32Array): Int16Array {
-  const output = new Int16Array(input.length);
-  for (let index = 0; index < input.length; index += 1) {
-    const sample = Math.max(-1, Math.min(1, input[index]));
-    output[index] = sample < 0 ? sample * 0x8000 : sample * 0x7fff;
-  }
-  return output;
-}
-
-function pcmToBase64(samples: Int16Array): string {
-  const bytes = new Uint8Array(samples.buffer, samples.byteOffset, samples.byteLength);
-  let binary = '';
-  const chunk = 0x8000;
-  for (let index = 0; index < bytes.length; index += chunk) {
-    binary += String.fromCharCode(...bytes.subarray(index, index + chunk));
-  }
-  return btoa(binary);
-}
-
-function mergePcm(buffers: Int16Array[]): Int16Array {
-  const length = buffers.reduce((sum, buffer) => sum + buffer.length, 0);
-  const merged = new Int16Array(length);
-  let offset = 0;
-  for (const buffer of buffers) {
-    merged.set(buffer, offset);
-    offset += buffer.length;
-  }
-  return merged;
-}
-
-function base64ToPcm16(encoded: string): Int16Array {
-  const binary = atob(encoded);
-  const bytes = new Uint8Array(binary.length);
-  for (let index = 0; index < binary.length; index += 1) {
-    bytes[index] = binary.charCodeAt(index);
-  }
-  return new Int16Array(bytes.buffer, 0, Math.floor(bytes.length / 2));
-}
-
-/**
- * Open the playback graph at the rate the clips are synthesised at.
- *
- * Some WebKit/Android builds reject a hardware-independent sample rate. The
- * graph resamples our 24 kHz buffers when it runs at 44.1/48 kHz, so the
- * default rate is a correct fallback and much better than a silent tutor.
- */
-function openPlaybackContext(rate = 24000): AudioContext {
-  try {
-    return new AudioContext({ sampleRate: rate });
-  } catch {
-    return new AudioContext();
-  }
 }
 
 export function RecitePage({ chapterId }: { chapterId: string }) {
@@ -207,6 +175,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   const sttProviderRef = useRef<'sarvam' | 'deepgram' | 'browser'>('browser');
 
   const socketRef = useRef<WebSocket | null>(null);
+  const readySentRef = useRef(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioUrlRef = useRef<string | null>(null);
   const playbackContextRef = useRef<AudioContext | null>(null);
@@ -217,7 +186,13 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   // another. Starting a second source while the first is still audible is what
   // made Senpai talk over himself.
   const playbackQueueRef = useRef<
-    { samples: Int16Array; sampleRate: number; isReveal?: boolean; wordStartsMs?: number[] }[]
+    {
+      samples: Int16Array;
+      sampleRate: number;
+      isReveal?: boolean;
+      wordStartsMs?: number[];
+      suppressHighlight?: boolean;
+    }[]
   >([]);
   const playbackTimerRef = useRef<number | null>(null);
   // Normal tutor lines are scheduled chunk by chunk as they download. The
@@ -257,6 +232,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   const revealFocusRef = useRef(false);
   const revealClipRef = useRef(false);
   const revealSectionRef = useRef<HTMLElement | null>(null);
+  const marksWarningRef = useRef(false);
   const readbackFinishTimerRef = useRef<number | null>(null);
   // The recognizer rebuilds every result of its current run. Remember what was
   // already heard when the run started so a revised word replaces the run's
@@ -382,12 +358,13 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     clock: () => number,
     totalMs: number,
     wordStartsMs?: number[],
+    suppress = false,
   ) {
     const current = revealRef.current;
     if (!current) return;
     clearRevealTimer();
     const words = current.words;
-    if (!words.length) return;
+    if (!words.length || suppress) return;
     const starts =
       wordStartsMs && wordStartsMs.length === words.length
         ? wordStartsMs
@@ -775,10 +752,16 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     revealClipRef.current = false;
     if (!chunks.length) {
       if (isReveal && revealRef.current && !revealStartedRef.current) {
-        // Server TTS missing: still walk the words at reading pace.
+        // Server TTS missing: still walk the words at reading pace, unless
+        // the server sent marks we rejected. A rejected envelope never falls
+        // back to an estimate.
+        const current = revealRef.current;
         revealStartedRef.current = true;
-        const words = revealRef.current.words;
-        startRevealHighlight(() => 0, Math.max(2000, words.length * 380));
+        if (!current.marksRejected) {
+          const total = current.marks?.duration_ms ?? Math.max(2000, current.words.length * 380);
+          const starts = current.marks ? wordStartsFromMarks(current.marks) : undefined;
+          startRevealHighlight(() => 0, total, starts);
+        }
       }
       finishPlaybackQueue();
       return;
@@ -786,10 +769,24 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     const samples = mergePcm(chunks);
     const sampleRate = playbackSampleRateRef.current;
     let wordStartsMs: number[] | undefined;
+    let suppressHighlight = false;
     if (isReveal && revealRef.current) {
-      wordStartsMs = wordStartsFromPcm(samples, sampleRate, revealRef.current.words) ?? undefined;
+      const current = revealRef.current;
+      if (current.marksRejected) {
+        suppressHighlight = true;
+      } else if (current.marks) {
+        wordStartsMs = wordStartsFromMarks(current.marks);
+      } else {
+        wordStartsMs = wordStartsFromPcm(samples, sampleRate, current.words) ?? undefined;
+      }
     }
-    playbackQueueRef.current.push({ samples, sampleRate, isReveal, wordStartsMs });
+    playbackQueueRef.current.push({
+      samples,
+      sampleRate,
+      isReveal,
+      wordStartsMs,
+      suppressHighlight,
+    });
     playNextAssistantAudio();
   }
 
@@ -816,7 +813,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       finishPlaybackQueue();
       return;
     }
-    const { samples, sampleRate, isReveal, wordStartsMs } = next;
+    const { samples, sampleRate, isReveal, wordStartsMs, suppressHighlight } = next;
     try {
       const context =
         playbackContextRef.current ??
@@ -850,12 +847,14 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       notePlaybackStarted(context);
       if (isReveal && revealRef.current && !revealStartedRef.current) {
         revealStartedRef.current = true;
-        const startedAt = context.currentTime;
-        startRevealHighlight(
-          () => Math.max(0, (context.currentTime - startedAt) * 1000),
-          (samples.length / sampleRate) * 1000,
-          wordStartsMs,
-        );
+        if (!suppressHighlight) {
+          const startedAt = context.currentTime;
+          startRevealHighlight(
+            () => Math.max(0, (context.currentTime - startedAt) * 1000),
+            (samples.length / sampleRate) * 1000,
+            wordStartsMs,
+          );
+        }
       }
     } catch {
       playbackSourceRef.current = null;
@@ -864,8 +863,12 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       );
       if (isReveal && revealRef.current && !revealStartedRef.current) {
         revealStartedRef.current = true;
-        const words = revealRef.current.words;
-        startRevealHighlight(() => 0, Math.max(2000, words.length * 380));
+        if (!suppressHighlight) {
+          const current = revealRef.current;
+          const total = current.marks?.duration_ms ?? Math.max(2000, current.words.length * 380);
+          const starts = current.marks ? wordStartsFromMarks(current.marks) : undefined;
+          startRevealHighlight(() => 0, total, starts);
+        }
       }
       playNextAssistantAudio();
     }
@@ -1545,7 +1548,8 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       case 'assistant': {
         const text = event.text ?? '';
         const isReveal = Boolean(
-          revealRef.current && text.trim() === revealRef.current.answer,
+          event.reveal ||
+            (revealRef.current && text.trim() === revealRef.current.answer),
         );
         addConversation('assistant', text);
         if (event.streaming) {
@@ -1589,7 +1593,16 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         return;
       case 'answer.reveal': {
         const answer = (event.answer ?? '').trim();
-        const words = answer.split(/\s+/).filter(Boolean);
+        const answerWords = answer.split(/\s+/).filter(Boolean);
+        const accepted = marksForWords(event.marks, answerWords);
+        const marksRejected = Boolean(event.marks) && accepted === null;
+        if (marksRejected && !marksWarningRef.current) {
+          marksWarningRef.current = true;
+          console.warn(
+            'Rejected answer word marks: token_count/text does not match the answer. Underlining is off for this reveal.',
+          );
+        }
+        const words = accepted ? accepted.words.map((word) => word.text) : answerWords;
         if (revealExitTimerRef.current) {
           window.clearTimeout(revealExitTimerRef.current);
           revealExitTimerRef.current = null;
@@ -1604,6 +1617,8 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
           points: event.points ?? [],
           words,
           activeWord: -1,
+          marks: accepted ?? undefined,
+          marksRejected,
           mode: event.mode === 'say' ? 'say' : 'show',
           phase: 'read',
           heard: '',
@@ -1721,6 +1736,29 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     }
   }
 
+  async function sendReadyWhenPlayable() {
+    // The server holds the first question until this frame. Wait for the
+    // playback context to actually run (a suspended context swallows the
+    // opening words), and give the mic prompt a short window to resolve. The
+    // ten-second cap keeps a dismissed prompt from leaving the lesson silent.
+    if (readySentRef.current) return;
+    const context = playbackContextRef.current ?? openPlaybackContext();
+    playbackContextRef.current = context;
+    try {
+      await context.resume();
+    } catch {
+      // The watchdog reports a blocked context; send ready anyway so the
+      // server is not left waiting for a prompt nobody can answer.
+    }
+    await Promise.race([
+      micPromiseRef.current ?? Promise.resolve(null),
+      new Promise((resolve) => window.setTimeout(resolve, 10000)),
+    ]);
+    if (readySentRef.current) return;
+    readySentRef.current = true;
+    send({ type: 'ready' });
+  }
+
   function connect(sessionId: string, provider: 'sarvam' | 'deepgram' | 'browser' = 'sarvam') {
     // One session, one socket. A previous socket would keep its own STT
     // pipeline alive and both would send turns for the same microphone.
@@ -1741,12 +1779,17 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     }
     const socket = new WebSocket(recitationSocketUrl(sessionId, provider));
     socketRef.current = socket;
+    readySentRef.current = false;
     socket.onopen = () => {
       setStatus('ready');
       setNotice('');
       // Duplex from the first frame: the child can interrupt the greeting or
       // the question, and every second of mic audio is recorded.
       void startListening(true);
+      // Tell the server the browser can actually play audio and has had a
+      // chance to resolve the mic prompt. Without this, the first question
+      // starts into a suspended context and its opening words are lost.
+      void sendReadyWhenPlayable();
     };
     socket.onmessage = (message) => {
       try {
@@ -2072,6 +2115,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
                       ? copy.finish
                       : copy.nextQuestion
                   }
+                  question={prompt}
                   copy={copy}
                   sectionRef={revealSectionRef}
                   onTyped={setReadbackTranscript}
@@ -2084,7 +2128,9 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
                   answer={reveal.answer}
                   points={reveal.points}
                   activeWord={reveal.activeWord}
+                  marks={reveal.marks}
                   exiting={reveal.exiting}
+                  question={prompt}
                   copy={copy}
                   sectionRef={revealSectionRef}
                 />

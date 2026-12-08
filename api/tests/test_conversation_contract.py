@@ -287,7 +287,13 @@ def _comparison_tutor() -> TutorProcessor:
     tutor.lock = asyncio.Lock()
     tutor.spoken = []
 
-    async def speak(text: str, *, echo_reference: bool = True, pause_s: float = 0.0):
+    async def speak(
+        text: str,
+        *,
+        echo_reference: bool = True,
+        pause_s: float = 0.0,
+        repeatable: bool = False,
+    ):
         tutor.spoken.append((text, echo_reference))
 
     async def run_db(work):

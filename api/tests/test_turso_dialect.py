@@ -1,8 +1,10 @@
 from __future__ import annotations
 
-import turso_serverless
+import pytest
 
-from app.turso_dbapi import TursoDialect
+turso_serverless = pytest.importorskip("turso_serverless")
+
+from app.turso_dbapi import TursoDialect  # noqa: E402
 
 
 def test_expired_stream_is_treated_as_disconnect():

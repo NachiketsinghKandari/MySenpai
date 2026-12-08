@@ -55,15 +55,32 @@ def test_a_short_secret_is_refused_on_a_public_origin():
     assert "shorter than" in errors[0]
 
 
+def test_demo_seed_defaults_off(monkeypatch):
+    monkeypatch.delenv("SEED_DEMO", raising=False)
+    assert Settings(_env_file=None).seed_demo is False
+
+
+def test_demo_seed_is_allowed_in_dev_and_test():
+    assert make(app_env="dev", seed_demo=True).seed_config_errors() == []
+    assert make(app_env="test", seed_demo=True).seed_config_errors() == []
+
+
+def test_demo_seed_is_refused_outside_dev_and_test():
+    errors = make(app_env="production", seed_demo=True).seed_config_errors()
+    assert len(errors) == 1
+    assert "published" in errors[0]
+    assert make(app_env="production", seed_demo=False).seed_config_errors() == []
+
+
 def test_websocket_origin_must_match_the_configured_pages():
-    from app.routers.pipecat_ws import _origin_allowed
+    from app.services.voice_origin import origin_allowed
 
     settings = make(
         allowed_origins="https://mysenpai-tutor.vercel.app",
         allowed_origin_regex=r"^https://mysenpai-[a-z0-9-]+\.vercel\.app$",
     )
-    assert _origin_allowed("https://mysenpai-tutor.vercel.app", settings)
-    assert _origin_allowed("https://mysenpai-git-main.vercel.app", settings)
-    assert not _origin_allowed("https://evil.example.com", settings)
+    assert origin_allowed("https://mysenpai-tutor.vercel.app", settings)
+    assert origin_allowed("https://mysenpai-git-main.vercel.app", settings)
+    assert not origin_allowed("https://evil.example.com", settings)
     # Scripts and smoke tests do not send an Origin; auth still gates them.
-    assert _origin_allowed(None, settings)
+    assert origin_allowed(None, settings)

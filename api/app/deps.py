@@ -58,15 +58,6 @@ def get_audio_user(
 AudioUser = Annotated[User, Depends(get_audio_user)]
 
 
-def require_role(*roles: str):
-    def dependency(user: CurrentUser) -> User:
-        if user.role not in roles:
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not allowed.")
-        return user
-
-    return dependency
-
-
 def user_from_ws_token(db: Session, token: str | None) -> User | None:
     if not token:
         return None
@@ -74,7 +65,3 @@ def user_from_ws_token(db: Session, token: str | None) -> User | None:
     if not payload or not payload.get("sub"):
         return None
     return db.get(User, payload["sub"])
-
-
-def token_from_query(token: Annotated[str | None, Query()] = None) -> str | None:
-    return token

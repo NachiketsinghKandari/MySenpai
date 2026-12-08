@@ -5,6 +5,55 @@ def test_health(client):
     response = client.get("/api/health")
     assert response.status_code == 200
     assert response.json()["ok"] is True
+    assert response.json()["db"] == "ok"
+
+
+def test_config_hides_provider_errors_outside_local_environments(client, monkeypatch):
+    from app import main as main_module
+
+    class StubSettings:
+        sarvam_ready = True
+        sarvam_stt_ready = True
+        deepgram_ready = True
+
+        def __init__(self, app_env: str) -> None:
+            self.app_env = app_env
+
+        def voice_routing(self) -> dict:
+            return {
+                "tts": "sarvam",
+                "tts_by_language": {"en": "sarvam"},
+                "stt": {"en": "sarvam"},
+                "choice": {"tts": "sarvam", "stt": "sarvam"},
+                "vad": "silero",
+            }
+
+        def voice_config_errors(self) -> list[str]:
+            return ["SARVAM_API_KEY is empty (sk-live-secret)"]
+
+    monkeypatch.setattr(main_module, "settings", StubSettings("production"))
+    assert client.get("/api/config").json()["errors"] == []
+
+    monkeypatch.setattr(main_module, "settings", StubSettings("dev"))
+    errors = client.get("/api/config").json()["errors"]
+    assert errors == ["SARVAM_API_KEY is empty (sk-live-secret)"]
+
+
+def test_health_fails_when_the_database_is_unreachable(client, monkeypatch):
+    from app import main as main_module
+
+    class BrokenSession:
+        def __enter__(self):
+            raise RuntimeError("database is down")
+
+        def __exit__(self, *exc_info):
+            return False
+
+    monkeypatch.setattr(main_module, "SessionLocal", BrokenSession)
+    response = client.get("/api/health")
+    assert response.status_code == 503
+    assert response.json()["ok"] is False
+    assert response.json()["db"] == "unavailable"
 
 
 def test_login_rejects_bad_password(client):
@@ -104,6 +153,7 @@ def test_websocket_typed_recitation(client, auth):
     with client.websocket_connect(url) as socket:
         ready = socket.receive_json()
         assert ready["type"] == "ready"
+        socket.send_json({"type": "ready"})
         question = socket.receive_json()
         assert question["type"] == "question"
         assert "photosynthesis" in question["question"]["prompt"].lower()
@@ -155,6 +205,41 @@ def test_websocket_typed_recitation(client, auth):
         assert summary["summary"]["total_questions"] == 6
 
 
+def test_websocket_short_prefix_continues_the_model_answer(client, auth):
+    created = client.post(
+        "/api/sessions",
+        headers={"Authorization": f"Bearer {auth['access_token']}"},
+        json={"chapter_id": "chp-nutrition", "language": "en"},
+    )
+    assert created.status_code == 200, created.text
+    session_id = created.json()["session_id"]
+
+    url = f"/ws/sessions/{session_id}?token={auth['access_token']}"
+    with client.websocket_connect(url) as socket:
+        assert socket.receive_json()["type"] == "ready"
+        socket.send_json({"type": "ready"})
+        assert socket.receive_json()["type"] == "question"
+        assert socket.receive_json()["type"] == "assistant"
+
+        socket.send_json(
+            {
+                "type": "transcript",
+                "text": "Photosynthesis is the process",
+                "final": True,
+                "source": "typed",
+            }
+        )
+        events = []
+        for _ in range(20):
+            event = socket.receive_json()
+            events.append(event)
+            if event["type"] == "assistant":
+                break
+        assert events[-1]["type"] == "assistant"
+        assert events[-1]["text"] == "Process in which green plants."
+        socket.send_json({"type": "end"})
+
+
 def test_websocket_correct_chlorophyll_answer_does_not_emit_trap(client, auth):
     """The reported regression, exercised through the real browser socket.
 
@@ -182,6 +267,7 @@ def test_websocket_correct_chlorophyll_answer_does_not_emit_trap(client, auth):
     url = f"/ws/sessions/{session_id}?token={auth['access_token']}"
     with client.websocket_connect(url) as socket:
         assert socket.receive_json()["type"] == "ready"
+        socket.send_json({"type": "ready"})
         question = socket.receive_json()
         assert question["type"] == "question"
         assert "chlorophyll" in question["question"]["prompt"].lower()

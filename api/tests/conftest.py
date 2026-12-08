@@ -12,9 +12,14 @@ TEST_DB = ROOT / "data" / "test_mysenpai.db"
 if TEST_DB.exists():
     TEST_DB.unlink()
 
+# A pristine copy of the seeded database. Each test starts from this file, so
+# a row created by one test is gone before the next one runs.
+TEST_DB_BASELINE = ROOT / "data" / "test_mysenpai.baseline.db"
+if TEST_DB_BASELINE.exists():
+    TEST_DB_BASELINE.unlink()
+
 TEST_STORAGE = ROOT / "data" / "test_storage"
-if TEST_STORAGE.exists():
-    shutil.rmtree(TEST_STORAGE)
+shutil.rmtree(TEST_STORAGE, ignore_errors=True)
 
 os.environ["DATABASE_URL"] = f"sqlite:///{TEST_DB.as_posix()}"
 os.environ["TURSO_DATABASE_URL"] = ""
@@ -44,6 +49,7 @@ os.environ["LLM_VISION_MODEL"] = ""
 os.environ["LLM_HEADERS"] = ""
 os.environ["SEMANTIC_GRADER_ENABLED"] = "false"
 os.environ["REGISTER_RATE_LIMIT"] = "30"
+os.environ["LOGIN_RATE_LIMIT"] = "10"
 os.environ["JOIN_RATE_LIMIT"] = "10"
 os.environ["RATE_LIMIT_WINDOW_SECONDS"] = "600"
 
@@ -61,32 +67,44 @@ def _clear_rate_limits():
     yield
 
 
-@pytest.fixture(autouse=True)
-def _close_leftover_sessions():
-    """The client and DB are session-scoped; do not let one test's open
-    session become the next test's "existing" session.
+@pytest.fixture(scope="session", autouse=True)
+def _seeded_database():
+    """Build the schema and demo rows once, then freeze a pristine copy.
 
-    ``POST /api/sessions`` reuses an active session for the same student and
-    chapter. Without this, a test that opens a session but does not end it
-    changes the starting point of every later test.
+    ``client`` also does this in the app lifespan, but not every test asks for
+    the client. Running it once here keeps the restore fixture below from
+    depending on test ordering.
     """
-    from sqlalchemy import update
-    from sqlalchemy.exc import OperationalError
+    from app.db import engine, init_db
+    from app.seed import seed_demo_data
 
-    from app.db import SessionLocal
-    from app.models import LearningSession
+    init_db()
+    seed_demo_data()
+    # Close pooled connections before copying the file; a live handle could
+    # otherwise keep a partial page cache.
+    engine.dispose()
+    shutil.copyfile(TEST_DB, TEST_DB_BASELINE)
+    yield
+    TEST_DB_BASELINE.unlink(missing_ok=True)
 
-    try:
-        with SessionLocal() as db:
-            db.execute(
-                update(LearningSession)
-                .where(LearningSession.status == "active")
-                .values(status="completed")
-            )
-            db.commit()
-    except OperationalError:
-        # A pure unit test may run before the app lifespan has created tables.
-        pass
+
+@pytest.fixture(autouse=True)
+def _pristine_database(_seeded_database):
+    """Give every test the same seeded database.
+
+    The suite used to share one SQLite file for the whole session and only
+    closed leftover active sessions between tests. That hid ordering bugs: a
+    test could pass because an earlier test had created the row it read, and a
+    failed cleanup changed the next test's starting point. Restoring a small
+    baseline file is cheap and makes each test independent.
+    """
+    from app.db import engine
+
+    engine.dispose()
+    shutil.copyfile(TEST_DB_BASELINE, TEST_DB)
+    # Objects are as much test state as rows. The local storage backend is a
+    # directory, and a clip left by one test must not satisfy another's lookup.
+    shutil.rmtree(TEST_STORAGE, ignore_errors=True)
     yield
 
 

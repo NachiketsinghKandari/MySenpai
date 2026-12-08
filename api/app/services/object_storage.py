@@ -27,7 +27,7 @@ import logging
 import re
 import shutil
 import threading
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from functools import lru_cache
 from pathlib import Path
 from typing import Protocol
@@ -69,7 +69,7 @@ def audio_key(
 
         audio/sessions/2026/11/ses-.../q03-aud-...-mix.wav
     """
-    moment = to_local(now or datetime.now(timezone.utc))
+    moment = to_local(now or datetime.now(UTC))
     stem = f"q{int(question_number):02d}-{recording_id}" if question_number else recording_id
     filename = f"{stem}.wav" if track == "mic" else f"{stem}-{track}.wav"
     return object_key(
@@ -102,7 +102,7 @@ def session_artifact_key(
 
         sessions/2026/11/30/class-7/aryan/ses-.../transcript.json
     """
-    moment = to_local(now or datetime.now(timezone.utc))
+    moment = to_local(now or datetime.now(UTC))
     return object_key(
         "sessions",
         f"{moment:%Y}",
@@ -130,7 +130,7 @@ def material_image_key(
         "image/heic": "heic",
         "image/heif": "heif",
     }.get((content_type or "").lower(), "jpg")
-    moment = to_local(now or datetime.now(timezone.utc))
+    moment = to_local(now or datetime.now(UTC))
     return object_key(
         "materials",
         f"{moment:%Y}",
@@ -147,6 +147,10 @@ class ObjectStorage(Protocol):
     enabled: bool
 
     async def put_file(self, key: str, path: Path, content_type: str = "application/octet-stream") -> None: ...
+
+    async def get_bytes(self, key: str) -> bytes | None: ...
+
+    async def exists(self, key: str) -> bool: ...
 
     async def delete(self, key: str) -> None: ...
 
@@ -209,6 +213,34 @@ class R2ObjectStorage:
     async def put_file(self, key: str, path: Path, content_type: str = "application/octet-stream") -> None:
         await asyncio.to_thread(self._put_sync, key, path, content_type)
 
+    def _get_sync(self, key: str) -> bytes:
+        response = self._get_client().get_object(Bucket=self._settings.r2_bucket, Key=key)
+        return response["Body"].read()
+
+    async def get_bytes(self, key: str) -> bytes | None:
+        try:
+            return await asyncio.to_thread(self._get_sync, key)
+        except Exception:  # noqa: BLE001 - a broken object must read as a miss
+            logger.warning("Object not readable from R2: %s", key)
+            return None
+
+    def _exists_sync(self, key: str) -> bool:
+        from botocore.exceptions import ClientError
+
+        try:
+            self._get_client().head_object(Bucket=self._settings.r2_bucket, Key=key)
+        except ClientError as exc:
+            code = str(exc.response.get("Error", {}).get("Code", ""))
+            if code in {"404", "NoSuchKey", "NotFound"}:
+                return False
+            raise
+        return True
+
+    async def exists(self, key: str) -> bool:
+        # A missing object is a fact, not an outage. Any other error is an
+        # outage and must reach the caller (only the compile path calls this).
+        return await asyncio.to_thread(self._exists_sync, key)
+
     async def delete(self, key: str) -> None:
         await asyncio.to_thread(
             self._get_client().delete_object,
@@ -268,6 +300,15 @@ class LocalObjectStorage:
     async def put_file(self, key: str, path: Path, content_type: str = "application/octet-stream") -> None:
         await asyncio.to_thread(self._put_sync, key, path)
 
+    async def get_bytes(self, key: str) -> bytes | None:
+        target = self._resolve(key)
+        if not target.is_file():
+            return None
+        return await asyncio.to_thread(target.read_bytes)
+
+    async def exists(self, key: str) -> bool:
+        return self._resolve(key).is_file()
+
     async def delete(self, key: str) -> None:
         target = self._resolve(key)
         await asyncio.to_thread(target.unlink, missing_ok=True)
@@ -291,6 +332,12 @@ class NoopObjectStorage:
 
     async def put_file(self, key: str, path: Path, content_type: str = "application/octet-stream") -> None:
         logger.debug("Object storage is off; dropping %s", key)
+
+    async def get_bytes(self, key: str) -> bytes | None:
+        return None
+
+    async def exists(self, key: str) -> bool:
+        return False
 
     async def delete(self, key: str) -> None:
         return None
@@ -330,12 +377,26 @@ class AutoObjectStorage:
             logger.exception("Primary storage failed for %s; keeping it locally", key)
         await self.fallback.put_file(key, path, content_type)
 
+    async def exists(self, key: str) -> bool:
+        return await self.primary.exists(key) or await self.fallback.exists(key)
+
     async def delete(self, key: str) -> None:
         try:
             await self.primary.delete(key)
         except Exception:
             logger.exception("Primary storage delete failed for %s", key)
         await self.fallback.delete(key)
+
+    async def get_bytes(self, key: str) -> bytes | None:
+        # Prefer the local copy: it is a plain disk read and it is also the
+        # copy the writer just verified.
+        local = await self.fallback.get_bytes(key)
+        if local is not None:
+            return local
+        try:
+            return await self.primary.get_bytes(key)
+        except Exception:  # noqa: BLE001 - the local copy already missed; this is a miss
+            return None
 
     def local_path(self, key: str) -> Path | None:
         # A fallback copy is readable locally even when the primary is R2.

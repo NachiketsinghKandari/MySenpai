@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Generator
 
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine, event, text
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from .config import get_settings
@@ -53,6 +53,22 @@ if settings.turso_database_url:
     # synchronous; no pool setting can rescue that.
     engine_args["pool_recycle"] = 8
 engine = create_engine(database_url, connect_args=connect_args, **engine_args)
+
+
+@event.listens_for(engine, "connect")
+def _enable_sqlite_foreign_keys(dbapi_connection, _connection_record) -> None:
+    """SQLite ignores ForeignKey declarations unless the pragma is on.
+
+    Turso's HTTP dialect owns its connection lifecycle; the local sqlite3
+    driver needs this on every new connection.
+    """
+    if settings.turso_database_url:
+        return
+    cursor = dbapi_connection.cursor()
+    cursor.execute("PRAGMA foreign_keys=ON")
+    cursor.close()
+
+
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False, expire_on_commit=False)
 
 
@@ -64,17 +80,153 @@ def get_db() -> Generator[Session, None, None]:
         db.close()
 
 
-def init_db() -> None:
-    from . import models  # noqa: F401  (register tables)
+ALEMBIC_INI = Path(__file__).resolve().parents[1] / "alembic.ini"
+MIGRATIONS_DIR = Path(__file__).resolve().parents[1] / "migrations"
 
+
+def _alembic_config():
+    from alembic.config import Config
+
+    config = Config(str(ALEMBIC_INI))
+    config.set_main_option("script_location", str(MIGRATIONS_DIR))
+    return config
+
+
+def _upgrade_schema() -> None:
+    from alembic import command
+
+    command.upgrade(_alembic_config(), "head")
+
+
+def _stamp_schema() -> None:
+    from alembic import command
+
+    command.stamp(_alembic_config(), "head")
+
+
+def _upgrade_legacy_schema() -> None:
+    """Bring a pre-Alembic database to the baseline before stamping it.
+
+    These helpers are the column additions older releases ran on every boot.
+    They now run once, only when the database has no ``alembic_version`` row;
+    after the stamp, migrations own the schema. ``create_all`` fills in any
+    table the legacy database never had.
+    """
     Base.metadata.create_all(bind=engine)
     _ensure_session_audio_columns()
     _ensure_chapter_language_column()
     _ensure_question_language_columns()
+    _ensure_question_content_columns()
     _ensure_chapter_ownership_columns()
     _ensure_classroom_invite_columns()
     _ensure_enrollment_state_columns()
     _ensure_progress_chunk_columns()
+    _ensure_session_cost_column()
+    _ensure_tts_asset_marks_column()
+
+
+def init_db() -> None:
+    from sqlalchemy import inspect, text
+
+    from . import models  # noqa: F401  (register tables)
+
+    tables = set(inspect(engine).get_table_names())
+    versioned = False
+    if "alembic_version" in tables:
+        # The table can exist without a row after a stamp that failed midway.
+        # Treating that as migrated sends upgrade() at tables that already
+        # exist ("subjects already exists").
+        with engine.connect() as connection:
+            versioned = (
+                connection.execute(
+                    text("SELECT 1 FROM alembic_version LIMIT 1")
+                ).first()
+                is not None
+            )
+    if not tables:
+        _upgrade_schema()
+    elif not versioned:
+        # An existing deployment from before migrations, or a half-stamped
+        # one. Adopt it exactly once; a half-stamped database would be worse
+        # than the ALTERs.
+        _upgrade_legacy_schema()
+        _stamp_schema()
+    else:
+        _upgrade_schema()
+
+    # Carry authored question changes into existing databases. This is
+    # independent of SEED_DEMO: demo fixtures and the content those chapters
+    # teach are different concerns.
+    from .seed import sync_authored_questions
+
+    sync_authored_questions()
+
+
+def _ensure_tts_asset_marks_column() -> None:
+    """Record where a clip's marks came from and which schema they use.
+
+    Existing rows were compiled with the legacy ``[{i,w,s,e}]`` list, so they
+    start at ``marks_schema = 1``. The data upgrade is a one-time CLI
+    (``python -m app.align_assets --upgrade-marks``), not a full-table scan on
+    every API start. The read path also upgrades a legacy list in memory.
+    """
+    with engine.begin() as connection:
+        existing = {
+            row[1]
+            for row in connection.execute(text("PRAGMA table_info('tts_assets')")).all()
+        }
+        if "marks_source" not in existing:
+            connection.execute(
+                text(
+                    "ALTER TABLE tts_assets ADD COLUMN marks_source "
+                    "VARCHAR(32) DEFAULT 'envelope-v1'"
+                )
+            )
+        if "marks_schema" not in existing:
+            connection.execute(
+                text(
+                    "ALTER TABLE tts_assets ADD COLUMN marks_schema "
+                    "INTEGER DEFAULT 1"
+                )
+            )
+        connection.execute(
+            text(
+                "UPDATE tts_assets SET marks_source = 'envelope-v1' "
+                "WHERE marks_source IS NULL OR marks_source = ''"
+            )
+        )
+        connection.execute(
+            text(
+                "UPDATE tts_assets SET marks_schema = 1 "
+                "WHERE marks_schema IS NULL"
+            )
+        )
+
+
+def _ensure_question_content_columns() -> None:
+    """Add ownership/version to question rows created before the content sync."""
+    additions = {
+        "origin": "TEXT DEFAULT 'seed'",
+        "content_version": "INTEGER DEFAULT 0",
+    }
+    with engine.begin() as connection:
+        existing = {
+            row[1]
+            for row in connection.execute(
+                text("PRAGMA table_info('questions')")
+            ).all()
+        }
+        for column, ddl in additions.items():
+            if column not in existing:
+                connection.execute(
+                    text(f"ALTER TABLE questions ADD COLUMN {column} {ddl}")
+                )
+        connection.execute(
+            text("UPDATE questions SET origin = 'seed' WHERE origin IS NULL OR origin = ''")
+        )
+        connection.execute(
+            text("UPDATE questions SET content_version = 0 WHERE content_version IS NULL")
+        )
 
 
 def _ensure_question_language_columns() -> None:
@@ -246,6 +398,25 @@ def _ensure_enrollment_state_columns() -> None:
                 "WHERE source IS NULL OR source = ''"
             )
         )
+
+
+def _ensure_session_cost_column() -> None:
+    """Add the measured session cost to older databases.
+
+    Written once when the voice socket closes. Null means the session has not
+    been priced yet, not "free".
+    """
+    with engine.begin() as connection:
+        existing = {
+            row[1]
+            for row in connection.execute(
+                text("PRAGMA table_info('learning_sessions')")
+            ).all()
+        }
+        if "cost" not in existing:
+            connection.execute(
+                text("ALTER TABLE learning_sessions ADD COLUMN cost JSON")
+            )
 
 
 def _ensure_progress_chunk_columns() -> None:

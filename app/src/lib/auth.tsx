@@ -82,6 +82,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     void refresh();
   }, [refresh]);
 
+  useEffect(() => {
+    const onUnauthorized = () => {
+      cacheUser(null);
+      setUser(null);
+    };
+    window.addEventListener('mysenpai:unauthorized', onUnauthorized);
+    return () => window.removeEventListener('mysenpai:unauthorized', onUnauthorized);
+  }, []);
+
   const signIn = useCallback(async (email: string, password: string) => {
     setError('');
     try {

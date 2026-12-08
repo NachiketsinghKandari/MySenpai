@@ -30,6 +30,10 @@ check after any change: the database seeds itself, the student can finish a
 typed answer, and the teacher class view loads. No `.env` file and no account
 setup are needed for the demo.
 
+Demo accounts are local-only. The compose file sets `APP_ENV=dev` and
+`SEED_DEMO=true`; outside dev and test the API refuses to seed, and a
+production web build removes the demo buttons and prefilled credentials.
+
 A teacher can make a class in the studio. The class page gives a short code and
 an invite link; a student who opens the link, or types the code at `/join`,
 joins that class and only then appears on the roster. A student can be in more
@@ -66,6 +70,95 @@ Firefox/Brave may have no recogniser at all. The app detects that and asks the
 child to type instead, which is the "key not set" behaviour the brief wants.
 Voice also needs a secure context: `https://` or `localhost`, never a plain
 `http://` IP address.
+
+## The cost of a lesson
+
+Every voice session writes a measured price to `learning_sessions.cost` and
+logs one line when the socket closes:
+
+```
+Session ses-… cost: 0.34 INR (0.11 INR/min): tts 0.00 (saved 0.42),
+stt 0.28 for 34.2s, llm 0.05 over 1 calls
+```
+
+`GET /api/sessions/{id}` returns the same object as `cost`. The useful number is
+**₹/minute**, not ₹/question: a chapter with six short turns and one with two
+long answers are only comparable that way. The rate card is in `.env.example`
+(`*_INR_*`); override it when a provider contract changes.
+
+Two things keep it low:
+
+1. **Stored speech.** `python -m app.prewarm` compiles every static line of the
+   question bank — prompt, hint, full model answer, each recall chunk, each
+   point's own words and the fixed verdicts — into one WAV per line, addressed
+   by the hash of its text, voice and pace. A correction is one clip: the
+   point's own words ("carbon dioxide"), never a carrier sentence around them
+   and never a cue question. The only question the child hears is the authored
+   prompt. A line is synthesized once for the whole product, not once per
+   child. The compiler also records word start/end times, so a stuck word is
+   replayed by seeking inside the stored clip
+   (`GET /api/voice/word?question_id=…&index=…`) instead of paying for another
+   synthesis. Run it once a day; a second run in the same day synthesizes
+   nothing:
+
+   ```bash
+   cd api && python -m app.prewarm --dry-run   # what is missing, ₹0 spent
+   cd api && python -m app.prewarm             # compile the missing lines
+   cd api && python -m app.prewarm --prune --dry-run   # stale rows and bytes
+   cd api && python -m app.prewarm --prune             # delete them
+   ```
+
+   `--prune` deletes stored speech whose identity no longer matches the
+   current settings — an old `ASSET_VERSION`, voice, model, pace or sample
+   rate — together with its object. It compiles nothing and ignores
+   `--chapter`. Content that left the question bank is not pruned here; that
+   is a separate content-lifecycle job. Run the dry-run first.
+
+   A line that is not compiled — a name, a number, a runtime coaching sentence —
+   still falls through to Sarvam. The cache is a fast path, never a dependency.
+
+   Word marks come from the clip itself. The compiler runs one Deepgram pass
+   over each finished WAV and maps the recognized words back to the authored
+   text by position, so a misspelt transcript word still takes its own slot.
+   If that pass fails, the local PCM estimate is used instead. Existing clips
+   can be upgraded without re-synthesizing them:
+
+   ```bash
+   cd api && python -m app.align_assets --dry-run          # rows and ₹ estimate
+   cd api && python -m app.align_assets --concurrency 8    # backfill the marks
+   ```
+
+   `TTS_ALIGNMENT_ENABLED=false` skips the pass entirely. The row records
+   `marks_source` (`stt-nova3-v1` or `envelope-v1`) so a backfill is idempotent.
+
+2. **Speech-gated listening.** The microphone stays open for barge-in, but only
+   the child's speech (plus a ~2.8 s endpointing tail) is forwarded to Deepgram
+   or Sarvam. The tutor's own voice and the silence between turns are no longer
+   billed, and the local Silero VAD still sees every frame, so interrupting the
+   tutor works exactly as before. `STT_GATE_ENABLED=false` restores the old
+   always-streaming behaviour.
+
+**The end of a question.** When the child has said every point, Tara reads the
+full answer back and the card underlines each word as it is spoken. If more than
+half the points needed correction (or the correction budget was spent), the same
+card becomes a read-along: the child says the answer once more, and an incomplete
+repeat closes the question for practice. A 20-second cap means a silent child
+never leaves the lesson sitting on an open read-along. The policy is pure and
+lives in `api/app/services/lesson_policy.py`; the tutor only executes it.
+
+**Changing question content.** Authored questions carry `origin` and
+`content_version`. `sync_authored_questions()` runs from `init_db()` and updates
+only seed-owned rows below the current `QUESTION_CONTENT_VERSION`; a teacher edit
+or an uploaded chapter is never overwritten. Bump that constant in
+`api/app/seed.py` when a prompt, hint, answer or point's spoken form changes, then
+run the prewarm dry-run and compile the new lines. Do not edit the production
+database by hand.
+
+Production cron (03:00 daily, one-shot container):
+
+```cron
+0 3 * * * cd /srv/mysenpai && docker compose run --rm api python -m app.prewarm
+```
 
 ## Verify it
 
@@ -146,11 +239,13 @@ Tunnel). Five things that are not optional:
 5. **One volume, one seed.** Keep the `mysenpai-data` volume. Delete it only
    when you want a fresh database; the seed runs on an empty one.
 
-Two limits are on by default: registration allows 30 attempts per client IP
-and class-code joining allows 10 per account, each in 10 minutes
-(`REGISTER_RATE_LIMIT`, `JOIN_RATE_LIMIT`, `RATE_LIMIT_WINDOW_SECONDS`). Joins
-are keyed by account, not IP, so 30 students on one school network can still
-join. The counter lives in the API process, so it resets on restart and is per
+Three limits are on by default: login allows 10 attempts per email + IP,
+registration allows 30 per client IP, and class-code joining allows 10 per
+account, each in 10 minutes (`LOGIN_RATE_LIMIT`, `REGISTER_RATE_LIMIT`,
+`JOIN_RATE_LIMIT`, `RATE_LIMIT_WINDOW_SECONDS`). Login is keyed by email + IP
+so one account cannot be sprayed and a shared classroom IP does not lock out
+the rest of the class; joins are keyed by account for the same reason. The
+counter lives in the API process, so it resets on restart and is per
 container. That is enough for one API container; a multi-replica deployment
 would need a shared store. Every response also carries
 `Referrer-Policy: no-referrer`, so a class link's token is not handed to third
@@ -227,9 +322,11 @@ the prompt-lab history.
    is the deterministic ladder, `app/src/pages/RecitePage.tsx` is the student
    voice surface, `app/src/styles.css` and `app/src/learn.css` are the design
    system. UI changes follow `AGENTS.md`.
-6. **Before calling it finished:** `cd api && pytest -q`, `cd app && npm run
-   build`, `node .opencode/skills/interface-craft/scripts/audit-ui.mjs`, and
-   `python3 scripts/smoke.py`.
+6. **Before calling it finished:** `./scripts/gate.sh` (pyflakes, backend
+   tests with a timeout, `npm ci`, build and frontend tests), then
+   `node .opencode/skills/interface-craft/scripts/audit-ui.mjs` and
+   `python3 scripts/smoke.py`. CI runs the same gate on Python 3.11/3.13 and
+   Node 22.
 
 ## Pull request notes
 

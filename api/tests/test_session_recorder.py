@@ -6,7 +6,11 @@ from array import array
 from pathlib import Path
 
 import pytest
+from sqlalchemy import delete
 
+from app.db import SessionLocal
+from app.models import SessionAudio
+from app.services.audio_maintenance import save_recorded_audio
 from app.services.session_recorder import (
     QuestionAudioMixer,
     RecordedAudio,
@@ -43,16 +47,16 @@ class FakeStorage:
 @pytest.mark.asyncio
 async def test_recorder_writes_wav_and_uploads(tmp_path):
     storage = FakeStorage(tmp_path / "objects")
-    completed: list[RecordedAudio] = []
+    seen: list[str] = []
 
-    async def on_complete(result: RecordedAudio) -> None:
-        completed.append(result)
+    async def on_status(result: RecordedAudio) -> None:
+        seen.append(result.status)
 
     recorder = SessionAudioRecorder(
         session_id="ses-test",
         storage=storage,
         spool_dir=tmp_path / "spool",
-        on_complete=on_complete,
+        on_status=on_status,
     )
 
     # 8,000 samples at 16 kHz = 0.5 s of mono PCM16.
@@ -63,7 +67,7 @@ async def test_recorder_writes_wav_and_uploads(tmp_path):
     assert result.status == "stored"
     assert result.duration_ms == 500
     assert result.byte_size == 16044
-    assert completed == [result]
+    assert seen == ["uploading", "stored"]
 
     stored = storage.local_path(result.object_key)
     assert stored is not None
@@ -74,6 +78,127 @@ async def test_recorder_writes_wav_and_uploads(tmp_path):
         assert handle.getnframes() == 8000
 
     assert not recorder.path.exists()
+
+
+@pytest.mark.asyncio
+async def test_real_row_is_uploading_while_the_spool_still_exists(
+    client, headers, tmp_path
+):
+    created = client.post(
+        "/api/sessions",
+        headers=headers,
+        json={"chapter_id": "chp-nutrition", "language": "en"},
+    )
+    assert created.status_code == 200, created.text
+    session_id = created.json()["session_id"]
+
+    recorder = SessionAudioRecorder(
+        session_id=session_id,
+        storage=FakeStorage(tmp_path / "objects"),
+        spool_dir=tmp_path / "spool",
+        on_status=save_recorded_audio,
+    )
+
+    class CheckingStorage(FakeStorage):
+        async def put_file(self, key, path, content_type="audio/wav") -> None:
+            with SessionLocal() as db:
+                row = db.get(SessionAudio, recorder.recording_id)
+                assert row is not None
+                assert row.status == "uploading"
+                assert path.exists()
+            await super().put_file(key, path, content_type)
+
+    recorder.storage = CheckingStorage(tmp_path / "objects")
+    recorder._write(b"\x00\x01" * 1600, 16000)
+    try:
+        result = await recorder.finalize()
+        assert result is not None
+        assert result.status == "stored"
+        assert not recorder.path.exists()
+        with SessionLocal() as db:
+            row = db.get(SessionAudio, recorder.recording_id)
+            assert row is not None
+            assert row.status == "stored"
+    finally:
+        with SessionLocal() as db:
+            db.execute(delete(SessionAudio).where(SessionAudio.id == recorder.recording_id))
+            db.commit()
+
+
+@pytest.mark.asyncio
+async def test_metadata_is_reserved_before_upload_and_spool_survives_until_stored(
+    tmp_path,
+):
+    storage = FakeStorage(tmp_path / "objects")
+    states: list[tuple[str, bool]] = []
+
+    async def on_status(result: RecordedAudio) -> None:
+        states.append((result.status, recorder.path.exists()))
+
+    recorder = SessionAudioRecorder(
+        session_id="ses-test",
+        storage=storage,
+        spool_dir=tmp_path / "spool",
+        on_status=on_status,
+    )
+    recorder._write(b"\x00\x01" * 8000, 16000)
+    result = await recorder.finalize()
+
+    assert result is not None
+    assert result.status == "stored"
+    assert states == [("uploading", True), ("stored", True)]
+    assert not recorder.path.exists()
+    assert storage.local_path(result.object_key) is not None
+
+
+@pytest.mark.asyncio
+async def test_metadata_failure_keeps_the_spool_in_pending(tmp_path):
+    storage = FakeStorage(tmp_path / "objects")
+    calls = 0
+
+    async def on_status(result: RecordedAudio) -> None:
+        nonlocal calls
+        calls += 1
+        if calls == 2:
+            raise RuntimeError("database is down")
+
+    recorder = SessionAudioRecorder(
+        session_id="ses-test",
+        storage=storage,
+        spool_dir=tmp_path / "spool",
+        on_status=on_status,
+    )
+    recorder._write(b"\x00\x01" * 1600, 16000)
+    result = await recorder.finalize()
+
+    assert result is not None
+    assert result.status == "pending"
+    assert recorder.path == tmp_path / "pending" / recorder.path.name
+    assert recorder.path.is_file()
+    assert storage.local_path(result.object_key) is not None
+
+
+@pytest.mark.asyncio
+async def test_metadata_reservation_failure_skips_the_upload(tmp_path):
+    storage = FakeStorage(tmp_path / "objects")
+
+    async def on_status(result: RecordedAudio) -> None:
+        raise RuntimeError("database is down")
+
+    recorder = SessionAudioRecorder(
+        session_id="ses-test",
+        storage=storage,
+        spool_dir=tmp_path / "spool",
+        on_status=on_status,
+    )
+    recorder._write(b"\x00\x01" * 1600, 16000)
+    result = await recorder.finalize()
+
+    assert result is not None
+    assert result.status == "pending"
+    assert recorder.path == tmp_path / "pending" / recorder.path.name
+    assert recorder.path.is_file()
+    assert not any((tmp_path / "objects").rglob("*.wav"))
 
 
 @pytest.mark.asyncio

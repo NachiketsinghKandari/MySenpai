@@ -21,8 +21,8 @@ This folder records the UI and behaviour change from the 6 Dec feedback.
   - The first divergence is the missing *"small"*, so the correction is the full point once. The child repeats it; it turns green and the lesson continues from the next missing point.
 - A retry gets a distinct line instead of repeating the same one. For a point too short to lengthen, it says the full point; if that would be identical, it uses the existing model line. The voice path never drops the correction as a duplicate.
 - Correct points stay green. A near miss is yellow. A contradiction or wrong comparison side is red.
-- Once every point is exact, the question closes immediately. There is no full retell and no whole-answer read-back.
-- "I don't know" and stalled turns model only the next point.
+- Once every point is exact, the question closes with a full-answer read-back: the card shows the question and the whole answer, and each word is underlined as Tara says it. If more than half the points needed correction, the same card asks for one repeat; a capped answer always gets the repeat.
+- "I don't know" and stalled turns model only the next point. The cue questions are no longer spoken; every correction is the point's own words.
 - Corrections stop after three asks. The point is carried to the report as practice instead of looping.
 - The live rail shows every encountered point with its state, for all question types.
 - Report weak spots are links to `/learn/<chapter>?q=<question>`, which scrolls to and highlights that answer.

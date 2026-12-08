@@ -10,6 +10,7 @@ from app.services.pipecat_frames import (
     TutorEndFrame,
     TutorHintFrame,
     TutorReadbackFrame,
+    TutorReadyFrame,
     TutorRepeatFrame,
     TutorSilenceFrame,
 )
@@ -52,6 +53,7 @@ def test_control_frames():
     assert isinstance(deserialize({"type": "hint"}), TutorHintFrame)
     assert isinstance(deserialize({"type": "end"}), TutorEndFrame)
     assert isinstance(deserialize({"type": "repeat"}), TutorRepeatFrame)
+    assert isinstance(deserialize({"type": "ready"}), TutorReadyFrame)
 
 
 def test_readback_frame_carries_the_transcript():
