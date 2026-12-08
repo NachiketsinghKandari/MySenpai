@@ -247,8 +247,8 @@ def test_websocket_correct_chlorophyll_answer_does_not_emit_trap(client, auth):
     old bag-of-words trap matcher treated that as "chlorophyll is food" and
     emitted a correction. A correct answer must get a verdict, not a trap.
     """
-    from app.db import SessionLocal
-    from app.models import LearningSession
+    from app.database import SessionLocal
+    from app.database_models import LearningSession
 
     created = client.post(
         "/api/sessions",

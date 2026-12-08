@@ -6,6 +6,6 @@ asset compiler, which imports the alignment provider. Re-exporting the registry
 from this `__init__` would close that loop at import time.
 """
 
-from .base import SttRequest, TtsRequest
+from .contracts import SttRequest, TtsRequest
 
 __all__ = ["SttRequest", "TtsRequest"]

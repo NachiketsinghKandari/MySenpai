@@ -14,8 +14,8 @@ from datetime import UTC, datetime
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from app.models import LearningSession, Question, QuestionProgress, User
-from .dialogue import build_summary, is_question_covered
+from app.database_models import LearningSession, Question, QuestionProgress, User
+from .grading import build_summary, is_question_covered
 
 
 @dataclass(frozen=True)

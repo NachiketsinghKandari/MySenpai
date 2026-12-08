@@ -6,7 +6,7 @@ import wave
 from array import array
 from pathlib import Path
 
-from app.voice.recorder import QuestionAudioMixer
+from app.voice.session_recorder import QuestionAudioMixer
 
 
 class FakeClock:

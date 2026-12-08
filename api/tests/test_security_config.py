@@ -1,4 +1,4 @@
-from app.config import INSECURE_JWT_SECRET, Settings
+from app.settings import INSECURE_JWT_SECRET, Settings
 
 
 def make(**overrides) -> Settings:
@@ -73,7 +73,7 @@ def test_demo_seed_is_refused_outside_dev_and_test():
 
 
 def test_websocket_origin_must_match_the_configured_pages():
-    from app.voice.origin import origin_allowed
+    from app.voice.origin_policy import origin_allowed
 
     settings = make(
         allowed_origins="https://mysenpai-tutor.vercel.app",

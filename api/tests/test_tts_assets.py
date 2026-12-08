@@ -8,13 +8,13 @@ from pathlib import Path
 import pytest
 from sqlalchemy import select
 
-from app.config import Settings
-from app.db import SessionLocal, init_db
-from app.models import Chapter, Question, Subject, TTSAsset
-from app.providers.deepgram.alignment import ALIGNMENT_VERSION, Alignment
+from app.settings import Settings
+from app.database import SessionLocal, init_db
+from app.database_models import Chapter, Question, Subject, TTSAsset
+from app.providers.deepgram.word_alignment import ALIGNMENT_VERSION, Alignment
 from app.tutor.pedagogy.coaching import decide, remaining_message, too_short_message
-from app.platform.storage import LocalObjectStorage
-from app.voice.assets import (
+from app.platform.object_storage import LocalObjectStorage
+from app.voice.speech_assets import (
     SAMPLE_RATE,
     _registry,
     cache_key,
@@ -24,7 +24,7 @@ from app.voice.assets import (
     prewarm_chapter,
     spoken_lines,
 )
-from app.voice.marks import WordMark
+from app.voice.word_marks import WordMark
 
 
 def _tone(seconds: float) -> array.array:
@@ -58,7 +58,7 @@ async def test_ensure_asset_stores_once_and_reuses_it(monkeypatch, tmp_path):
         calls.append(text)
         return _wav()
 
-    monkeypatch.setattr("app.voice.assets.synthesize_wav", fake_synthesize)
+    monkeypatch.setattr("app.voice.speech_assets.synthesize_wav", fake_synthesize)
 
     text = "What is photosynthesis?"
     first = await ensure_asset(text, "en", settings, storage)
@@ -109,8 +109,8 @@ async def test_ensure_asset_prefers_the_aligned_marks(monkeypatch, tmp_path):
             ratio=1.0,
         )
 
-    monkeypatch.setattr("app.voice.assets.synthesize_wav", fake_synthesize)
-    monkeypatch.setattr("app.voice.assets.align_wav", fake_align)
+    monkeypatch.setattr("app.voice.speech_assets.synthesize_wav", fake_synthesize)
+    monkeypatch.setattr("app.voice.speech_assets.align_wav", fake_align)
 
     text = "Align this line once?"
     asset = await ensure_asset(text, "en", settings, storage)
@@ -139,7 +139,7 @@ async def test_a_known_text_in_another_language_is_a_different_asset(monkeypatch
         calls.append(language)
         return _wav()
 
-    monkeypatch.setattr("app.voice.assets.synthesize_wav", fake_synthesize)
+    monkeypatch.setattr("app.voice.speech_assets.synthesize_wav", fake_synthesize)
     text = "Photosynthesis kya hota hai?"
     english = await ensure_asset(text, "en", settings, storage)
     hindi = await ensure_asset(text, "hi", settings, storage)
@@ -335,7 +335,7 @@ async def test_two_concurrent_ensure_asset_calls_pay_once(monkeypatch):
         await release.wait()
         return _wav()
 
-    monkeypatch.setattr("app.voice.assets.synthesize_wav", fake_synthesize)
+    monkeypatch.setattr("app.voice.speech_assets.synthesize_wav", fake_synthesize)
 
     text = "Concurrent single flight probe?"
     first = asyncio.create_task(ensure_asset(text, "en", settings, storage))
@@ -370,7 +370,7 @@ async def test_concurrent_different_lines_both_compile(monkeypatch):
         await release.wait()
         return _wav()
 
-    monkeypatch.setattr("app.voice.assets.synthesize_wav", fake_synthesize)
+    monkeypatch.setattr("app.voice.speech_assets.synthesize_wav", fake_synthesize)
 
     first_text = "Parallel line alpha?"
     second_text = "Parallel line bravo?"
@@ -407,7 +407,7 @@ async def test_ensure_asset_repairs_a_ready_row_with_a_missing_object(monkeypatc
         calls += 1
         return audio
 
-    monkeypatch.setattr("app.voice.assets.synthesize_wav", fake_synthesize)
+    monkeypatch.setattr("app.voice.speech_assets.synthesize_wav", fake_synthesize)
 
     text = "Repair this ready row?"
     first = await ensure_asset(text, "en", settings, storage)
@@ -419,7 +419,7 @@ async def test_ensure_asset_repairs_a_ready_row_with_a_missing_object(monkeypatc
     storage.forget()
     assert not await storage.exists(object_key)
 
-    with caplog.at_level("INFO", logger="app.voice.assets"):
+    with caplog.at_level("INFO", logger="app.voice.speech_assets"):
         repaired = await ensure_asset(text, "en", settings, storage)
 
     assert calls == 2
@@ -451,7 +451,7 @@ async def test_lookup_missing_object_is_a_miss_without_synthesis(monkeypatch):
         calls += 1
         return _wav()
 
-    monkeypatch.setattr("app.voice.assets.synthesize_wav", fake_synthesize)
+    monkeypatch.setattr("app.voice.speech_assets.synthesize_wav", fake_synthesize)
 
     text = "Read path stays read only?"
     asset = await ensure_asset(text, "en", settings, storage)
@@ -477,7 +477,7 @@ async def test_dry_run_reports_a_broken_row_as_missing(monkeypatch):
         calls += 1
         return _wav()
 
-    monkeypatch.setattr("app.voice.assets.synthesize_wav", fake_synthesize)
+    monkeypatch.setattr("app.voice.speech_assets.synthesize_wav", fake_synthesize)
 
     text = "Prewarm repair line."
     chapter_id = "chp-prewarm-repair"
@@ -514,7 +514,7 @@ async def test_dry_run_reports_a_broken_row_as_missing(monkeypatch):
             )
             db.commit()
     monkeypatch.setattr(
-        "app.voice.assets.spoken_lines",
+        "app.voice.speech_assets.spoken_lines",
         lambda question, language: [text],
     )
 
@@ -557,7 +557,7 @@ def test_asset_identity_changes_the_key(monkeypatch):
     assert cache_key(text, "en", Settings(_env_file=None, sarvam_tts_model="bulbul:v5")) != base_key
     assert cache_key(text, "en", Settings(_env_file=None, sarvam_tts_pace=0.8)) != base_key
     # And so is the asset format version.
-    monkeypatch.setattr("app.voice.assets.ASSET_VERSION", "wav24-v2")
+    monkeypatch.setattr("app.voice.speech_assets.ASSET_VERSION", "wav24-v2")
     assert cache_key(text, "en", base) != base_key
 
 
@@ -574,7 +574,7 @@ async def test_cancelled_compile_releases_its_lock(monkeypatch):
         await asyncio.sleep(30)
         return _wav()
 
-    monkeypatch.setattr("app.voice.assets.synthesize_wav", slow_synthesize)
+    monkeypatch.setattr("app.voice.speech_assets.synthesize_wav", slow_synthesize)
 
     text = "Cancelled compile probe?"
     task = asyncio.create_task(ensure_asset(text, "en", settings, storage))
@@ -590,14 +590,14 @@ async def test_cancelled_compile_releases_its_lock(monkeypatch):
     async def fast_synthesize(text, language, settings):
         return _wav()
 
-    monkeypatch.setattr("app.voice.assets.synthesize_wav", fast_synthesize)
+    monkeypatch.setattr("app.voice.speech_assets.synthesize_wav", fast_synthesize)
     asset = await ensure_asset(text, "en", settings, storage)
     assert asset.status == "ready"
 
 
 def test_slice_pcm_clamps_to_the_stored_clip():
-    from app.voice.assets import TTSClip
-    from app.voice.marks import WordMarks
+    from app.voice.speech_assets import TTSClip
+    from app.voice.word_marks import WordMarks
 
     samples = array.array("h", [0] * SAMPLE_RATE)
     marks = WordMarks.build(

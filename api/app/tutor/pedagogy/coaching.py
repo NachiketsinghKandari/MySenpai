@@ -13,14 +13,14 @@ from dataclasses import dataclass
 from typing import Any
 
 from ..language import copy_for
-from .content import (
+from .question_content import (
     chunk_index,
     model_answer,
     prompt_text,
     spoken_of,
 )
 from .recast import build_recast, finish_line
-from app.tutor.text import (
+from app.tutor.text_utils import (
     STOPWORDS,
     content_words,
     normalize,

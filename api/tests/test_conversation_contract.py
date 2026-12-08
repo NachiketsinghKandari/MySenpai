@@ -11,11 +11,11 @@ from types import MethodType, SimpleNamespace
 
 import pytest
 
-from app.models import QuestionProgress
+from app.database_models import QuestionProgress
 from app.seed import HINDI_QUESTIONS, MARATHI_QUESTIONS, QUESTIONS
 from app.tutor.pedagogy.comparison import ComparisonCorrection
-from app.tutor.pedagogy.dialogue import chunk_labels, evaluate_answer, find_trap
-from app.tutor.engine.processor import TutorProcessor
+from app.tutor.pedagogy.grading import chunk_labels, evaluate_answer, find_trap
+from app.tutor.engine.tutor_processor import TutorProcessor
 
 EN = [(data, "en") for data in QUESTIONS]
 HI = [(data, "hi") for data in HINDI_QUESTIONS]
@@ -320,10 +320,10 @@ def test_a_comparison_pause_speaks_only_a_wrong_point_correction(monkeypatch):
         )
 
     monkeypatch.setattr(
-        "app.tutor.engine.processor.check_comparison_mistake", fake_check
+        "app.tutor.engine.tutor_processor.check_comparison_mistake", fake_check
     )
     monkeypatch.setattr(
-        "app.tutor.engine.processor.get_settings", lambda: _PauseSettings()
+        "app.tutor.engine.tutor_processor.get_settings", lambda: _PauseSettings()
     )
 
     asyncio.run(TutorProcessor._run_pause_nudge_body(tutor, "every day."))
@@ -340,10 +340,10 @@ def test_a_comparison_pause_stays_silent_when_the_child_is_on_track(monkeypatch)
         return None
 
     monkeypatch.setattr(
-        "app.tutor.engine.processor.check_comparison_mistake", fake_check
+        "app.tutor.engine.tutor_processor.check_comparison_mistake", fake_check
     )
     monkeypatch.setattr(
-        "app.tutor.engine.processor.get_settings", lambda: _PauseSettings()
+        "app.tutor.engine.tutor_processor.get_settings", lambda: _PauseSettings()
     )
 
     asyncio.run(TutorProcessor._run_pause_nudge_body(tutor, "every day."))
@@ -365,10 +365,10 @@ def test_a_pause_correction_stays_silent_while_a_grade_is_in_flight(monkeypatch)
         )
 
     monkeypatch.setattr(
-        "app.tutor.engine.processor.check_comparison_mistake", fake_check
+        "app.tutor.engine.tutor_processor.check_comparison_mistake", fake_check
     )
     monkeypatch.setattr(
-        "app.tutor.engine.processor.get_settings", lambda: _PauseSettings()
+        "app.tutor.engine.tutor_processor.get_settings", lambda: _PauseSettings()
     )
 
     async def run() -> None:

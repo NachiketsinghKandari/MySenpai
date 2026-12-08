@@ -6,9 +6,9 @@ import math
 
 import pytest
 
-from app.providers.deepgram.alignment import ALIGNMENT_VERSION, map_words
-from app.voice.assets import SAMPLE_RATE, clip_duration_ms
-from app.voice.marks import (
+from app.providers.deepgram.word_alignment import ALIGNMENT_VERSION, map_words
+from app.voice.speech_assets import SAMPLE_RATE, clip_duration_ms
+from app.voice.word_marks import (
     MarksError,
     WordMark,
     WordMarks,
@@ -16,7 +16,7 @@ from app.voice.marks import (
     normalize_text,
     text_sha256,
 )
-from app.voice.timing import word_spans
+from app.voice.word_timing import word_spans
 
 
 def _legacy(words: list[str], *, duration_ms: int = 1000) -> list[dict]:

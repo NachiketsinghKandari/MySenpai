@@ -7,8 +7,8 @@ from uuid import uuid4
 
 from fastapi.testclient import TestClient
 
-from app.db import SessionLocal
-from app.models import Chapter, Classroom, Enrollment
+from app.database import SessionLocal
+from app.database_models import Chapter, Classroom, Enrollment
 
 
 def _person(client: TestClient, role: str) -> tuple[dict[str, str], dict]:

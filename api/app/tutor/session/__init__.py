@@ -1,6 +1,6 @@
 """The tutor's session shell: DB writer, control frames and wire serializer."""
 
-from .frames import (
+from .control_frames import (
     TutorEndFrame,
     TutorHintFrame,
     TutorReadbackFrame,
@@ -8,8 +8,8 @@ from .frames import (
     TutorRepeatFrame,
     TutorSilenceFrame,
 )
-from .serializer import MySenpaiFrameSerializer
-from .writer import SessionWriter
+from .wire_serializer import MySenpaiFrameSerializer
+from .session_writer import SessionWriter
 
 __all__ = [
     "MySenpaiFrameSerializer",

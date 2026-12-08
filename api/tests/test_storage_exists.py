@@ -3,8 +3,8 @@ from __future__ import annotations
 import pytest
 from botocore.exceptions import ClientError
 
-from app.config import Settings
-from app.platform.storage import (
+from app.settings import Settings
+from app.platform.object_storage import (
     AutoObjectStorage,
     LocalObjectStorage,
     NoopObjectStorage,

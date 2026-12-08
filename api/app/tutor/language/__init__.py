@@ -1,6 +1,6 @@
 """Tutor languages: one data profile per language."""
 
-from .base import LanguageProfile, authored_field
+from .profile import LanguageProfile, authored_field
 from .registry import (
     LANGUAGES,
     copy_for,

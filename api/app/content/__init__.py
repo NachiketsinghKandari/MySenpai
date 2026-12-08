@@ -1,5 +1,5 @@
 """Chapter material ingestion (photos, text, extraction)."""
 
-from . import materials
+from . import ingestion
 
-__all__ = ["materials"]
+__all__ = ["ingestion"]

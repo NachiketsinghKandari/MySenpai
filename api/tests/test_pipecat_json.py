@@ -6,7 +6,7 @@ import json
 
 from pipecat.frames.frames import InputAudioRawFrame, InterruptionFrame, TranscriptionFrame
 
-from app.tutor.session.frames import (
+from app.tutor.session.control_frames import (
     TutorEndFrame,
     TutorHintFrame,
     TutorReadbackFrame,
@@ -14,7 +14,7 @@ from app.tutor.session.frames import (
     TutorRepeatFrame,
     TutorSilenceFrame,
 )
-from app.tutor.session.serializer import MySenpaiFrameSerializer
+from app.tutor.session.wire_serializer import MySenpaiFrameSerializer
 
 
 def deserialize(payload: dict):

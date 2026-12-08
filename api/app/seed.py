@@ -6,8 +6,8 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from .db import SessionLocal
-from .models import (
+from .database import SessionLocal
+from .database_models import (
     Assignment,
     Chapter,
     Classroom,
@@ -21,7 +21,7 @@ from .models import (
     Turn,
     User,
 )
-from .security import hash_password
+from .auth_security import hash_password
 
 DEMO_PASSWORD = "mysenpai123"
 

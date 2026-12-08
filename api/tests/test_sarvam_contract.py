@@ -14,10 +14,10 @@ from typing import Any, Self
 
 import pytest
 
-from app.config import Settings
-from app.providers.sarvam import tts as sarvam_tts
-from app.providers.sarvam.tts import BUILD_TTS, LIVE_TTS, SarvamError, SarvamTTS
-from app.voice.catalog import language_code_for, pace_for, voice_for
+from app.settings import Settings
+from app.providers.sarvam import rest_tts as sarvam_tts
+from app.providers.sarvam.rest_tts import BUILD_TTS, LIVE_TTS, SarvamError, SarvamTTS
+from app.voice.voice_catalog import language_code_for, pace_for, voice_for
 
 
 def _settings(**overrides: Any) -> Settings:
@@ -211,7 +211,7 @@ async def test_live_and_build_choose_same_voice_language_pace(monkeypatch):
 
 
 async def test_synthesize_wav_is_a_thin_build_policy_wrapper(monkeypatch):
-    from app.voice import assets as tts_assets
+    from app.voice import speech_assets as tts_assets
 
     captured: dict[str, Any] = {}
 

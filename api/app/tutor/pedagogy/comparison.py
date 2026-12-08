@@ -19,11 +19,11 @@ import re
 from dataclasses import dataclass
 from typing import Any
 
-from app.config import Settings, get_settings
+from app.settings import Settings, get_settings
 from .coaching import copy_violations
-from .dialogue import is_comparison_question, paired_points
-from app.platform.llm import chat_json
-from app.tutor.text import count_words, normalize
+from .grading import is_comparison_question, paired_points
+from app.platform.llm_client import chat_json
+from app.tutor.text_utils import count_words, normalize
 
 logger = logging.getLogger(__name__)
 

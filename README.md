@@ -88,7 +88,7 @@ long answers are only comparable that way. The rate card is in `.env.example`
 
 Two things keep it low:
 
-1. **Stored speech.** `python -m app.prewarm` compiles every static line of the
+1. **Stored speech.** `python -m app.prewarm_audio` compiles every static line of the
    question bank — prompt, hint, full model answer, each recall chunk, each
    point's own words and the fixed verdicts — into one WAV per line, addressed
    by the hash of its text, voice and pace. A correction is one clip: the
@@ -109,10 +109,10 @@ Two things keep it low:
    synthesizes nothing:
 
    ```bash
-   cd api && python -m app.prewarm --dry-run   # what is missing, ₹0 spent
-   cd api && python -m app.prewarm             # compile the missing lines
-   cd api && python -m app.prewarm --prune --dry-run   # stale rows and bytes
-   cd api && python -m app.prewarm --prune             # delete them
+   cd api && python -m app.prewarm_audio --dry-run   # what is missing, ₹0 spent
+   cd api && python -m app.prewarm_audio             # compile the missing lines
+   cd api && python -m app.prewarm_audio --prune --dry-run   # stale rows and bytes
+   cd api && python -m app.prewarm_audio --prune             # delete them
    ```
 
    `--prune` deletes stored speech whose identity no longer matches the
@@ -131,8 +131,8 @@ Two things keep it low:
    can be upgraded without re-synthesizing them:
 
    ```bash
-   cd api && python -m app.align_assets --dry-run          # rows and ₹ estimate
-   cd api && python -m app.align_assets --concurrency 8    # backfill the marks
+   cd api && python -m app.backfill_word_marks --dry-run          # rows and ₹ estimate
+   cd api && python -m app.backfill_word_marks --concurrency 8    # backfill the marks
    ```
 
    `TTS_ALIGNMENT_ENABLED=false` skips the pass entirely. The row records
@@ -168,7 +168,7 @@ database by hand.
 Production cron (03:00 daily, one-shot container):
 
 ```cron
-0 3 * * * cd /srv/mysenpai && docker compose run --rm api python -m app.prewarm
+0 3 * * * cd /srv/mysenpai && docker compose run --rm api python -m app.prewarm_audio
 ```
 
 ## Verify it

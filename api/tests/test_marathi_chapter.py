@@ -58,7 +58,7 @@ def test_marathi_chapter_appears_on_the_student_home(client, headers):
 def test_marathi_prompt_and_hint_are_selected_over_english():
     from types import SimpleNamespace
 
-    from app.tutor.pedagogy.dialogue import hint_text, question_text
+    from app.tutor.pedagogy.grading import hint_text, question_text
 
     question = SimpleNamespace(
         prompt="What is it?",

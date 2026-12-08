@@ -7,12 +7,12 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.models import QuestionProgress
+from app.database_models import QuestionProgress
 from app.seed import HINDI_QUESTIONS, MARATHI_QUESTIONS, QUESTIONS
 from app.tutor.pedagogy.coaching import needs_practice_message
-from app.tutor.pedagogy.dialogue import evaluate_answer
-from app.tutor.engine.processor import TutorProcessor
-from app.voice.marks import WordMarks
+from app.tutor.pedagogy.grading import evaluate_answer
+from app.tutor.engine.tutor_processor import TutorProcessor
+from app.voice.word_marks import WordMarks
 
 
 def _tutor() -> TutorProcessor:
@@ -833,7 +833,7 @@ def test_pause_nudge_reads_the_whole_turn(monkeypatch):
         semantic_grader_timeout_s = 0.9
 
     monkeypatch.setattr(
-        "app.tutor.engine.processor.get_settings", lambda: _Settings()
+        "app.tutor.engine.tutor_processor.get_settings", lambda: _Settings()
     )
 
     asyncio.run(TutorProcessor._run_pause_nudge_body(tutor, "and"))

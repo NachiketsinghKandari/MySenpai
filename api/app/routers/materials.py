@@ -14,11 +14,11 @@ from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 
-from ..deps import CurrentUser, DbSession
-from ..models import Chapter, MaterialImage, Question, Subject
-from ..schemas import ComparisonOut, ComparisonSideOut, ExtractedQuestionOut
-from ..platform.llm import LLMError
-from ..content.materials import (
+from ..dependencies import CurrentUser, DbSession
+from ..database_models import Chapter, MaterialImage, Question, Subject
+from ..api_schemas import ComparisonOut, ComparisonSideOut, ExtractedQuestionOut
+from ..platform.llm_client import LLMError
+from ..content.ingestion import (
     Comparison,
     ExtractedQuestion,
     ExtractionResult,

@@ -7,22 +7,22 @@ from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
-from .config import get_settings
-from .db import SessionLocal, engine, init_db
+from .settings import get_settings
+from .database import SessionLocal, engine, init_db
 from .routers import (
     auth,
-    catalog,
+    browser_voice_ws,
+    chapter_catalog,
     classrooms,
+    live_tutor_ws,
     materials,
-    pipecat_ws,
     sessions,
     teacher,
-    voice,
-    ws,
+    voice_readback,
 )
-from .schemas import VoiceConfig
+from .api_schemas import VoiceConfig
 from .seed import seed_demo_data
-from .voice.maintenance import maintain_audio_store
+from .voice.audio_maintenance import maintain_audio_store
 
 settings = get_settings()
 
@@ -120,15 +120,15 @@ async def security_headers(request: Request, call_next):
     return response
 
 app.include_router(auth.router)
-app.include_router(catalog.router)
+app.include_router(chapter_catalog.router)
 app.include_router(sessions.router)
 app.include_router(teacher.router)
 app.include_router(classrooms.student_router)
 app.include_router(classrooms.teacher_router)
 app.include_router(materials.router)
-app.include_router(voice.router)
-app.include_router(ws.router)
-app.include_router(pipecat_ws.router)
+app.include_router(voice_readback.router)
+app.include_router(browser_voice_ws.router)
+app.include_router(live_tutor_ws.router)
 
 
 @app.get("/api/health")

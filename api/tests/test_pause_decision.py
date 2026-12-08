@@ -6,10 +6,10 @@ import array
 import asyncio
 from types import SimpleNamespace
 
-from app.providers.deepgram.alignment import ALIGNMENT_VERSION, ENVELOPE_VERSION
-from app.tutor.engine.processor import TutorProcessor
-from app.voice.assets import SAMPLE_RATE, TTSClip
-from app.voice.marks import WordMarks
+from app.providers.deepgram.word_alignment import ALIGNMENT_VERSION, ENVELOPE_VERSION
+from app.tutor.engine.tutor_processor import TutorProcessor
+from app.voice.speech_assets import SAMPLE_RATE, TTSClip
+from app.voice.word_marks import WordMarks
 
 ANSWER = "Photosynthesis is the process in which green plants make food."
 
@@ -99,7 +99,7 @@ class _Settings:
 
 def _patch_settings(monkeypatch) -> None:
     monkeypatch.setattr(
-        "app.tutor.engine.processor.get_settings", lambda: _Settings()
+        "app.tutor.engine.tutor_processor.get_settings", lambda: _Settings()
     )
 
 

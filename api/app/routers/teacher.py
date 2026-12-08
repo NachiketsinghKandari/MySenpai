@@ -16,9 +16,9 @@ from fastapi.responses import FileResponse, RedirectResponse
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from ..config import VOICE_LANGUAGES
-from ..deps import AudioUser, CurrentUser, DbSession
-from ..models import (
+from ..settings import VOICE_LANGUAGES
+from ..dependencies import AudioUser, CurrentUser, DbSession
+from ..database_models import (
     Assignment,
     Chapter,
     Classroom,
@@ -31,7 +31,7 @@ from ..models import (
     Turn,
     User,
 )
-from ..schemas import (
+from ..api_schemas import (
     ClassroomOut,
     TeacherAssignmentSummary,
     TeacherAudioOut,
@@ -53,16 +53,16 @@ from ..schemas import (
     TeacherTurnOut,
     UserOut,
 )
-from ..core import access
-from ..content.materials import (
+from ..core import authorization as access
+from ..content.ingestion import (
     ExtractedQuestion,
     ExtractionResult,
     comparison_from_chunks,
     parse_comparison,
     question_rows,
 )
-from ..platform.storage import get_object_storage
-from ..timeutil import to_local
+from ..platform.object_storage import get_object_storage
+from ..time_utils import to_local
 
 router = APIRouter(prefix="/api/teacher", tags=["teacher"])
 

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from .base import LanguageProfile
+from .profile import LanguageProfile
 
 COPY = {
     "greet": (

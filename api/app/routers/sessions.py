@@ -5,8 +5,8 @@ from fastapi.responses import FileResponse, RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..deps import AudioUser, CurrentUser, DbSession
-from ..models import (
+from ..dependencies import AudioUser, CurrentUser, DbSession
+from ..database_models import (
     Chapter,
     Classroom,
     LearningSession,
@@ -15,12 +15,12 @@ from ..models import (
     SessionAudio,
     User,
 )
-from ..schemas import SessionCreated, SessionCreateRequest, SessionState
-from ..serializers import chapter_summary, progress_out, question_out, session_state
-from ..core import access
-from app.tutor.pedagogy.dialogue import chunk_labels
+from ..api_schemas import SessionCreated, SessionCreateRequest, SessionState
+from ..api_serializers import chapter_summary, progress_out, question_out, session_state
+from ..core import authorization as access
+from app.tutor.pedagogy.grading import chunk_labels
 from app.tutor.pedagogy.completion import finalize_lesson
-from ..platform.storage import get_object_storage
+from ..platform.object_storage import get_object_storage
 
 router = APIRouter(prefix="/api/sessions", tags=["sessions"])
 
@@ -88,7 +88,7 @@ def create_session(
     user: CurrentUser,
     db: DbSession,
 ) -> SessionCreated:
-    from ..config import VOICE_LANGUAGES, get_settings
+    from ..settings import VOICE_LANGUAGES, get_settings
 
     settings = get_settings()
     chapter = access.visible_chapter(db, user, payload.chapter_id)

@@ -5,11 +5,11 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-from ..config import VoiceConfigError
-from .base import SttRequest, TtsRequest
-from .deepgram.stt import build_live as build_deepgram_stt
-from .sarvam.live_tts import build_live as build_sarvam_tts
-from .sarvam.stt import build_live as build_sarvam_stt
+from ..settings import VoiceConfigError
+from .contracts import SttRequest, TtsRequest
+from .deepgram.streaming_stt import build_live as build_deepgram_stt
+from .sarvam.streaming_tts import build_live as build_sarvam_tts
+from .sarvam.streaming_stt import build_live as build_sarvam_stt
 
 LIVE_STT: dict[str, Callable[[SttRequest], Any]] = {
     "sarvam": build_sarvam_stt,

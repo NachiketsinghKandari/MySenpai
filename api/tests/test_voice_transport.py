@@ -8,9 +8,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.config import get_settings
-from app.routers.ws import VoiceRunner
-from app.core.cost import SessionLedger
+from app.settings import get_settings
+from app.routers.browser_voice_ws import VoiceRunner
+from app.core.session_cost import SessionLedger
 
 
 def _create_session(client, headers) -> tuple[str, str]:
@@ -45,7 +45,7 @@ async def test_browser_voice_prefers_a_cached_clip(monkeypatch):
     async def fake_lookup(text, language, settings):
         return FakeClip()
 
-    monkeypatch.setattr("app.routers.ws.lookup_clip", fake_lookup)
+    monkeypatch.setattr("app.routers.browser_voice_ws.lookup_clip", fake_lookup)
 
     runner = object.__new__(VoiceRunner)
     runner.tts = FakeTTS()

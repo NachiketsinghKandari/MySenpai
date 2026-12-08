@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from app.tutor.engine.processor import same_turn_text
+from app.tutor.engine.tutor_processor import same_turn_text
 
 
 def test_same_turn_handles_punctuation_and_filler():

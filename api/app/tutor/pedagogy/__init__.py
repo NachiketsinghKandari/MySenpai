@@ -2,9 +2,9 @@
 
 from .coaching import CoachDecision, ContinuationSpan, continuation_span, decide
 from .completion import LessonCompletion, finalize_lesson
-from .content import chunk_index, chunk_labels, model_answer, prompt_text, spoken_of
-from .dialogue import DialogueResult, build_summary, evaluate_answer
-from .policy import CompletionPlan, correction_load, plan_completion
+from .question_content import chunk_index, chunk_labels, model_answer, prompt_text, spoken_of
+from .grading import DialogueResult, build_summary, evaluate_answer
+from .lesson_policy import CompletionPlan, correction_load, plan_completion
 from .readback import ReadbackSettlement, settle_readback
 
 __all__ = [

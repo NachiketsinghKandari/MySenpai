@@ -20,9 +20,9 @@ from app.tutor.pedagogy.coaching import (
     silence_may_advance,
     too_short_message,
 )
-from app.tutor.pedagogy.dialogue import evaluate_answer, silence_message
-from app.tutor.pedagogy.content import prompt_text
-from app.tutor.text import count_words, natural_list
+from app.tutor.pedagogy.grading import evaluate_answer, silence_message
+from app.tutor.pedagogy.question_content import prompt_text
+from app.tutor.text_utils import count_words, natural_list
 
 PHOTOSYNTHESIS = QUESTIONS[0]
 

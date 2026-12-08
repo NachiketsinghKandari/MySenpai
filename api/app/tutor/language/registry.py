@@ -10,7 +10,7 @@ from __future__ import annotations
 from typing import Any
 
 from . import en, hi, hinglish, mr
-from .base import LanguageProfile, authored_field
+from .profile import LanguageProfile, authored_field
 
 _PROFILES = (
     en.PROFILE,

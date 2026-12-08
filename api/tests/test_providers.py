@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from app.config import Settings, VoiceConfigError
+from app.settings import Settings, VoiceConfigError
 
 
 def _settings(**overrides) -> Settings:
@@ -177,7 +177,7 @@ def test_voice_routing_reports_tts_per_language():
 
 def test_readback_policy_unchanged():
     """Readback keeps English on Deepgram and Indic on Sarvam."""
-    from app.routers.voice import readback_provider
+    from app.routers.voice_readback import readback_provider
 
     settings = _settings(tts_provider="browser", tts_provider_mr="sarvam")
     assert readback_provider("en", settings) == "deepgram"

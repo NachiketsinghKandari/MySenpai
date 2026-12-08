@@ -1,7 +1,7 @@
 """One catalog decides which voice reads a line, at what language and pace.
 
 The live pipeline, the legacy REST adapter and the asset compiler all import
-`app.voice.catalog`. These tests pin that every routable language
+`app.voice.voice_catalog`. These tests pin that every routable language
 resolves through it, so a second map with the same values cannot hide here.
 """
 
@@ -12,8 +12,8 @@ from pathlib import Path
 
 import pytest
 
-from app.config import VOICE_LANGUAGES, Settings
-from app.voice import catalog as voice_catalog
+from app.settings import VOICE_LANGUAGES, Settings
+from app.voice import voice_catalog
 from app.providers.sarvam import SarvamTTS
 
 APP_ROOT = Path(__file__).resolve().parents[1] / "app"
@@ -66,11 +66,11 @@ def test_an_unknown_language_uses_the_configured_fallback():
 def test_the_duplicate_pace_rule_is_gone():
     """`Settings.sarvam_pace_for` was a second copy of the Indic pace rule."""
     assert not hasattr(Settings, "sarvam_pace_for")
-    assert "sarvam_pace_for" not in (APP_ROOT / "config.py").read_text(encoding="utf-8")
+    assert "sarvam_pace_for" not in (APP_ROOT / "settings.py").read_text(encoding="utf-8")
 
 
 def test_the_live_router_does_not_index_a_tts_map_directly():
     """Direct indexing bypasses the catalog's fallback and its one identity."""
-    source = (APP_ROOT / "routers" / "pipecat_ws.py").read_text(encoding="utf-8")
+    source = (APP_ROOT / "routers" / "live_tutor_ws.py").read_text(encoding="utf-8")
     indexed = re.compile(r"\bTTS_(?:VOICES|LANGUAGES)\s*\[")
     assert not indexed.search(source)

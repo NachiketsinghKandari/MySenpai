@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from fastapi.testclient import TestClient
 
-from app.db import SessionLocal
-from app.models import Chapter, Question
+from app.database import SessionLocal
+from app.database_models import Chapter, Question
 
 
 def _login(client: TestClient, email: str) -> dict[str, str]:

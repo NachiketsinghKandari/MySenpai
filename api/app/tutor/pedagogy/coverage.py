@@ -20,9 +20,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from app.config import Settings, get_settings
-from app.platform.llm import chat_json
-from app.tutor.text import count_words, normalize
+from app.settings import Settings, get_settings
+from app.platform.llm_client import chat_json
+from app.tutor.text_utils import count_words, normalize
 
 _SYSTEM = """You decide which key points a student's answer already covers.
 The key points are fixed. You may not add, rename, or reword them.

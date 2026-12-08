@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from sqlalchemy import select
 
-from app.db import SessionLocal
-from app.models import LearningSession, Question, QuestionProgress, User
-from app.tutor.pedagogy.dialogue import chunk_labels
+from app.database import SessionLocal
+from app.database_models import LearningSession, Question, QuestionProgress, User
+from app.tutor.pedagogy.grading import chunk_labels
 from app.tutor.pedagogy.completion import finalize_lesson
 
 

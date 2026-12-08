@@ -9,9 +9,9 @@ from __future__ import annotations
 
 import pytest
 
-from app.content import materials
-from app.platform.llm import LLMError
-from app.content.materials import (
+from app.content import ingestion as materials
+from app.platform.llm_client import LLMError
+from app.content.ingestion import (
     EXTRACT_SYSTEM,
     VISION_SYSTEM,
     parse_extraction,
@@ -652,7 +652,7 @@ async def test_every_chunk_failing_raises(monkeypatch):
 def test_default_page_limit_is_twenty(monkeypatch):
     monkeypatch.delenv("CHAPTER_MAX_PAGES", raising=False)
 
-    from app.config import Settings
+    from app.settings import Settings
 
     assert Settings(_env_file=None).chapter_max_pages == 20
 

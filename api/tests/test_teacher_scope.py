@@ -5,9 +5,9 @@ from __future__ import annotations
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
-from app.db import SessionLocal
-from app.models import Chapter, Enrollment, LearningSession, Question, User
-from app.security import hash_password
+from app.database import SessionLocal
+from app.database_models import Chapter, Enrollment, LearningSession, Question, User
+from app.auth_security import hash_password
 
 
 def _login(client: TestClient, email: str) -> dict[str, str]:

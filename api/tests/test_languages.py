@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from app.config import VOICE_LANGUAGES, Settings
-from app.voice import catalog as voice_catalog
+from app.settings import VOICE_LANGUAGES, Settings
+from app.voice import voice_catalog
 from app.tutor.language import LANGUAGES, copy_for, profile_for
-from app.tutor.pedagogy.content import hint_text, prompt_text
+from app.tutor.pedagogy.question_content import hint_text, prompt_text
 from app.tutor.pedagogy.recast import finish_line
 
 

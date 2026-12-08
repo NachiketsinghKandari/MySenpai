@@ -57,7 +57,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.ratelimit import reset_rate_limits
+from app.rate_limit import reset_rate_limits
 
 
 @pytest.fixture(autouse=True)
@@ -75,7 +75,7 @@ def _seeded_database():
     the client. Running it once here keeps the restore fixture below from
     depending on test ordering.
     """
-    from app.db import engine, init_db
+    from app.database import engine, init_db
     from app.seed import seed_demo_data
 
     init_db()
@@ -98,7 +98,7 @@ def _pristine_database(_seeded_database):
     failed cleanup changed the next test's starting point. Restoring a small
     baseline file is cheap and makes each test independent.
     """
-    from app.db import engine
+    from app.database import engine
 
     engine.dispose()
     shutil.copyfile(TEST_DB_BASELINE, TEST_DB)

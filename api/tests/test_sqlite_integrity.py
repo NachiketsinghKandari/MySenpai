@@ -6,8 +6,8 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
-from app.db import SessionLocal
-from app.models import LearningSession
+from app.database import SessionLocal
+from app.database_models import LearningSession
 
 
 def test_sqlite_foreign_keys_are_enabled(client):

@@ -12,8 +12,8 @@ from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
 
-from app import db as db_module
-from app.db import Base, init_db
+from app import database as db_module
+from app.database import Base, init_db
 
 
 def _columns(connection, table: str) -> set[str]:

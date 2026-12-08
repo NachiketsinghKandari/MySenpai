@@ -14,11 +14,11 @@ from pipecat.frames.frames import (
 )
 from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
 
-from app.config import Settings
-from app.voice.cached import CachedSpeechMixin
-from app.core.cost import SessionLedger
-from app.voice.assets import SAMPLE_RATE, TTSClip, clip_duration_ms
-from app.voice.marks import WordMarks
+from app.settings import Settings
+from app.voice.cached_speech import CachedSpeechMixin
+from app.core.session_cost import SessionLedger
+from app.voice.speech_assets import SAMPLE_RATE, TTSClip, clip_duration_ms
+from app.voice.word_marks import WordMarks
 
 
 class Base(FrameProcessor):
@@ -67,7 +67,7 @@ async def test_a_hit_plays_stored_audio_and_skips_sarvam(monkeypatch):
         calls.append(text)
         return stored
 
-    monkeypatch.setattr("app.voice.cached.lookup_clip", fake_lookup)
+    monkeypatch.setattr("app.voice.cached_speech.lookup_clip", fake_lookup)
     ledger = SessionLedger()
     service = Recorder(
         app_settings=Settings(_env_file=None),
@@ -94,7 +94,7 @@ async def test_a_miss_falls_through_to_the_live_service(monkeypatch):
     async def fake_lookup(text, language, settings, storage=None):
         return None
 
-    monkeypatch.setattr("app.voice.cached.lookup_clip", fake_lookup)
+    monkeypatch.setattr("app.voice.cached_speech.lookup_clip", fake_lookup)
     ledger = SessionLedger()
     service = Recorder(
         app_settings=Settings(_env_file=None),
@@ -120,7 +120,7 @@ async def test_prefetch_warms_the_cache_before_the_line_is_spoken(monkeypatch):
         calls.append(text)
         return stored
 
-    monkeypatch.setattr("app.voice.cached.lookup_clip", fake_lookup)
+    monkeypatch.setattr("app.voice.cached_speech.lookup_clip", fake_lookup)
     service = Recorder(app_settings=Settings(_env_file=None), language="en")
 
     await service.prefetch("the full answer")
@@ -138,7 +138,7 @@ async def test_interruption_cuts_playback_without_a_false_end(monkeypatch):
     async def fake_lookup(text, language, settings, storage=None):
         return stored
 
-    monkeypatch.setattr("app.voice.cached.lookup_clip", fake_lookup)
+    monkeypatch.setattr("app.voice.cached_speech.lookup_clip", fake_lookup)
     service = Recorder(app_settings=Settings(_env_file=None), language="en")
     await service.process_frame(TTSSpeakFrame(text="hello"), FrameDirection.DOWNSTREAM)
     await asyncio.sleep(0.08)
@@ -159,15 +159,15 @@ def _lookup_into(stored: dict[str, TTSClip], monkeypatch):
     async def fake_lookup(text, language, settings, storage=None):
         return stored.get(text)
 
-    monkeypatch.setattr("app.voice.cached.lookup_clip", fake_lookup)
+    monkeypatch.setattr("app.voice.cached_speech.lookup_clip", fake_lookup)
 
 
 @pytest.mark.asyncio
 async def test_cache_never_exceeds_its_byte_budget(monkeypatch):
     """Retained PCM is bounded by bytes, not just by the 64-item cap."""
     budget = 500_000
-    monkeypatch.setattr("app.voice.cached.CACHE_MAX_BYTES", budget)
-    monkeypatch.setattr("app.voice.cached.CACHE_MAX_ITEMS", 64)
+    monkeypatch.setattr("app.voice.cached_speech.CACHE_MAX_BYTES", budget)
+    monkeypatch.setattr("app.voice.cached_speech.CACHE_MAX_ITEMS", 64)
     stored = {f"short-{index}": clip(0.05, f"short-{index}") for index in range(64)}
     stored.update({f"long-{index}": clip(2.0, f"long-{index}") for index in range(5)})
     _lookup_into(stored, monkeypatch)
@@ -192,7 +192,7 @@ async def test_cache_never_exceeds_its_byte_budget(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_oversize_clip_is_not_cached(monkeypatch):
-    monkeypatch.setattr("app.voice.cached.CACHE_MAX_BYTES", 100_000)
+    monkeypatch.setattr("app.voice.cached_speech.CACHE_MAX_BYTES", 100_000)
     stored = {"oversized": clip(3.0, "oversized")}
     assert stored["oversized"].byte_size > 100_000
     _lookup_into(stored, monkeypatch)
@@ -205,8 +205,8 @@ async def test_oversize_clip_is_not_cached(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_item_cap_still_applies(monkeypatch):
-    monkeypatch.setattr("app.voice.cached.CACHE_MAX_BYTES", 10**9)
-    monkeypatch.setattr("app.voice.cached.CACHE_MAX_ITEMS", 3)
+    monkeypatch.setattr("app.voice.cached_speech.CACHE_MAX_BYTES", 10**9)
+    monkeypatch.setattr("app.voice.cached_speech.CACHE_MAX_ITEMS", 3)
     stored = {f"line-{index}": clip(0.1, f"line-{index}") for index in range(5)}
     _lookup_into(stored, monkeypatch)
 
@@ -221,8 +221,8 @@ async def test_item_cap_still_applies(monkeypatch):
 @pytest.mark.asyncio
 async def test_lru_keeps_a_recently_replayed_short_clip(monkeypatch):
     """Byte eviction must still respect LRU: a replay survives the next insert."""
-    monkeypatch.setattr("app.voice.cached.CACHE_MAX_BYTES", 150_000)
-    monkeypatch.setattr("app.voice.cached.CACHE_MAX_ITEMS", 100)
+    monkeypatch.setattr("app.voice.cached_speech.CACHE_MAX_BYTES", 150_000)
+    monkeypatch.setattr("app.voice.cached_speech.CACHE_MAX_ITEMS", 100)
     stored = {name: clip(1.0, name) for name in ("alpha", "bravo", "charlie", "delta")}
     _lookup_into(stored, monkeypatch)
 

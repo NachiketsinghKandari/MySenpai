@@ -23,8 +23,8 @@ from typing import Any
 
 from sqlalchemy import select
 
-from app.config import get_settings
-from app.models import (
+from app.settings import get_settings
+from app.database_models import (
     Chapter,
     LearningSession,
     Observation,
@@ -34,8 +34,8 @@ from app.models import (
     Turn,
     User,
 )
-from app.platform.storage import ObjectStorage, session_artifact_key
-from app.timeutil import to_local
+from app.platform.object_storage import ObjectStorage, session_artifact_key
+from app.time_utils import to_local
 
 logger = logging.getLogger(__name__)
 

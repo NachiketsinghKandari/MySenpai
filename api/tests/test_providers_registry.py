@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from app.config import Settings, VoiceConfigError
-from app.providers.base import SttRequest, TtsRequest
+from app.settings import Settings, VoiceConfigError
+from app.providers.contracts import SttRequest, TtsRequest
 from app.providers.registry import (
     LIVE_STT,
     LIVE_TTS,

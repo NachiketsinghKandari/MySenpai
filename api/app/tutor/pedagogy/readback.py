@@ -11,8 +11,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from .dialogue import answer_matches_question, chunk_labels, matched_labels
-from app.tutor.text import normalize
+from .grading import answer_matches_question, chunk_labels, matched_labels
+from app.tutor.text_utils import normalize
 
 
 @dataclass(frozen=True)

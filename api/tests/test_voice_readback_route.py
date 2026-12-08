@@ -16,19 +16,19 @@ from typing import Any
 
 from sqlalchemy import delete
 
-from app.config import Settings
-from app.db import SessionLocal
-from app.models import TTSAsset, new_id
-from app.routers import voice as voice_router
-from app.platform.storage import get_object_storage
+from app.settings import Settings
+from app.database import SessionLocal
+from app.database_models import TTSAsset, new_id
+from app.routers import voice_readback as voice_router
+from app.platform.object_storage import get_object_storage
 from app.providers.sarvam import SarvamError, SarvamTTS
-from app.voice.assets import (
+from app.voice.speech_assets import (
     SAMPLE_RATE,
     asset_key,
     cache_key,
     encode_wav,
 )
-from app.voice.marks import text_sha256
+from app.voice.word_marks import text_sha256
 
 HINDI_TEXT = "सूरज पूरब से उगता है"
 MISS_TEXT = "यह पंक्ति अभी तक संकलित नहीं है"
