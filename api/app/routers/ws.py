@@ -44,7 +44,7 @@ from ..services.lesson_completion import finalize_lesson
 from ..services.readback import settle_readback
 from ..providers.sarvam import SarvamError, SarvamSTT, SarvamTTS
 from ..services.text import merge_transcript
-from ..services.tts_assets import lookup_clip
+from ..voice.assets import lookup_clip
 from ..voice.origin import origin_allowed
 
 router = APIRouter(tags=["voice"])

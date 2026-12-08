@@ -26,7 +26,7 @@ from .db import SessionLocal, init_db
 from .models import TTSAsset
 from .providers.deepgram.alignment import ALIGNMENT_VERSION, align_wav
 from .services.object_storage import get_object_storage
-from .services.tts_assets import _decode_wav, clip_duration_ms
+from .voice.assets import _decode_wav, clip_duration_ms
 from .voice.marks import MarksError, WordMarks
 
 logger = logging.getLogger("mysenpai.align")

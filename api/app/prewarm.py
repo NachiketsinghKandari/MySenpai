@@ -30,7 +30,7 @@ from sqlalchemy import select
 from .config import get_settings
 from .db import SessionLocal, init_db
 from .models import Chapter
-from .services.tts_assets import prewarm_chapter, prune_assets
+from .voice.assets import prewarm_chapter, prune_assets
 
 logger = logging.getLogger("mysenpai.prewarm")
 

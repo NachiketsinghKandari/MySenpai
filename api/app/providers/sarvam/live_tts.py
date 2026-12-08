@@ -10,7 +10,7 @@ import logging
 
 from pipecat.services.sarvam.tts import SarvamTTSService
 
-from ...services.cached_tts import CachedSpeechMixin
+from ...voice.cached import CachedSpeechMixin
 from ...voice.catalog import language_code_for, pace_for, voice_for
 from ..base import TtsRequest
 

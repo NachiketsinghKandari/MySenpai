@@ -18,7 +18,7 @@ from ..services.dialogue import question_text
 from ..tutor.language import LANGUAGES
 from ..providers.sarvam import SarvamError, SarvamTTS
 from ..voice.speech_text import pause_parts
-from ..services.tts_assets import TTSClip, lookup_clip
+from ..voice.assets import TTSClip, lookup_clip
 from ..voice.marks import MarksError, WordMarks, normalise_marks
 
 router = APIRouter(prefix="/api/voice", tags=["voice"])
