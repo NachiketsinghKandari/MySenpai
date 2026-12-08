@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from ..contracts import MAX_TTS_CHARS
+
 
 @dataclass(frozen=True)
 class TTSFormat:
@@ -26,7 +28,6 @@ LIVE_TTS = TTSFormat("mp3", 22_050, 30.0, 0, 0.0, "audio/mpeg")
 # build path backs off instead of leaving half a chapter uncompiled.
 BUILD_TTS = TTSFormat("wav", 24_000, 60.0, 3, 1.5, "audio/wav")
 
-MAX_TTS_CHARS = 2400
 STT_URL = "wss://api.sarvam.ai/speech-to-text-realtime/ws"
 TTS_URL = "https://api.sarvam.ai/text-to-speech"
 

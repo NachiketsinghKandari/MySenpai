@@ -96,7 +96,7 @@ class VoiceRunner:
         if settings.resolve_stt_provider(session.language) == "sarvam":
             # Saaras uses BCP-47 codes or "auto"; the app's short language keys
             # are for UI/TTS selection, not STT connection parameters.
-            self.stt = SarvamSTT(settings)
+            self.stt = SarvamSTT.for_language(settings, session.language)
         self._readback_mode = False
         self._readback_text = ""
         self._readback_target = ""

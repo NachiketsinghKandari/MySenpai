@@ -1,3 +1,5 @@
+import { messageOf } from '../lib/errors';
+import { CLASS_LEVELS, DEFAULT_CLASS_LEVEL } from '../lib/classes';
 import { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
@@ -22,7 +24,6 @@ import {
 
 type SourceTab = 'text' | 'photos';
 
-const CLASS_LEVELS = ['Class 6', 'Class 7', 'Class 8'];
 const DEFAULT_MAX_PAGES = 20;
 const MAX_KEY_POINTS = 8;
 
@@ -102,7 +103,7 @@ export function UploadPage() {
   const [maxPages, setMaxPages] = useState(DEFAULT_MAX_PAGES);
   const [subjects, setSubjects] = useState<ApiSubject[]>([]);
   const [subjectId, setSubjectId] = useState('');
-  const [classLevel, setClassLevel] = useState(user?.class_level ?? 'Class 7');
+  const [classLevel, setClassLevel] = useState(user?.class_level ?? DEFAULT_CLASS_LEVEL);
   const [busy, setBusy] = useState(false);
   const [importing, setImporting] = useState(false);
   const [error, setError] = useState('');
@@ -189,7 +190,7 @@ export function UploadPage() {
       setTitle(extraction.title);
       if (!subjectId && subjects[0]) setSubjectId(subjects[0].id);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'That material could not be read.');
+      setError(messageOf(err, 'That material could not be read.'));
     } finally {
       setBusy(false);
     }
@@ -214,7 +215,7 @@ export function UploadPage() {
           : `/learn/${encodeURIComponent(imported.chapter_id)}`,
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'That chapter could not be saved.');
+      setError(messageOf(err, 'That chapter could not be saved.'));
       setImporting(false);
     }
   }

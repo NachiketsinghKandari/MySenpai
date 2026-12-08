@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiError, api, getToken, setToken } from '../lib/api';
+import { UNAUTHORIZED_EVENT } from '../lib/storageKeys';
 
 function unauthorized(): Response {
   return new Response(JSON.stringify({ detail: 'Session expired.' }), {
@@ -23,7 +24,7 @@ describe('API 401 handling', () => {
   it('clears the token and tells AuthProvider when a signed-in request expires', async () => {
     setToken('expired-token');
     const listener = vi.fn();
-    window.addEventListener('mysenpai:unauthorized', listener);
+    window.addEventListener(UNAUTHORIZED_EVENT, listener);
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(unauthorized()));
 
     try {
@@ -31,13 +32,13 @@ describe('API 401 handling', () => {
       expect(getToken()).toBeNull();
       expect(listener).toHaveBeenCalledTimes(1);
     } finally {
-      window.removeEventListener('mysenpai:unauthorized', listener);
+      window.removeEventListener(UNAUTHORIZED_EVENT, listener);
     }
   });
 
   it('does not sign out on a login failure with no stored token', async () => {
     const listener = vi.fn();
-    window.addEventListener('mysenpai:unauthorized', listener);
+    window.addEventListener(UNAUTHORIZED_EVENT, listener);
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(unauthorized()));
 
     try {
@@ -46,7 +47,7 @@ describe('API 401 handling', () => {
       ).rejects.toBeInstanceOf(ApiError);
       expect(listener).not.toHaveBeenCalled();
     } finally {
-      window.removeEventListener('mysenpai:unauthorized', listener);
+      window.removeEventListener(UNAUTHORIZED_EVENT, listener);
     }
   });
 });

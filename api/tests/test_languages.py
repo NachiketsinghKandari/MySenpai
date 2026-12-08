@@ -58,3 +58,12 @@ def test_finish_line_uses_the_profile_terminal():
     assert finish_line("releases oxygen", "hi").endswith("।")
     assert finish_line("releases oxygen", "en").endswith(".")
     assert finish_line("releases oxygen", "hinglish").endswith(".")
+
+
+def test_every_profile_has_the_same_copy_keys():
+    expected = set(LANGUAGES["en"].copy)
+    for code, profile in LANGUAGES.items():
+        assert set(profile.copy) == expected, code
+        assert all(value.strip() for value in profile.copy.values()), code
+    assert len({profile.prompt_field for profile in LANGUAGES.values()}) == len(LANGUAGES)
+    assert len({profile.hint_field for profile in LANGUAGES.values()}) == len(LANGUAGES)

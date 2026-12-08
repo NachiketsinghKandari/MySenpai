@@ -1,3 +1,4 @@
+import { messageOf } from '../lib/errors';
 import { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
@@ -40,7 +41,7 @@ export function SessionReportPage({ sessionId }: { sessionId: string }) {
         if (!cancelled) setSession(result);
       })
       .catch((err) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Could not open the summary.');
+        if (!cancelled) setError(messageOf(err, 'Could not open the summary.'));
       });
     return () => {
       cancelled = true;

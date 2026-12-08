@@ -165,6 +165,34 @@ once and raises the `app` namespace to `settings.log_level`. There is no
 `prewarm_audio.py` and `backfill_word_marks.py` configure their own root level
 because they run outside the API process.
 
+## Shared units
+
+One value, one owner:
+
+| Value | Owner |
+|---|---|
+| frontend language codes, labels, locales | `app/src/lib/languages.ts` |
+| API error message coercion | `app/src/lib/errors.ts` |
+| class levels and default | `app/src/lib/classes.ts` |
+| browser storage keys and cross-module events | `app/src/lib/storageKeys.ts` |
+| TTS character limit | `providers/contracts.MAX_TTS_CHARS` |
+| language copy keys | `tutor/language/*.py`, guarded by one test |
+| legacy browser STT language/mode | `SarvamSTT.for_language` |
+
+The frontend language list mirrors the backend registry. `sharedUnits.test.ts`
+checks the four supported codes and rejects an unsupported value like `kn`.
+That test is the guard; do not add a second language list in a page.
+
+Deliberately still split, because moving them is a migration rather than a
+rename:
+
+- authored prompt/hint columns (`prompt_hi`, `hint_mr`, …) still need one
+  column per language; a keyed locale map is the future shape.
+- provider overrides are still individual settings fields.
+- CSS still carries legacy values beside the `--lamp-*` roles.
+- page loading/empty/error shells and avatars still have local copies; extract
+  them with a screenshot review, not as a blind codemod.
+
 ## Comments
 
 Module docstrings say what the file owns and the invariant it protects.

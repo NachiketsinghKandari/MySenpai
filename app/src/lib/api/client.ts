@@ -1,5 +1,6 @@
 /** Fetch boundary, token storage and audio URL signing. */
 import { resolveApiBase } from '../runtimeConfig';
+import { TOKEN_KEY, UNAUTHORIZED_EVENT } from '../storageKeys';
 
 const RESOLVED_BASE = resolveApiBase(
   import.meta.env.VITE_API_BASE as string | undefined,
@@ -9,8 +10,6 @@ const RESOLVED_BASE = resolveApiBase(
 export const API_BASE = RESOLVED_BASE.base;
 /** True when the build carries no API address on a non-local host. */
 export const API_BASE_MISSING = RESOLVED_BASE.missing;
-
-const TOKEN_KEY = 'mysenpai:token';
 
 export class ApiError extends Error {
   status: number;
@@ -68,7 +67,7 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
       if (hadToken && typeof window !== 'undefined') {
         // A page that is already mounted must drop to the sign-in screen,
         // not stay on a dead "Could not load" state.
-        window.dispatchEvent(new Event('mysenpai:unauthorized'));
+        window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
       }
     }
     throw new ApiError(message, response.status);

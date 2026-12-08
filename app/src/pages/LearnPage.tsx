@@ -1,3 +1,4 @@
+import { messageOf } from '../lib/errors';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
@@ -13,7 +14,7 @@ import { studyRequest, ttsUrl, type ApiChapterStudy, type ApiStudyQuestion } fro
 import { isTtsSupported, speakText, stopSpeaking } from '../lib/speech';
 import { TUTOR_NAME } from '../lib/tutor';
 import { recitationCopy } from '../lib/recitationCopy';
-import type { AnswerLanguage } from '../lib/languages';
+import { asAnswerLanguage, type AnswerLanguage } from '../lib/languages';
 
 export function LearnPage({ chapterId }: { chapterId: string }) {
   const [detail, setDetail] = useState<ApiChapterStudy | null>(null);
@@ -38,7 +39,7 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
       })
       .catch((err) => {
         if (!cancelled) {
-          setLoadError(err instanceof Error ? err.message : copy.notices.chapterNotFound);
+          setLoadError(messageOf(err, copy.notices.chapterNotFound));
         }
       });
     return () => {
@@ -79,10 +80,7 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
   // A Hindi-medium chapter's answer must be read in Hindi; the one-shot voice
   // and the browser fallback both follow the chapter, not the UI language.
   function readbackLanguage(): AnswerLanguage {
-    const language = detail?.chapter.language;
-    return language === 'hi' || language === 'mr' || language === 'hinglish'
-      ? language
-      : 'en';
+    return asAnswerLanguage(detail?.chapter.language);
   }
 
   function playBrowserVoice(question: ApiStudyQuestion) {

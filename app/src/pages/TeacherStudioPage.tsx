@@ -1,3 +1,5 @@
+import { messageOf } from '../lib/errors';
+import { CLASS_LEVELS, DEFAULT_CLASS_LEVEL } from '../lib/classes';
 import { useEffect, useState } from 'react';
 import { ArrowRight, ClipboardCopy, Headphones, Plus, Users } from 'lucide-react';
 import {
@@ -19,8 +21,6 @@ import { copyToClipboard } from '../lib/clipboard';
 import { useToast } from '../components/Toast';
 import { formatRelativeIST } from '../lib/time';
 
-const CLASS_LEVELS = ['Class 6', 'Class 7', 'Class 8'];
-
 export function TeacherStudioPage() {
   const toast = useToast();
   const [overview, setOverview] = useState<TeacherOverview | null>(null);
@@ -30,7 +30,7 @@ export function TeacherStudioPage() {
   const [creating, setCreating] = useState(false);
   const [className, setClassName] = useState('');
   const [classSubject, setClassSubject] = useState('Science');
-  const [classLevel, setClassLevel] = useState('Class 7');
+  const [classLevel, setClassLevel] = useState(DEFAULT_CLASS_LEVEL);
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -45,7 +45,7 @@ export function TeacherStudioPage() {
       })
       .catch((err) => {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Could not open the studio.');
+          setError(messageOf(err, 'Could not open the studio.'));
         }
       });
     return () => {
@@ -75,7 +75,7 @@ export function TeacherStudioPage() {
       navigate(`/teacher/classes/${created.classroom.id}`);
     } catch (err) {
       setFormError(
-        err instanceof Error ? err.message : 'Could not create the class.',
+        messageOf(err, 'Could not create the class.'),
       );
     } finally {
       setSaving(false);

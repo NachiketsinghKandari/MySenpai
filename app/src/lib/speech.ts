@@ -1,6 +1,6 @@
-import type { AnswerLanguage, ExamLanguage } from './languages';
+import { languageOption, type AnswerLanguage, type ExamLanguage } from './languages';
 
-export type SpeechLocale = 'en-IN' | 'hi-IN' | 'mr-IN' | 'kn-IN';
+export type SpeechLocale = 'en-IN' | 'hi-IN' | 'mr-IN';
 
 export interface SpeechRecognitionResultLike {
   isFinal: boolean;
@@ -48,37 +48,15 @@ export function isTtsSupported(): boolean {
 }
 
 export function localeForLanguage(language: AnswerLanguage): SpeechLocale {
-  switch (language) {
-    case 'hi':
-      return 'hi-IN';
-    case 'mr':
-      return 'mr-IN';
-    case 'kn':
-      return 'kn-IN';
-    default:
-      return 'en-IN';
-  }
+  return languageOption(language).locale;
 }
 
 export function questionLanguageFor(answerLanguage: AnswerLanguage): ExamLanguage {
-  if (answerLanguage === 'hi') return 'hi';
-  if (answerLanguage === 'hinglish') return 'hinglish';
-  return 'en';
+  return languageOption(answerLanguage).questionLanguage;
 }
 
 export function languageLabel(language: AnswerLanguage): string {
-  switch (language) {
-    case 'hi':
-      return 'हिन्दी';
-    case 'hinglish':
-      return 'Hinglish';
-    case 'mr':
-      return 'मराठी';
-    case 'kn':
-      return 'ಕನ್ನಡ';
-    default:
-      return 'English';
-  }
+  return languageOption(language).nativeLabel;
 }
 
 let activeUtterance: SpeechSynthesisUtterance | null = null;
@@ -99,7 +77,7 @@ export function pickIndianVoice(locale: SpeechLocale): SpeechSynthesisVoice | nu
   const family = voices.filter((voice) => voice.lang.toLowerCase().startsWith(languagePrefix.toLowerCase()));
   const candidates = exact.length ? exact : family;
   return (
-    candidates.find((voice) => /india|hindi|marathi|kannada/i.test(voice.name) || /-IN$/i.test(voice.lang)) ??
+    candidates.find((voice) => /india|hindi|marathi/i.test(voice.name) || /-IN$/i.test(voice.lang)) ??
     candidates[0] ??
     null
   );
@@ -165,53 +143,6 @@ export function createRecognizer(language: AnswerLanguage): SpeechRecognitionLik
   recognition.interimResults = true;
   recognition.maxAlternatives = 1;
   return recognition;
-}
-
-export async function requestMicrophoneAccess(): Promise<
-  { ok: true } | { ok: false; reason: 'unsupported' | 'denied' | 'missing' | 'error'; message: string }
-> {
-  if (!isSpeechSupported()) {
-    return {
-      ok: false,
-      reason: 'unsupported',
-      message:
-        'Voice answers are not available in this browser. You can still type every answer — nothing is blocked.',
-    };
-  }
-  if (!navigator.mediaDevices?.getUserMedia) {
-    return {
-      ok: false,
-      reason: 'unsupported',
-      message: 'This browser cannot reach the microphone. Typing works just as well.',
-    };
-  }
-  try {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    stream.getTracks().forEach((track) => track.stop());
-    return { ok: true };
-  } catch (error) {
-    const name = error instanceof DOMException ? error.name : '';
-    if (name === 'NotAllowedError' || name === 'SecurityError') {
-      return {
-        ok: false,
-        reason: 'denied',
-        message:
-          'The mic is blocked. You can type your answers instead. To use voice later, allow the mic in your browser settings.',
-      };
-    }
-    if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
-      return {
-        ok: false,
-        reason: 'missing',
-        message: 'I could not find a microphone on this device. Typing still works.',
-      };
-    }
-    return {
-      ok: false,
-      reason: 'error',
-      message: 'The mic did not start. No problem — use the typing box below.',
-    };
-  }
 }
 
 export function friendlySpeechError(error: string): string {

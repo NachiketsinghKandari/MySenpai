@@ -20,6 +20,9 @@ if TYPE_CHECKING:
     from ..settings import Settings
 
 
+MAX_TTS_CHARS = 2400
+
+
 class ProviderError(RuntimeError):
     """An adapter failure that callers can log and map to an HTTP status."""
 
@@ -61,6 +64,7 @@ ReadbackTtsBuilder = Callable[["Settings"], ReadbackVoice]
 __all__ = [
     "LiveSttBuilder",
     "LiveTtsBuilder",
+    "MAX_TTS_CHARS",
     "ProviderError",
     "ReadbackTtsBuilder",
     "ReadbackVoice",

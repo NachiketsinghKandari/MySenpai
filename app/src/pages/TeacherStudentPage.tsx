@@ -1,3 +1,4 @@
+import { messageOf } from '../lib/errors';
 import { useEffect, useState } from 'react';
 import {
   ArrowLeft,
@@ -26,7 +27,7 @@ export function TeacherStudentPage({ studentId }: { studentId: string }) {
       })
       .catch((err) => {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Could not open the student.');
+          setError(messageOf(err, 'Could not open the student.'));
         }
       });
     return () => {

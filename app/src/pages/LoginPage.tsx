@@ -1,3 +1,4 @@
+import { messageOf } from '../lib/errors';
 import { useRef, useState } from 'react';
 import { ArrowRight, Flame, GraduationCap, Loader2, Mic, Sprout } from 'lucide-react';
 import { useAuth } from '../lib/auth';
@@ -49,7 +50,7 @@ export function LoginPage() {
       await signIn(email, password);
       navigate(readPendingJoin() ? '/join' : '/', { replace: true });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not sign in.');
+      setError(messageOf(err, 'Could not sign in.'));
     } finally {
       setBusy(false);
     }

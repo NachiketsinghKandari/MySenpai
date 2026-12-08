@@ -1,3 +1,4 @@
+import { messageOf } from '../lib/errors';
 import { useEffect, useState } from 'react';
 import { ArrowRight, Loader2, Sprout } from 'lucide-react';
 import { useAuth } from '../lib/auth';
@@ -29,7 +30,7 @@ export function JoinPage({ token }: { token?: string }) {
       clearPendingJoin();
       navigate('/', { replace: true });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not join that class.');
+      setError(messageOf(err, 'Could not join that class.'));
     } finally {
       setBusy(false);
     }

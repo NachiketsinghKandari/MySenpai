@@ -228,3 +228,13 @@ async def test_synthesize_wav_is_a_thin_build_policy_wrapper(monkeypatch):
     assert captured["text"] == "Compile this line."
     assert captured["language"] == "mr"
     assert captured["format"] is BUILD_TTS
+
+
+def test_legacy_stt_uses_the_language_profile():
+    from app.providers.sarvam.streaming_stt import SarvamSTT
+
+    stt = SarvamSTT.for_language(_settings(), "hinglish")
+    url = stt._url()
+
+    assert "language_code=hi-IN" in url
+    assert "mode=codemix" in url

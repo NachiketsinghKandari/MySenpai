@@ -39,6 +39,7 @@ from .word_marks import (
 )
 from .speech_text import pause_parts
 from app.platform.object_storage import ObjectStorage, get_object_storage
+from ..providers.contracts import MAX_TTS_CHARS
 from ..providers.sarvam import BUILD_TTS, SarvamError, SarvamTTS
 from .voice_catalog import language_code_for, pace_for, voice_for
 from .word_timing import word_spans
@@ -46,7 +47,7 @@ from .word_timing import word_spans
 logger = logging.getLogger(__name__)
 
 SAMPLE_RATE = BUILD_TTS.sample_rate
-MAX_CHARS = 2400
+MAX_CHARS = MAX_TTS_CHARS
 ASSET_VERSION = "wav24-v1"
 
 

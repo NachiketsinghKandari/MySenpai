@@ -13,7 +13,7 @@ from ..settings import Settings, get_settings
 from ..database import get_db
 from ..dependencies import AudioUser
 from ..database_models import Question
-from ..providers.contracts import ProviderError
+from ..providers.contracts import MAX_TTS_CHARS, ProviderError
 from ..providers.registry import build_readback_tts
 from app.tutor.pedagogy.grading import question_text
 from ..tutor.language import LANGUAGES
@@ -79,7 +79,7 @@ def readback_provider(language: str, settings: Settings) -> str:
 @router.get("/tts")
 async def speak(
     request: Request,
-    text: Annotated[str, Query(min_length=1, max_length=2400)],
+    text: Annotated[str, Query(min_length=1, max_length=MAX_TTS_CHARS)],
     user: AudioUser,
     language: Annotated[str, Query(max_length=20)] = "en",
 ) -> Response:

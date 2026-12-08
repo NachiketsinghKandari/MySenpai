@@ -12,7 +12,7 @@ import httpx
 
 from ...settings import Settings
 from ...tutor.language import LANGUAGES
-from ..contracts import ProviderError
+from ..contracts import MAX_TTS_CHARS, ProviderError
 
 DEEPGRAM_SPEAK_URL = "https://api.deepgram.com/v2/speak"
 
@@ -21,8 +21,6 @@ DEEPGRAM_SPEAK_URL = "https://api.deepgram.com/v2/speak"
 VOICE_BY_LANGUAGE = {
     code: profile.readback_voice for code, profile in LANGUAGES.items()
 }
-
-MAX_TTS_CHARS = 2400
 
 
 class DeepgramTTSError(ProviderError):

@@ -1,3 +1,4 @@
+import { messageOf } from '../lib/errors';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
@@ -61,7 +62,7 @@ export function TeacherSessionPage({ sessionId }: { sessionId: string }) {
       })
       .catch((err) => {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Could not open the recitation.');
+          setError(messageOf(err, 'Could not open the recitation.'));
         }
       });
     return () => {

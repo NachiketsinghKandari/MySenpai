@@ -1,3 +1,4 @@
+import { messageOf } from '../lib/errors';
 import { useEffect, useState } from 'react';
 import {
   ArrowRight,
@@ -39,7 +40,7 @@ export function StudentHomePage() {
         if (!cancelled) setData(result);
       })
       .catch((err) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Could not load your space.');
+        if (!cancelled) setError(messageOf(err, 'Could not load your space.'));
       });
     return () => {
       cancelled = true;

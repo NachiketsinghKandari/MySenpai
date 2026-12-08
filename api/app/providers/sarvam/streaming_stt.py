@@ -61,6 +61,12 @@ class SarvamSTT:
         self._ws: websockets.WebSocketClientProtocol | None = None
         self._closed = False
 
+    @classmethod
+    def for_language(cls, settings: Settings, language: str) -> "SarvamSTT":
+        """Build with the registry's Sarvam code and mode for one language."""
+        profile = profile_for(language)
+        return cls(settings, language=profile.stt_sarvam, mode=profile.stt_mode)
+
     def _url(self) -> str:
         params = {
             "language_code": self.language,
