@@ -15,8 +15,8 @@ from typing import Any, Self
 import pytest
 
 from app.config import Settings
-from app.services import sarvam
-from app.services.sarvam import BUILD_TTS, LIVE_TTS, SarvamError, SarvamTTS
+from app.providers.sarvam import tts as sarvam_tts
+from app.providers.sarvam.tts import BUILD_TTS, LIVE_TTS, SarvamError, SarvamTTS
 from app.services.voice_catalog import language_code_for, pace_for, voice_for
 
 
@@ -75,7 +75,7 @@ def _patch_http(
         timeouts.append(timeout)
         return _FakeClient(responses, calls)
 
-    monkeypatch.setattr(sarvam.httpx, "AsyncClient", factory)
+    monkeypatch.setattr(sarvam_tts.httpx, "AsyncClient", factory)
     return calls, timeouts
 
 
@@ -85,7 +85,7 @@ def _patch_sleep(monkeypatch: pytest.MonkeyPatch) -> list[float]:
     async def fake_sleep(seconds: float) -> None:
         delays.append(seconds)
 
-    monkeypatch.setattr(sarvam.asyncio, "sleep", fake_sleep)
+    monkeypatch.setattr(sarvam_tts.asyncio, "sleep", fake_sleep)
     return delays
 
 

@@ -1,0 +1,48 @@
+"""The provider registry is the only place a provider is chosen."""
+
+from __future__ import annotations
+
+import pytest
+
+from app.config import Settings, VoiceConfigError
+from app.providers.base import SttRequest, TtsRequest
+from app.providers.registry import (
+    LIVE_STT,
+    LIVE_TTS,
+    build_live_stt,
+    build_live_tts,
+)
+
+
+def _settings() -> Settings:
+    return Settings(
+        _env_file=None,
+        sarvam_api_key="sarvam-test",
+        deepgram_api_key="deepgram-test",
+    )
+
+
+def test_live_registry_covers_every_configured_provider():
+    assert set(LIVE_STT) == {"sarvam", "deepgram"}
+    assert set(LIVE_TTS) == {"sarvam"}
+
+
+def test_each_registered_builder_constructs_a_live_service():
+    settings = _settings()
+    for provider in LIVE_STT:
+        stt = build_live_stt(
+            provider, SttRequest(language="mr", settings=settings)
+        )
+        assert stt is not None
+    tts = build_live_tts(
+        "sarvam", TtsRequest(language="mr", settings=settings)
+    )
+    assert tts is not None
+
+
+def test_an_unregistered_provider_is_a_config_error():
+    settings = _settings()
+    with pytest.raises(VoiceConfigError):
+        build_live_stt("browser", SttRequest(language="en", settings=settings))
+    with pytest.raises(VoiceConfigError):
+        build_live_tts("deepgram", TtsRequest(language="en", settings=settings))

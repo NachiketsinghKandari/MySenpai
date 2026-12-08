@@ -24,7 +24,7 @@ from sqlalchemy import select, update
 from .config import get_settings
 from .db import SessionLocal, init_db
 from .models import TTSAsset
-from .services.alignment import ALIGNMENT_VERSION, align_wav
+from .providers.deepgram.alignment import ALIGNMENT_VERSION, align_wav
 from .services.object_storage import get_object_storage
 from .services.tts_assets import _decode_wav, clip_duration_ms
 from .voice.marks import MarksError, WordMarks

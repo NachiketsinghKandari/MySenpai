@@ -11,30 +11,27 @@ from pipecat.pipeline.worker import (
     ProcessorUnusablePolicy,
 )
 from pipecat.processors.audio.vad_processor import VADProcessor
-from pipecat.services.sarvam.stt import SarvamRealtimeSTTService
-from pipecat.services.sarvam.tts import SarvamTTSService
 from pipecat.transcriptions.language import Language
 from pipecat.transports.websocket.fastapi import (
     FastAPIWebsocketParams,
     FastAPIWebsocketTransport,
 )
 from pipecat.workers.runner import WorkerRunner
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..config import VoiceConfigError, get_settings
 from ..db import get_db
 from ..deps import user_from_ws_token
-from ..models import Chapter, LearningSession, Question
-from ..services import voice_catalog
+from ..models import LearningSession
+from ..providers.base import SttRequest, TtsRequest
+from ..providers.registry import LIVE_STT, LIVE_TTS, build_live_stt, build_live_tts
 from ..services.audio_maintenance import save_recorded_audio
 from ..services.cost import SessionLedger
-from ..services.deepgram_stt import NonFinalizingDeepgramSTT, build_keyterms
-from ..tutor.language import LANGUAGES, profile_for
+from ..tutor.language import LANGUAGES
 from ..services.object_storage import get_object_storage
 from ..services.pipecat_json import MySenpaiFrameSerializer
-from ..services.pipecat_sarvam import CachedSarvamTTSService
 from ..services.pipecat_tutor import TutorProcessor, WebSocketTTSSink
+from ..voice.catalog import pace_for as voice_catalog_pace
 from ..voice.recorder import (
     MicMixTap,
     QuestionAudioMixer,
@@ -58,35 +55,6 @@ STT_LANGUAGES = {code: Language(p.stt_sarvam) for code, p in LANGUAGES.items()}
 DEEPGRAM_LANGUAGES = {
     code: Language(p.stt_deepgram) for code, p in LANGUAGES.items()
 }
-
-def _deepgram_keyterms(
-    db: Session,
-    session: LearningSession,
-    language: str,
-    settings,
-) -> list[str]:
-    """Chapter key points as Nova-3 keyterms.
-
-    English only: the terms are Latin-script and keyterm prompting is meant for
-    English on this path. Hinglish also uses en-IN, so it shares the terms.
-    """
-    if not settings.deepgram_keyterm or language not in {"en", "hinglish"}:
-        return []
-    if "nova-3" not in settings.deepgram_stt_model:
-        return []
-    chapter = db.get(Chapter, session.chapter_id)
-    points = [
-        point
-        for question in db.scalars(
-            select(Question).where(Question.chapter_id == session.chapter_id)
-        )
-        for point in (question.key_points or [])
-    ]
-    return build_keyterms(
-        chapter.title if chapter else None,
-        points,
-        settings.deepgram_keyterm_extra,
-    )
 
 
 async def _reject(websocket: WebSocket, message: str, code: int) -> None:
@@ -135,7 +103,7 @@ async def pipecat_voice_session(
         await _reject(websocket, str(exc), 4403)
         return
 
-    if tts_provider != "sarvam" or stt_provider not in {"sarvam", "deepgram"}:
+    if tts_provider not in LIVE_TTS or stt_provider not in LIVE_STT:
         db.close()
         logger.error(
             "Rejected voice session %s: resolved tts=%s stt=%s",
@@ -153,7 +121,7 @@ async def pipecat_voice_session(
         stt_provider,
         tts_provider,
         settings.vad_provider,
-        voice_catalog.pace_for(language, settings),
+        voice_catalog_pace(language, settings),
     )
 
     await websocket.accept()
@@ -177,66 +145,19 @@ async def pipecat_voice_session(
         ),
     )
 
-    stt_mode = profile_for(language).stt_mode
+    stt = build_live_stt(
+        stt_provider,
+        SttRequest(language=language, settings=settings, db=db, session=session),
+    )
 
-    if stt_provider == "deepgram":
-        stt_options: dict = {
-            "model": settings.deepgram_stt_model,
-            "language": DEEPGRAM_LANGUAGES.get(language, Language.EN_IN),
-            "interim_results": True,
-            "punctuate": True,
-            "smart_format": True,
-            "endpointing": settings.deepgram_endpointing_ms,
-        }
-        keyterms = _deepgram_keyterms(db, session, language, settings)
-        if keyterms:
-            stt_options["keyterm"] = keyterms
-            logger.info("Deepgram keyterms for %s: %d", session_id, len(keyterms))
-        stt = NonFinalizingDeepgramSTT(
-            api_key=settings.deepgram_api_key or "",
-            sample_rate=16000,
-            filler_words=settings.deepgram_filler_words,
-            settings=NonFinalizingDeepgramSTT.Settings(**stt_options),
-        )
-    else:
-        stt = SarvamRealtimeSTTService(
-            api_key=settings.sarvam_api_key or "",
-            endpointing="vad",
-            settings=SarvamRealtimeSTTService.Settings(
-                language=STT_LANGUAGES[language],
-                stream_type="fast",
-                mode=stt_mode,
-                silence_duration_ms=settings.sarvam_stt_silence_ms,
-                min_speech_duration_ms=settings.vad_min_speech_ms,
-            ),
-        )
-
-    tts_options = {
-        "api_key": settings.sarvam_api_key or "",
-        "sample_rate": 24000,
-        "settings": SarvamTTSService.Settings(
-            model=settings.sarvam_tts_model,
-            voice=voice_catalog.voice_for(language, settings.sarvam_tts_speaker),
-            language=voice_catalog.language_code_for(
-                language, settings.sarvam_tts_language
-            ),
-            pace=voice_catalog.pace_for(language, settings),
-            min_buffer_size=30,
-            max_chunk_length=150,
-            enable_preprocessing=True,
-        ),
-    }
     # The cache lives inside the TTS service. It has to: Pipecat's TTSService
     # queues any TTS frames arriving from upstream into an audio context that
     # only it plays, so a separate processor in front of it would emit audio
     # into a void. With the cache off it is a pass-through that still counts
     # characters for the cost ledger.
-    tts = CachedSarvamTTSService(
-        **tts_options,
-        app_settings=settings,
-        language=language,
-        ledger=ledger,
-        enabled=settings.tts_cache_enabled,
+    tts = build_live_tts(
+        tts_provider,
+        TtsRequest(language=language, settings=settings, ledger=ledger),
     )
 
     vad = VADProcessor(vad_analyzer=create_vad(settings))

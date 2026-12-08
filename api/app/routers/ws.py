@@ -42,7 +42,7 @@ from ..services.dialogue import (
 )
 from ..services.lesson_completion import finalize_lesson
 from ..services.readback import settle_readback
-from ..services.sarvam import SarvamError, SarvamSTT, SarvamTTS
+from ..providers.sarvam import SarvamError, SarvamSTT, SarvamTTS
 from ..services.text import merge_transcript
 from ..services.tts_assets import lookup_clip
 from ..voice.origin import origin_allowed

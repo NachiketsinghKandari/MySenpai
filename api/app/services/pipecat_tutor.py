@@ -57,7 +57,7 @@ from ..services.dialogue import (
     spoken_points,
 )
 from ..services.lesson_completion import finalize_lesson
-from ..services.alignment import ALIGNMENT_VERSION
+from ..providers.deepgram.alignment import ALIGNMENT_VERSION
 from ..services.pipecat_frames import (
     TutorEndFrame,
     TutorHintFrame,

@@ -33,9 +33,9 @@ from sqlalchemy.exc import IntegrityError
 from ..config import Settings
 from ..db import SessionLocal
 from ..models import TTSAsset, new_id
-from .alignment import ALIGNMENT_VERSION, ENVELOPE_VERSION, align_wav
+from ..providers.deepgram.alignment import ALIGNMENT_VERSION, ENVELOPE_VERSION, align_wav
 from .object_storage import ObjectStorage, get_object_storage
-from .sarvam import BUILD_TTS, SarvamError, SarvamTTS
+from ..providers.sarvam import BUILD_TTS, SarvamError, SarvamTTS
 from ..voice.speech_text import pause_parts
 from ..voice.catalog import language_code_for, pace_for, voice_for
 from ..voice.marks import MarksError, WordMark, WordMarks, normalize_text

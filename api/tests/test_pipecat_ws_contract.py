@@ -10,16 +10,21 @@ from __future__ import annotations
 import inspect
 from uuid import uuid4
 
+from app.providers import registry
+from app.providers.sarvam import live_tts
 from app.routers import pipecat_ws
-from app.services import pipecat_sarvam
 
 
 def test_pipecat_sarvam_classes_are_not_defined_in_router():
-    """Recovery and cache composition live in the service, not the router."""
+    """Recovery and cache composition live in the provider, not the router."""
     source = inspect.getsource(pipecat_ws)
     assert "class RecoveringSarvamTTSService" not in source
     assert "class CachedSarvamTTSService" not in source
-    assert pipecat_ws.CachedSarvamTTSService is pipecat_sarvam.CachedSarvamTTSService
+    # The router asks the registry for a service instead of branching on the
+    # provider name; the class itself lives under providers/sarvam.
+    assert pipecat_ws.build_live_tts is registry.build_live_tts
+    assert not hasattr(pipecat_ws, "CachedSarvamTTSService")
+    assert live_tts.CachedSarvamTTSService.__name__ == "CachedSarvamTTSService"
 
 
 def _create_session(client, headers) -> str:

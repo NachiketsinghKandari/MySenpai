@@ -15,9 +15,30 @@ from urllib.parse import urlencode
 import websockets
 
 from ...config import Settings
+from ...tutor.language import profile_for
+from ..base import SttRequest
 from .base import STT_URL, SarvamError
 
 EventHandler = Callable[[dict], Awaitable[None]]
+
+
+def build_live(request: SttRequest):
+    """The Pipecat Sarvam realtime service for one session language."""
+    from pipecat.services.sarvam.stt import SarvamRealtimeSTTService
+    from pipecat.transcriptions.language import Language
+
+    profile = profile_for(request.language)
+    return SarvamRealtimeSTTService(
+        api_key=request.settings.sarvam_api_key or "",
+        endpointing="vad",
+        settings=SarvamRealtimeSTTService.Settings(
+            language=Language(profile.stt_sarvam),
+            stream_type="fast",
+            mode=profile.stt_mode,
+            silence_duration_ms=request.settings.sarvam_stt_silence_ms,
+            min_speech_duration_ms=request.settings.vad_min_speech_ms,
+        ),
+    )
 
 
 class SarvamSTT:
@@ -134,4 +155,4 @@ class SarvamSTT:
             self._ws = None
 
 
-__all__ = ["EventHandler", "SarvamSTT"]
+__all__ = ["EventHandler", "SarvamSTT", "build_live"]

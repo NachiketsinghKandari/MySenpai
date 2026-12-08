@@ -13,10 +13,10 @@ from ..config import Settings, get_settings
 from ..db import get_db
 from ..deps import AudioUser
 from ..models import Question
-from ..services.deepgram_tts import DeepgramTTS, DeepgramTTSError
+from ..providers.deepgram.tts import DeepgramTTS, DeepgramTTSError
 from ..services.dialogue import question_text
 from ..tutor.language import LANGUAGES
-from ..services.sarvam import SarvamError, SarvamTTS
+from ..providers.sarvam import SarvamError, SarvamTTS
 from ..voice.speech_text import pause_parts
 from ..services.tts_assets import TTSClip, lookup_clip
 from ..voice.marks import MarksError, WordMarks, normalise_marks
