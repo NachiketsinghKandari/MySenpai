@@ -16,14 +16,12 @@ from __future__ import annotations
 import re
 from collections.abc import Sequence
 
-from .marks import WordMarks
-
+from .marks import ENVELOPE_VERSION, WordMarks
 FRAME_MS = 20.0
 MIN_CLIP_MS = 400.0
 MIN_SPAN_MS = 240.0
 MIN_REGION_MS = 60.0
 MERGE_GAP_MS = 70.0
-ENVELOPE_VERSION = "envelope-v1"
 
 
 def speech_weight(word: str) -> float:

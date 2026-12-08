@@ -14,20 +14,11 @@ from __future__ import annotations
 
 from typing import Any
 
-from ..language import authored_field, profile_for
+from ..language.registry import hint_text, prompt_text
 from app.tutor.text import normalize
 
-
-def prompt_text(question: Any, language: str = "en") -> str:
-    """The question in the language the child hears."""
-    profile = profile_for(language)
-    return authored_field(question, profile.prompt_field, language)
-
-
-def hint_text(question: Any, language: str = "en") -> str:
-    """The authored hint in the same language as the question."""
-    profile = profile_for(language)
-    return authored_field(question, profile.hint_field, language)
+# `prompt_text` and `hint_text` live with the language profile; re-exported
+# here because question content is the tutor's one typed view of a question.
 
 
 def chunk_index(question: Any) -> dict[str, dict]:

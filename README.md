@@ -155,7 +155,7 @@ turns, or the correction budget was spent, the same card becomes a read-along: t
 child says the answer once more, and an incomplete repeat closes the question for
 practice. A 20-second cap means a silent child never leaves the lesson sitting on
 an open read-along. The policy is pure and lives in
-`api/app/services/lesson_policy.py`; the tutor only executes it.
+`api/app/tutor/pedagogy/policy.py`; the tutor only executes it.
 
 **Changing question content.** Authored questions carry `origin` and
 `content_version`. `sync_authored_questions()` runs from `init_db()` and updates
@@ -328,11 +328,13 @@ the prompt-lab history.
    `api/.env.example` to `api/.env` and fill the specific block you need.
 4. **Keep provider defaults on `auto`.** A forced provider without a key is a
    startup error by design.
-5. **Where things live.** `api/app/services/pipecat_tutor.py` is the turn
-   loop, `api/app/services/dialogue.py` grades, `api/app/services/coaching.py`
-   is the deterministic ladder and the continuation, `api/app/services/languages.py`
-   is the one language registry (voice, STT codes, prompt field, punctuation,
-   copy), `app/src/pages/RecitePage.tsx` is the student voice surface,
+5. **Where things live.** `api/app/tutor/engine/processor.py` is the turn
+   loop, `api/app/tutor/pedagogy/dialogue.py` grades,
+   `api/app/tutor/pedagogy/coaching.py` is the deterministic ladder and the
+   continuation, `api/app/tutor/language/` is the one language registry (one
+   data module per language), `api/app/providers/` owns Sarvam and Deepgram,
+   `api/app/voice/` owns marks, VAD, the speech gate and the stored-clip cache,
+   `app/src/pages/RecitePage.tsx` is the student voice surface,
    `app/src/styles.css` and `app/src/learn.css` are the design system. The
    pipeline diagram is `docs/architecture.md`. UI changes follow `AGENTS.md`.
 6. **Before calling it finished:** `./scripts/gate.sh` (pyflakes, backend

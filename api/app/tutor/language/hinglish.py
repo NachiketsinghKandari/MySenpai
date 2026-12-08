@@ -35,6 +35,7 @@ PROFILE = LanguageProfile(
     prompt_field="prompt_hinglish",
     hint_field="hint_hinglish",
     terminal=".",
+    conjunction="aur",
     copy=COPY,
 )
 

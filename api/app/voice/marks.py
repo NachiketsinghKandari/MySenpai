@@ -44,6 +44,10 @@ SCHEMA_VERSION = 2
 UNIT = "ms"
 EPOCH = "clip"
 END_BOUNDARY = "exclusive"
+# These identify how a clip's marks were produced. They describe the marks
+# envelope, not the vendor that produced it, so they live with the schema.
+ALIGNMENT_VERSION = "stt-nova3-v1"
+ENVELOPE_VERSION = "envelope-v1"
 MAX_START_OVERSHOOT_MS = 20
 MAX_REPAIR_SHIFT_MS = 200
 ZERO_LENGTH_REPAIR_MS = 60

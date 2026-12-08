@@ -1,5 +1,9 @@
 # PRD 001 — Consolidate the Sarvam provider boundary
 
+> Historical record. The tree moved in December 2026: provider modules now live
+> under `api/app/providers/<vendor>/`, not `api/app/services/`. The decisions
+> and the two-client finding below still stand; read paths accordingly.
+
 **Status:** ready for implementation  
 **Branch:** `feat/voice-cost-pipeline`  
 **Date:** 2026-12-07  

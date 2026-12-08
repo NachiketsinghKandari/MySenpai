@@ -15,12 +15,32 @@ object.
 | 1 Delete junk | done | `LiveCoach`, dead copy keys, `cue_of`, `complete_message`, `tutor_name` attr, dead config, unused readback/reveal helpers |
 | 2 One 2.0 s pause | done | both providers accumulate finals; `_decide_pending` is the single nudge-or-grade decision; fast path and `transcript_looks_complete` deleted |
 | 3 Slice the answer clip | done | `continuation_span`, `slice_pcm`, `play_clip`; aligned marks only, live speech fallback |
-| 4 Language profiles | partial | `services/languages.py` is the one registry; six tables now derive from it; `pause_parts` splits on `।`. The `Tutor`/`TutorOut`/`Say` object split and `VoiceRunner` retirement are **not** done. |
+| 4 Language profiles | partial | `tutor/language/` is the one registry (one data module per language); `VOICE_LANGUAGES`, the catalog, STT maps, aligner, read-back voices and `natural_list` derive from it; `pause_parts` splits on `।`. The `Tutor`/`TutorOut`/`Say` object split and `VoiceRunner` retirement are **not** done. |
 | 5 Core extraction | not started | `tutor_core.py` would need the turn-taking rewrite that Phase 4 deferred. |
 
 The pause/overlap/language work is the user-visible simplification. The object split and the
 ~266-line core remain the architecture branch; they are behaviour-neutral and deserve their own
 change with the 586-test suite as the guard.
+
+### Folder migration (8 Dec 2026)
+
+The flat `api/app/services/` package (39 files) is gone. Paths in the phase lists below are
+historical; the current tree is:
+
+```
+api/app/
+  tutor/       engine/processor.py, pedagogy/, session/, language/, text.py
+  providers/   sarvam/{base,stt,tts,live_tts}.py, deepgram/{stt,tts,alignment}.py, registry.py
+  voice/       marks, timing, speech_text, vad, gate, origin, recorder, catalog, assets, cached
+  core/        access, cost
+  platform/    llm, storage
+  content/     materials
+  routers/     HTTP and websocket transport
+```
+
+`services/` no longer exists. Adding a provider is a `providers/<vendor>/` module plus one
+`providers/registry.py` entry; adding a language is `tutor/language/<code>.py` plus one registry
+entry. See `docs/architecture.md`.
 
 ## Decisions
 

@@ -38,6 +38,8 @@ class LanguageProfile:
     prompt_field: str
     hint_field: str
     terminal: str
+    # The conjunction for a spoken list ("a and b").
+    conjunction: str = "and"
     copy: dict[str, str] = field(default_factory=dict)
 
 

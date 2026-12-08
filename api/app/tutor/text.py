@@ -10,6 +10,8 @@ import re
 import unicodedata
 from functools import lru_cache
 
+from .language.registry import profile_for
+
 # Used by phrase matching. Deliberately small: adding words here makes the
 # 75% token overlap looser and would change what counts as a landed point.
 STOPWORDS = {
@@ -292,21 +294,13 @@ def merge_transcript(committed: str, interim: str) -> str:
     return f"{committed} {interim}"
 
 
-_CONJUNCTIONS = {
-    "en": "and",
-    "hinglish": "aur",
-    "hi": "और",
-    "mr": "आणि",
-}
-
-
 def natural_list(items: list[str], language: str = "en") -> str:
     clean = [item.strip() for item in items if item and item.strip()]
     if not clean:
         return ""
     if len(clean) == 1:
         return clean[0]
-    conjunction = _CONJUNCTIONS.get((language or "en").strip().lower(), "and")
+    conjunction = profile_for(language).conjunction
     if len(clean) == 2:
         return f"{clean[0]} {conjunction} {clean[1]}"
     return f"{', '.join(clean[:-1])}, {conjunction} {clean[-1]}"

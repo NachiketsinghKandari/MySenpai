@@ -33,12 +33,19 @@ from sqlalchemy.exc import IntegrityError
 from app.config import Settings
 from app.db import SessionLocal
 from app.models import TTSAsset, new_id
-from ..providers.deepgram.alignment import ALIGNMENT_VERSION, ENVELOPE_VERSION, align_wav
+from ..providers.deepgram.alignment import align_wav
+from .marks import (
+    ALIGNMENT_VERSION,
+    ENVELOPE_VERSION,
+    MarksError,
+    WordMark,
+    WordMarks,
+    normalize_text,
+)
+from .speech_text import pause_parts
 from app.platform.storage import ObjectStorage, get_object_storage
 from ..providers.sarvam import BUILD_TTS, SarvamError, SarvamTTS
-from .speech_text import pause_parts
 from .catalog import language_code_for, pace_for, voice_for
-from .marks import MarksError, WordMark, WordMarks, normalize_text
 from .timing import word_spans
 
 logger = logging.getLogger(__name__)

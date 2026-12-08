@@ -52,11 +52,12 @@ This is the canonical list; `SKILL.md` points here rather than restating it.
   (`styles.css`, `learn.css`, `mobile.css`, `recite-mobile.css`, `student-mobile.css`,
   `teacher-mobile.css`, `install.css`). No single stylesheet holds the design; `learn.css` holds
   the `--lamp-*` tokens.
-- `api/` — FastAPI, SQLite/Turso. The voice path is `routers/pipecat_ws.py` →
-  `services/pipecat_tutor.py` (turn loop) → `services/dialogue.py` (grading) →
-  `services/coaching.py` (ladder/continuation) → `services/cached_tts.py` (stored
-  clips). One language profile lives in `services/languages.py`; see
-  `docs/architecture.md` for the diagram.
+- `api/` — FastAPI, SQLite/Turso. The voice path is
+  `routers/pipecat_ws.py` → `tutor/engine/processor.py` (turn loop) →
+  `tutor/pedagogy/dialogue.py` (grading) → `tutor/pedagogy/coaching.py`
+  (ladder/continuation) → `voice/cached.py` (stored clips). One language profile
+  per language lives in `tutor/language/`; external vendors live in
+  `providers/`; see `docs/architecture.md` for the diagram.
 - All 13 pages in `app/src/pages/` are lazy-imported by `app/src/App.tsx`; there are no legacy
   pages. Routes: `/login`, `/signup`, `/join`, `/join/:token`, `/`, `/learn/:chapterId`,
   `/recite/:chapterId`, `/report/session/:id`, `/upload`, `/teacher`, `/teacher/upload`,

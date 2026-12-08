@@ -6,17 +6,34 @@ is an adapter around that.
 ```
 browser mic (AEC on)
   → FastAPI websocket transport         api/app/routers/pipecat_ws.py
-  → VAD (Silero)                        api/app/services/vad.py
-  → speech gate (drop silence + echo)   api/app/services/speech_gate.py
-  → STT (Deepgram or Sarvam)            pipecat services
-  → TutorProcessor                      api/app/services/pipecat_tutor.py
-      ├─ SessionWriter (DB shell)       api/app/services/session_writer.py
-      ├─ dialogue.evaluate_answer       api/app/services/dialogue.py
-      ├─ coaching ladder/continuation   api/app/services/coaching.py
-      └─ lesson policy / completion     api/app/services/lesson_policy.py
-  → CachedSpeechMixin (L1 PCM cache)    api/app/services/cached_tts.py
-  → WebSocketTTSSink → browser          api/app/services/pipecat_tutor.py
+  → VAD (Silero)                        api/app/voice/vad.py
+  → speech gate (drop silence + echo)   api/app/voice/gate.py
+  → STT (Deepgram or Sarvam)            api/app/providers/{deepgram,sarvam}/stt.py
+  → TutorProcessor                      api/app/tutor/engine/processor.py
+      ├─ SessionWriter (DB shell)       api/app/tutor/session/writer.py
+      ├─ dialogue.evaluate_answer       api/app/tutor/pedagogy/dialogue.py
+      ├─ coaching ladder/continuation   api/app/tutor/pedagogy/coaching.py
+      └─ lesson policy / completion     api/app/tutor/pedagogy/policy.py
+  → CachedSpeechMixin (L1 PCM cache)    api/app/voice/cached.py
+  → WebSocketTTSSink → browser          api/app/tutor/engine/processor.py
 ```
+
+## Package map
+
+| Package | Owns |
+|---|---|
+| `app/tutor/` | the turn engine, pedagogy, session persistence, language profiles, text helpers |
+| `app/providers/` | one package per vendor (`sarvam/`, `deepgram/`) plus the live builder registry |
+| `app/voice/` | word marks/timing, speech text, VAD, gate, recorder, catalog, clip assets, L1 cache |
+| `app/core/` | authorization and the session cost ledger |
+| `app/platform/` | the LLM client and object storage |
+| `app/content/` | chapter material ingestion |
+| `app/routers/` | HTTP and websocket transport |
+
+Adding a provider is a new `providers/<vendor>/` module plus one entry in
+`providers/registry.py`. Adding a language is a new `tutor/language/<code>.py`
+profile plus one entry in `tutor/language/registry.py`; `VOICE_LANGUAGES`, the
+voice catalog, the STT maps and the aligner derive from it.
 
 ## Where a decision lives
 
@@ -48,8 +65,9 @@ segment; the local VAD has the last word on whether the child is still speaking.
 
 ## One language registry
 
-`api/app/services/languages.py` holds one frozen `LanguageProfile` per routable
-language (`VOICE_LANGUAGES`). It is data, not a subclass:
+`api/app/tutor/language/` holds one frozen `LanguageProfile` per routable
+language (`VOICE_LANGUAGES`, derived from the registry). It is data, not a
+subclass:
 
 | Field | Example (`mr`) |
 |---|---|
@@ -60,14 +78,16 @@ language (`VOICE_LANGUAGES`). It is data, not a subclass:
 | `readback_provider`, `readback_voice` | `sarvam`, `flux-pooja-mr` |
 | `prompt_field`, `hint_field` | `prompt_mr`, `hint_mr` |
 | `terminal` | `।` (`.` for Roman-script languages) |
+| `conjunction` | `आणि` (`and` in English) |
 | `copy` | authored `greet`, `complete`, `stop`, `next_question`, … |
 
-`voice_catalog`, the live STT maps, the aligner, the Deepgram read-back voices,
-the one-shot read-back route, `question_content` and `recast` all derive from
-this registry, so a voice and its cache key cannot disagree. Only two branches
-remain language-shaped: which authored prompt/hint field is read, and the
-terminal mark. If a language later needs different *logic* (morphology, a
-different LLM policy), add a strategy to the profile; do not subclass the tutor.
+`voice/catalog.py`, the live STT maps, the aligner, the Deepgram read-back
+voices, the one-shot read-back route, `tutor/pedagogy/content.py` and
+`tutor/pedagogy/recast.py` all derive from this registry, so a voice and its
+cache key cannot disagree. Only two branches remain language-shaped: which
+authored prompt/hint field is read, and the terminal mark. If a language later
+needs different *logic* (morphology, a different LLM policy), add a strategy to
+the profile; do not subclass the tutor.
 
 ## Stored speech
 

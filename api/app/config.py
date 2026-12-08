@@ -3,7 +3,12 @@ from functools import lru_cache
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-VOICE_LANGUAGES = ("en", "hi", "hinglish", "mr")
+from .tutor.language import LANGUAGES
+
+# The routable languages are the language registry's keys. Adding a language is
+# one profile module plus one entry in `tutor/language/registry.py`; every
+# provider map and the voice catalog derive from it.
+VOICE_LANGUAGES = tuple(LANGUAGES)
 STT_CHOICES = ("auto", "deepgram", "sarvam", "browser")
 TTS_CHOICES = ("auto", "sarvam", "browser")
 

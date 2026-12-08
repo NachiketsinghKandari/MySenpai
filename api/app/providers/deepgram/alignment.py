@@ -24,14 +24,19 @@ import httpx
 
 from ...config import Settings
 from ...tutor.language import LANGUAGES
-from ...voice.marks import MarksError, WordMark, WordMarks, normalize_text
+from ...voice.marks import (
+    ALIGNMENT_VERSION,
+    ENVELOPE_VERSION,
+    MarksError,
+    WordMark,
+    WordMarks,
+    normalize_text,
+)
 from ...voice.timing import _distribute
 
 logger = logging.getLogger(__name__)
 
 LISTEN_URL = "https://api.deepgram.com/v1/listen"
-ALIGNMENT_VERSION = "stt-nova3-v1"
-ENVELOPE_VERSION = "envelope-v1"
 
 # English chapters use the Hinglish companion voice (hi-IN), so the audio is
 # Indian classroom English rather than a pure en-IN clip. Explicit en-IN

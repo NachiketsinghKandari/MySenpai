@@ -57,7 +57,7 @@ from ..pedagogy.dialogue import (
     spoken_points,
 )
 from ..pedagogy.completion import finalize_lesson
-from app.providers.deepgram.alignment import ALIGNMENT_VERSION
+from app.voice.marks import ALIGNMENT_VERSION
 from ..session.frames import (
     TutorEndFrame,
     TutorHintFrame,
