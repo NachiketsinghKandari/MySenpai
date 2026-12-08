@@ -39,11 +39,11 @@ from ..services.coaching import (
     advance_message,
     copy_for,
     decide,
+    expected_continuation,
     is_next_request,
     is_stop_request,
     needs_practice_message,
     nudge_budget,
-    remaining_message,
     silence_may_advance,
 )
 from ..services.comparison_coach import check_comparison_mistake
@@ -97,61 +97,6 @@ _BARGE_WORDS = {
     "nahi",
     "arre",
 }
-
-# Words a child rarely ends a finished thought on. If a transcript stops here,
-# the confirmation window stays long: the thought is visibly unfinished.
-_TRAILING_OPEN_WORDS = {
-    "a",
-    "an",
-    "and",
-    "are",
-    "as",
-    "at",
-    "because",
-    "but",
-    "by",
-    "for",
-    "from",
-    "if",
-    "in",
-    "into",
-    "is",
-    "it",
-    "its",
-    "like",
-    "of",
-    "on",
-    "or",
-    "so",
-    "than",
-    "that",
-    "the",
-    "then",
-    "to",
-    "uh",
-    "um",
-    "was",
-    "were",
-    "which",
-    "while",
-    "with",
-}
-
-
-def transcript_looks_complete(text: str) -> bool:
-    """True when a partial reads like a finished thought, not a mid-clause.
-
-    Deepgram's interims often carry no punctuation, so this uses the only
-    signal available: enough words, ending on something other than a
-    conjunction, preposition or filler. It is a latency hint, never a grade.
-    """
-    words = normalize(text).split()
-    if len(words) < 5:
-        return False
-    # Only the last two words matter: "for making food" is a finished thought
-    # even though "for" appears inside it, while "in which plants" is not.
-    return not any(word in _TRAILING_OPEN_WORDS for word in words[-2:])
-
 
 def same_turn_text(candidate: str, graded: str) -> bool:
     """True when ``candidate`` is the same child turn as ``graded``.
@@ -380,7 +325,7 @@ class TutorProcessor(SessionWriter, FrameProcessor):
         self._vad_was_echo = False
         # A mid-answer pause gets one deterministic nudge; it never grades or
         # advances the question.
-        self._nudge_task: asyncio.Task | None = None
+        self._coach_task: asyncio.Task | None = None
         self._last_coach_line = ""
         self._last_coach_at = 0.0
         self._pause_nudge_at = 0.0
@@ -809,15 +754,9 @@ class TutorProcessor(SessionWriter, FrameProcessor):
         await self.push_frame(InterruptionFrame(), FrameDirection.DOWNSTREAM)
         return True
 
-    # -- live coaching ----------------------------------------------------
-
-    def _cancel_pause_nudge(self) -> None:
-        if self._nudge_task:
-            self._nudge_task.cancel()
-            self._nudge_task = None
+    # -- pause nudge ------------------------------------------------------
 
     def _reset_pause_nudge(self, question_id: str | None) -> None:
-        self._cancel_pause_nudge()
         self._coach_question_id = question_id
         self._last_coach_line = ""
         self._last_coach_at = 0.0
@@ -830,17 +769,6 @@ class TutorProcessor(SessionWriter, FrameProcessor):
         self._last_student_text = ""
         self._graded_turn_text = ""
         self._graded_turn_at = 0.0
-
-    def _schedule_pause_nudge(self, partial: str) -> None:
-        # No words, no nudge. Silence is the idle coach's job; a pause nudge
-        # with an empty transcript would name a missing part the child has not
-        # even attempted, and a one-word "okay" is not a stall.
-        if self.finished or count_words(partial) < get_settings().pause_nudge_min_words:
-            return
-        self._cancel_pause_nudge()
-        self._nudge_task = asyncio.create_task(self._run_pause_nudge(partial))
-
-
 
     async def _check_comparison_pause(self, question: Question, heard: str) -> None:
         """Correct a wrongly stated comparison point, or say nothing.
@@ -905,54 +833,36 @@ class TutorProcessor(SessionWriter, FrameProcessor):
         )
         await self.speak(line, echo_reference=False, pause_s=0.3)
 
-    async def _run_pause_nudge(self, partial: str) -> None:
-        task = asyncio.current_task()
-        try:
-            await self._run_pause_nudge_body(partial)
-        except asyncio.CancelledError:
-            raise
-        except Exception:
-            # Never let a coach failure die as an unretrieved task exception.
-            logger.exception("Live coach failed")
-        finally:
-            # Keep the task reachable for the whole body. Clearing it as soon
-            # as the timer woke meant a grade could no longer stop a nudge that
-            # was still in flight, and the child heard the hint *and* the
-            # verdict for the same turn.
-            if self._nudge_task is task:
-                self._nudge_task = None
+    async def _run_pause_nudge_body(self, partial: str) -> bool:
+        """At the turn deadline, answer a mid-answer pause or let it grade.
 
-    async def _run_pause_nudge_body(self, partial: str) -> None:
-        """A mid-answer pause gets one short line or none at all.
+        Returns True when the pause was handled (a nudge or a comparison
+        correction was spoken, or a comparison is deliberately left open) and
+        the caller must not grade yet. Returns False when there is nothing
+        useful to say, so the caller grades the turn.
 
-        For a normal recall answer this is deliberately deterministic: no
-        "let's build it together", no restarting the explanation, and no
-        repeated line. It never grades the turn or advances the question.
+        For a normal recall answer this is deterministic: no "let's build it
+        together", no restarting the explanation, and no repeated line. It
+        never grades the turn or advances the question.
 
         A comparison is the exception. The child may take either side first, so
         a point that is not said yet is not a gap to name. The comparison coach
         is the only model call on that pause, and it speaks only to correct a
         point the child just stated wrongly.
         """
-        try:
-            await asyncio.sleep(max(0.2, get_settings().pause_nudge_s))
-        except asyncio.CancelledError:
-            return
         if (
             self.finished
             or self.session.status != "active"
             or self._assistant_speaking
             or self._vad_speaking
         ):
-            return
+            return False
         current = self._current()
         if not current:
-            return
+            return False
         question, progress = current
         if self._coach_question_id != question.id:
             self._reset_pause_nudge(question.id)
-        if time.monotonic() - self._last_coach_at < get_settings().pause_nudge_cooldown_s:
-            return
 
         heard = merge_transcript(self._pending_stt, self._last_interim or partial)
         landed = list(progress.landed_labels or [])
@@ -960,39 +870,42 @@ class TutorProcessor(SessionWriter, FrameProcessor):
             if label not in landed:
                 landed.append(label)
         missing = [label for label in chunk_labels(question) if label not in landed]
-        comparison = is_comparison_question(question)
+        if not missing:
+            # Every point is already said. Let the final turn close it; asking
+            # for a retell over a pause is a nag.
+            return False
         # A comparison gets the comparison coach: it is the only model call on
         # this pause, and it decides whether a point was stated *wrongly*. A
         # comparison point that has not been said yet is not a mistake, so the
-        # deterministic missing-point nudge must never run.
-        if comparison:
+        # deterministic missing-point nudge must never run. Either way the
+        # answer stays open, so the same fragment is not graded as a turn.
+        if is_comparison_question(question):
             await self._check_comparison_pause(question, heard)
-            return
-        if not missing:
-            # Every point is already said. Stay quiet and let the final turn
-            # close it; asking for a retell over a pause is a nag.
-            return
+            return True
+        # Only a fragment on the answer's track gets the overlap. A complete
+        # answer (the continuation is empty) or an off-track one is graded;
+        # that is where the verdict and the next point belong. This is the
+        # plan's single rule: continuation and not complete -> nudge, else
+        # grade.
+        line = expected_continuation(question, heard, language=self.session.language)
+        if not line:
+            return False
+        if count_words(heard) < get_settings().pause_nudge_min_words:
+            # A breath or a single word is not a stall; grade it normally so
+            # the too-short path gives the child the point's own words.
+            return False
+        if time.monotonic() - self._last_coach_at < get_settings().pause_nudge_cooldown_s:
+            return False
         first_key = (missing[0], len(landed))
         now = time.monotonic()
         if self._nudge_key == first_key and now - self._nudge_at < 20:
-            # This exact gap was named moments ago. A shorter wording of the
-            # same ask is still the same ask.
-            return
-        line = remaining_message(
-            question,
-            landed=landed,
-            missing=missing,
-            language=self.session.language,
-            attempts=progress.attempts,
-            heard=heard,
-        )
-        if not line:
-            return
+            # This exact gap was named moments ago. Grade now instead of
+            # repeating the same ask in different words.
+            return False
         if normalize(line) in self._said_lines:
-            # Do not nag with a sentence this question already used.
-            return
+            return False
         if self._vad_speaking or self._assistant_speaking or self.lock.locked():
-            return
+            return False
 
         pause_ms = max(0, int((time.monotonic() - self._last_interim_at) * 1000))
         self._last_coach_at = time.monotonic()
@@ -1000,16 +913,12 @@ class TutorProcessor(SessionWriter, FrameProcessor):
         self._pause_nudge_at = time.monotonic()
         self._nudge_key = first_key
         self._nudge_at = self._pause_nudge_at
-        # The nudge is answering this pause, so the delayed Deepgram commit
-        # must not grade it as the child's turn.
-        self._cancel_pending_timer()
         await self._run_db(lambda: self._record_pause_nudge(question, line, pause_ms))
         if self._vad_speaking or self._assistant_speaking or self.lock.locked():
             # The child resumed, or a reply started, during the DB round trip.
-            # Do not talk over them. A grade holding the lock already has the
-            # turn; a second hint for the same pause would land as the verdict.
+            # Do not talk over them; let the grade path take the turn.
             logger.info("Skipped pause nudge: speech resumed.")
-            return
+            return False
         logger.info(
             "pause nudge question=%s pause=%dms say=%r",
             question.id,
@@ -1017,6 +926,7 @@ class TutorProcessor(SessionWriter, FrameProcessor):
             line,
         )
         await self.speak(line, echo_reference=False, pause_s=0.3)
+        return True
 
     async def handle_student_text(self, text: str, source: str = "sarvam") -> None:
         if self.session.status != "active" or self.finished:
@@ -1108,9 +1018,6 @@ class TutorProcessor(SessionWriter, FrameProcessor):
         # Anything that reaches the grader invalidates a confirmation that was
         # armed for an earlier fragment of this turn.
         self._grade_epoch += 1
-        # A grade is starting, so a pause nudge armed for the same pause must
-        # not speak: the child gets Tara's verdict, not a hint and a verdict.
-        self._cancel_pause_nudge()
         started_at = time.monotonic()
         self._cancel_idle()
 
@@ -1187,10 +1094,6 @@ class TutorProcessor(SessionWriter, FrameProcessor):
             if result.trap:
                 await self.send({"type": "trap", "trap": result.trap})
             await self.send({"type": "thinking"})
-            # If the pause nudge already named the missing part, do not
-            # repeat it when the final transcript lands. Traps, corrections,
-            # completions and forced advances still get their own line.
-            recent_nudge = time.monotonic() - self._pause_nudge_at < 2.5
             # Repeating a near miss must still get a correction. The first
             # correction may be the point's words already, so the repeat is
             # intentional rather than a loop.
@@ -1211,13 +1114,7 @@ class TutorProcessor(SessionWriter, FrameProcessor):
             )
             if same_as_last:
                 logger.info("Skipped repeated line: %r", result.assistant_text[:60])
-            elif (
-                result.trap
-                or result.pending_label
-                or result.complete
-                or result.advance
-                or not recent_nudge
-            ):
+            elif result.assistant_text:
                 if result.stage == "followup" and result.meta.get("follow_up"):
                     # Speak two compiled clips instead of one uncached
                     # concatenation: the verdict and the follow-up intro.
@@ -1273,7 +1170,6 @@ class TutorProcessor(SessionWriter, FrameProcessor):
         self._assistant_speaking = True
         self._assistant_started_at = time.monotonic()
         self._cancel_playback_end()
-        self._cancel_pause_nudge()
         self._cancel_idle()
         notify = getattr(self, "on_speaking_changed", None)
         if notify:
@@ -1752,7 +1648,7 @@ class TutorProcessor(SessionWriter, FrameProcessor):
             for task in (
                 self._pending_timer,
                 self._idle_timer,
-                self._nudge_task,
+                self._coach_task,
                 self._playback_task,
                 self._readback_cap_task,
                 self._prefetch_task,
@@ -1764,7 +1660,7 @@ class TutorProcessor(SessionWriter, FrameProcessor):
             task.cancel()
         self._pending_timer = None
         self._idle_timer = None
-        self._nudge_task = None
+        self._coach_task = None
         self._playback_task = None
         self._readback_cap_task = None
         self._prefetch_task = None
@@ -1776,45 +1672,58 @@ class TutorProcessor(SessionWriter, FrameProcessor):
             await asyncio.gather(*pending, return_exceptions=True)
         await super().cleanup()
 
-    def _confirm_window_s(self) -> float:
-        """How long to wait after the child stops before grading the interim.
-
-        One deadline per turn, armed at the VAD stop. A late Deepgram segment
-        used to restart it, which added the whole window again to every
-        answer. A partial that already reads as a finished thought gets the
-        shorter window; a mid-clause stop keeps the patient one.
-        """
-        text = merge_transcript(self._pending_stt, self._last_interim)
-        fast = min(get_settings().turn_confirm_fast_s, self.turn_silence_s)
-        return fast if transcript_looks_complete(text) else self.turn_silence_s
-
     def _reset_pending_timer(self) -> None:
         if self._pending_timer and not self._pending_timer.done():
-            # Already waiting on this turn. Re-arming here is what turned a
-            # 2.4 s deadline into 4.1 s plus another segment.
+            # Already waiting on this turn.
             return
         self._cancel_pending_timer()
-        if self.stt_provider != "deepgram":
-            return
         if not merge_transcript(self._pending_stt, self._last_interim):
             return
         self._pending_epoch = self._grade_epoch
         self._pending_timer = asyncio.create_task(self._flush_pending_stt())
 
+    async def _decide_pending(self, text: str) -> None:
+        """One decision at the turn deadline: nudge a pause or grade a turn.
+
+        Both providers end the turn at the same 2.0 s pause. A mid-answer
+        fragment gets the deterministic nudge and the turn stays open; a
+        finished or off-track answer is graded. This is the only place the
+        pause is interpreted, so a thinking pause is never graded by one
+        provider and helped by the other.
+        """
+        if await self._run_pause_nudge_body(text):
+            # The pause was answered. Clear the buffer so the end of playback
+            # does not grade the same fragment again; the child has the floor.
+            self._pending_stt = ""
+            self._last_interim = ""
+            return
+        try:
+            await self.handle_student_text(text, source=self.stt_provider)
+        except Exception:
+            # Do not swallow the utterance. Put it back so the next final or
+            # turn includes it; the duplicate guard prevents a double grade.
+            logger.exception("Could not grade the turn; keeping it")
+            self._pending_stt = text
+            return
+        # A final can arrive while the grade is in flight; keep anything that
+        # was appended after the snapshot instead of wiping the next clause.
+        if self._pending_stt.strip() == text.strip():
+            self._pending_stt = ""
+        self._last_interim = ""
+
     async def _flush_pending_stt(self) -> None:
-        window = self._confirm_window_s()
+        window = self.turn_silence_s
         try:
             await asyncio.sleep(window)
         except asyncio.CancelledError:
             return
         self._pending_timer = None
         if self._grade_epoch != self._pending_epoch:
-            # A Deepgram final already graded this turn.
-            # Grading the leftover fragment again is what re-asked a question
-            # and cut off the answer it had just started.
+            # A final already graded this turn. Grading the leftover fragment
+            # again is what re-asked a question and cut off the answer it had
+            # just started.
             leftover = merge_transcript(self._pending_stt, self._last_interim)
             if not leftover.strip():
-                # Nothing new was said after the grade: stop, do not re-arm.
                 self._pending_stt = ""
                 self._last_interim = ""
                 return
@@ -1830,8 +1739,8 @@ class TutorProcessor(SessionWriter, FrameProcessor):
             self._pending_epoch = self._grade_epoch
             self._pending_timer = asyncio.create_task(self._flush_pending_stt())
             return
-        # Deepgram's own final for the last segment can land after this window.
-        # The live partial is the only record of those words, so use it.
+        # The provider's own final for the last segment can land after this
+        # window. The live partial is the only record of those words.
         text = merge_transcript(self._pending_stt, self._last_interim)
         if not text or self.finished or self.session.status != "active":
             self._pending_stt = ""
@@ -1844,26 +1753,10 @@ class TutorProcessor(SessionWriter, FrameProcessor):
             self._pending_epoch = self._grade_epoch
             self._pending_timer = asyncio.create_task(self._flush_pending_stt())
             return
-        # Normal path on the English side: VAD said the child stopped and no
-        # speech restarted within the confirmation window.
         logger.info(
-            "Deepgram turn confirmed after %.1fs of silence (%d chars).",
-            window,
-            len(text),
+            "Turn deadline after %.1fs of silence (%d chars).", window, len(text)
         )
-        try:
-            await self.handle_student_text(text, source="deepgram")
-        except Exception:
-            # Do not swallow the utterance. Put it back so the next final or
-            # turn includes it; the duplicate guard prevents a double grade.
-            logger.exception("Could not grade the confirmed turn; keeping it")
-            self._pending_stt = text
-            return
-        # A final can arrive while the grade is in flight; keep anything that
-        # was appended after the snapshot instead of wiping the next clause.
-        if self._pending_stt.strip() == text.strip():
-            self._pending_stt = ""
-        self._last_interim = ""
+        await self._decide_pending(text)
 
     async def _commit_pending_stt(self) -> None:
         self._cancel_pending_timer()
@@ -1872,13 +1765,7 @@ class TutorProcessor(SessionWriter, FrameProcessor):
         self._last_interim = ""
         if not text:
             return
-        try:
-            await self.handle_student_text(text, source="deepgram")
-        except Exception:
-            # Same rule as the confirmation path: a failed grade must not
-            # delete what the child said.
-            logger.exception("Could not grade the committed turn; keeping it")
-            self._pending_stt = text
+        await self._decide_pending(text)
 
     def _finalize_state(self) -> dict:
         """Close the session and build the summary payload. Runs in a thread."""
@@ -1903,7 +1790,6 @@ class TutorProcessor(SessionWriter, FrameProcessor):
     async def finalize(self) -> None:
         self._cancel_pending_timer()
         self._cancel_idle()
-        self._cancel_pause_nudge()
         self._cancel_playback_end()
         self._cancel_reveal_advance()
         self._advance_after_reveal = None
@@ -1959,16 +1845,20 @@ class TutorProcessor(SessionWriter, FrameProcessor):
                     self._last_interim = ""
                     return
 
-            # Deepgram emits a final segment at natural phrase boundaries, not
-            # only at the end of the child's turn. Accumulate segments until
-            # speech_final/from_finalize, otherwise the first comma-length pause
-            # truncates the answer.
-            if self.stt_provider == "deepgram" and frame.user_id not in {"typed", "browser"}:
+            # A provider final is a segment, not always the end of the turn:
+            # Deepgram emits one at natural phrase boundaries, and Sarvam emits
+            # one when its endpointing fires. Accumulate segments and let the
+            # single deadline decide, otherwise a comma-length pause truncates
+            # the answer.
+            if frame.user_id not in {"typed", "browser"}:
                 result = frame.result
                 speech_final = bool(getattr(result, "speech_final", False)) if result else False
                 from_finalize = bool(getattr(result, "from_finalize", False)) if result else False
+                # Sarvam has no speech_final flag: its final already means the
+                # provider heard 2.0 s of silence, so it is the turn deadline.
+                is_final = speech_final or from_finalize or self.stt_provider != "deepgram"
                 logger.debug(
-                    "Deepgram final (speech_final=%s from_finalize=%s): %r",
+                    "Provider final (speech_final=%s from_finalize=%s): %r",
                     speech_final,
                     from_finalize,
                     text,
@@ -1976,22 +1866,21 @@ class TutorProcessor(SessionWriter, FrameProcessor):
                 self._pending_stt = f"{self._pending_stt} {text}".strip()
                 # The interim that preceded this final has been superseded;
                 # keeping it made merge_transcript repeat the same clause when
-                # Deepgram's formatting differs from its interim.
+                # the provider's formatting differs from its interim.
                 self._last_interim = ""
                 # A final only ends the turn when the local VAD agrees the
-                # child is quiet. Deepgram's endpointing can fire inside a
+                # child is quiet. A provider endpointing can fire inside a
                 # thinking pause; committing there grades half an answer.
-                if (speech_final or from_finalize) and not self._vad_speaking:
+                if is_final and not self._vad_speaking:
                     logger.debug(
-                        "Committing Deepgram turn (%s) with %d chars.",
-                        "speech_final" if speech_final else "from_finalize",
+                        "Committing provider turn with %d chars.",
                         len(self._pending_stt),
                     )
                     await self._commit_pending_stt()
                 else:
                     if self._vad_speaking:
                         logger.debug(
-                            "Holding Deepgram final: the child is still speaking."
+                            "Holding provider final: the child is still speaking."
                         )
                     partial = (
                         merge_transcript(self._readback_text, self._pending_stt)
@@ -2047,7 +1936,7 @@ class TutorProcessor(SessionWriter, FrameProcessor):
             if self._belongs_to_graded_turn():
                 return
             self._last_interim = live
-            if self.stt_provider == "deepgram" and self._pending_stt and not self._vad_speaking:
+            if self._pending_stt and not self._vad_speaking:
                 self._reset_pending_timer()
             await self.send(
                 {
@@ -2056,7 +1945,6 @@ class TutorProcessor(SessionWriter, FrameProcessor):
                     "heard": self.live_heard(frame.text),
                 }
             )
-            self._schedule_pause_nudge(frame.text)
             return
 
         if isinstance(frame, VADUserStartedSpeakingFrame):
@@ -2070,7 +1958,6 @@ class TutorProcessor(SessionWriter, FrameProcessor):
                 # answer we already heard.
                 self._cancel_pending_timer()
             self._cancel_idle()
-            self._cancel_pause_nudge()
             if not self._vad_was_echo:
                 await self.send({"type": "speech.start"})
             await self.push_frame(frame, direction)
@@ -2086,9 +1973,6 @@ class TutorProcessor(SessionWriter, FrameProcessor):
             self._reset_pending_timer()
             if not (self._vad_was_echo and self._assistant_speaking):
                 await self.send({"type": "speech.end"})
-                self._schedule_pause_nudge(
-                    merge_transcript(self._pending_stt, self._last_interim)
-                )
             self._vad_was_echo = False
             await self.push_frame(frame, direction)
             return

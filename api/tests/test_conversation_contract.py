@@ -147,7 +147,7 @@ def _handler_tutor(data: dict, language: str = "en") -> TutorProcessor:
     tutor._pending_obs = []
     tutor._graded_turn_text = ""
     tutor._graded_turn_at = 0.0
-    tutor._nudge_task = None
+    tutor._coach_task = None
     tutor._idle_timer = None
     tutor._playback_task = None
     tutor._reveal_task = None
@@ -268,7 +268,7 @@ def _comparison_tutor() -> TutorProcessor:
     }
     tutor._coach_question_id = question.id
     tutor._coach_steps = {question.id: 0}
-    tutor._nudge_task = None
+    tutor._coach_task = None
     tutor._last_coach_at = 0.0
     tutor._last_coach_line = ""
     tutor._said_lines = set()
@@ -305,7 +305,7 @@ def _comparison_tutor() -> TutorProcessor:
 
 
 class _PauseSettings:
-    pause_nudge_s = 0.01
+    pause_nudge_min_words = 3
     pause_nudge_cooldown_s = 0.0
     semantic_grader_timeout_s = 0.9
 

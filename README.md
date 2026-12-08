@@ -135,11 +135,14 @@ Two things keep it low:
    `marks_source` (`stt-nova3-v1` or `envelope-v1`) so a backfill is idempotent.
 
 2. **Speech-gated listening.** The microphone stays open for barge-in, but only
-   the child's speech (plus a ~2.8 s endpointing tail) is forwarded to Deepgram
+   the child's speech (plus a ~2.4 s endpointing tail) is forwarded to Deepgram
    or Sarvam. The tutor's own voice and the silence between turns are no longer
    billed, and the local Silero VAD still sees every frame, so interrupting the
    tutor works exactly as before. `STT_GATE_ENABLED=false` restores the old
-   always-streaming behaviour.
+   always-streaming behaviour. One pause number, 2.0 s, ends a turn for every
+   provider and language. If the fragment is a continuation of the model answer,
+   the tutor says the next few words instead of grading; a finished or off-track
+   turn is graded.
 
 **The end of a question.** When the child has said every point, Tara reads the
 full answer back and the card underlines each word as it is spoken. If more than

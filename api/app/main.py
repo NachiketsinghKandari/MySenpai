@@ -64,7 +64,7 @@ async def lifespan(app: FastAPI):
         routing["vad"],
     )
 
-    if settings.deepgram_turn_silence_s < 1.0:
+    if settings.deepgram_turn_silence_s < 1.5:
         logger.warning(
             "DEEPGRAM_TURN_SILENCE_S=%.1fs is very short; a child pausing to "
             "think will have the turn split.",

@@ -120,17 +120,9 @@ class Settings(BaseSettings):
     deepgram_keyterm_extra: str = ""
     # Backstop only: one deadline per turn, armed at the VAD stop and never
     # restarted by a late segment (restarting it added 4.1 s to every answer).
-    # Deepgram's own endpointing normally ends the turn first.
-    deepgram_turn_silence_s: float = 2.4
-    # When the interim already looks like a finished thought, confirm sooner.
-    # Kept above the longest mid-answer pause a child actually takes (~1.35 s)
-    # so a thinking pause is not graded as the end of the turn.
-    turn_confirm_fast_s: float = 1.4
-    # A mid-answer pause longer than this gets one short "what is still
-    # missing" line. It must not commit the turn or advance the question.
-    # Four seconds leaves room for a child to think mid-sentence; the old
-    # 1.5 s nudge talked over slow recitations.
-    pause_nudge_s: float = 4.0
+    # The provider's own 2.0 s endpointing normally ends the turn first. This is
+    # the one pause number for every provider and every language.
+    deepgram_turn_silence_s: float = 2.0
     # Silence after Senpai stops speaking before the next coaching rung is
     # offered. 0 disables the server-side nudge.
     coach_idle_s: float = 6.0
@@ -139,9 +131,9 @@ class Settings(BaseSettings):
     sarvam_stt_model: str = "saaras:v4"
     sarvam_stt_language: str = "auto"
     sarvam_stt_mode: str = "transcribe"
-    # Sarvam's own end-of-turn timer. A 2.5 s pause is long enough to be the
-    # end of the turn, so the provider grades it instead of a mid-turn nudge.
-    sarvam_stt_silence_ms: int = 2500
+    # Sarvam's own end-of-turn timer. 2.0 s is the one pause number for every
+    # provider and every language.
+    sarvam_stt_silence_ms: int = 2000
     sarvam_tts_model: str = "bulbul:v4-flash"
     sarvam_tts_speaker: str = "aparna_en_edtech"
     sarvam_tts_language: str = "en-IN"
@@ -165,7 +157,7 @@ class Settings(BaseSettings):
     # session. The stage is local Silero VAD, so barge-in still works.
     stt_gate_enabled: bool = True
     stt_preroll_ms: int = 400
-    stt_tail_ms: int = 2800
+    stt_tail_ms: int = 2400
 
     # Rupee rates for the session cost ledger. Defaults are pay-as-you-go
     # rates checked in December 2026; override them when a contract changes.

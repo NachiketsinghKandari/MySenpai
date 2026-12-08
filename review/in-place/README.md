@@ -53,6 +53,10 @@ A stall inside the model answer is not a missing point. When the child is reciti
 
 Continuations are dynamic lines: they are built from the child's last word at runtime (or from the answer's opening when the child started late) and synthesized on demand, not precompiled with the rest of the question.
 
+### Pause
+
+A turn ends at one pause: 2.0 s for Deepgram and Sarvam, in every language. At that deadline the tutor makes one decision. If the fragment continues the model answer, it says the next few words and keeps the turn open. A finished or off-track turn is graded. A thinking pause is therefore never graded as a turn, and the same gap is nudged once: a second deadline on that gap grades it instead of repeating the ask.
+
 ## Screenshots
 
 Live practice rail — yellow is a deviation, green is exact:

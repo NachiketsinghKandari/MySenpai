@@ -1018,3 +1018,22 @@ def test_the_hint_is_not_attached_to_a_later_missing_point():
         default_cue=q.hint,
     )
     assert decision.text == "no light of their own"
+
+
+def test_every_copy_key_is_reachable():
+    """A copy key nobody reads is a silently dead asset."""
+    from app.services.coaching import copy_for
+
+    expected = {
+        "greet",
+        "model_chunk",
+        "needs_practice",
+        "complete",
+        "stop",
+        "try_again",
+        "next_question",
+        "followup_done",
+        "followup_intro",
+    }
+    for language in ("en", "hi", "mr", "hinglish"):
+        assert set(copy_for(language)) == expected

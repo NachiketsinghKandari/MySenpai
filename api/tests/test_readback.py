@@ -346,7 +346,7 @@ def _handler_harness(language: str):
     tutor._pending_obs = []
     tutor._graded_turn_text = ""
     tutor._graded_turn_at = 0.0
-    tutor._nudge_task = None
+    tutor._coach_task = None
     tutor._idle_timer = None
     tutor._grade_epoch = 0
     tutor._pending_stt = ""
@@ -828,7 +828,7 @@ def test_pause_nudge_reads_the_whole_turn(monkeypatch):
     tutor._run_db = run_db  # type: ignore[method-assign]
 
     class _Settings:
-        pause_nudge_s = 0.01
+        pause_nudge_min_words = 3
         pause_nudge_cooldown_s = 0.0
         semantic_grader_timeout_s = 0.9
 
