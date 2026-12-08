@@ -232,6 +232,25 @@ Inline comments explain only non-obvious constraints (ordering, echo, cache or
 money); the long rationale belongs here. When behaviour changes, update this
 file and `docs/plan-pipeline-simplification.md`, not a comment thread.
 
+## Clarity budget
+
+The product source follows the ECC `coding-standards` floor: 200-400 lines is
+typical for a file, 800 is the hard ceiling, and a function stays under 60
+lines. Six pre-existing voice files and the recitation page predate that floor.
+They are frozen in `scripts/code_clarity_baseline.json` rather than rewritten
+in one pass.
+
+`scripts/check_code_clarity.py` is a ratchet. A baselined file or function may
+shrink but never grow; a new file or function over budget fails. CI runs it as
+the `clarity` job. After a shrink, run:
+
+```bash
+python scripts/check_code_clarity.py --update-baseline
+```
+
+That records the smaller number. Do not raise a baseline to make room for new
+code; split the file or extract the function instead.
+
 ## What is deliberately not here
 
 - No device-side clip cache: "preloaded" means compiled on the server and warm

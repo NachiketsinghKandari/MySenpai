@@ -46,6 +46,13 @@ This is the canonical list; `SKILL.md` points here rather than restating it.
 6. Run the eight-point review in `SKILL.md`.
 7. Remove one accessory.
 
+## Code clarity
+
+`docs/architecture.md` owns the naming, adapter, and comment rules. Size is
+ratcheted by `scripts/check_code_clarity.py`: a baselined file or function may
+shrink but not grow, and new code stays under 800 lines per file and 60 lines per
+function. Run it before a PR; update the baseline only after a shrink.
+
 ## Stack and scope
 
 - `app/` — React 19, Vite, hand-written CSS across several stylesheets in `app/src/`
