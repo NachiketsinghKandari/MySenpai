@@ -833,7 +833,7 @@ def test_pause_nudge_reads_the_whole_turn(monkeypatch):
         semantic_grader_timeout_s = 0.9
 
     monkeypatch.setattr(
-        "app.services.pipecat_tutor.get_settings", lambda: _Settings()
+        "app.tutor.engine.processor.get_settings", lambda: _Settings()
     )
 
     asyncio.run(TutorProcessor._run_pause_nudge_body(tutor, "and"))

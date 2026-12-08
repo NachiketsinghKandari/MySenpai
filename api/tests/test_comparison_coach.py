@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from app.services import comparison_coach
+from app.tutor.pedagogy import comparison as comparison_coach
 from app.services.comparison_coach import check_comparison_mistake
 
 PRIMARY_1 = "primary industry obtains a product directly from nature"

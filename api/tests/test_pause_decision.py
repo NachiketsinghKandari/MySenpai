@@ -99,7 +99,7 @@ class _Settings:
 
 def _patch_settings(monkeypatch) -> None:
     monkeypatch.setattr(
-        "app.services.pipecat_tutor.get_settings", lambda: _Settings()
+        "app.tutor.engine.processor.get_settings", lambda: _Settings()
     )
 
 
