@@ -19,6 +19,13 @@ def test_the_live_router_does_not_construct_providers_directly():
     assert "build_live_tts(" in source
 
 
+def test_the_readback_route_does_not_import_vendor_adapters():
+    source = (APP / "routers" / "voice_readback.py").read_text(encoding="utf-8")
+    assert "providers.sarvam" not in source
+    assert "providers.deepgram" not in source
+    assert "build_readback_tts(" in source
+
+
 def test_language_registry_drives_the_routable_set():
     from app.settings import VOICE_LANGUAGES
     from app.tutor.language import LANGUAGES

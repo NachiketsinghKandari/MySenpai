@@ -1,14 +1,7 @@
 """What happens when a question is finished.
 
-The tutor used to close a question the moment every point landed and jump to
-the next prompt. That skipped the model answer, which is the part a child needs
-to hear after building it themselves. This module decides whether a finished
-question gets a full-answer read-back, and whether the child is asked to say it
-once more.
-
-It is deliberately pure: no database, no Pipecat, no clock. The tutor turns the
-plan into speech and events, so the policy can change without touching the
-pipeline, and the legacy runner can use the same plan.
+Pure policy: decide whether the tutor models the full answer and whether the
+child repeats it. The executor speaks the plan; this module owns no transport.
 """
 
 from __future__ import annotations
@@ -26,8 +19,7 @@ class CompletionPlan:
     answer: str
     ask_repeat: bool = False
     reason: str = "clean"
-    # The points the child has not said yet, in authored order. The executor
-    # uses this for the "practise this" line after a capped repeat.
+    # Missing points, in authored order, for the practice line.
     missing: tuple[str, ...] = ()
 
 
@@ -50,16 +42,12 @@ def correction_load(
 ) -> float:
     """How much of the answer needed correction, between 0 and 1.
 
-    A point counts as corrected when it was not correct on arrival or when the
-    tutor had to ask for its exact words. The final state alone is misleading:
-    a child who eventually says every point looks perfect, even after six
-    corrections. The per-point try counter is the durable memory of that work.
+    A point counts as corrected when it did not arrive correct or when the
+    tutor had to ask for its exact words.
     """
     if not labels:
         return 0.0
     if not states:
-        # No state map means the caller has no evidence of a wrong point; only
-        # the correction counters can make the answer shaky.
         corrected = sum(1 for label in labels if _tries(correction_tries, label) > 0)
     else:
         corrected = sum(
@@ -80,18 +68,10 @@ def plan_completion(
     attempts: int = 0,
     force_repeat: bool = False,
 ) -> CompletionPlan | None:
-    """The full answer to model, and whether to ask for one repeat.
+    """Model the full answer, and repeat it when the answer was shaky.
 
-    A clean answer gets the read-back and then moves on. An answer where more
-    than half the points needed correction gets the read-back and one spoken
-    repeat. A capped answer gets the read-back and the repeat regardless: the
-    child was not able to finish it, so hearing it once and saying it once is
-    the minimum before the lesson moves on.
-
-    ``attempts`` is the other half of the struggle signal. A point that was
-    simply missing is modelled by the ladder, not counted in
-    ``correction_tries``; a child who needed several turns to assemble six
-    points still needs the repeat.
+    A capped answer always repeats. ``attempts`` catches a child who needed
+    several turns to assemble points that were never marked wrong.
     """
     answer = model_answer(question)
     labels = chunk_labels(question)

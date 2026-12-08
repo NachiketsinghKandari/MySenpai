@@ -12,6 +12,7 @@ import httpx
 
 from ...settings import Settings
 from ...tutor.language import LANGUAGES
+from ..contracts import ProviderError
 
 DEEPGRAM_SPEAK_URL = "https://api.deepgram.com/v2/speak"
 
@@ -24,11 +25,14 @@ VOICE_BY_LANGUAGE = {
 MAX_TTS_CHARS = 2400
 
 
-class DeepgramTTSError(RuntimeError):
+class DeepgramTTSError(ProviderError):
     pass
 
 
 class DeepgramTTS:
+    media_type = "audio/mpeg"
+    cacheable = False
+
     def __init__(self, settings: Settings) -> None:
         if not settings.deepgram_api_key:
             raise DeepgramTTSError("DEEPGRAM_API_KEY is not configured.")

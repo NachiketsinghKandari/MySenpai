@@ -400,13 +400,7 @@ def silence_may_advance(attempts: int) -> bool:
 
 
 def find_repetition(text: str, previous_text: str = "") -> str | None:
-    """Return the repeated term, `"that"` for a structural repeat, or None.
-
-    Three signals, all computable from the transcript:
-    - the same word twice in a row ("the the", "plants plants")
-    - one content word three or more times inside the last 25 words
-    - the whole sentence said again, judged by token overlap
-    """
+    """The repeated term, ``"that"`` for a structural repeat, or None."""
     words = [token for token in normalize(text).split() if len(token) > 1]
     if len(words) < 2:
         return None
@@ -449,20 +443,9 @@ def decide(
 ) -> CoachDecision:
     """Pick the next spoken line for a stalled turn.
 
-    A cue question ("What colour is it inside the leaf?") was a second
-    question wrapped around one word; a child who is already unsure does not
-    need to answer a new question to get the word. The one exception is a
-    wholly silent first pause: there is no deviation to correct yet, so the
-    tutor repeats the question it already asked.
-
-    When the child is reciting the model answer, the turn carries the answer's
-    own words instead of a point phrase: the line continues after the child's
-    last word, or starts again from the answer's opening when they began in the
-    middle. Otherwise the turn says the next missing point's words.
-
-    `step` is how many coaching turns this question has already had. One rung
-    per stalled turn; the ladder is capped so a stuck child is never
-    interrogated.
+    The line continues the child's own answer when they are reciting it;
+    otherwise it gives the next missing point. ``step`` selects the ladder
+    rung; silence repeats the question instead of adding a new one.
     """
     index = chunk_index(question)
     step = max(0, int(step))
@@ -549,21 +532,8 @@ class ContinuationSpan:
 def _answer_position(expected: list[str], heard: str) -> int:
     """Where in the model answer the child is, or ``-1`` when they are off it.
 
-    Only content words count as evidence. A filler the child adds ("is, like,
-    the") is their own glue, not a deviation, so it is skipped instead of
-    breaking the match; glue on the answer's side ("in which") may be left
-    unsaid.
-
-    The return value is a position in ``expected``, not in ``heard``. The two
-    differ as soon as the child skips a word ("green plants use sunlight" for
-    "…in which green plants use sunlight"), and slicing the answer with the
-    heard index used to hand back the wrong words.
-
-    ``0`` means the child is quoting a later part of the answer without its
-    opening. The tutor then starts again from the top; "Plants use sunlight"
-    is a point, not the answer, and the child needs "Photosynthesis is the
-    process in…" before the point makes sense. ``-1`` means the words are not
-    in the answer at all, so the point ladder owns the turn.
+    Only content words count. The result indexes ``expected``, not ``heard``.
+    ``0`` means a later fragment, so the tutor restarts at the answer opening.
     """
     spoken = content_words(heard)
     first = next((index for index, token in enumerate(expected) if token not in STOPWORDS), -1)
@@ -601,22 +571,9 @@ def continuation_span(
 ) -> ContinuationSpan | None:
     """The model answer from the child's last word onward, one breath long.
 
-    A short answer is usually a prefix, not a separate idea. The child who says
-    "Photosynthesis is the process" hears "Process in which green plants." The
-    last word is echoed so the line joins their sentence instead of starting
-    cold mid-clause; the next few words are the answer's own, so the child can
-    finish it.
-
-    The child's words are matched on content only, so an inserted filler ("is,
-    like, the") or an unsaid word of glue ("in which") does not break the
-    match and restart the explanation from a point phrase. The run keeps the
-    authored surface, so a comma the answer carries stays spoken.
-
-    The span indices address the same whitespace tokens the stored clip's word
-    marks use, so the caller can play ``marks[start].start_ms`` to
-    ``marks[end-1].end_ms`` instead of paying to synthesize the line again.
-    ``model_answer`` is the source, not ``expected_answer``: an uploaded
-    chapter with no written answer still has a compiled clip of its points.
+    The child's words match on content only, so fillers and skipped glue do not
+    break the run. Indices address the same whitespace tokens as the clip's
+    word marks, so the caller can slice stored audio.
     """
     answer = model_answer(question)
     if not answer or not str(heard or "").strip():
@@ -690,12 +647,10 @@ def remaining_message(
     attempts: int = 0,
     heard: str = "",
 ) -> str:
-    """One short line naming only what the child has left to say.
+    """One short line naming only what is left.
 
-    This is what a mid-answer pause gets. It never restarts the explanation, never
-    repeats a line the tutor already used, and carries no wrapper: the point's
-    words are the correction. Before the child has said anything there is no
-    deviation yet, so the question is repeated instead of a cue question.
+    The point's words are the correction; before the child speaks, the
+    question is repeated instead.
     """
     if not missing:
         return ""
@@ -756,11 +711,8 @@ def recast_chunk_message(
 ) -> str:
     """Correct one point by echoing the child, then giving the next words.
 
-    The first correction overlaps two or three words the child already said.
-    A retry lengthens the nudge; if the point is too short for that to change
-    the line, it says the full point, and only if that is also identical does
-    it fall back to the explicit model line. This keeps a repeated wrong answer
-    from being answered with silence by the repeated-line guard.
+    A retry lengthens the nudge, then falls back to the full point so the
+    repeated-line guard never answers with silence.
     """
     index = chunk_index(question)
     model = spoken_of(index, label)

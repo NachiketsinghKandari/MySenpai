@@ -1,15 +1,9 @@
 """The one mid-answer check a comparison question allows.
 
-A recall answer gets a pause nudge that names the next missing point. A
-comparison cannot work that way: the child may take either side first, may
-interleave the two sides, and a point they have not reached yet is simply not
-said yet — not wrong. Naming a missing point during the answer would nag a
-child who is still on track.
-
-This service listens for one thing only: a point stated incorrectly, including
-a correct fact assigned to the wrong side. It returns a short correction for
-that point, or ``None`` so the pause stays quiet. It never grades, advances,
-asks a new question, praises, or reveals the whole expected answer.
+A comparison answer has no fixed order, so a missing point is not wrong. This
+service reacts only to a point stated incorrectly, including a correct fact on
+the wrong side. It returns one short correction or ``None``, and never grades,
+advances or reveals the full answer.
 """
 
 from __future__ import annotations

@@ -1,32 +1,69 @@
-"""Provider-agnostic request shapes.
+"""The contracts every speech provider adapter implements.
 
-A provider module exports one `build_live` for each role it supports. The
-registry maps a configured provider name to that function, so the router never
-branches on `"sarvam"` or `"deepgram"`. Adding a provider is one package plus
-one registry entry.
+Provider packages export builders that satisfy these protocols. The registry
+maps a configured name to a builder, so the transport never imports a vendor.
 """
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass
-from typing import Any
+from typing import TYPE_CHECKING, Protocol
 
-from ..settings import Settings
+from pipecat.processors.frame_processor import FrameProcessor
+
+if TYPE_CHECKING:
+    from sqlalchemy.orm import Session
+
+    from ..core.session_cost import SessionLedger
+    from ..database_models import LearningSession
+    from ..settings import Settings
+
+
+class ProviderError(RuntimeError):
+    """An adapter failure that callers can log and map to an HTTP status."""
 
 
 @dataclass(frozen=True, slots=True)
 class SttRequest:
     language: str
     settings: Settings
-    db: Any = None
-    session: Any = None
+    db: Session | None = None
+    session: LearningSession | None = None
 
 
 @dataclass(frozen=True, slots=True)
 class TtsRequest:
     language: str
     settings: Settings
-    ledger: Any = None
+    ledger: SessionLedger | None = None
 
 
-__all__ = ["SttRequest", "TtsRequest"]
+LiveSttBuilder = Callable[[SttRequest], FrameProcessor]
+LiveTtsBuilder = Callable[[TtsRequest], FrameProcessor]
+
+
+class ReadbackVoice(Protocol):
+    """A one-shot voice for surfaces with no live session."""
+
+    media_type: str
+    cacheable: bool
+
+    async def synthesize(
+        self, text: str, language: str = "en"
+    ) -> tuple[bytes, str]: ...
+
+    def stream(self, text: str, language: str = "en") -> AsyncIterator[bytes]: ...
+
+
+ReadbackTtsBuilder = Callable[["Settings"], ReadbackVoice]
+
+__all__ = [
+    "LiveSttBuilder",
+    "LiveTtsBuilder",
+    "ProviderError",
+    "ReadbackTtsBuilder",
+    "ReadbackVoice",
+    "SttRequest",
+    "TtsRequest",
+]

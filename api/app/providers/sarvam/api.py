@@ -4,8 +4,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from ..contracts import ProviderError
 
-class SarvamError(RuntimeError):
+
+class SarvamError(ProviderError):
     pass
 
 

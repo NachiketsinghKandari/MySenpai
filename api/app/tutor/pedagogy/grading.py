@@ -109,10 +109,7 @@ def _chunk_pair(chunk: Any) -> int | None:
 def is_comparison_question(question: Any) -> bool:
     """True for a two-column comparison question.
 
-    The extraction agent marks each comparison point with the column heading
-    (``group``) and its ``side``. ``kind == "compare"`` is accepted as well so
-    an older extraction that has the kind but not the metadata still takes the
-    comparison path; normal recall questions have neither.
+    Accepts ``kind == "compare"`` or per-point side/group metadata.
     """
     if str(getattr(question, "kind", "") or "").strip().lower() == "compare":
         return True
@@ -125,13 +122,8 @@ def is_comparison_question(question: Any) -> bool:
 def paired_points(question: Any) -> list[dict]:
     """The comparison points in pair order: left1, right1, left2, right2…
 
-    The extraction may list all left points and then all right points. Display
-    is easier to follow when the two sides of one pair sit together, so this
-    orders by ``pair``, then left before right. The chunks themselves are never
-    reordered or mutated: the same dicts come back in a new list.
-
-    Questions without side metadata keep their authored order, which is what
-    makes this safe for normal recall questions and for older chapter data.
+    The same dicts come back in a new list; recall questions keep authored
+    order.
     """
     chunks = [
         chunk
@@ -242,33 +234,23 @@ def _ordered_spans(normalized_text: str, phrase: str) -> list[tuple[int, int]]:
 def _ordered_positions(normalized_text: str, phrase: str) -> list[int]:
     """Start indexes where every content word of ``phrase`` appears in order.
 
-    A point is often a clause inside a longer correct answer ("plants use
-    sunlight, carbon dioxide and water to make food" contains "plants make
-    food"), so other content words may sit between its words. The order is
-    still fixed, and a negation in a gap invalidates the occurrence: "plants do
-    not make food" is not the point.
+    Other content words may sit between them; a negation in a gap invalidates
+    the occurrence.
     """
     return [start for start, _ in _ordered_spans(normalized_text, phrase)]
 
 
 def _extra_negation(normalized_text: str, position: int, phrase: str) -> bool:
-    """True when the phrase is said with a negation the phrase itself lacks.
-
-    "industries are not attached to home" is not the expected recital. A point
-    whose own wording contains a negation ("does not employ many people") keeps
-    that negation and is not treated as an extra one.
-    """
+    """True when the phrase gains a negation its own wording does not have."""
     phrase_tokens = set(normalize(phrase).split())
     before = normalized_text.split()[max(0, position - 4) : position]
     return any(token in _NEGATORS and token not in phrase_tokens for token in before)
 
 
 def phrase_present(text: str, phrase: str) -> bool:
-    """True only when the child said the point's words, in order.
+    """True only when the point's words are said in order.
 
-    Deterministic by design. This is rote recitation: an accepted variant is
-    listed in the chunk's ``accepts``; a deviation is not silently credited by
-    a bag-of-words overlap.
+    Accepted variants must be listed in the chunk's ``accepts``.
     """
     normalized_text = normalize(text)
     normalized_phrase = normalize(phrase)
@@ -438,11 +420,7 @@ def _comparison_chunk_matches(
 def matched_labels(chunks: list[dict], text: str) -> list[str]:
     """Key points stated exactly in ``text``, in authored chunk order.
 
-    Normal recall chunks require the point's content words in order; the
-    chunk's ``accepts`` list is the only place a different wording is allowed.
-    A comparison chunk also has to belong to the column the child is speaking
-    about: "Secondary industry obtains…" must not credit the Primary-industry
-    point just because their content words overlap.
+    Comparison points must also match the column being spoken about.
     """
     labels: list[str] = []
     seen: set[str] = set()
@@ -731,16 +709,9 @@ def assess_chunks(
     text: str,
     prior_states: dict[str, str] | None = None,
 ) -> dict[str, str]:
-    """Classify every point for the live chunk rail.
+    """Classify every point: correct, near, wrong or missing.
 
-    States mean:
-    - correct: the exact point, or one of its accepted wordings, was said.
-    - near: the point was reached but a content word differs; correct in place.
-    - wrong: a contradiction, the wrong comparison side, or a misconception.
-    - missing: not said yet.
-
-    A point that is already correct stays correct. The child is never asked to
-    say an earlier point again because a later turn moved on.
+    A point already marked correct stays correct for the rest of the question.
     """
     labels = chunk_labels(question)
     prior = prior_states or {}
@@ -799,16 +770,8 @@ def find_trap(traps: list[dict], text: str) -> dict | None:
 def _trap_phrase_present(text: str, phrase: str) -> bool:
     """A misconception must be stated, not merely share words with the answer.
 
-    The 75% overlap used for key points is too loose for traps. On the Hindi
-    chimta question, a correct "हामिद ने चिमटा खरीदा" shares "हामिद", "ने" and
-    "खरीदा" with the wrong "हामिद ने खिलौना खरीदा" and was corrected as if the
-    child had said "toy".
-
-    A bag-of-words check is still too loose for short traps: "chlorophyll is
-    food" has only two content words, so a correct answer containing
-    "chlorophyll" and "food" anywhere triggered it. Keep the phrase's words in
-    order, allow only stopwords between them, and treat a negation as a
-    different claim. So "chlorophyll is not food" is not the misconception.
+    The phrase's content words must appear in order with only stopwords
+    between them; a negation makes it a different claim.
     """
     normalized_text = normalize(text)
     normalized_phrase = normalize(phrase)
@@ -861,11 +824,7 @@ class DialogueResult:
 
 
 def spoken_points(question: Any) -> list[str]:
-    """The child-facing key points, in the order the tutor says them.
-
-    For a comparison this is pair order (left1, right1, left2, right2…), even
-    when the extraction stored both left points before both right points.
-    """
+    """The child-facing key points in spoken order (pair order for comparisons)."""
     points: list[str] = []
     for chunk in paired_points(question):
         spoken = str(chunk.get("spoken") or chunk.get("label") or "").strip()
@@ -875,13 +834,7 @@ def spoken_points(question: Any) -> list[str]:
 
 
 def answer_matches_question(question: Any, text: str) -> bool:
-    """True when every point was recited exactly, in any order.
-
-    The old shortcut credited a whole answer at 85% content-word overlap. That
-    is precisely how "industries are near home" passed for "small industries
-    are attached to home". Rote recitation needs every chunk to be present; a
-    near miss is corrected on its own point.
-    """
+    """True when every point was recited exactly, in any order."""
     labels = chunk_labels(question)
     if not labels:
         return False

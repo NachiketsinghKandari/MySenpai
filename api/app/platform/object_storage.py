@@ -1,23 +1,8 @@
-"""Object storage for MySenpai.
+"""Object storage for uploaded and generated artifacts.
 
-R2 is the system of record for every uploaded or generated artifact:
-session audio, student notes, teacher exports, and future attachments. The
-storage layer is generic; callers choose a key prefix:
-
-    audio/sessions/2026/11/ses-.../aud-....wav
-    notes/usr-.../note-....md
-    exports/classrooms/cls-.../2026-11.pdf
-
-Session recordings are spooled to local disk while they are being written,
-then uploaded with boto3's streaming/multipart uploader. Nothing is buffered in
-memory. Local disk is the development adapter when R2 credentials are absent.
-
-R2 setup:
-    OBJECT_STORAGE=auto            # auto | r2 | local | off
-    R2_ACCOUNT_ID / R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY / R2_BUCKET
-The endpoint is derived as https://<account>.r2.cloudflarestorage.com and can be
-overridden with R2_ENDPOINT. Set R2_PUBLIC_BASE_URL only if the bucket is public;
-otherwise playback goes through a short-lived presigned URL.
+R2 is the production backend; local disk is the development fallback. Files
+stream from disk, never through memory. Keys are server-generated and
+date-partitioned. ``OBJECT_STORAGE`` selects ``auto | r2 | local | off``.
 """
 
 from __future__ import annotations
@@ -41,11 +26,7 @@ _SAFE_KEY = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]*$")
 
 
 def object_key(*parts: str) -> str:
-    """Join and validate a storage key.
-
-    Keys are generated server-side, so this is a guard against accidental
-    traversal or an empty segment, not a user-input sanitizer.
-    """
+    """Join and validate a server-generated key against traversal."""
     cleaned = [str(part).strip("/") for part in parts if str(part).strip("/")]
     key = "/".join(cleaned)
     if not key or not _SAFE_KEY.match(key) or ".." in key.split("/"):
@@ -61,13 +42,9 @@ def audio_key(
     track: str = "mic",
     question_number: int | None = None,
 ) -> str:
-    """Date-partitioned key for one recorded track.
+    """A date-partitioned key for one recorded track.
 
-    `track` is "mic", "assistant", or "mix". A per-question segment also
-    carries the question number, so a bucket listing groups the recording
-    with the question it answers:
-
-        audio/sessions/2026/11/ses-.../q03-aud-...-mix.wav
+    ``track`` is mic, assistant or mix; a question segment includes its number.
     """
     moment = to_local(now or datetime.now(UTC))
     stem = f"q{int(question_number):02d}-{recording_id}" if question_number else recording_id
@@ -95,13 +72,7 @@ def session_artifact_key(
     filename: str,
     now: datetime | None = None,
 ) -> str:
-    """Readable, labelled key for a transcript or export.
-
-    A bucket listing should answer "whose class, whose conversation, when"
-    without a database join:
-
-        sessions/2026/11/30/class-7/aryan/ses-.../transcript.json
-    """
+    """A readable transcript/export key: class, student, session, date."""
     moment = to_local(now or datetime.now(UTC))
     return object_key(
         "sessions",
@@ -164,11 +135,7 @@ class ObjectStorage(Protocol):
 
 
 class R2ObjectStorage:
-    """Cloudflare R2 through boto3's S3 client.
-
-    `upload_file` streams from disk and switches to multipart for large files,
-    so a ten-minute recording never sits in RAM.
-    """
+    """Cloudflare R2 through boto3's S3 client; uploads stream from disk."""
 
     backend = "r2"
     enabled = True
@@ -355,11 +322,9 @@ class NoopObjectStorage:
 
 
 class AutoObjectStorage:
-    """Try the production backend first, keep a local copy if it is unreachable.
+    """Try R2 first, keep a local copy when it is unreachable.
 
-    `OBJECT_STORAGE=auto` must never make the lesson fail because R2 is down,
-    a token expired, or the network is behind a VPN. `OBJECT_STORAGE=r2` stays
-    strict for production deployments.
+    ``auto`` never fails a lesson because storage is down; ``r2`` stays strict.
     """
 
     backend = "auto"

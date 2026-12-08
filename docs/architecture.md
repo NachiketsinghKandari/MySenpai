@@ -3,19 +3,21 @@
 One student, one tutor, one pause rule, one language registry. Everything else
 is an adapter around that.
 
+## Pipeline
+
 ```
 browser mic (AEC on)
-  → FastAPI websocket transport         api/app/routers/pipecat_ws.py
-  → VAD (Silero)                        api/app/voice/vad.py
-  → speech gate (drop silence + echo)   api/app/voice/gate.py
-  → STT (Deepgram or Sarvam)            api/app/providers/{deepgram,sarvam}/stt.py
-  → TutorProcessor                      api/app/tutor/engine/processor.py
-      ├─ SessionWriter (DB shell)       api/app/tutor/session/writer.py
-      ├─ dialogue.evaluate_answer       api/app/tutor/pedagogy/dialogue.py
+  → FastAPI websocket transport         api/app/routers/live_tutor_ws.py
+  → VAD (Silero)                        api/app/voice/voice_activity.py
+  → speech gate (drop silence + echo)   api/app/voice/speech_gate.py
+  → STT (Deepgram or Sarvam)            api/app/providers/{deepgram,sarvam}/streaming_stt.py
+  → TutorProcessor                      api/app/tutor/engine/tutor_processor.py
+      ├─ SessionWriter (DB shell)       api/app/tutor/session/session_writer.py
+      ├─ grading.evaluate_answer        api/app/tutor/pedagogy/grading.py
       ├─ coaching ladder/continuation   api/app/tutor/pedagogy/coaching.py
-      └─ lesson policy / completion     api/app/tutor/pedagogy/policy.py
-  → CachedSpeechMixin (L1 PCM cache)    api/app/voice/cached.py
-  → WebSocketTTSSink → browser          api/app/tutor/engine/processor.py
+      └─ lesson policy / completion     api/app/tutor/pedagogy/lesson_policy.py
+  → CachedSpeechMixin (L1 PCM cache)    api/app/voice/cached_speech.py
+  → WebSocketTTSSink → browser          api/app/tutor/engine/tutor_processor.py
 ```
 
 ## Package map
@@ -23,25 +25,58 @@ browser mic (AEC on)
 | Package | Owns |
 |---|---|
 | `app/tutor/` | the turn engine, pedagogy, session persistence, language profiles, text helpers |
-| `app/providers/` | one package per vendor (`sarvam/`, `deepgram/`) plus the live builder registry |
+| `app/providers/` | one package per vendor (`sarvam/`, `deepgram/`) plus the adapter contracts and registry |
 | `app/voice/` | word marks/timing, speech text, VAD, gate, recorder, catalog, clip assets, L1 cache |
 | `app/core/` | authorization and the session cost ledger |
 | `app/platform/` | the LLM client and object storage |
 | `app/content/` | chapter material ingestion |
 | `app/routers/` | HTTP and websocket transport |
 
-Adding a provider is a new `providers/<vendor>/` module plus one entry in
-`providers/registry.py`. Adding a language is a new `tutor/language/<code>.py`
-profile plus one entry in `tutor/language/registry.py`; `VOICE_LANGUAGES`, the
-voice catalog, the STT maps and the aligner derive from it.
+## Naming
 
-### How to extend
+A file name is the subject plus its role, not a generic noun. The pattern is
+consistent enough to find a module without opening it:
 
-**A provider.** Add `providers/<vendor>/stt.py` (or `tts.py` / `live_tts.py`)
-with a `build_live(request) -> service` using `providers.base.SttRequest` or
-`TtsRequest`. Register the builder in `providers/registry.py` and add the
-provider name to `config.STT_CHOICES` / `TTS_CHOICES` if it should be
-selectable. The router has no provider branch to edit.
+| Role | Names |
+|---|---|
+| data / schema | `word_marks.py`, `word_timing.py`, `api_schemas.py`, `database_models.py`, `control_frames.py` |
+| persistence | `database.py`, `session_writer.py`, `session_cost.py`, `object_storage.py` |
+| provider adapter | `streaming_stt.py`, `streaming_tts.py`, `rest_tts.py`, `readback_tts.py`, `word_alignment.py` |
+| policy / pure logic | `grading.py`, `coaching.py`, `lesson_policy.py`, `question_content.py`, `recast.py` |
+| transport | `live_tutor_ws.py`, `browser_voice_ws.py`, `voice_readback.py`, `chapter_catalog.py` |
+
+## Adapter contracts
+
+`providers/contracts.py` is the boundary. It defines the request objects, the
+builder aliases and the one `ProviderError` base:
+
+- `LiveSttBuilder` and `LiveTtsBuilder` return a Pipecat `FrameProcessor`.
+- `ReadbackVoice` is a one-shot adapter: `media_type`, `cacheable`,
+  `synthesize(text, language)` and `stream(text, language)`.
+- `SarvamError` and `DeepgramTTSError` inherit `ProviderError`, so the router
+  maps construction and synthesis failures without naming a vendor.
+
+`providers/registry.py` is the only place that maps a configured name to a
+class:
+
+```python
+LIVE_STT = {"sarvam": build_sarvam_stt, "deepgram": build_deepgram_stt}
+LIVE_TTS = {"sarvam": build_sarvam_tts}
+READBACK_TTS = {"sarvam": SarvamTTS, "deepgram": DeepgramTTS}
+```
+
+The live router calls `build_live_stt` / `build_live_tts`; the read-back route
+calls `build_readback_tts`. Neither imports a vendor module. `media_type` and
+`cacheable` let the read-back route share one response path without branching
+on `"sarvam"` or `"deepgram"`.
+
+## How to extend
+
+**A provider.** Add `providers/<vendor>/streaming_stt.py` (or
+`streaming_tts.py` / `readback_tts.py`) exporting a builder or an adapter that
+satisfies `providers/contracts.py`. Register it in `providers/registry.py` and
+add the name to `settings.STT_CHOICES` / `TTS_CHOICES` if it should be
+selectable. No router change.
 
 **A language.** Add `tutor/language/<code>.py` exporting one `LanguageProfile`
 (code, voice/code/pace, Sarvam and Deepgram STT codes, STT mode, align code,
@@ -54,10 +89,9 @@ language tests iterate the registry.
 from `tutor/pedagogy/__init__.py`; the engine only orchestrates it. Do not
 import the engine, DB session, or a provider from a pedagogy module.
 
-
 ## Where a decision lives
 
-- **Grading** is pure and lives in `dialogue.evaluate_answer`. It matches each
+- **Grading** is pure and lives in `grading.evaluate_answer`. It matches each
   point exactly on content words, then returns landed/missing labels, the
   coaching line, and the completion plan.
 - **The ladder and the continuation** are pure and live in `coaching.py`.
@@ -101,9 +135,9 @@ subclass:
 | `conjunction` | `आणि` (`and` in English) |
 | `copy` | authored `greet`, `complete`, `stop`, `next_question`, … |
 
-`voice/catalog.py`, the live STT maps, the aligner, the Deepgram read-back
-voices, the one-shot read-back route, `tutor/pedagogy/content.py` and
-`tutor/pedagogy/recast.py` all derive from this registry, so a voice and its
+`voice/voice_catalog.py`, the live STT maps, the aligner, the Deepgram
+read-back voices, the one-shot read-back route, `pedagogy/question_content.py`
+and `pedagogy/recast.py` all derive from this registry, so a voice and its
 cache key cannot disagree. Only two branches remain language-shaped: which
 authored prompt/hint field is read, and the terminal mark. If a language later
 needs different *logic* (morphology, a different LLM policy), add a strategy to
@@ -122,11 +156,27 @@ answer clip from the echoed word's `start_ms` to the last continuation word's
 clip, envelope-only marks, or a token mismatch falls back to ordinary
 synthesis.
 
+## Logging
+
+Modules use `logging.getLogger(__name__)`. `main.py` configures the root level
+once and raises the `app` namespace to `settings.log_level`. There is no
+`app/logging.py`: CLI scripts run as `python app/<script>.py`, which puts
+`app/` on `sys.path`, where a module named `logging` would shadow the stdlib.
+`prewarm_audio.py` and `backfill_word_marks.py` configure their own root level
+because they run outside the API process.
+
+## Comments
+
+Module docstrings say what the file owns and the invariant it protects.
+Inline comments explain only non-obvious constraints (ordering, echo, cache or
+money); the long rationale belongs here. When behaviour changes, update this
+file and `docs/plan-pipeline-simplification.md`, not a comment thread.
+
 ## What is deliberately not here
 
 - No device-side clip cache: "preloaded" means compiled on the server and warm
   in the server's L1.
 - No per-language tutor subclass. The state machine is one implementation.
-- The legacy `/ws/sessions` runner (`routers/ws.py`) still carries the keyless
-  browser path and duplicates some policy. It is a retirement candidate; the
-  Pipecat route is the supported live tutor.
+- The legacy `/ws/sessions` runner (`routers/browser_voice_ws.py`) still carries
+  the keyless browser path and duplicates some policy. It is a retirement
+  candidate; the Pipecat route is the supported live tutor.

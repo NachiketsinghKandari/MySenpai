@@ -1,15 +1,8 @@
-"""Exact word onsets from the speech we just synthesized.
+"""Exact word onsets from synthesized speech.
 
-Sarvam returns audio only. The local envelope estimator in ``word_timing`` is
-free and close, but it cannot see a phrase boundary it was not told about and
-its word starts drift by a few hundred milliseconds.
-
-This module runs Deepgram over the finished WAV once, at compile time, and
-maps the recognized words back to the authored text. Recognition is done by
-position, not spelling: ``पावसाळी`` and ``पावसाई`` still occupy the same slot,
-so the timing is attached to the authored token even when the transcript
-disagrees on a character. Deepgram returns onsets only; the span ends are the
-next onset, which is what a slice needs.
+Deepgram runs once over the finished WAV at compile time. Recognized words map
+to authored tokens by position, not spelling, so a transcript variant still
+gets the right timing. Onsets only; each end is the next onset.
 """
 
 from __future__ import annotations
@@ -202,15 +195,10 @@ def map_words(
     min_ratio: float = 0.75,
     text: str | None = None,
 ) -> Alignment | None:
-    """Map recognized words to the authored tokens by order.
+    """Map recognized words to authored tokens by order.
 
-    Equal counts with no insert/delete are the ordinal fast path: position is
-    the only key, so a misspelt transcript word still takes its authored
-    neighbour's timing. Anything else is aligned by sequence; unmatched source
-    words are interpolated, ASR insertions are ignored.
-
-    Deepgram works in seconds. Those values stay in seconds until the end,
-    where they are converted once and handed to ``WordMarks.build``.
+    Unmatched source words are interpolated and ASR insertions are ignored.
+    Values stay in seconds until ``WordMarks.build`` converts them once.
     """
     # Keep every authored token, punctuation included. Filtering one would
     # shift the indices the client underlines.

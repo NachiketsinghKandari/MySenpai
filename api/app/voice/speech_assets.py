@@ -1,14 +1,9 @@
 """Pre-synthesized tutor speech, addressed by its text.
 
-A line of tutor speech is a pure function of ``(text, language, voice, model,
-pace)``. That makes it cacheable across every chapter and every child. The
-compiler in `app.prewarm_audio` fills this table once a day; the live pipeline reads
-it and only falls back to Sarvam when a line has never been compiled (a name,
-a number, a coaching line assembled at runtime).
-
-Each asset also carries word spans. They are recovered from the audio at build
-time, so replaying one word is a byte range on a stored file rather than a new
-synthesis call.
+A line is a pure function of (text, language, voice, model, pace), so it is
+shared across chapters and children. ``prewarm_audio`` fills the table; the
+live pipeline falls back to Sarvam only for uncompiled runtime lines. Word
+spans are recovered at build time, so replaying one word is a byte range.
 """
 
 from __future__ import annotations
@@ -115,12 +110,7 @@ def _registry() -> _LoopLocks:
 
 @asynccontextmanager
 async def _asset_lock(key: str):
-    """One in-flight compile per key, per process and event loop.
-
-    The waiter count lets the last caller remove the lock, so a long-running
-    process does not retain one lock object per line it has ever compiled.
-    Cancellation still runs the ``finally`` and releases its slot.
-    """
+    """One in-flight compile per key and event loop; the last waiter removes it."""
     registry = _registry()
     lock = registry.locks.get(key)
     if lock is None:
@@ -308,10 +298,9 @@ async def lookup_clip(
     *,
     strict: bool = False,
 ) -> TTSClip | None:
-    """Return the stored clip for this exact line, or None on a miss.
+    """The stored clip for this exact line, or None on a miss.
 
-    ``strict`` is for the word route: a stored row whose marks cannot be made
-    canonical must read as a clear 404, not as "not compiled yet".
+    ``strict`` makes invalid marks a 404 instead of a compile miss.
     """
     text = normalize_text(text)
     if not text or len(text) > MAX_CHARS:
@@ -341,13 +330,11 @@ async def ensure_asset(
     settings: Settings,
     storage: ObjectStorage | None = None,
 ) -> TTSAsset:
-    """Compile one line if it is missing. Idempotent and safe to re-run.
+    """Compile one line if it is missing.
 
-    Concurrent callers for the same line in one process share one synthesis:
-    the per-key lock is rechecked against both the row and the stored object
-    before any provider call. The database unique key remains the cross-process
-    guard; two workers may both synthesize, and the loser keeps the winner's
-    row.
+    Callers in one process share a synthesis behind the per-key lock. The
+    database unique key is the cross-process guard; the loser keeps the
+    winner's row.
     """
     text = normalize_text(text)
     if not text:
@@ -581,15 +568,10 @@ async def prune_assets(
     *,
     dry_run: bool = True,
 ) -> dict:
-    """Delete rows and objects whose identity no longer matches the settings.
+    """Delete rows and objects whose cache key no longer matches settings.
 
-    A row is stale when ``cache_key(row.text, row.language, settings)`` differs
-    from the stored key: the asset version, voice, model, pace or sample rate
-    changed, so the row can never be read again. Content orphans — rows on the
-    current key whose line left the question bank — are deliberately out of
-    scope for this job.
-
-    ``dry_run`` reports the same counts and bytes without deleting anything.
+    Content orphans are out of scope. ``dry_run`` reports the same counts and
+    bytes without deleting.
     """
     storage = storage or get_object_storage()
     with SessionLocal() as db:

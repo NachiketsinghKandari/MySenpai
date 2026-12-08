@@ -1,14 +1,8 @@
 """Persistence for one live recitation session.
 
-``TutorProcessor`` owns the conversation state machine. This mixin owns the
-SQLAlchemy Session, the buffered transcript and observation writes, and the
-hand-off to a worker thread. Keeping the two apart lets the voice loop read as
-protocol while the database ordering stays in one testable place.
-
-The mixin deliberately keeps the attribute names the tutor already used
-(``_pending_turns``, ``_pending_obs``, ``_db_lock``). Tests build a tutor with
-``object.__new__`` and set those fields directly; inheritance keeps those
-tests honest without a second, fake writer.
+The mixin owns the SQLAlchemy session, buffered writes and the worker-thread
+hand-off; ``TutorProcessor`` owns conversation state. Tests build it with
+``object.__new__`` and set the same private fields.
 """
 
 from __future__ import annotations
@@ -89,12 +83,10 @@ class SessionWriter:
         return steps
 
     async def _run_db(self, work: Callable[[], Any]) -> Any:
-        """Run one synchronous database step on a worker thread.
+        """Run one synchronous database step off the event loop.
 
-        The app talks to Turso over HTTP, so a commit is a network round trip.
-        Running it on the event loop would pause the audio pipeline of every
-        other child in the room. The threading lock keeps this session's
-        Session single-threaded, which is all SQLAlchemy requires.
+        Turso commits are HTTP round trips; the lock keeps the session
+        single-threaded.
         """
         return await asyncio.to_thread(self._run_db_locked, work)
 

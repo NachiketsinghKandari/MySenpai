@@ -1,34 +1,10 @@
 """The one canonical shape for word marks.
 
-Every stored clip and every reveal payload carries the same envelope::
-
-    {
-      "schema": 2,
-      "unit": "ms",
-      "epoch": "clip",
-      "end": "exclusive",
-      "duration_ms": 4310,
-      "text_sha256": "9f2c...",
-      "token_count": 3,
-      "words": [
-        {"index": 0, "text": "What", "start_ms": 120, "end_ms": 318}
-      ],
-    }
-
-``duration_ms`` is the PCM duration of the clip, recomputed from the samples,
-never a trusted database column. ``text_sha256`` is the hash of the normalized
-authored text, and the tokens are exactly ``normalize_text(text).split()``:
-punctuation-only tokens stay, because dropping one would shift every later
-index.
-
-Legacy rows stored ``[{"i": 0, "w": "What", "s": 120, "e": 318}]``. The
-upgrade is total and idempotent. A legacy ``i`` that disagrees with its
-position is corruption, not something to guess around, so it raises
-``MarksError``.
-
-Only safe repairs happen here: clamp into the clip, extend a zero-length span,
-and nudge equal starts apart by a 1 ms minimum. No word is ever dropped or
-reordered.
+``duration_ms`` comes from the PCM samples, never a database column.
+``text_sha256`` hashes the normalized text and the tokens are exactly
+``normalize_text(text).split()``; punctuation-only tokens stay so indexes do
+not shift. Legacy rows are upgraded once, idempotently. Repairs clamp, extend a
+zero-length span and separate equal starts. No word is dropped or reordered.
 """
 
 from __future__ import annotations
@@ -405,9 +381,7 @@ def normalise_marks(
 ) -> WordMarks:
     """Validate and canonicalise a stored or produced mark list.
 
-    ``producer`` is only a label for diagnostics and the returned ``source``;
-    no provider name belongs in the envelope itself. ``duration_ms`` is the
-    authoritative PCM duration supplied by the caller.
+    ``producer`` labels diagnostics only; ``duration_ms`` is authoritative.
     """
     raw = _load_raw(raw)
     if isinstance(raw, Mapping):

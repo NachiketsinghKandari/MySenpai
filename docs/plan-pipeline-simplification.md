@@ -17,10 +17,11 @@ object.
 | 3 Slice the answer clip | done | `continuation_span`, `slice_pcm`, `play_clip`; aligned marks only, live speech fallback |
 | 4 Language profiles | partial | `tutor/language/` is the one registry (one data module per language); `VOICE_LANGUAGES`, the catalog, STT maps, aligner, read-back voices and `natural_list` derive from it; `pause_parts` splits on `।`. The `Tutor`/`TutorOut`/`Say` object split and `VoiceRunner` retirement are **not** done. |
 | 5 Core extraction | not started | `tutor_core.py` would need the turn-taking rewrite that Phase 4 deferred. |
+| 6 Naming + adapters | done | modules named by subject/role; `providers/contracts.py` and `READBACK_TTS`; 596 tests |
 
 The pause/overlap/language work is the user-visible simplification. The object split and the
 ~266-line core remain the architecture branch; they are behaviour-neutral and deserve their own
-change with the 586-test suite as the guard.
+change with the 596-test suite as the guard.
 
 ### Folder migration (8 Dec 2026)
 
@@ -29,18 +30,36 @@ historical; the current tree is:
 
 ```
 api/app/
-  tutor/       engine/processor.py, pedagogy/, session/, language/, text.py
-  providers/   sarvam/{base,stt,tts,live_tts}.py, deepgram/{stt,tts,alignment}.py, registry.py
-  voice/       marks, timing, speech_text, vad, gate, origin, recorder, catalog, assets, cached
-  core/        access, cost
-  platform/    llm, storage
-  content/     materials
+  tutor/       engine/tutor_processor.py, pedagogy/, session/, language/, text_utils.py
+  providers/   contracts.py, registry.py,
+               sarvam/{api,streaming_stt,rest_tts,streaming_tts}.py,
+               deepgram/{streaming_stt,readback_tts,word_alignment}.py
+  voice/       word_marks, word_timing, speech_text, voice_activity, speech_gate,
+               origin_policy, session_recorder, voice_catalog, speech_assets,
+               cached_speech, audio_maintenance
+  core/        authorization, session_cost
+  platform/    llm_client, object_storage
+  content/     ingestion
   routers/     HTTP and websocket transport
 ```
 
 `services/` no longer exists. Adding a provider is a `providers/<vendor>/` module plus one
 `providers/registry.py` entry; adding a language is `tutor/language/<code>.py` plus one registry
 entry. See `docs/architecture.md`.
+
+### Naming and adapter pass (8 Dec 2026)
+
+- Every module is named for its subject and role: `database.py`, `settings.py`,
+  `api_schemas.py`, `word_marks.py`, `speech_assets.py`, `tutor_processor.py`,
+  `grading.py`, `lesson_policy.py`, `live_tutor_ws.py`.
+- `providers/contracts.py` defines `SttRequest`, `TtsRequest`, `ProviderError`,
+  `LiveSttBuilder`, `LiveTtsBuilder` and `ReadbackVoice`.
+- `providers/registry.py` owns `LIVE_STT`, `LIVE_TTS` and `READBACK_TTS`. The live and
+  read-back routers import only the registry; no vendor class or provider string branch.
+- Read-back adapters expose `media_type`, `cacheable`, `synthesize` and `stream`, so the
+  route has one response path.
+- Module docstrings state ownership and the invariant; long rationale lives in
+  `docs/architecture.md`, not in code comments.
 
 ## Decisions
 
@@ -63,7 +82,7 @@ entry. See `docs/architecture.md`.
 ## Target shape
 
 ```
-routers/pipecat_ws.py  ── builds ──▶ Tutor.for_session(...)
+routers/live_tutor_ws.py ── builds ──▶ Tutor.for_session(...)
                                        ├─ Lesson   (db, session, chapter, questions, progress, index)
                                        ├─ Voice    (LanguageProfile + Settings → voice, code, pace, terminal)
                                        ├─ Copy     (authored strings for the language)
@@ -107,12 +126,12 @@ Target: remove ~360 lines and the dead config surface.
       pause nudge still uses it; otherwise rename it `pause_nudge_cooldown_s`.
 - [ ] Delete `question_content.cue_of` (`:81-92`), its export, and the `coaching.py:15` import.
 - [ ] Delete `coaching.complete_message` (`:802-803`) and its export.
-- [ ] Delete `VoiceRunner._start_readback` (`routers/ws.py:324`; no callers) and
+- [ ] Delete `VoiceRunner._start_readback` (`routers/browser_voice_ws.py:324`; no callers) and
       `TutorProcessor._schedule_reveal_fallback` (`pipecat_tutor.py:1353`) and
       `SessionWriter._record_live_coach` (`session_writer.py:293`).
 - [ ] Remove `self.tutor_name` from the tutor (`pipecat_tutor.py:313`); `transcripts.py` reads the
       setting directly.
-- [ ] Move the hardcoded `min_speech_duration_ms=250` (`routers/pipecat_ws.py:223`) into `Settings`.
+- [ ] Move the hardcoded `min_speech_duration_ms=250` (`routers/live_tutor_ws.py:223`) into `Settings`.
 - [ ] Audit copy keys: keep only keys actually read. Expected dead: `cue_only`, `rung2`, `repeat`,
       `remaining_bare`, `advance`. `advance_generic` is in `FIXED_COPY_KEYS`; decide keep (compiled)
       or remove from both. Add a test that every `_COPY` key is read by at least one code path.
@@ -162,7 +181,7 @@ Docs: `README.md` (turn-taking/pause), `review/in-place/README.md` (pause vs gra
 - [ ] Use `model_answer(question)`, not `expected_answer`, as the clip/text source.
 - [ ] `tts_assets.TTSClip.slice_pcm(start_ms, end_ms) -> TTSClip` (clamp exactly like `slice_wav`).
 - [ ] `cached_tts.CachedSpeechMixin.play_clip(clip, *, text)`; count as `cached=True`.
-- [ ] Wire `tutor.play_clip = tts.play_clip` in `routers/pipecat_ws.py`.
+- [ ] Wire `tutor.play_clip = tts.play_clip` in `routers/live_tutor_ws.py`.
 - [ ] Nudge: if the answer clip is L1-warm, `marks_source == stt-nova3-v1`, span valid → slice;
       else `speak()` fallback. Key `_said_lines` on the span so the same stall can be echoed twice.
 - [ ] Tests: span indices, slice bounds, fallback when marks are `envelope-v1`, two stalls at the
@@ -219,7 +238,7 @@ Docs: `review/in-place/README.md` (decision contract), `README.md` (where the de
 | Item | Lines | Evidence |
 |---|---:|---|
 | `services/live_coach.py` + import + instance | 157 | `.consider()` has zero callers |
-| `routers/ws.py` `VoiceRunner` | ~740 | second tutor; delete or reduce to `BrowserOut` |
+| `routers/browser_voice_ws.py` `VoiceRunner` | ~740 | second tutor; delete or reduce to `BrowserOut` |
 | `_start_readback` (both) | 55 | tests only; `VoiceRunner` copy has no callers |
 | `_schedule_reveal_fallback`, `_record_live_coach` | 20 | no callers |
 | `_awaiting_echo` | ~10 writes | write-only in app; tests only (fold into Phase 4) |

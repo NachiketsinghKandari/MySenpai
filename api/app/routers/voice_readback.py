@@ -13,10 +13,10 @@ from ..settings import Settings, get_settings
 from ..database import get_db
 from ..dependencies import AudioUser
 from ..database_models import Question
-from ..providers.deepgram.readback_tts import DeepgramTTS, DeepgramTTSError
+from ..providers.contracts import ProviderError
+from ..providers.registry import build_readback_tts
 from app.tutor.pedagogy.grading import question_text
 from ..tutor.language import LANGUAGES
-from ..providers.sarvam import SarvamError, SarvamTTS
 from ..voice.speech_text import pause_parts
 from ..voice.speech_assets import TTSClip, lookup_clip
 from ..voice.word_marks import MarksError, WordMarks, normalise_marks
@@ -91,7 +91,15 @@ async def speak(
     """
     settings = get_settings()
     provider = readback_provider(language, settings)
-    if provider == "sarvam":
+    try:
+        voice = build_readback_tts(provider, settings)
+    except ProviderError as exc:
+        logger.warning("%s read-back is not configured: %s", provider, exc)
+        raise HTTPException(
+            status_code=503, detail="Server voice is not configured."
+        ) from exc
+
+    if voice.cacheable:
         cached = await lookup_clip(text, language, settings)
         if cached is not None:
             headers = _audio_headers(cached.words)
@@ -102,36 +110,28 @@ async def speak(
                 media_type="audio/wav",
                 headers=headers,
             )
-        try:
-            audio, media_type = await SarvamTTS(settings).synthesize(text, language)
-        except SarvamError as exc:
-            # The provider's message can carry its endpoint and response body.
-            # Keep that in the server log; the browser only needs to know the
-            # read-back is unavailable.
-            logger.warning("Sarvam read-back failed: %s", exc)
-            raise HTTPException(
-                status_code=502, detail="The read-back voice is unavailable."
-            ) from exc
-        return Response(
-            content=audio,
-            media_type=media_type,
+
+    try:
+        if voice.cacheable:
+            audio, media_type = await voice.synthesize(text, language)
+            return Response(
+                content=audio,
+                media_type=media_type,
+                headers={"Cache-Control": "no-store"},
+            )
+        return StreamingResponse(
+            voice.stream(text, language),
+            media_type=voice.media_type,
             headers={"Cache-Control": "no-store"},
         )
-
-    if not settings.deepgram_ready:
-        raise HTTPException(status_code=503, detail="Server voice is not configured.")
-    try:
-        tts = DeepgramTTS(settings)
-    except DeepgramTTSError as exc:
-        logger.warning("Deepgram read-back is unavailable: %s", exc)
+    except ProviderError as exc:
+        # The provider's message can carry its endpoint and response body.
+        # Keep that in the server log; the browser only needs to know the
+        # read-back is unavailable.
+        logger.warning("%s read-back failed: %s", provider, exc)
         raise HTTPException(
             status_code=502, detail="The read-back voice is unavailable."
         ) from exc
-    return StreamingResponse(
-        tts.stream(text, language),
-        media_type="audio/mpeg",
-        headers={"Cache-Control": "no-store"},
-    )
 
 
 @router.get("/word")

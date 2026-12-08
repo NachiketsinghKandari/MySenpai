@@ -1,19 +1,8 @@
 """A short spoken recast for one point said with a deviation.
 
-The tutor should not read the whole point back, and it should not say "almost"
-or "say it exactly". It echoes two or three words the child already said, then
-gives the next two or three correct words as a nudge. The child finishes the
-point.
-
-Example:
-    expected: small industries are attached to home
-    heard:    industries are near home
-    recast:   industries are attached to home.
-
-The overlap is only taken from words that match the expected prefix. When the
-child paraphrased too far for a clean overlap, the last shared content word is
-used as the anchor; if there is no anchor, the caller falls back to the full
-point.
+Echo two or three words the child said, then give the next correct words. The
+overlap comes from the expected prefix; without one, the last shared content
+word anchors the line. No anchor means the caller models the full point.
 """
 
 from __future__ import annotations
@@ -97,18 +86,8 @@ def _divergence(
 ) -> tuple[int, int, int, bool] | None:
     """The first expected content word the child did not say in order.
 
-    Stopwords are flexible, exactly as they are in the exact matcher. Extra
-    heard words between expected words are paraphrase noise, so they are
-    skipped. The first expected content word that has no later match is the
-    point to correct; this is deliberately not the *last* mismatch, which
-    would correct "new" and leave "something" out.
-
-    Returns ``(divergence, after_heard, continue_at, stopped)``. ``continue_at``
-    is where the nudge starts: the divergence itself when the child went on to
-    say more, or the word right after their last one when they stopped. That
-    second case keeps the glue the child has not said yet ("process **in
-    which** green plants"), instead of dropping it and starting the line on a
-    bare relative word.
+    Returns ``(divergence, after_heard, continue_at, stopped)``. The
+    continuation keeps the glue the child has not said yet.
     """
     heard_position = 0
     last_expected = -1
@@ -124,11 +103,7 @@ def _divergence(
         found = _find(token, heard, heard_position)
         if found < 0:
             if last_expected < 0:
-                # The first content word is missing. There is no earlier word
-                # to overlap, so the caller models the full point. This keeps
-                # the correction honest: "industries are near home" becomes
-                # "Small industries are attached to home", not a partial line
-                # that leaves "small" for a second loop.
+                # No earlier word to overlap: model the full point.
                 return None
             start = index
             while (
@@ -146,12 +121,10 @@ def _divergence(
 
 
 def _prefix_end(expected: list[str], heard: list[str]) -> int:
-    """Where the child stopped when they are reciting the point from its start.
+    """The expected index where a from-the-start recitation stopped, or -1.
 
-    Returns the expected index of the last word they said, or ``-1`` when the
-    utterance is not a prefix. Only content words are walked, so a filler the
-    child adds ("is, like, the") or glue of the point they skip ("in which")
-    does not look like a stop at the wrong word.
+    Only content words are walked, so fillers and skipped glue do not count as
+    a stop at the wrong word.
     """
     spoken = content_words(" ".join(heard))
     first = next((index for index, token in enumerate(expected) if not _stop(token)), -1)
@@ -243,9 +216,7 @@ def _correction(
 ) -> list[str]:
     """The next correct words, through the ``nudge_words``-th content word.
 
-    Glue between those words is kept, so a nudge never stops on "objects that
-    give" or "plants making their". The last word is always a content word
-    unless the point itself ends on glue.
+    Glue between them is kept so the nudge does not stop mid-clause.
     """
     if nudge_words <= 0 or start >= len(expected):
         return []
@@ -281,9 +252,7 @@ def build_recast(
 ) -> Recast | None:
     """Build one short recast, or ``None`` when there is no clean anchor.
 
-    ``extend`` is the number of times this point has already been corrected.
-    The nudge grows on each retry so the child hears a stronger model, not the
-    same line again.
+    ``extend`` grows the nudge on a retry.
     """
     expected_tokens = _tokens(expected)
     heard_tokens = _tokens(heard)
@@ -305,10 +274,7 @@ def build_recast(
         if found is None:
             return None
         expected_index, heard_index, continuation, stopped = found
-        # The overlap is the child's last words, and the nudge picks up right
-        # after the last one they said. Starting the nudge at the divergence
-        # content word dropped the glue in between ("process **in which**
-        # green plants" became "Process which green plants").
+        # Pick up after the child's last word so skipped glue survives.
         overlap = _overlap(
             expected_tokens,
             heard_tokens,
@@ -317,8 +283,7 @@ def build_recast(
             max(0, overlap_words),
         )
         if stopped:
-            # The child stopped on a filler or an unmatched word; hand back
-            # the last content word they said and carry on from there.
+            # Stopped on a filler: anchor on the last content word.
             overlap = [word for word in overlap if not _stop(word)][-1:]
         if not overlap:
             return None

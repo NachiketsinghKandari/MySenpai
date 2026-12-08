@@ -5,7 +5,7 @@
 ## Still live
 
 1. **Rejoin is settled.** `POST /api/classes/join` returns 200 with `already_member=True` (`api/app/routers/classrooms.py:139`), not the 409 the plan predicted. The active-enrollment branch returns `classroom=_my_class(db, classroom), already_member=True`; the route at `api/app/routers/classrooms.py:89` sets no `status_code`, so the response is FastAPI's default 200.
-2. **The `/ws/pipecat` happy path is still untested end-to-end.** The `ready` → `question` → `assistant` path has no test; auth and origin refusals are covered in `api/tests/test_pipecat_ws_contract.py`.
+2. **The `/ws/pipecat` happy path is still untested end-to-end.** The `ready` → `question` → `assistant` path has no test; auth and origin refusals are covered in `api/tests/test_live_tutor_ws_contract.py`.
 
 Scope: `api/tests/` — **217 test functions / 220 collected cases across 31 files** (the
 3-case difference is three parametrised tests). The suite passes: `220 passed` in ~30 s.
@@ -42,8 +42,8 @@ the tests describe the target behaviour and are allowed to fail.
   2. **Short correct answers are sent back for a retell** — the exact Marathi model
      answer is 5 words, below `FLUENT_ANSWER_WORDS = 8`, so `evaluate_answer` returns
      `stage="retell"` instead of closing.
-- New files: `test_conversation_contract.py`, `test_pipecat_ws_contract.py`,
-  `test_config_contract.py`, `test_access_contract.py`.
+- New files: `test_conversation_contract.py`, `test_live_tutor_ws_contract.py`,
+  `test_settings_contract.py`, `test_authorization_contract.py`.
 - Rewritten weak tests: schema migration (real legacy schema), R2 primary selection,
   VAD default, WebSocket auth, teacher missing-audio, classroom membership, LAN origin.
 - `conftest.py` is hermetic: `.env` production keys/LLM/VAD no longer leak, rate limits
@@ -90,12 +90,12 @@ end-to-end voice journey has one weak test.
 | 3 | `test_schema_migrations.py:16` | Calls `init_db()` on a DB whose tables were just created by `Base.metadata.create_all`, so the ALTER/backfill branches never run. | Build a genuinely old schema, run `init_db()`, assert columns **and** backfilled values; run twice. |
 | 4 | `test_api.py:145` `test_websocket_rejects_missing_token` | Never opens a WebSocket. It posts `/api/sessions` with an invalid bearer token. | Rename to `test_session_create_rejects_invalid_token`; add a real WS auth test. |
 | 5 | `test_object_storage.py:62` `test_r2_is_selected_when_configured` | Asserts `backend == "auto"` and an endpoint string, not that R2 is the primary. | Assert `isinstance(storage, AutoObjectStorage)` and `isinstance(storage.primary, R2ObjectStorage)`. |
-| 6 | `test_vad.py:9` `test_silero_is_default` | Passes because the local `.env` sets `VAD_PROVIDER=silero`, not because of the code default. Also asserts a class-name string. | Construct `Settings(_env_file=None)` and assert `isinstance(analyzer, SileroVADAnalyzer)` plus wired params. |
+| 6 | `test_voice_activity.py:9` `test_silero_is_default` | Passes because the local `.env` sets `VAD_PROVIDER=silero`, not because of the code default. Also asserts a class-name string. | Construct `Settings(_env_file=None)` and assert `isinstance(analyzer, SileroVADAnalyzer)` plus wired params. |
 | 7 | `conftest.py` (env) | `.env` leaks into tests: `APP_ENV=production`, `LLM_*`, `SARVAM_API_KEY`, `DEEPGRAM_API_KEY`, `VAD_PROVIDER=silero`. Proven with a Settings dump. | Set `APP_ENV=test`, local origins, `LLM_*` empty, `SEMANTIC_GRADER_ENABLED=false`, and rate limits in `conftest.py`; use `_env_file=None` in unit tests. |
 | 8 | `test_teacher.py:83` `test_missing_and_unrecorded_media_are_404` | Both 404s use `ses-missing`, so the audio case fails on the missing session, not missing audio. | Use a real finished session for the audio 404, or delete the second half (`test_audio_requires_a_valid_token` already covers it). |
 | 9 | `test_classrooms.py:218` `test_a_teacher_adds_a_student_by_email` | After adding, it only asserts `GET /api/classes/mine` returns 200 — true even with no enrollment. | Assert the classroom id is in the student’s `mine` list. |
-| 10 | `test_dialogue.py:41` `test_trap_wins_over_keywords` | Locks **zero credit** for the correct part of a trap turn: “Plants get food from soil **and use sunlight**” → `landed == []`. | Decide: should the correct point be credited while the misconception is corrected? If yes, change the code to merge newly covered labels. |
-| 11 | `test_dialogue.py:181` `test_summary_counts_covered_question_even_before_retell` | Locks “complete” even when the independent retell never happened. | Confirm the product meaning of `completed_questions`; if completion requires a retell, this test is the regression guard against fixing it. |
+| 10 | `test_grading.py:41` `test_trap_wins_over_keywords` | Locks **zero credit** for the correct part of a trap turn: “Plants get food from soil **and use sunlight**” → `landed == []`. | Decide: should the correct point be credited while the misconception is corrected? If yes, change the code to merge newly covered labels. |
+| 11 | `test_grading.py:181` `test_summary_counts_covered_question_even_before_retell` | Locks “complete” even when the independent retell never happened. | Confirm the product meaning of `completed_questions`; if completion requires a retell, this test is the regression guard against fixing it. |
 | 12 | `test_coaching.py:809` and `:844` | Freeze ungrammatical fallback copy: `"You have do not produce light. What about no light of their own?"`. | Assert “term appears once, cue does not leak, line under the word cap” instead of the exact sentence. |
 | 13 | `test_security_config.py:33` `test_production_with_a_lan_origin_is_still_refused` | Passes because `APP_ENV=production` alone marks the deployment exposed; the LAN-origin branch is never exercised. | Use `app_env="dev"` + `web_origin="http://192.168.1.20:5173"` and assert an error. |
 | 14 | `test_hardening.py:22` / `:33` | Hard-code 30/10 attempts but the limits are not pinned in `conftest.py`; a developer `.env` changes the test. | Pin `REGISTER_RATE_LIMIT`, `JOIN_RATE_LIMIT`, `RATE_LIMIT_WINDOW_SECONDS` in `conftest.py`, or derive the loop bound from `get_settings()`. |
@@ -225,7 +225,7 @@ end-to-end voice journey has one weak test.
 | `test_keyterms_reject_overlong_terms` | Long terms rejected | KEEP |
 | `test_keyterms_and_filler_words_reach_the_connection` | Keyterms/fillers reach the socket | KEEP |
 
-### `test_dialogue.py` — 11 tests
+### `test_grading.py` — 11 tests
 
 | Test | What it does | Verdict |
 |---|---|---|
@@ -258,7 +258,7 @@ end-to-end voice journey has one weak test.
 | `test_hindi_chapter_appears_on_the_student_home` | Home lists the chapter | KEEP |
 | `test_hindi_greeting_is_hindi` | Greeting copy contains “नमस्ते” | KEEP |
 
-### `test_llm.py` — 4 tests
+### `test_llm_client.py` — 4 tests
 
 | Test | What it does | Verdict |
 |---|---|---|
@@ -420,14 +420,14 @@ end-to-end voice journey has one weak test.
 | `test_a_recitation_from_an_assignment_keeps_that_class` | Internal `assignment_id`/`classroom_id` | **BRITTLE** |
 | `test_a_student_without_a_class_sees_no_class_chapters` | Absence-only check | **WEAK** |
 
-### `test_text_helpers.py` — 2 tests
+### `test_text_utils.py` — 2 tests
 
 | Test | What it does | Verdict |
 |---|---|---|
 | `test_indic_matras_and_viramas_survive_normalization` | Devanagari marks preserved | KEEP |
 | `test_a_partial_marathi_answer_does_not_match_the_full_label` | 75% overlap rule | KEEP |
 
-### `test_timeutil.py` — 2 tests
+### `test_time_utils.py` — 2 tests
 
 | Test | What it does | Verdict |
 |---|---|---|
@@ -461,7 +461,7 @@ end-to-end voice journey has one weak test.
 | `test_expired_stream_is_treated_as_disconnect` | 404 stream marker → disconnect | KEEP |
 | `test_ordinary_sql_error_is_not_a_disconnect` | Normal SQL error → not disconnect | KEEP |
 
-### `test_vad.py` — 3 tests
+### `test_voice_activity.py` — 3 tests
 
 | Test | What it does | Verdict |
 |---|---|---|
@@ -597,7 +597,7 @@ freeze. Confirm before changing either side.
 6. **No Latin letters in Hindi/Marathi lines.** The regex forbids “Tara”, “CO2”, or a
    legitimate loanword. It is a useful guard but too blunt as a universal rule.
 7. **Exact copy everywhere.** 21 exact string equalities in `test_coaching.py`, 12 in
-   `test_readback.py`, 5 in `test_dialogue.py`. Keep exact assertions only for the few
+   `test_readback.py`, 5 in `test_grading.py`. Keep exact assertions only for the few
    lines that are genuinely contractual (greeting, completion, safety); use
    “contains/does not contain/under word cap” for the rest.
 

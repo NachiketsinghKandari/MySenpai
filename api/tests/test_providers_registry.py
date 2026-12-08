@@ -9,8 +9,10 @@ from app.providers.contracts import SttRequest, TtsRequest
 from app.providers.registry import (
     LIVE_STT,
     LIVE_TTS,
+    READBACK_TTS,
     build_live_stt,
     build_live_tts,
+    build_readback_tts,
 )
 
 
@@ -25,6 +27,7 @@ def _settings() -> Settings:
 def test_live_registry_covers_every_configured_provider():
     assert set(LIVE_STT) == {"sarvam", "deepgram"}
     assert set(LIVE_TTS) == {"sarvam"}
+    assert set(READBACK_TTS) == {"sarvam", "deepgram"}
 
 
 def test_each_registered_builder_constructs_a_live_service():
@@ -46,3 +49,18 @@ def test_an_unregistered_provider_is_a_config_error():
         build_live_stt("browser", SttRequest(language="en", settings=settings))
     with pytest.raises(VoiceConfigError):
         build_live_tts("deepgram", TtsRequest(language="en", settings=settings))
+
+
+def test_readback_adapters_share_one_contract():
+    settings = _settings()
+    for provider in READBACK_TTS:
+        voice = build_readback_tts(provider, settings)
+        assert voice.media_type.startswith("audio/")
+        assert isinstance(voice.cacheable, bool)
+        assert callable(voice.synthesize)
+        assert callable(voice.stream)
+
+
+def test_an_unregistered_readback_provider_is_a_config_error():
+    with pytest.raises(VoiceConfigError):
+        build_readback_tts("browser", _settings())

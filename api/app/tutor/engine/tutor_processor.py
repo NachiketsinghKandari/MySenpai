@@ -103,11 +103,8 @@ _BARGE_WORDS = {
 def same_turn_text(candidate: str, graded: str) -> bool:
     """True when ``candidate`` is the same child turn as ``graded``.
 
-    Deepgram emits a cheap interim final and then the polished final for one
-    utterance. Grading both double-counts the turn and, worse, the second one
-    can barge in on the reply the first one already produced. Punctuation and
-    a filler word or two are the usual differences, so compare on normalised
-    tokens with a tolerant overlap.
+    Deepgram can send an interim final and a polished final for one utterance;
+    grading both double-counts the turn.
     """
     left = normalize(candidate)
     right = normalize(graded)
@@ -670,14 +667,8 @@ class TutorProcessor(SessionWriter, FrameProcessor):
     def _is_echo(self, text: str) -> bool:
         """True when the transcript is the tutor's own voice coming back.
 
-        Browser echo cancellation removes most of it; this catches the tail on
-        laptop speakers and the first words after a clip ends. The test is
-        deliberately narrow: only a verbatim, contiguous run of the tutor's
-        line counts. Recitation answers reuse the question's vocabulary, so a
-        token-overlap rule wrongly swallowed real answers ("plants make food")
-        whenever Senpai was still playing. Cutting off a child is worse than
-        letting one echo through: a false negative only costs a repeated word,
-        a false positive loses the whole turn.
+        Only a verbatim, contiguous run counts: recitation answers reuse the
+        question's vocabulary, so token overlap would swallow real answers.
         """
         if not text.strip() or not self._echo_reference or not self._echo_window_open():
             return False
@@ -705,11 +696,7 @@ class TutorProcessor(SessionWriter, FrameProcessor):
     def _belongs_to_graded_turn(self) -> bool:
         """True when the current speech began before the last grade.
 
-        Deepgram's polished final for a turn can arrive after that turn was
-        already graded, sometimes before Tara has started her reply. Its text
-        is the answer we just handled, so accumulating it glues two turns
-        together. The speech onset is the reliable discriminator: a genuinely
-        new answer begins after the previous grade.
+        A late polished final for the graded turn must not join the next one.
         """
         if not self._vad_started_at or not self._graded_turn_at:
             return False
@@ -838,21 +825,10 @@ class TutorProcessor(SessionWriter, FrameProcessor):
         await self.speak(line, echo_reference=False, pause_s=0.3)
 
     async def _run_pause_nudge_body(self, partial: str) -> bool:
-        """At the turn deadline, answer a mid-answer pause or let it grade.
+        """Handle a mid-answer pause; return True when the caller must wait.
 
-        Returns True when the pause was handled (a nudge or a comparison
-        correction was spoken, or a comparison is deliberately left open) and
-        the caller must not grade yet. Returns False when there is nothing
-        useful to say, so the caller grades the turn.
-
-        For a normal recall answer this is deterministic: no "let's build it
-        together", no restarting the explanation, and no repeated line. It
-        never grades the turn or advances the question.
-
-        A comparison is the exception. The child may take either side first, so
-        a point that is not said yet is not a gap to name. The comparison coach
-        is the only model call on that pause, and it speaks only to correct a
-        point the child just stated wrongly.
+        Recall uses the deterministic ladder. A comparison stays quiet unless
+        a point was just stated wrongly, because either side may come first.
         """
         if (
             self.finished

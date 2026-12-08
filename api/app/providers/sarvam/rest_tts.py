@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+from collections.abc import AsyncIterator
 
 import httpx
 
@@ -24,6 +25,9 @@ from .api import (
 class SarvamTTS:
     """Bulbul REST adapter for one-shot read-back and the compiler."""
 
+    media_type = LIVE_TTS.media_type
+    cacheable = True
+
     def __init__(self, settings: Settings) -> None:
         if not settings.sarvam_api_key:
             raise SarvamError("SARVAM_API_KEY is not configured.")
@@ -38,6 +42,11 @@ class SarvamTTS:
     def pace_for(self, language: str) -> float:
         """Hindi/Marathi stay at natural speed; English keeps its tuned pace."""
         return voice_catalog_pace(language, self.settings)
+
+    async def stream(self, text: str, language: str = "en") -> AsyncIterator[bytes]:
+        audio, _ = await self.synthesize(text, language)
+        if audio:
+            yield audio
 
     async def synthesize(
         self,

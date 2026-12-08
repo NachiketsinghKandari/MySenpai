@@ -1,17 +1,9 @@
 """Play stored speech instead of synthesizing it again.
 
-This is a mixin for the live TTS service, not a processor in front of it:
-Pipecat's `TTSService` queues any `TTSAudioRawFrame` that arrives from upstream
-into its own audio-context manager, where nothing would play it. By intercepting
-`TTSSpeakFrame` inside the service and emitting the stored clip directly to the
-next processor, the cache is invisible to the rest of the pipeline.
-
-A line that was never compiled falls through to the normal Sarvam synthesis, so
-names, numbers and runtime coaching lines keep working.
-
-Playback is paced in real time: the sink and the recorder derive the clip
-length from the frames they receive, and a barge-in has to be able to stop
-mid-sentence.
+This must be a mixin on the live TTS service: Pipecat queues upstream audio
+frames in the service's own context, so a processor in front would emit into a
+void. Uncompiled lines fall through to Sarvam. Playback stays real-time so a
+barge-in can stop mid-sentence.
 """
 
 from __future__ import annotations
@@ -132,12 +124,7 @@ class CachedSpeechMixin:
         return clip
 
     async def prefetch(self, text: str) -> None:
-        """Load a line into the clip cache before the tutor needs to say it.
-
-        The answer is known when the question is asked. Fetching it then means
-        the reveal is a cache hit instead of a database read, object fetch and
-        WAV decode in front of the child's first word.
-        """
+        """Warm a line the tutor will say soon."""
         if not self._enabled:
             return
         try:
@@ -148,11 +135,7 @@ class CachedSpeechMixin:
             )
 
     async def clip_for(self, text: str) -> TTSClip | None:
-        """Return the cached/stored clip for a line, or None.
-
-        The tutor uses this for the reveal payload. It is the same lookup the
-        prefetch already warmed, so the marks cost no extra storage read.
-        """
+        """The cached/stored clip for the reveal payload, or None."""
         if not self._enabled:
             return None
         try:
@@ -164,12 +147,9 @@ class CachedSpeechMixin:
             return None
 
     async def play_clip(self, clip: TTSClip, *, text: str = "") -> bool:
-        """Play a stored clip directly, without synthesizing or looking it up.
+        """Play an in-memory clip without synthesis or lookup.
 
-        Used for a slice of the preloaded answer: the samples are already in
-        memory, so the overlap costs no provider call and no storage read.
-        Returns False when caching is off, so the caller can fall back to
-        speaking the line normally.
+        Returns False when caching is off so the caller can speak normally.
         """
         if not self._enabled:
             return False

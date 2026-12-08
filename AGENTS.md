@@ -53,9 +53,9 @@ This is the canonical list; `SKILL.md` points here rather than restating it.
   `teacher-mobile.css`, `install.css`). No single stylesheet holds the design; `learn.css` holds
   the `--lamp-*` tokens.
 - `api/` — FastAPI, SQLite/Turso. The voice path is
-  `routers/pipecat_ws.py` → `tutor/engine/processor.py` (turn loop) →
-  `tutor/pedagogy/dialogue.py` (grading) → `tutor/pedagogy/coaching.py`
-  (ladder/continuation) → `voice/cached.py` (stored clips). One language profile
+  `routers/live_tutor_ws.py` → `tutor/engine/tutor_processor.py` (turn loop) →
+  `tutor/pedagogy/grading.py` (grading) → `tutor/pedagogy/coaching.py`
+  (ladder/continuation) → `voice/cached_speech.py` (stored clips). One language profile
   per language lives in `tutor/language/`; external vendors live in
   `providers/`; see `docs/architecture.md` for the diagram.
 - All 13 pages in `app/src/pages/` are lazy-imported by `app/src/App.tsx`; there are no legacy

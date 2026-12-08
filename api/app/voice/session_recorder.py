@@ -1,21 +1,8 @@
-"""Tee session audio to WAV spool files and upload them to storage.
+"""Tee session audio to WAV spool files and upload it to storage.
 
-Two kinds of recording exist:
-
-* ``SessionAudioRecorder`` — one continuous track for the whole WebSocket run
-  (``mic`` and ``assistant``). It is the durable backup of the conversation.
-* ``QuestionAudioMixer`` — one **mixed** WAV per question, containing the
-  child and the tutor on the same timeline. This is the recording a teacher or
-  student listens back to: question 3 is a separate file from question 4, and
-  the tutor is audible next to the child. ``MicMixTap`` and ``TTSMixTap`` feed
-  it from the two places the streams exist in the pipeline.
-
-Files are written to disk while the session runs; they are never accumulated
-in memory as a whole session. Upload happens when a segment closes (question
-boundary, or pipeline stop). A failed upload is kept in ``pending/`` and
-retried on the next startup. The metadata row is reserved before the object is
-written, and the spool is deleted only after the row reaches ``stored``, so a
-crash leaves a retryable pair instead of an orphaned object or a missing file.
+``SessionAudioRecorder`` keeps one continuous mic/assistant track.
+``QuestionAudioMixer`` keeps one mixed WAV per question. Both spool to disk,
+reserve the row before upload and keep failures in ``pending/`` for retry.
 """
 
 from __future__ import annotations
@@ -281,18 +268,9 @@ class _MixSegment:
 class QuestionAudioMixer:
     """Record one mixed WAV per question: child and tutor on one timeline.
 
-    The mixer is fed from two taps because the pipeline handles the streams in
-    different places: microphone frames arrive before STT, while the tutor's
-    audio frames leave TTS. Feeding it from one place would either miss the
-    tutor or delay the microphone behind an audio context.
-
-    Mic frames are placed at their real arrival time. Each TTS utterance is
-    placed at the moment the browser starts playing it, and a queued utterance
-    goes where the previous one ends, so the tutor's voice lands where the child
-    heard it instead of where the provider generated it. Generation is much
-    faster than playback: a pause nudge followed by a graded reply arrives
-    within a few hundred milliseconds, and laying both at their push time used
-    to overlap them in the recording while live playback stayed sequential.
+    Mic frames use arrival time. TTS is placed when the browser plays it, and
+    queued clips follow the previous one, so generation speed cannot overlap
+    voices in the recording.
     """
 
     MAX_QUESTION_SECONDS = 900

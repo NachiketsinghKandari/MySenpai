@@ -155,7 +155,7 @@ turns, or the correction budget was spent, the same card becomes a read-along: t
 child says the answer once more, and an incomplete repeat closes the question for
 practice. A 20-second cap means a silent child never leaves the lesson sitting on
 an open read-along. The policy is pure and lives in
-`api/app/tutor/pedagogy/policy.py`; the tutor only executes it.
+`api/app/tutor/pedagogy/lesson_policy.py`; the tutor only executes it.
 
 **Changing question content.** Authored questions carry `origin` and
 `content_version`. `sync_authored_questions()` runs from `init_db()` and updates
@@ -225,10 +225,9 @@ deterministic ladder.
 The voice layer is **not** a generic OpenAI client. There are three adapters —
 Deepgram, Sarvam and the browser — and turn-taking depends on streaming
 interim transcripts and endpointing, which a one-shot transcription endpoint
-does not provide. Adding another vendor is a factory branch in
-`api/app/routers/pipecat_ws.py` because the pipeline is Pipecat, which already
-ships STT/TTS services for several vendors; a non-Pipecat vendor needs a small
-streaming WebSocket adapter.
+does not provide. Adding another vendor is one `api/app/providers/<vendor>/`
+module implementing `api/app/providers/contracts.py` plus one entry in
+`api/app/providers/registry.py`. The routers do not import vendor classes.
 
 ## Deploy on a VPS
 
@@ -328,15 +327,18 @@ the prompt-lab history.
    `api/.env.example` to `api/.env` and fill the specific block you need.
 4. **Keep provider defaults on `auto`.** A forced provider without a key is a
    startup error by design.
-5. **Where things live.** `api/app/tutor/engine/processor.py` is the turn
-   loop, `api/app/tutor/pedagogy/dialogue.py` grades,
+5. **Where things live.** `api/app/tutor/engine/tutor_processor.py` is the turn
+   loop, `api/app/tutor/pedagogy/grading.py` grades,
    `api/app/tutor/pedagogy/coaching.py` is the deterministic ladder and the
-   continuation, `api/app/tutor/language/` is the one language registry (one
-   data module per language), `api/app/providers/` owns Sarvam and Deepgram,
-   `api/app/voice/` owns marks, VAD, the speech gate and the stored-clip cache,
-   `app/src/pages/RecitePage.tsx` is the student voice surface,
-   `app/src/styles.css` and `app/src/learn.css` are the design system. The
-   pipeline diagram is `docs/architecture.md`. UI changes follow `AGENTS.md`.
+   continuation, `api/app/tutor/pedagogy/lesson_policy.py` closes a question,
+   `api/app/tutor/language/` is the one language registry (one data module per
+   language), `api/app/providers/contracts.py` defines the adapter boundary and
+   `registry.py` selects a vendor, `api/app/voice/` owns `word_marks.py`,
+   `speech_gate.py`, `voice_activity.py`, `voice_catalog.py`, `speech_assets.py`
+   and `cached_speech.py`, `app/src/pages/RecitePage.tsx` is the student voice
+   surface, `app/src/styles.css` and `app/src/learn.css` are the design system.
+   The pipeline diagram and naming rules are in `docs/architecture.md`. UI
+   changes follow `AGENTS.md`.
 6. **Before calling it finished:** `./scripts/gate.sh` (pyflakes, backend
    tests with a timeout, `npm ci`, build and frontend tests), then
    `node .opencode/skills/interface-craft/scripts/audit-ui.mjs` and
