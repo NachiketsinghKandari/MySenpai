@@ -205,6 +205,41 @@ def test_websocket_typed_recitation(client, auth):
         assert summary["summary"]["total_questions"] == 6
 
 
+def test_websocket_short_prefix_continues_the_model_answer(client, auth):
+    created = client.post(
+        "/api/sessions",
+        headers={"Authorization": f"Bearer {auth['access_token']}"},
+        json={"chapter_id": "chp-nutrition", "language": "en"},
+    )
+    assert created.status_code == 200, created.text
+    session_id = created.json()["session_id"]
+
+    url = f"/ws/sessions/{session_id}?token={auth['access_token']}"
+    with client.websocket_connect(url) as socket:
+        assert socket.receive_json()["type"] == "ready"
+        socket.send_json({"type": "ready"})
+        assert socket.receive_json()["type"] == "question"
+        assert socket.receive_json()["type"] == "assistant"
+
+        socket.send_json(
+            {
+                "type": "transcript",
+                "text": "Photosynthesis is the process",
+                "final": True,
+                "source": "typed",
+            }
+        )
+        events = []
+        for _ in range(20):
+            event = socket.receive_json()
+            events.append(event)
+            if event["type"] == "assistant":
+                break
+        assert events[-1]["type"] == "assistant"
+        assert events[-1]["text"] == "Process in which green plants."
+        socket.send_json({"type": "end"})
+
+
 def test_websocket_correct_chlorophyll_answer_does_not_emit_trap(client, auth):
     """The reported regression, exercised through the real browser socket.
 

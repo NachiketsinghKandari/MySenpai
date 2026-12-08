@@ -49,6 +49,13 @@ def labels(data: dict = PHOTOSYNTHESIS) -> list[str]:
     return [chunk["label"] for chunk in data["recall_chunks"]]
 
 
+def test_every_spoken_point_is_part_of_the_model_answer():
+    q = question()
+    answer = q.expected_answer.casefold()
+    for chunk in q.recall_chunks:
+        assert chunk["spoken"].casefold() in answer, chunk["spoken"]
+
+
 # --- signals ---------------------------------------------------------------
 
 
@@ -76,7 +83,7 @@ def test_nothing_landed_says_the_point_without_a_you_have_clause():
     decision = decide(q, landed=[], missing=labels(), stage="collect", step=0)
     # A turn with no landed point is still a deviation: the correction is the
     # first point's own words, not its cue question.
-    assert decision.text == "plants making their own food"
+    assert decision.text == "make their own food"
     assert "What do plants make for themselves?" not in decision.text
     assert "You have" not in decision.text
 
@@ -104,7 +111,7 @@ def test_ladder_is_one_rung_per_stalled_turn_until_the_budget_then_the_model():
     assert fifth.awaiting_echo is False
     assert fifth.advance is False
     assert fifth.chunk == missing[0]
-    assert fifth.text == "plants making their own food"
+    assert fifth.text == "make their own food"
     assert "?" not in fifth.text
 
 
@@ -170,7 +177,7 @@ def test_explicit_help_models_one_point_without_a_whole_answer_readback():
     assert result.meta["coach_step"] == 0
     assert result.meta["model_chunk"] == labels()[0]
     assert "awaiting_echo" not in result.meta
-    assert result.assistant_text == "plants making their own food"
+    assert result.assistant_text == "make their own food"
     assert q.expected_answer not in result.assistant_text
 
 
@@ -182,8 +189,8 @@ def test_capped_ladder_models_one_point_instead_of_moving_on():
     assert decision.advance is False
     assert decision.awaiting_echo is False
     assert decision.chunk == labels()[0]
-    assert decision.text == "plants making their own food"
-    assert "plants making their own food" in decision.text
+    assert decision.text == "make their own food"
+    assert "make their own food" in decision.text
     assert "?" not in decision.text
 
 
@@ -197,7 +204,7 @@ def test_explicit_help_after_a_partial_models_the_next_point():
         stage="collect",
         attempts=1,
     )
-    assert result.assistant_text == "plants making their own food"
+    assert result.assistant_text == "make their own food"
     assert result.meta["model_chunk"] == labels()[0]
     assert "awaiting_echo" not in result.meta
     assert result.meta["coach_reason"] == "explicit_help"
@@ -219,7 +226,44 @@ def test_a_two_word_fragment_does_not_start_the_ladder():
     # A fragment is still a deviation; it gets the missing point's words, not
     # a new cue question.
     assert result.stage == "collect"
-    assert result.assistant_text == "plants making their own food"
+    assert result.assistant_text == "make their own food"
+
+
+def test_a_prefix_of_the_expected_answer_gets_the_next_words():
+    q = question()
+    result = evaluate_answer(
+        q,
+        "Photosynthesis is the process",
+        landed=[],
+        stage="ask",
+        attempts=0,
+    )
+    assert result.assistant_text == "Process in which green plants."
+    assert result.landed == []
+
+
+def test_a_longer_prefix_continues_even_after_a_point_lands():
+    q = question()
+    result = evaluate_answer(
+        q,
+        "Photosynthesis is the process in which green plants use sunlight",
+        landed=[],
+        stage="collect",
+        attempts=0,
+    )
+    assert "uses sunlight" in result.landed
+    assert result.assistant_text == "Sunlight carbon dioxide and water."
+
+
+def test_a_paused_prefix_gets_the_next_words():
+    q = question()
+    line = remaining_message(
+        q,
+        landed=[],
+        missing=labels(),
+        heard="Photosynthesis is the process",
+    )
+    assert line == "Process in which green plants."
 
 
 def test_a_landed_point_resets_the_ladder():
@@ -236,7 +280,7 @@ def test_a_landed_point_resets_the_ladder():
     assert result.landed == ["uses sunlight"]
     assert result.meta["coach_step"] == 1
     # The reset moves to the first missing point and says its words.
-    assert result.assistant_text == "plants making their own food"
+    assert result.assistant_text == "make their own food"
 
 
 # --- repetition ------------------------------------------------------------
@@ -301,6 +345,7 @@ def test_a_full_exact_answer_closes_the_question():
     )
     assert result.complete is False
     assert result.stage == "followup"
+    assert result.landed == labels()
     assert "One more question" in result.assistant_text
     assert "Say the whole answer" not in result.assistant_text
 
@@ -351,7 +396,7 @@ def test_explicit_help_at_an_old_retell_stage_models_one_point():
     assert result.complete is False
     assert result.advance is False
     assert result.meta["coach_reason"] == "explicit_help"
-    assert result.assistant_text == "plants making their own food"
+    assert result.assistant_text == "make their own food"
     assert "Say the whole answer" not in result.assistant_text
     assert "?" not in result.assistant_text
 
@@ -370,7 +415,7 @@ def test_explicit_help_wins_over_a_trap_and_still_models():
     assert result.trap is None
     assert result.meta["coach_reason"] == "explicit_help"
     assert "awaiting_echo" not in result.meta
-    assert result.assistant_text == "plants making their own food"
+    assert result.assistant_text == "make their own food"
     assert "food from soil" not in result.assistant_text.lower()
     assert "?" not in result.assistant_text
 

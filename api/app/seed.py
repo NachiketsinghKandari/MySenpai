@@ -28,7 +28,7 @@ DEMO_PASSWORD = "mysenpai123"
 # Bump this when the authored prompt, hint, answer, points or cues change. The
 # content sync updates seed-owned rows below this revision; teacher edits and
 # uploaded chapters are never touched.
-QUESTION_CONTENT_VERSION = 1
+QUESTION_CONTENT_VERSION = 2
 
 
 def _chunks(*items: tuple) -> list[dict]:
@@ -62,13 +62,13 @@ QUESTIONS: list[dict] = [
         "hint_hinglish": "Patte ko ek rasoi ki tarah socho. Andar kya jaata hai aur bahar kya nikalta hai?",
         "expected_answer": (
             "Photosynthesis is the process in which green plants use sunlight, carbon dioxide "
-            "and water to make food, and release oxygen."
+            "and water to make their own food, which is glucose, and release oxygen."
         ),
         "recall_chunks": _chunks(
             (
                 "plants make their own food",
                 ["plants make food", "make their own food", "khaana banate", "food banate"],
-                "plants making their own food",
+                "make their own food",
                 "What do plants make for themselves?",
             ),
             (
@@ -102,7 +102,14 @@ QUESTIONS: list[dict] = [
                 "Which gas comes out of the leaf?",
             ),
         ),
-        "key_points": ["food-making", "sunlight", "carbon dioxide", "water", "oxygen release"],
+        "key_points": [
+            "food-making",
+            "sunlight",
+            "carbon dioxide",
+            "water",
+            "glucose",
+            "oxygen release",
+        ],
         "traps": [
             {
                 "wrong_claim": "Plants get their food from the soil.",

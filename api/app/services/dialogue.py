@@ -456,8 +456,8 @@ def matched_labels(chunks: list[dict], text: str) -> list[str]:
         normalized_text, _comparison_groups(comparison_chunks)
     )
     # A short accepted alias ("food") often sits inside another point's full
-    # phrase ("plants making their own food"). Credit the longer point, not
-    # both: the child said one idea, not two.
+    # phrase ("make their own food"). Credit the longer point, not both: the
+    # child said one idea, not two.
     canonical_spans: list[tuple[int, int, str]] = []
     accepted_hits: list[tuple[int, int, str, int]] = []
     for chunk in chunks:
@@ -1146,7 +1146,7 @@ def evaluate_answer(
     if not newly and is_too_short(text):
         return DialogueResult(
             assistant_text=too_short_message(
-                question, missing=unseen, language=language
+                question, missing=unseen, language=language, heard=text
             ),
             stage="collect",
             landed=correct,
@@ -1174,6 +1174,7 @@ def evaluate_answer(
         language=language,
         reason="stalled",
         attempts=attempts,
+        heard=text,
     )
     return DialogueResult(
         assistant_text=decision.text,

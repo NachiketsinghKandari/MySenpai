@@ -986,6 +986,7 @@ class TutorProcessor(SessionWriter, FrameProcessor):
             missing=missing,
             language=self.session.language,
             attempts=progress.attempts,
+            heard=heard,
         )
         if not line:
             return

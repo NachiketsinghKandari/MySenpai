@@ -537,6 +537,7 @@ def decide(
     default_cue: str = "",
     reason: str = "stalled",
     attempts: int = 0,
+    heard: str = "",
 ) -> CoachDecision:
     """Pick the next spoken line for a stalled turn.
 
@@ -584,6 +585,16 @@ def decide(
             chunk=missing[0],
         )
 
+    # The child is reciting the model answer and stopped inside it. Carry
+    # their own sentence instead of restarting with a point phrase.
+    line = expected_continuation(question, heard, language=language)
+    if line:
+        return CoachDecision(
+            text=line,
+            step=max(1, step + 1),
+            reason=reason,
+        )
+
     if step >= budget:
         # The nudge budget is spent. Say the point and wait for the child to
         # repeat it, then continue from the next point.
@@ -601,7 +612,74 @@ def decide(
     )
 
 
-def too_short_message(question: Any, *, missing: list[str], language: str = "en") -> str:
+# How many words of the model answer to hand back after the child's own words.
+# Four is roughly one breath and enough to restart a stalled sentence.
+CONTINUATION_WORDS = 4
+
+# Relative pronouns and glue words make a poor anchor at the start of a spoken
+# line ("Which green plants…"). Continue from the last real word instead.
+_CONTINUATION_GLUE = STOPWORDS | {
+    "which",
+    "that",
+    "who",
+    "whom",
+    "whose",
+    "where",
+    "when",
+    "why",
+    "how",
+}
+
+
+def _continuation_start(tokens: list[str]) -> int:
+    for index in range(len(tokens) - 1, -1, -1):
+        if tokens[index] not in _CONTINUATION_GLUE:
+            return index
+    return max(0, len(tokens) - 1)
+
+
+def expected_continuation(
+    question: Any,
+    heard: str,
+    *,
+    language: str = "en",
+    next_words: int = CONTINUATION_WORDS,
+) -> str:
+    """The next few words of the model answer when the child stopped inside it.
+
+    A short answer is usually a prefix, not a separate idea. The child who says
+    "Photosynthesis is the process" should hear "Process in which green
+    plants.", not a point phrase that restarts the explanation. The child's last
+    word is repeated so the continuation joins their sentence.
+    """
+    answer = str(getattr(question, "expected_answer", "") or "").strip()
+    if not answer or not str(heard or "").strip():
+        return ""
+    expected = normalize(answer).split()
+    said = normalize(heard).split()
+    if len(said) < 2 or len(said) >= len(expected):
+        return ""
+    if expected[: len(said)] != said:
+        return ""
+    start = _continuation_start(said)
+    end = min(len(expected), len(said) + max(1, int(next_words)))
+    # Do not stop the model on "and" or "in"; carry the phrase to the next
+    # content word so the child hears a usable run.
+    while end < len(expected) and expected[end - 1] in STOPWORDS:
+        end += 1
+    return finish_line(" ".join(expected[start:end]), language)
+
+
+def too_short_message(
+    question: Any,
+    *,
+    missing: list[str],
+    language: str = "en",
+    heard: str = "",
+) -> str:
+    line = expected_continuation(question, heard, language=language)
+    if line:
+        return line
     index = chunk_index(question)
     label = missing[0] if missing else ""
     if not label:
@@ -618,6 +696,7 @@ def remaining_message(
     missing: list[str],
     language: str = "en",
     attempts: int = 0,
+    heard: str = "",
 ) -> str:
     """One short line naming only what the child has left to say.
 
@@ -628,6 +707,9 @@ def remaining_message(
     """
     if not missing:
         return ""
+    line = expected_continuation(question, heard, language=language)
+    if line:
+        return line
     index = chunk_index(question)
     if landed or attempts > 0:
         return spoken_of(index, missing[0])
@@ -753,6 +835,7 @@ __all__ = [
     "copy_violations",
     "cue_of",
     "decide",
+    "expected_continuation",
     "find_repetition",
     "fixed_lines",
     "is_explicit_help",
