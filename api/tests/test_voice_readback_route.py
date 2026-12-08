@@ -16,33 +16,23 @@ from typing import Any
 
 from sqlalchemy import delete
 
-from app.config import Settings
-from app.db import SessionLocal
-from app.models import TTSAsset, new_id
-from app.routers import voice as voice_router
-from app.services.object_storage import get_object_storage
-from app.services.sarvam import SarvamError, SarvamTTS
-from app.services.tts_assets import (
+from app.settings import Settings
+from app.database import SessionLocal
+from app.database_models import TTSAsset, new_id
+from app.routers import voice_readback as voice_router
+from app.platform.object_storage import get_object_storage
+from app.providers.sarvam import SarvamError, SarvamTTS
+from app.voice.speech_assets import (
     SAMPLE_RATE,
     asset_key,
     cache_key,
     encode_wav,
 )
-from app.services.word_marks import text_sha256
+from app.voice.word_marks import text_sha256
+from factories import settings as _settings
 
 HINDI_TEXT = "सूरज पूरब से उगता है"
 MISS_TEXT = "यह पंक्ति अभी तक संकलित नहीं है"
-
-
-def _settings() -> Settings:
-    return Settings(
-        _env_file=None,
-        sarvam_api_key="readback-test",
-        sarvam_tts_speaker="aparna_en_edtech",
-        sarvam_tts_language="en-IN",
-        sarvam_tts_pace=1.2,
-        sarvam_tts_pace_indic=1.0,
-    )
 
 
 def _legacy(words: list[str], duration_ms: int) -> list[dict[str, Any]]:

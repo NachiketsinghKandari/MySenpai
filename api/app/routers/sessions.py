@@ -1,12 +1,11 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException
-from fastapi.responses import FileResponse, RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..deps import AudioUser, CurrentUser, DbSession
-from ..models import (
+from ..dependencies import AudioUser, CurrentUser, DbSession
+from ..database_models import (
     Chapter,
     Classroom,
     LearningSession,
@@ -15,12 +14,18 @@ from ..models import (
     SessionAudio,
     User,
 )
-from ..schemas import SessionCreated, SessionCreateRequest, SessionState
-from ..serializers import chapter_summary, progress_out, question_out, session_state
-from ..services import access
-from ..services.dialogue import chunk_labels
-from ..services.lesson_completion import finalize_lesson
-from ..services.object_storage import get_object_storage
+from ..api_schemas import SessionCreated, SessionCreateRequest, SessionState
+from ..api_audio import audio_response
+from ..api_serializers import (
+    chapter_summary,
+    preferred_audio,
+    progress_out,
+    question_out,
+    session_state,
+)
+from ..core import authorization as access
+from app.tutor.pedagogy.grading import chunk_labels
+from app.tutor.pedagogy.completion import finalize_lesson
 
 router = APIRouter(prefix="/api/sessions", tags=["sessions"])
 
@@ -88,7 +93,7 @@ def create_session(
     user: CurrentUser,
     db: DbSession,
 ) -> SessionCreated:
-    from ..config import VOICE_LANGUAGES, get_settings
+    from ..settings import VOICE_LANGUAGES, get_settings
 
     settings = get_settings()
     chapter = access.visible_chapter(db, user, payload.chapter_id)
@@ -199,20 +204,10 @@ def get_session_audio(session_id: str, user: AudioUser, db: DbSession):
             .order_by(SessionAudio.created_at.asc())
         ).all()
     )
-    mixes = [row for row in rows if (row.track or "") == "mix" and row.question_number]
-    assistant = [row for row in rows if (row.track or "") == "assistant"]
-    row = (
-        min(mixes, key=lambda item: item.question_number or 0)
-        if mixes
-        else assistant[-1]
-        if assistant
-        else rows[-1]
-        if rows
-        else None
-    )
+    row = preferred_audio(rows)
     if not row:
         raise HTTPException(status_code=404, detail="No audio for this session.")
-    return _audio_response(session, row)
+    return audio_response(session.id, row)
 
 
 @router.get("/{session_id}/audio/{recording_id}")
@@ -227,7 +222,7 @@ def get_session_audio_segment(
     row = db.get(SessionAudio, recording_id)
     if not row or row.session_id != session.id or row.status != "stored":
         raise HTTPException(status_code=404, detail="Recording not found.")
-    return _audio_response(session, row)
+    return audio_response(session.id, row)
 
 
 def _authorized_session(session_id: str, user: User, db: DbSession) -> LearningSession:
@@ -241,24 +236,6 @@ def _authorized_session(session_id: str, user: User, db: DbSession) -> LearningS
     if not allowed:
         raise HTTPException(status_code=404, detail="Session not found.")
     return session
-
-
-def _audio_response(session: LearningSession, row: SessionAudio):
-    storage = get_object_storage()
-    if not storage.enabled:
-        raise HTTPException(status_code=503, detail="Object storage is not configured.")
-
-    # In `auto` mode a file may have fallen back to local disk even though the
-    # backend advertises R2. Serve the local copy first when it exists.
-    path = storage.local_path(row.object_key)
-    filename = f"{session.id}-{row.id}.wav"
-    if path:
-        return FileResponse(path, media_type=row.content_type, filename=filename)
-
-    url = storage.presigned_get_url(row.object_key)
-    if not url:
-        raise HTTPException(status_code=404, detail="Audio object is missing.")
-    return RedirectResponse(url, status_code=307)
 
 
 @router.post("/{session_id}/end", response_model=SessionState)

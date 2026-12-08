@@ -58,7 +58,7 @@ def test_marathi_chapter_appears_on_the_student_home(client, headers):
 def test_marathi_prompt_and_hint_are_selected_over_english():
     from types import SimpleNamespace
 
-    from app.services.dialogue import hint_text, question_text
+    from app.tutor.pedagogy.grading import hint_text, question_text
 
     question = SimpleNamespace(
         prompt="What is it?",
@@ -76,7 +76,7 @@ def test_marathi_prompt_and_hint_are_selected_over_english():
 
 
 def test_marathi_greeting_is_marathi():
-    from app.services.coaching import copy_for
+    from app.tutor.pedagogy.coaching import copy_for
 
     greet = copy_for("mr")["greet"].format(
         name="Aryan", tutor="Tara", chapter="भित्रा कुत्रा"

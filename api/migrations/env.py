@@ -10,8 +10,8 @@ from __future__ import annotations
 
 from alembic import context
 
-from app.db import Base, engine
-from app import models  # noqa: F401  (register every table on Base.metadata)
+from app.database import Base, engine
+from app import database_models as models  # noqa: F401  (register every table on Base.metadata)
 
 config = context.config
 # Deliberately no fileConfig(): the app and its tests configure logging

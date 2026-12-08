@@ -112,8 +112,8 @@ CLI:
 
 ```bash
 cd api
-python -m app.prewarm --prune --dry-run   # report only
-python -m app.prewarm --prune             # delete stale rows/objects
+python -m app.prewarm_audio --prune --dry-run   # report only
+python -m app.prewarm_audio --prune             # delete stale rows/objects
 ```
 
 `--prune` ignores `--chapter` and compiles nothing. It still calls `init_db()`
@@ -145,7 +145,19 @@ Add `TTSClip.byte_size` = `len(self.pcm) * 2` (16-bit mono).
 
 Keep the existing `OrderedDict`; no new dependency.
 
-### 4.5 Observability
+### 4.5 Continuations slice the answer clip
+
+A continuation ("Process in which green plants.") is not a new cache line. The
+answer clip is already in L1 with word marks, so the line is a byte slice of
+that clip: `marks[start].start_ms` to `marks[end-1].end_ms`, played through
+`CachedSpeechMixin.play_clip` and counted as a cache hit. It is used only when
+the clip is present, its marks are `stt-nova3-v1` (the aligned pass), and the
+span addresses the clip exactly; otherwise the same text is synthesized live.
+The compiled set therefore stays static: prompts, hints, model answers, points,
+verdicts and compiled follow-ups. A continuation is a dynamic view of a static
+answer, not a dynamic line.
+
+### 4.6 Observability
 
 Add structured log lines (no new metrics backend):
 
@@ -159,7 +171,7 @@ Add structured log lines (no new metrics backend):
   call in one process and return the same row.
 - A row with a missing object is recompiled on the next `ensure_asset` or
   `prewarm_chapter`; the row is updated, not duplicated.
-- `python -m app.prewarm --prune --dry-run` deletes nothing; `--prune` deletes
+- `python -m app.prewarm_audio --prune --dry-run` deletes nothing; `--prune` deletes
   stale rows and their objects; a second run is a no-op.
 - The L1 cache never exceeds `CACHE_MAX_BYTES` or `CACHE_MAX_ITEMS`, and a clip
   larger than the budget is returned but not stored.

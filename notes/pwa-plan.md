@@ -1,5 +1,7 @@
 # MySenpai PWA implementation plan
 
+> Historical record — the original proposed PWA plan, superseded by `notes/pwa-implementation.md`. Keep for rationale only.
+
 Status: proposed, implementation-ready. Read-only research; no app files were changed.
 Date: 2026-12-05.
 Scope: installability on Android Chrome and iOS Safari, a small offline shell, and a quiet update

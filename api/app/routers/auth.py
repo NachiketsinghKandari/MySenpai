@@ -4,12 +4,12 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
-from ..config import get_settings
-from ..deps import CurrentUser, DbSession
-from ..models import User
-from ..ratelimit import check_rate_limit, client_key, rate_limit
-from ..schemas import LoginRequest, RegisterRequest, TokenResponse, UserOut
-from ..security import create_access_token, hash_password, verify_password
+from ..settings import get_settings
+from ..dependencies import CurrentUser, DbSession
+from ..database_models import User
+from ..rate_limit import check_rate_limit, client_key, rate_limit
+from ..api_schemas import LoginRequest, RegisterRequest, TokenResponse, UserOut
+from ..auth_security import create_access_token, hash_password, verify_password
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 

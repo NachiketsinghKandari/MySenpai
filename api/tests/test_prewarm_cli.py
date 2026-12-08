@@ -9,16 +9,16 @@ from pathlib import Path
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import sessionmaker
 
-from app.db import Base
-from app.models import TTSAsset, new_id
-from app.services.tts_assets import asset_key
+from app.database import Base
+from app.database_models import TTSAsset, new_id
+from app.voice.speech_assets import asset_key
 
 API_ROOT = Path(__file__).resolve().parents[1]
 
 
 def _run_prune(env: dict[str, str], *args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        [sys.executable, "-m", "app.prewarm", *args],
+        [sys.executable, "-m", "app.prewarm_audio", *args],
         cwd=API_ROOT,
         env=env,
         capture_output=True,

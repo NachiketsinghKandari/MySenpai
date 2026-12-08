@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from app.services.text import merge_transcript
+from app.tutor.text_utils import merge_transcript
 
 
 def test_keeps_the_final_when_the_partial_is_older():

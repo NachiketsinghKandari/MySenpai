@@ -1,3 +1,4 @@
+import { messageOf } from '../lib/errors';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
@@ -59,7 +60,7 @@ export function TeacherClassPage({ classId }: { classId: string }) {
       })
       .catch((err) => {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Could not open the class.');
+          setError(messageOf(err, 'Could not open the class.'));
         }
       });
     return () => {
@@ -109,7 +110,7 @@ export function TeacherClassPage({ classId }: { classId: string }) {
       toast('New invite link ready.');
     } catch (err) {
       setInviteError(
-        err instanceof Error ? err.message : 'Could not make an invite link.',
+        messageOf(err, 'Could not make an invite link.'),
       );
     } finally {
       setInviteBusy(false);
@@ -129,7 +130,7 @@ export function TeacherClassPage({ classId }: { classId: string }) {
       toast('Invite link revoked.', 'info');
     } catch (err) {
       setInviteError(
-        err instanceof Error ? err.message : 'Could not revoke the link.',
+        messageOf(err, 'Could not revoke the link.'),
       );
     } finally {
       setInviteBusy(false);
@@ -145,7 +146,7 @@ export function TeacherClassPage({ classId }: { classId: string }) {
       toast('New class code ready.');
     } catch (err) {
       setInviteError(
-        err instanceof Error ? err.message : 'Could not make a new code.',
+        messageOf(err, 'Could not make a new code.'),
       );
     } finally {
       setInviteBusy(false);
@@ -163,7 +164,7 @@ export function TeacherClassPage({ classId }: { classId: string }) {
       toast('Student added to this class.');
     } catch (err) {
       setInviteError(
-        err instanceof Error ? err.message : 'Could not add that student.',
+        messageOf(err, 'Could not add that student.'),
       );
     } finally {
       setInviteBusy(false);
@@ -179,7 +180,7 @@ export function TeacherClassPage({ classId }: { classId: string }) {
       toast('Student removed from this class.', 'info');
     } catch (err) {
       toast(
-        err instanceof Error ? err.message : 'Could not remove the student.',
+        messageOf(err, 'Could not remove the student.'),
         'error',
       );
     } finally {
@@ -197,7 +198,7 @@ export function TeacherClassPage({ classId }: { classId: string }) {
       setChapterId((current) => current || list[0]?.id || '');
     } catch (err) {
       setAssignError(
-        err instanceof Error ? err.message : 'Could not load your chapters.',
+        messageOf(err, 'Could not load your chapters.'),
       );
     } finally {
       setAssignBusy(false);
@@ -221,7 +222,7 @@ export function TeacherClassPage({ classId }: { classId: string }) {
       toast('Assignment set.');
     } catch (err) {
       setAssignError(
-        err instanceof Error ? err.message : 'Could not set the assignment.',
+        messageOf(err, 'Could not set the assignment.'),
       );
     } finally {
       setAssignBusy(false);

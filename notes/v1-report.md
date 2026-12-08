@@ -1,5 +1,7 @@
 # v1 report — Oral Buddy
 
+> Historical record — autopsy of run 20261122-235958-v1. The `test:grader` script it cites no longer exists.
+
 Run: `runs/20261122-235958-v1/attempt-01`
 Model: `opencode-go/deepseek-v4.1-flash#max`
 Result: timeout at 60m; 199 steps; $0.4211; 298 tool calls (132 edits, 56

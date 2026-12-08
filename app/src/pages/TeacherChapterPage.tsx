@@ -1,3 +1,4 @@
+import { messageOf } from '../lib/errors';
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Loader2, Pencil } from 'lucide-react';
 import {
@@ -9,23 +10,13 @@ import {
   type ApiTeacherChapterQuestion,
 } from '../lib/api';
 import { Link } from '../lib/router';
+import { LANGUAGE_OPTIONS, adminLanguageLabel } from '../lib/languages';
 import { StudioError, StudioLoading } from '../components/StudioBits';
 import { useToast } from '../components/Toast';
 
 interface SideDraft {
   label: string;
   points: string;
-}
-
-const CHAPTER_LANGUAGES = [
-  { value: 'en', label: 'English' },
-  { value: 'hi', label: 'Hindi' },
-  { value: 'hinglish', label: 'Hinglish' },
-  { value: 'mr', label: 'Marathi' },
-] as const;
-
-function languageLabel(value: string): string {
-  return CHAPTER_LANGUAGES.find((item) => item.value === value)?.label ?? value;
 }
 
 interface QuestionDraft {
@@ -126,7 +117,7 @@ export function TeacherChapterPage({ chapterId }: { chapterId: string }) {
       .catch((err) => {
         if (!cancelled) {
           setLoadError(
-            err instanceof Error ? err.message : 'Could not open this chapter.',
+            messageOf(err, 'Could not open this chapter.'),
           );
         }
       });
@@ -148,7 +139,7 @@ export function TeacherChapterPage({ chapterId }: { chapterId: string }) {
   const complete = useMemo(() => {
     if (!detail) return false;
     if (titleDraft.trim().length < 2) return false;
-    if (!CHAPTER_LANGUAGES.some((item) => item.value === languageDraft)) {
+    if (!LANGUAGE_OPTIONS.some((item) => item.value === languageDraft)) {
       return false;
     }
     return detail.questions.every(
@@ -236,7 +227,7 @@ export function TeacherChapterPage({ chapterId }: { chapterId: string }) {
       toast('Chapter saved.', 'success');
     } catch (err) {
       setSaveError(
-        err instanceof Error ? err.message : 'Could not save this chapter.',
+        messageOf(err, 'Could not save this chapter.'),
       );
     } finally {
       setSaving(false);
@@ -284,7 +275,7 @@ export function TeacherChapterPage({ chapterId }: { chapterId: string }) {
                   value={languageDraft}
                   onChange={(event) => setLanguageDraft(event.target.value)}
                 >
-                  {CHAPTER_LANGUAGES.map((item) => (
+                  {LANGUAGE_OPTIONS.map((item) => (
                     <option key={item.value} value={item.value}>
                       {item.label}
                     </option>
@@ -300,7 +291,7 @@ export function TeacherChapterPage({ chapterId }: { chapterId: string }) {
               {detail.question_count} question
               {detail.question_count === 1 ? '' : 's'}
             </span>
-            <span>{languageLabel(detail.language)}</span>
+            <span>{adminLanguageLabel(detail.language)}</span>
           </p>
         </div>
         {detail.can_edit && (

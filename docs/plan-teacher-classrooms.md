@@ -1,7 +1,7 @@
 # Plan: real student/teacher accounts, classrooms, and teacher-scoped recitals
 
 Status: all four phases built. Phase 0 `d0a6cc5`, Phase 1 `10bb19b`, Phase 2 `659ef91`, Phase 3 `15e7b91`; Phase 4 commit follows.
-Date: 2 Dec 2026.
+Date: 2 Dec 2026. Paths updated for the December package split; decisions unchanged.
 
 ## 0. Progress
 
@@ -77,12 +77,12 @@ The scope is resolved through `Chapter.teacher_id` + `Enrollment`, never through
 
 ## 4. Data model changes
 
-All additive. There is no migration runner; new tables ride `Base.metadata.create_all`, new columns use the existing idempotent `PRAGMA table_info` + `ALTER TABLE` helper pattern in `api/app/db.py:67-149`.
+All additive. Schema changes go through Alembic (`api/alembic.ini`, `api/migrations/`); startup upgrades to head in `api/app/database.py:95-98` (`command.upgrade(_alembic_config(), "head")`). New tables are added as migrations rather than riding `Base.metadata.create_all`; new columns use the existing idempotent `PRAGMA table_info` + `ALTER TABLE` helper pattern in `api/app/database.py:107-125`, which now runs only once to adopt a pre-Alembic database.
 
 ### 4.1 `chapters` — ownership and visibility
 
 ```python
-# api/app/models.py
+# api/app/database_models.py
 teacher_id: Mapped[str | None] = mapped_column(
     ForeignKey("users.id"), nullable=True, index=True
 )  # owner; NULL = library content
@@ -172,7 +172,7 @@ Student-facing:
 
 | Method | Path | Behaviour |
 |---|---|---|
-| `POST` | `/api/classes/join` | `{code}`, `{token}`, or `{classroom_id}`. 404 unknown/expired/revoked, 409 already active. Returns classroom summary. |
+| `POST` | `/api/classes/join` | `{code}`, `{token}`, or `{classroom_id}`. 404 unknown/expired/revoked. Rejoining is idempotent: 200 with `already_member=True`, one enrollment row. Returns classroom summary. |
 | `GET` | `/api/classes/mine` | classes the caller is actively enrolled in |
 
 Teacher-facing (all require `role == teacher` and ownership):
@@ -211,7 +211,7 @@ New:
 
 `GET /api/teacher/students/{id}` stays 404 unless the student is actively enrolled in one of the caller's classes.
 
-### 5.4 Content — `api/app/routers/catalog.py` + `materials.py`
+### 5.4 Content — `api/app/routers/chapter_catalog.py` + `materials.py`
 
 - `home_out` chapter query becomes the visibility predicate:
 
@@ -278,7 +278,7 @@ Add to `app/src/lib/api.ts`: `registerRequest`, `joinClassRequest`, `myClassesRe
 
 ### 6.5 Rate limiting
 
-No Redis, no gateway. `api/app/ratelimit.py` is a module-level sliding window:
+No Redis, no gateway. `api/app/rate_limit.py` is a module-level sliding window:
 
 - `register` — 30 per client IP per 10 minutes. Generous on purpose: a class may
   sign up through one school NAT.
@@ -338,8 +338,7 @@ Not built: per-question coverage aggregation (`GET /api/teacher/chapters/{id}/co
 26. Removed stale "English only" copy on the student home.
 27. `pytest`, `npm run build`, `smoke.py`, and the UI audit all pass; README and `.env.example` document the limits and the referrer policy.
 
-Known gap, stated rather than hidden: login is not rate-limited. A per-account
-failure counter would be the next step if this leaves the demo.
+Login is rate-limited: `api/app/routers/auth.py:76-80` calls `check_rate_limit("login", f"{email}:{client_key(request)}", get_settings().login_rate_limit)`. A per-account failure counter would still be the next step if this leaves the demo.
 
 Total: ~7 working days.
 
@@ -347,19 +346,19 @@ Total: ~7 working days.
 
 Backend:
 
-- `api/app/models.py` — three models gain columns.
-- `api/app/db.py` — additive ALTER helpers.
+- `api/app/database_models.py` — three models gain columns.
+- `api/app/database.py` — additive ALTER helpers.
 - `api/app/seed.py` — ownership, visibility, invite token.
 - `api/app/routers/auth.py` — register.
 - `api/app/routers/classrooms.py` — new.
 - `api/app/routers/teacher.py` — scope helpers + read filtering + new reads.
-- `api/app/routers/catalog.py` — visibility.
+- `api/app/routers/chapter_catalog.py` — visibility.
 - `api/app/routers/materials.py` — ownership stamping.
 - `api/app/routers/sessions.py` — class attribution + assignment validation.
-- `api/app/serializers.py` — `home_out` predicate, `current_classroom` → active enrollments.
-- `api/app/schemas.py` — `RegisterRequest`, classroom/invite/assignment DTOs.
+- `api/app/api_serializers.py` — `home_out` predicate, `current_classroom` → active enrollments.
+- `api/app/api_schemas.py` — `RegisterRequest`, classroom/invite/assignment DTOs.
 - `api/app/main.py` — register the new router.
-- `api/app/security.py` — `generate_join_code`, `generate_invite_token`, constant-time compare.
+- `api/app/auth_security.py` — `generate_join_code`, `generate_invite_token`, constant-time compare.
 - `api/tests/` — signup, classrooms, scope; update `test_teacher.py`.
 
 Frontend:
@@ -386,7 +385,7 @@ Frontend:
 | create class | teacher 200, student 403 |
 | join by code / link | enrollment created, appears in `/api/classes/mine` |
 | join expired / revoked / unknown | 404 |
-| join twice | 409, single enrollment row |
+| join twice | 200 with `already_member=True`, single enrollment row |
 | remove + re-join | status flips, no duplicate row |
 | tenant leak: teacher B reads A's class/student/session | 404 |
 | chapter scope: A's student recites B's chapter | invisible to A, visible to B |

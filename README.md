@@ -88,24 +88,32 @@ long answers are only comparable that way. The rate card is in `.env.example`
 
 Two things keep it low:
 
-1. **Stored speech.** `python -m app.prewarm` compiles every static line of the
-   question bank — prompt, hint, full model answer, each recall chunk, each
-   point's own words and the fixed verdicts — into one WAV per line, addressed
-   by the hash of its text, voice and pace. A correction is one clip: the
-   point's own words ("carbon dioxide"), never a carrier sentence around them
-   and never a cue question. The only question the child hears is the authored
-   prompt. A line is synthesized once for the whole product, not once per
-   child. The compiler also records word start/end times, so a stuck word is
-   replayed by seeking inside the stored clip
-   (`GET /api/voice/word?question_id=…&index=…`) instead of paying for another
-   synthesis. Run it once a day; a second run in the same day synthesizes
-   nothing:
+1. **Stored speech.** `python -m app.prewarm_audio` compiles every static line of the
+   question bank — prompt, hint, full model answer, each model sentence, each
+   recall chunk, each point's own words and the fixed verdicts — into one WAV
+   per line, addressed by the hash of its text, voice and pace. A correction is
+   one clip: a complete sentence from the model answer, never a bare label
+   ("carbon dioxide") and never a cue question. The ladder ends on the full
+   model answer, so a question never closes on a fragment. The only question
+   the child hears is the authored prompt. A line is synthesized once for the
+   whole product, not once per child. One line is not stored on its own, though: a continuation. When the
+   child stops inside the model answer, the tutor echoes their last word and
+   gives the next few words. The answer clip is already in the session cache
+   with word marks, so this is a byte slice of that clip (from the echoed
+   word's `start_ms` to the last continuation word's `end_ms`), not a new
+   synthesis and not a provider call inside the pause. If the clip is missing
+   or its marks are the local envelope rather than the aligned pass, the same
+   line falls back to live synthesis. The compiler also records word
+   start/end times, so a stuck word is replayed by seeking inside the stored
+   clip (`GET /api/voice/word?question_id=…&index=…`) instead of paying for
+   another synthesis. Run it once a day; a second run in the same day
+   synthesizes nothing:
 
    ```bash
-   cd api && python -m app.prewarm --dry-run   # what is missing, ₹0 spent
-   cd api && python -m app.prewarm             # compile the missing lines
-   cd api && python -m app.prewarm --prune --dry-run   # stale rows and bytes
-   cd api && python -m app.prewarm --prune             # delete them
+   cd api && python -m app.prewarm_audio --dry-run   # what is missing, ₹0 spent
+   cd api && python -m app.prewarm_audio             # compile the missing lines
+   cd api && python -m app.prewarm_audio --prune --dry-run   # stale rows and bytes
+   cd api && python -m app.prewarm_audio --prune             # delete them
    ```
 
    `--prune` deletes stored speech whose identity no longer matches the
@@ -124,27 +132,35 @@ Two things keep it low:
    can be upgraded without re-synthesizing them:
 
    ```bash
-   cd api && python -m app.align_assets --dry-run          # rows and ₹ estimate
-   cd api && python -m app.align_assets --concurrency 8    # backfill the marks
+   cd api && python -m app.backfill_word_marks --dry-run          # rows and ₹ estimate
+   cd api && python -m app.backfill_word_marks --concurrency 8    # backfill the marks
    ```
 
    `TTS_ALIGNMENT_ENABLED=false` skips the pass entirely. The row records
    `marks_source` (`stt-nova3-v1` or `envelope-v1`) so a backfill is idempotent.
 
 2. **Speech-gated listening.** The microphone stays open for barge-in, but only
-   the child's speech (plus a ~2.8 s endpointing tail) is forwarded to Deepgram
+   the child's speech (plus a ~2.4 s endpointing tail) is forwarded to Deepgram
    or Sarvam. The tutor's own voice and the silence between turns are no longer
    billed, and the local Silero VAD still sees every frame, so interrupting the
    tutor works exactly as before. `STT_GATE_ENABLED=false` restores the old
-   always-streaming behaviour.
+   always-streaming behaviour. One pause number, 2.0 s, ends a turn for every
+   provider and language. If the fragment is a continuation of the model answer,
+   the tutor says the next few words instead of grading; a finished or off-track
+   turn is graded.
 
-**The end of a question.** When the child has said every point, Tara reads the
-full answer back and the card underlines each word as it is spoken. If more than
-half the points needed correction (or the correction budget was spent), the same
-card becomes a read-along: the child says the answer once more, and an incomplete
-repeat closes the question for practice. A 20-second cap means a silent child
-never leaves the lesson sitting on an open read-along. The policy is pure and
-lives in `api/app/services/lesson_policy.py`; the tutor only executes it.
+**The end of a question.** When the child has said every point, the next
+question follows; the model answer is not replayed and no fixed praise line is
+added.
+If half or fewer of the points are missing, or a point needed correction, Tara
+says the full answer once and moves on. When more than half the points are
+missing, or the child never got started, the answer card becomes a read-along:
+the child says the answer once more, and an incomplete repeat closes the
+question for practice. Coverage is measured on the authored key points, so a
+short fluent answer is not punished for using fewer words than the model
+sentence. A 20-second cap means a silent child never leaves the lesson sitting
+on an open read-along. The policy is pure and lives in
+`api/app/tutor/pedagogy/lesson_policy.py`; the tutor only executes it.
 
 **Changing question content.** Authored questions carry `origin` and
 `content_version`. `sync_authored_questions()` runs from `init_db()` and updates
@@ -157,7 +173,7 @@ database by hand.
 Production cron (03:00 daily, one-shot container):
 
 ```cron
-0 3 * * * cd /srv/mysenpai && docker compose run --rm api python -m app.prewarm
+0 3 * * * cd /srv/mysenpai && docker compose run --rm api python -m app.prewarm_audio
 ```
 
 ## Verify it
@@ -181,9 +197,9 @@ For the part typed transcripts cannot test, speak a real answer into the voice
 socket at talking pace:
 
 ```bash
-python3 scripts/stream_answer.py --text "plants use sunlight and water to make food"
-python3 scripts/stream_answer.py --text "..." --wpm 60 --pause-at 3.0 --pause-ms 2000
-python3 scripts/stream_answer.py --text "..." --barge-text "wait i have a question"
+python3 api/scripts/stream_answer.py --text "plants use sunlight and water to make food"
+python3 api/scripts/stream_answer.py --text "..." --wpm 60 --pause-at 3.0 --pause-ms 2000
+python3 api/scripts/stream_answer.py --text "..." --barge-text "wait i have a question"
 ```
 
 On macOS it synthesizes with `say` and streams 20 ms PCM frames in real time, so
@@ -214,10 +230,9 @@ deterministic ladder.
 The voice layer is **not** a generic OpenAI client. There are three adapters —
 Deepgram, Sarvam and the browser — and turn-taking depends on streaming
 interim transcripts and endpointing, which a one-shot transcription endpoint
-does not provide. Adding another vendor is a factory branch in
-`api/app/routers/pipecat_ws.py` because the pipeline is Pipecat, which already
-ships STT/TTS services for several vendors; a non-Pipecat vendor needs a small
-streaming WebSocket adapter.
+does not provide. Adding another vendor is one `api/app/providers/<vendor>/`
+module implementing `api/app/providers/contracts.py` plus one entry in
+`api/app/providers/registry.py`. The routers do not import vendor classes.
 
 ## Deploy on a VPS
 
@@ -317,11 +332,18 @@ the prompt-lab history.
    `api/.env.example` to `api/.env` and fill the specific block you need.
 4. **Keep provider defaults on `auto`.** A forced provider without a key is a
    startup error by design.
-5. **Where things live.** `api/app/services/pipecat_tutor.py` is the turn
-   loop, `api/app/services/dialogue.py` grades, `api/app/services/coaching.py`
-   is the deterministic ladder, `app/src/pages/RecitePage.tsx` is the student
-   voice surface, `app/src/styles.css` and `app/src/learn.css` are the design
-   system. UI changes follow `AGENTS.md`.
+5. **Where things live.** `api/app/tutor/engine/tutor_processor.py` is the turn
+   loop, `api/app/tutor/pedagogy/grading.py` grades,
+   `api/app/tutor/pedagogy/coaching.py` is the deterministic ladder and the
+   continuation, `api/app/tutor/pedagogy/lesson_policy.py` closes a question,
+   `api/app/tutor/language/` is the one language registry (one data module per
+   language), `api/app/providers/contracts.py` defines the adapter boundary and
+   `registry.py` selects a vendor, `api/app/voice/` owns `word_marks.py`,
+   `speech_gate.py`, `voice_activity.py`, `voice_catalog.py`, `speech_assets.py`
+   and `cached_speech.py`, `app/src/pages/RecitePage.tsx` is the student voice
+   surface, `app/src/styles.css` and `app/src/learn.css` are the design system.
+   The pipeline diagram and naming rules are in `docs/architecture.md`. UI
+   changes follow `AGENTS.md`.
 6. **Before calling it finished:** `./scripts/gate.sh` (pyflakes, backend
    tests with a timeout, `npm ci`, build and frontend tests), then
    `node .opencode/skills/interface-craft/scripts/audit-ui.mjs` and
@@ -369,8 +391,10 @@ the Dockerfiles are the supported way to run both together.
 
 ### UI direction prototype
 
-The Lamp & Leaf UI direction, boot.dev teardown and mobile QA contract live in
-[`docs/research/ui-direction.md`](docs/research/ui-direction.md). The clickable prototype is a
+The Lamp & Leaf UI direction is the prototype itself: [`app/public/design/`](app/public/design/)
+holds the tokens (`design.css` `:root`) and the screens, and
+[`.opencode/skills/interface-craft/references/mysenpai.md`](.opencode/skills/interface-craft/references/mysenpai.md)
+is the enforcement layer for roles, tokens and authored exceptions. The clickable prototype is a
 static, no-dependency page served by Vite:
 
 ```text
@@ -418,7 +442,6 @@ its own, so:
 app/               working MySenpai frontend
 api/               working MySenpai FastAPI backend
 prompts/           prompt versions under test (v0, v1, ...)
-seed/              optional starter files copied into every attempt
 scripts/run.mjs    isolated one-shot runner
 scripts/check.mjs  generic install/build/test/static checks
 runs/<stamp>-<label>/
@@ -440,9 +463,6 @@ node scripts/run.mjs --prompt prompts/v1.md
 
 # optional: extra attempts when we want a convergence check
 node scripts/run.mjs --prompt prompts/v1.md --runs 3 --concurrency 1
-
-# with a starter scaffold
-node scripts/run.mjs --prompt prompts/v1.md --seed seed/
 ```
 
 Keep concurrency at 1: multiple OpenCode servers contend for the same local

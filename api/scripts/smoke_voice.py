@@ -34,7 +34,7 @@ async def main() -> None:
         print("session", session_id)
 
         async with websockets.connect(
-            f"{WS}/ws/sessions/{session_id}?token={token}",
+            f"{WS}/ws/pipecat/sessions/{session_id}?token={token}",
             max_size=8 * 1024 * 1024,
         ) as socket:
             await send_when_ready(socket)

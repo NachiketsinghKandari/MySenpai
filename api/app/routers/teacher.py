@@ -12,13 +12,14 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, HTTPException
-from fastapi.responses import FileResponse, RedirectResponse
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from ..config import VOICE_LANGUAGES
-from ..deps import AudioUser, CurrentUser, DbSession
-from ..models import (
+from ..settings import VOICE_LANGUAGES
+from ..api_audio import audio_response
+from ..api_serializers import audio_label, canonical_audio_rows
+from ..dependencies import AudioUser, CurrentUser, DbSession
+from ..database_models import (
     Assignment,
     Chapter,
     Classroom,
@@ -31,7 +32,7 @@ from ..models import (
     Turn,
     User,
 )
-from ..schemas import (
+from ..api_schemas import (
     ClassroomOut,
     TeacherAssignmentSummary,
     TeacherAudioOut,
@@ -53,16 +54,15 @@ from ..schemas import (
     TeacherTurnOut,
     UserOut,
 )
-from ..services import access
-from ..services.materials import (
+from ..core import authorization as access
+from ..content.ingestion import (
     ExtractedQuestion,
     ExtractionResult,
     comparison_from_chunks,
     parse_comparison,
     question_rows,
 )
-from ..services.object_storage import get_object_storage
-from ..timeutil import to_local
+from ..time_utils import to_local
 
 router = APIRouter(prefix="/api/teacher", tags=["teacher"])
 
@@ -74,29 +74,10 @@ def _require_teacher(user: User) -> None:
 
 def _teacher_class(db: Session, user: User, class_id: str) -> Classroom:
     _require_teacher(user)
-    classroom = db.get(Classroom, class_id)
-    if not classroom or classroom.teacher_id != user.id:
+    classroom = access.teacher_class(db, user, class_id)
+    if not classroom:
         raise HTTPException(status_code=404, detail="Class not found.")
     return classroom
-
-
-def _teacher_class_ids(db: Session, user: User) -> list[str]:
-    return access.teacher_class_ids(db, user)
-
-
-def _enrolled_student_ids(db: Session, class_ids: list[str]) -> list[str]:
-    if not class_ids:
-        return []
-    return list(
-        db.scalars(
-            select(Enrollment.student_id)
-            .where(
-                Enrollment.classroom_id.in_(class_ids),
-                Enrollment.status == "active",
-            )
-            .distinct()
-        ).all()
-    )
 
 
 def _access_session(db: Session, user: User, session_id: str) -> LearningSession:
@@ -114,23 +95,6 @@ def _summary_for(session: LearningSession) -> tuple[int, int, str | None]:
     total = int(summary.get("total_questions") or 0)
     headline = summary.get("headline") if isinstance(summary.get("headline"), str) else None
     return completed, total, headline
-
-
-def _canonical_audio(rows: list[SessionAudio]) -> list[SessionAudio]:
-    """Prefer one mixed recording per question over the legacy tracks.
-
-    A new session stores a mix, a microphone track and an assistant track.
-    Counting all three would triple the duration and show every question
-    twice in the teacher's player.
-    """
-    mixes = sorted(
-        (row for row in rows if (row.track or "") == "mix" and row.question_number),
-        key=lambda row: (row.question_number or 0, row.created_at),
-    )
-    if mixes:
-        return mixes
-    assistant = [row for row in rows if (row.track or "") == "assistant"]
-    return assistant or rows
 
 
 def _session_summaries(
@@ -183,7 +147,7 @@ def _session_summaries(
         chapter = chapters.get(session.chapter_id)
         classroom = classrooms.get(session.classroom_id or "")
         completed, total, headline = _summary_for(session)
-        audio_rows = _canonical_audio(audio_by_session.get(session.id, []))
+        audio_rows = canonical_audio_rows(audio_by_session.get(session.id, []))
         out.append(
             TeacherSessionSummary(
                 session_id=session.id,
@@ -248,7 +212,7 @@ def _class_card(
 @router.get("/overview", response_model=TeacherOverview)
 def overview(user: CurrentUser, db: DbSession) -> TeacherOverview:
     _require_teacher(user)
-    class_ids = _teacher_class_ids(db, user)
+    class_ids = access.teacher_class_ids(db, user)
     classrooms = (
         list(
             db.scalars(
@@ -260,7 +224,7 @@ def overview(user: CurrentUser, db: DbSession) -> TeacherOverview:
         if class_ids
         else []
     )
-    student_ids = sorted(set(_enrolled_student_ids(db, class_ids)))
+    student_ids = sorted(set(access.teacher_student_ids_for_classes(db, class_ids)))
     chapter_ids = access.teacher_chapter_ids(db, user)
 
     sessions = (
@@ -886,13 +850,9 @@ def session_detail(
         ).all()
     )
     audio: list[TeacherAudioOut] = []
-    for row in _canonical_audio(audio_rows):
+    for row in canonical_audio_rows(audio_rows):
         track = row.track or "mic"
-        label = (
-            f"Question {row.question_number}"
-            if track == "mix" and row.question_number
-            else "Tara only" if track == "assistant" else "Full session"
-        )
+        label = audio_label(row)
         audio.append(
             TeacherAudioOut(
                 id=row.id,
@@ -933,23 +893,7 @@ def session_audio(
     row = db.get(SessionAudio, audio_id)
     if not row or row.session_id != session.id or row.status != "stored":
         raise HTTPException(status_code=404, detail="Recording not found.")
-
-    storage = get_object_storage()
-    if not storage.enabled:
-        raise HTTPException(status_code=503, detail="Object storage is not configured.")
-
-    path = storage.local_path(row.object_key)
-    if path:
-        return FileResponse(
-            path,
-            media_type=row.content_type,
-            filename=f"{session_id}-{audio_id}.wav",
-        )
-
-    url = storage.presigned_get_url(row.object_key)
-    if not url:
-        raise HTTPException(status_code=404, detail="Recording object is missing.")
-    return RedirectResponse(url, status_code=307)
+    return audio_response(session.id, row)
 
 
 __all__ = ["router"]

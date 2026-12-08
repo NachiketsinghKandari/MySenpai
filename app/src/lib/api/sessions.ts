@@ -26,16 +26,12 @@ export function endSessionRequest(sessionId: string) {
   });
 }
 
-export function recitationSocketUrl(
-  sessionId: string,
-  provider: 'sarvam' | 'deepgram' | 'browser' = 'sarvam',
-): string {
+export function recitationSocketUrl(sessionId: string): string {
   const token = getToken() ?? '';
   // An empty API_BASE means "same origin": the web container proxies /api and
   // /ws to the API, so the socket has to be built from the page's own host.
   const base = API_BASE
     ? API_BASE.replace(/^http/, 'ws')
     : `${window.location.protocol === 'https:' ? 'wss' : 'ws'}://${window.location.host}`;
-  const path = provider === 'browser' ? '/ws/sessions' : '/ws/pipecat/sessions';
-  return `${base}${path}/${encodeURIComponent(sessionId)}?token=${encodeURIComponent(token)}`;
+  return `${base}/ws/pipecat/sessions/${encodeURIComponent(sessionId)}?token=${encodeURIComponent(token)}`;
 }

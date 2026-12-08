@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import pytest
 
-from app.db import SessionLocal
-from app.models import Question
+from app.database import SessionLocal
+from app.database_models import Question
 from app.seed import QUESTION_CONTENT_VERSION, QUESTIONS, sync_authored_questions
 
 PHOTOSYNTHESIS = QUESTIONS[0]

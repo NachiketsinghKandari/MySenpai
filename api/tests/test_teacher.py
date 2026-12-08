@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from fastapi.testclient import TestClient
 
-from app.db import SessionLocal
-from app.models import SessionAudio, new_id
+from app.database import SessionLocal
+from app.database_models import SessionAudio, new_id
 
 
 def _login(client: TestClient, email: str) -> dict[str, str]:

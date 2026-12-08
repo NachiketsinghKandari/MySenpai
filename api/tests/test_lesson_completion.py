@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from sqlalchemy import select
 
-from app.db import SessionLocal
-from app.models import LearningSession, Question, QuestionProgress, User
-from app.services.dialogue import chunk_labels
-from app.services.lesson_completion import finalize_lesson
+from app.database import SessionLocal
+from app.database_models import LearningSession, Question, QuestionProgress, User
+from app.tutor.pedagogy.grading import chunk_labels
+from app.tutor.pedagogy.completion import finalize_lesson
 
 
 def _create_session(client, headers) -> str:
@@ -78,7 +78,7 @@ def test_socket_completion_then_http_end_does_not_award_twice(client, auth, head
     with SessionLocal() as db:
         before = _xp(db, user_id)
 
-    url = f"/ws/sessions/{session_id}?token={auth['access_token']}"
+    url = f"/ws/pipecat/sessions/{session_id}?token={auth['access_token']}"
     with client.websocket_connect(url) as socket:
         assert socket.receive_json()["type"] == "ready"
         socket.send_json({"type": "ready"})

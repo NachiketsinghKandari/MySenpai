@@ -11,11 +11,11 @@ from types import MethodType, SimpleNamespace
 
 import pytest
 
-from app.models import QuestionProgress
+from app.database_models import QuestionProgress
 from app.seed import HINDI_QUESTIONS, MARATHI_QUESTIONS, QUESTIONS
-from app.services.comparison_coach import ComparisonCorrection
-from app.services.dialogue import chunk_labels, evaluate_answer, find_trap
-from app.services.pipecat_tutor import TutorProcessor
+from app.tutor.pedagogy.comparison import ComparisonCorrection
+from app.tutor.pedagogy.grading import chunk_labels, evaluate_answer, find_trap
+from app.tutor.engine.tutor_processor import TutorProcessor
 
 EN = [(data, "en") for data in QUESTIONS]
 HI = [(data, "hi") for data in HINDI_QUESTIONS]
@@ -305,8 +305,8 @@ def _comparison_tutor() -> TutorProcessor:
 
 
 class _PauseSettings:
-    pause_nudge_s = 0.01
-    live_coach_cooldown_s = 0.0
+    pause_nudge_min_words = 3
+    pause_nudge_cooldown_s = 0.0
     semantic_grader_timeout_s = 0.9
 
 
@@ -320,13 +320,13 @@ def test_a_comparison_pause_speaks_only_a_wrong_point_correction(monkeypatch):
         )
 
     monkeypatch.setattr(
-        "app.services.pipecat_tutor.check_comparison_mistake", fake_check
+        "app.tutor.engine.tutor_processor.check_comparison_mistake", fake_check
     )
     monkeypatch.setattr(
-        "app.services.pipecat_tutor.get_settings", lambda: _PauseSettings()
+        "app.tutor.engine.tutor_processor.get_settings", lambda: _PauseSettings()
     )
 
-    asyncio.run(TutorProcessor._run_live_coach_body(tutor, "every day."))
+    asyncio.run(TutorProcessor._run_pause_nudge_body(tutor, "every day."))
 
     assert tutor.spoken == [(correction, False)]
     assert [obs["kind"] for obs in tutor._pending_obs] == ["pause"]
@@ -340,13 +340,13 @@ def test_a_comparison_pause_stays_silent_when_the_child_is_on_track(monkeypatch)
         return None
 
     monkeypatch.setattr(
-        "app.services.pipecat_tutor.check_comparison_mistake", fake_check
+        "app.tutor.engine.tutor_processor.check_comparison_mistake", fake_check
     )
     monkeypatch.setattr(
-        "app.services.pipecat_tutor.get_settings", lambda: _PauseSettings()
+        "app.tutor.engine.tutor_processor.get_settings", lambda: _PauseSettings()
     )
 
-    asyncio.run(TutorProcessor._run_live_coach_body(tutor, "every day."))
+    asyncio.run(TutorProcessor._run_pause_nudge_body(tutor, "every day."))
 
     # Missing points are not wrong: the deterministic "what about X" nudge must
     # not run while the child is still giving the comparison.
@@ -365,10 +365,10 @@ def test_a_pause_correction_stays_silent_while_a_grade_is_in_flight(monkeypatch)
         )
 
     monkeypatch.setattr(
-        "app.services.pipecat_tutor.check_comparison_mistake", fake_check
+        "app.tutor.engine.tutor_processor.check_comparison_mistake", fake_check
     )
     monkeypatch.setattr(
-        "app.services.pipecat_tutor.get_settings", lambda: _PauseSettings()
+        "app.tutor.engine.tutor_processor.get_settings", lambda: _PauseSettings()
     )
 
     async def run() -> None:
@@ -376,7 +376,7 @@ def test_a_pause_correction_stays_silent_while_a_grade_is_in_flight(monkeypatch)
         # coach woke after the Deepgram final was already confirmed, so it must
         # see the grade rather than speak a hint the verdict will contradict.
         async with tutor.lock:
-            await TutorProcessor._run_live_coach_body(tutor, "every day.")
+            await TutorProcessor._run_pause_nudge_body(tutor, "every day.")
 
     asyncio.run(run())
 

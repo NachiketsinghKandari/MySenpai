@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from app.services.coaching import recast_chunk_message
-from app.services.recast import build_recast, finish_line
+from app.tutor.pedagogy.coaching import recast_chunk_message
+from app.tutor.pedagogy.recast import build_recast, finish_line
 
 
 def question(*chunks):
@@ -47,6 +47,18 @@ def test_a_missing_leading_word_models_the_full_point():
     )
 
 
+def test_a_short_point_is_not_cut_to_a_postposition_fragment():
+    """Hindi "लिए त्याग" is not a sentence; the whole point is."""
+    recast = build_recast(
+        "अपनों के लिए त्याग",
+        "अपनों के लिए",
+        language="hi",
+    )
+
+    assert recast is not None
+    assert recast.text == "अपनों के लिए त्याग।"
+
+
 def test_a_short_point_is_not_cut_on_a_glue_word():
     recast = build_recast(
         "plants making their own food",
@@ -72,6 +84,29 @@ def test_a_grammar_variant_is_not_the_divergence():
     assert recast is not None
     assert recast.text == "Plants making their own food."
     assert recast.correction == ["food"]
+
+
+def test_a_stopped_prefix_echoes_the_last_word_then_carries_the_glue():
+    """The echo is the child's word; the nudge keeps the word after it."""
+    recast = build_recast(
+        "Photosynthesis is the process in which green plants make food",
+        "photosynthesis is the process",
+    )
+
+    assert recast is not None
+    assert recast.text == "Process in which green plants."
+    assert recast.overlap == ["process"]
+
+
+def test_a_stopped_prefix_that_skipped_glue_is_still_a_prefix():
+    recast = build_recast(
+        "Photosynthesis is the process in which green plants make food",
+        "photosynthesis is the process green plants",
+    )
+
+    assert recast is not None
+    assert recast.text == "Plants make food."
+    assert recast.overlap == ["plants"]
 
 
 def test_a_light_paraphrase_is_nudged_without_the_rest_of_the_answer():

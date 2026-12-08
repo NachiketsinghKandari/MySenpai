@@ -7,22 +7,21 @@ from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
-from .config import get_settings
-from .db import SessionLocal, engine, init_db
+from .settings import get_settings
+from .database import SessionLocal, engine, init_db
 from .routers import (
     auth,
-    catalog,
+    chapter_catalog,
     classrooms,
+    live_tutor_ws,
     materials,
-    pipecat_ws,
     sessions,
     teacher,
-    voice,
-    ws,
+    voice_readback,
 )
-from .schemas import VoiceConfig
+from .api_schemas import VoiceConfig
 from .seed import seed_demo_data
-from .services.audio_maintenance import maintain_audio_store
+from .voice.audio_maintenance import maintain_audio_store
 
 settings = get_settings()
 
@@ -64,7 +63,7 @@ async def lifespan(app: FastAPI):
         routing["vad"],
     )
 
-    if settings.deepgram_turn_silence_s < 1.0:
+    if settings.deepgram_turn_silence_s < 1.5:
         logger.warning(
             "DEEPGRAM_TURN_SILENCE_S=%.1fs is very short; a child pausing to "
             "think will have the turn split.",
@@ -120,15 +119,14 @@ async def security_headers(request: Request, call_next):
     return response
 
 app.include_router(auth.router)
-app.include_router(catalog.router)
+app.include_router(chapter_catalog.router)
 app.include_router(sessions.router)
 app.include_router(teacher.router)
 app.include_router(classrooms.student_router)
 app.include_router(classrooms.teacher_router)
 app.include_router(materials.router)
-app.include_router(voice.router)
-app.include_router(ws.router)
-app.include_router(pipecat_ws.router)
+app.include_router(voice_readback.router)
+app.include_router(live_tutor_ws.router)
 
 
 @app.get("/api/health")

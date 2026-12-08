@@ -505,7 +505,7 @@ if (JSON_OUT) {
   console.log(
     `Scanned ${files.length} file${files.length === 1 ? '' : 's'} — ${scopeLabel}`,
   );
-  console.log('Budget: 0 hard bans; 0 un-authored tells.');
+  console.log('Budget: 0 hard bans; at most 2 un-authored soft tells per screen.');
   console.log('Lamp & Leaf stamps, paper cards, and chips are allowed as specified in references/mysenpai.md.');
   console.log('Counts are per file, not per conditional view; use judgment for branches.');
 

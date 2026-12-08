@@ -2,9 +2,9 @@ from __future__ import annotations
 
 from pipecat.transcriptions.language import Language
 
-from app.config import VOICE_LANGUAGES
-from app.routers.pipecat_ws import DEEPGRAM_LANGUAGES
-from app.services.alignment import _LANGUAGE_CODES
+from app.settings import VOICE_LANGUAGES
+from app.routers.live_tutor_ws import DEEPGRAM_LANGUAGES
+from app.providers.deepgram.word_alignment import _LANGUAGE_CODES
 
 
 def test_every_supported_language_has_a_live_stt_language():

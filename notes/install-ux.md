@@ -1,5 +1,7 @@
 # Install app: one row in the account popover
 
+> Historical record — install-UX proposal. The shipped placement differs (login page + account popover); see `notes/pwa-implementation.md`.
+
 Design proposal for MySenpai, 5 Dec 2026. No app code is changed by this note.
 
 ## The decision

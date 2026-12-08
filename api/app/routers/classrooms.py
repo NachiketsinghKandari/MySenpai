@@ -14,11 +14,11 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from ..config import get_settings
-from ..deps import CurrentUser, DbSession
-from ..models import Assignment, Chapter, Classroom, Enrollment, User
-from ..ratelimit import check_rate_limit
-from ..schemas import (
+from ..settings import get_settings
+from ..dependencies import CurrentUser, DbSession
+from ..database_models import Assignment, Chapter, Classroom, Enrollment, User
+from ..rate_limit import check_rate_limit
+from ..api_schemas import (
     AddedStudentOut,
     AddStudentRequest,
     AssignmentOut,
@@ -35,9 +35,9 @@ from ..schemas import (
     TeacherClassCreated,
     UpdateAssignmentRequest,
 )
-from ..security import generate_invite_token, generate_join_code
-from ..serializers import assignment_out
-from ..services import access
+from ..auth_security import generate_invite_token, generate_join_code
+from ..api_serializers import assignment_out
+from ..core import authorization as access
 
 student_router = APIRouter(prefix="/api/classes", tags=["classes"])
 teacher_router = APIRouter(prefix="/api/teacher", tags=["teacher"])

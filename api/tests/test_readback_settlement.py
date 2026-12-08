@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from app.services.readback import settle_readback
+from app.tutor.pedagogy.readback import settle_readback
 
 
 def _question() -> SimpleNamespace:

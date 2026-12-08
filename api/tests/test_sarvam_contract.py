@@ -14,24 +14,11 @@ from typing import Any, Self
 
 import pytest
 
-from app.config import Settings
-from app.services import sarvam
-from app.services.sarvam import BUILD_TTS, LIVE_TTS, SarvamError, SarvamTTS
-from app.services.voice_catalog import language_code_for, pace_for, voice_for
-
-
-def _settings(**overrides: Any) -> Settings:
-    base: dict[str, Any] = {
-        "_env_file": None,
-        "sarvam_api_key": "sarvam-test",
-        "sarvam_tts_model": "bulbul:v4-flash",
-        "sarvam_tts_speaker": "aparna_en_edtech",
-        "sarvam_tts_language": "en-IN",
-        "sarvam_tts_pace": 1.2,
-        "sarvam_tts_pace_indic": 1.0,
-    }
-    base.update(overrides)
-    return Settings(**base)
+from app.providers.sarvam import rest_tts as sarvam_tts
+from app.providers.sarvam.errors import SarvamError
+from app.providers.sarvam.rest_tts import BUILD_TTS, LIVE_TTS, SarvamTTS
+from app.voice.voice_catalog import language_code_for, pace_for, voice_for
+from factories import settings as _settings
 
 
 def _audio_body(payload: bytes = b"audio") -> dict[str, list[str]]:
@@ -75,7 +62,7 @@ def _patch_http(
         timeouts.append(timeout)
         return _FakeClient(responses, calls)
 
-    monkeypatch.setattr(sarvam.httpx, "AsyncClient", factory)
+    monkeypatch.setattr(sarvam_tts.httpx, "AsyncClient", factory)
     return calls, timeouts
 
 
@@ -85,7 +72,7 @@ def _patch_sleep(monkeypatch: pytest.MonkeyPatch) -> list[float]:
     async def fake_sleep(seconds: float) -> None:
         delays.append(seconds)
 
-    monkeypatch.setattr(sarvam.asyncio, "sleep", fake_sleep)
+    monkeypatch.setattr(sarvam_tts.asyncio, "sleep", fake_sleep)
     return delays
 
 
@@ -211,7 +198,7 @@ async def test_live_and_build_choose_same_voice_language_pace(monkeypatch):
 
 
 async def test_synthesize_wav_is_a_thin_build_policy_wrapper(monkeypatch):
-    from app.services import tts_assets
+    from app.voice import speech_assets as tts_assets
 
     captured: dict[str, Any] = {}
 
@@ -227,3 +214,13 @@ async def test_synthesize_wav_is_a_thin_build_policy_wrapper(monkeypatch):
     assert captured["text"] == "Compile this line."
     assert captured["language"] == "mr"
     assert captured["format"] is BUILD_TTS
+
+
+def test_legacy_stt_uses_the_language_profile():
+    from app.providers.sarvam.streaming_stt import SarvamSTT
+
+    stt = SarvamSTT.for_language(_settings(), "hinglish")
+    url = stt._url()
+
+    assert "language_code=hi-IN" in url
+    assert "mode=codemix" in url

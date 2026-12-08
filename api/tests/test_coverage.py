@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from app.services import coverage
+from app.tutor.pedagogy import coverage
 
 
 def light_question():

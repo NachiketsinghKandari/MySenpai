@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from app.services.lesson_policy import correction_load, plan_completion
+from app.tutor.pedagogy.lesson_policy import correction_load, plan_completion
 
 
 def question(*, answer: str = "Plants use sunlight and water to make food.", points: int = 4):
@@ -16,9 +16,16 @@ def question(*, answer: str = "Plants use sunlight and water to make food.", poi
     )
 
 
-def test_a_clean_answer_gets_the_full_answer_without_a_repeat():
+def states(*, correct: int, points: int = 4) -> dict[str, str]:
+    return {
+        f"point {index}": "correct" if index < correct else "missing"
+        for index in range(points)
+    }
+
+
+def test_a_clean_answer_moves_on_without_a_repeat():
     q = question()
-    plan = plan_completion(q, states={}, correction_tries={})
+    plan = plan_completion(q, states=states(correct=4), correction_tries={})
 
     assert plan is not None
     assert plan.answer == q.expected_answer
@@ -26,65 +33,85 @@ def test_a_clean_answer_gets_the_full_answer_without_a_repeat():
     assert plan.reason == "clean"
 
 
-def test_more_than_half_the_points_corrected_asks_for_one_repeat():
-    q = question(points=4)
-    tries = {"point 0": 1, "point 1": 1, "point 2": 1}
-    plan = plan_completion(q, states={}, correction_tries=tries)
-
-    assert plan is not None
-    assert plan.ask_repeat is True
-    assert plan.reason == "shaky"
-
-
-def test_exactly_half_is_not_shaky():
-    q = question(points=4)
-    tries = {"point 0": 1, "point 1": 1}
-    plan = plan_completion(q, states={}, correction_tries=tries)
+def test_a_small_gap_gets_the_answer_without_a_repeat():
+    q = question()
+    plan = plan_completion(q, states=states(correct=3), correction_tries={})
 
     assert plan is not None
     assert plan.ask_repeat is False
-    assert plan.reason == "clean"
+    assert plan.reason == "answer"
+    assert plan.missing == ("point 3",)
 
 
-def test_a_wrong_point_counts_even_without_a_try():
-    q = question(points=3)
-    plan = plan_completion(
-        q,
-        states={"point 0": "wrong", "point 1": "wrong", "point 2": "correct"},
-        correction_tries={},
-    )
-
-    assert plan is not None
-    assert plan.ask_repeat is True
-    assert correction_load(
-        ["point 0", "point 1", "point 2"],
-        states={"point 0": "wrong", "point 1": "wrong", "point 2": "correct"},
-    ) > 0.5
-
-
-def test_a_long_ladder_counts_as_shaky_even_when_points_are_eventually_correct():
-    q = question(points=6)
-    plan = plan_completion(q, states={}, correction_tries={}, attempts=4)
-
-    assert plan is not None
-    assert plan.ask_repeat is True
-    assert plan.reason == "shaky"
-
-
-def test_a_capped_question_always_asks_for_the_repeat():
+def test_exactly_half_missing_does_not_ask_for_a_repeat():
     q = question()
-    plan = plan_completion(
-        q,
-        states={"point 0": "wrong"},
-        correction_tries={},
-        missing=["point 0"],
-        force_repeat=True,
-    )
+    plan = plan_completion(q, states=states(correct=2), correction_tries={})
+
+    assert plan is not None
+    assert plan.ask_repeat is False
+    assert plan.reason == "answer"
+
+
+def test_more_than_half_missing_asks_for_one_repeat():
+    q = question()
+    plan = plan_completion(q, states=states(correct=1), correction_tries={})
 
     assert plan is not None
     assert plan.ask_repeat is True
     assert plan.reason == "practice"
+
+
+def test_nothing_landed_asks_for_one_repeat():
+    q = question(points=3)
+    plan = plan_completion(q, states=states(correct=0, points=3), correction_tries={})
+
+    assert plan is not None
+    assert plan.ask_repeat is True
+    assert plan.reason == "practice"
+    assert plan.missing == ("point 0", "point 1", "point 2")
+
+
+def test_a_corrected_point_gets_the_answer_without_a_repeat():
+    q = question()
+    plan = plan_completion(
+        q,
+        states=states(correct=4),
+        correction_tries={"point 0": 1},
+    )
+
+    assert plan is not None
+    assert plan.ask_repeat is False
+    assert plan.reason == "answer"
+
+
+def test_an_explicit_missing_list_wins_over_the_state_map():
+    q = question()
+    plan = plan_completion(
+        q,
+        states=states(correct=4),
+        correction_tries={},
+        missing=["point 0"],
+    )
+
+    assert plan is not None
     assert plan.missing == ("point 0",)
+    assert plan.reason == "answer"
+    assert plan.ask_repeat is False
+
+
+def test_a_capped_question_with_a_small_gap_does_not_ask_for_a_repeat():
+    q = question()
+    plan = plan_completion(
+        q,
+        states=states(correct=3),
+        correction_tries={},
+        missing=["point 3"],
+    )
+
+    assert plan is not None
+    assert plan.ask_repeat is False
+    assert plan.reason == "answer"
+    assert plan.missing == ("point 3",)
 
 
 def test_an_uploaded_question_without_a_written_answer_uses_its_points():
@@ -97,3 +124,18 @@ def test_an_uploaded_question_without_a_written_answer_uses_its_points():
 
 def test_no_answer_and_no_points_has_nothing_to_reveal():
     assert plan_completion(question(answer="", points=0)) is None
+
+
+def test_correction_load_still_reports_how_much_needed_correction():
+    labels = ["point 0", "point 1", "point 2"]
+    assert (
+        correction_load(
+            labels,
+            states={
+                "point 0": "wrong",
+                "point 1": "wrong",
+                "point 2": "correct",
+            },
+        )
+        > 0.5
+    )

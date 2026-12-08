@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { INSTALL_PROMPT_EVENT, INSTALL_SNOOZE_KEY } from './storageKeys';
 
 export type InstallState = 'installed' | 'available' | 'ios-manual' | 'unsupported';
 export type InstallOutcome = 'accepted' | 'dismissed' | 'failed' | 'unavailable';
@@ -18,9 +19,7 @@ declare global {
   }
 }
 
-const SNOOZE_KEY = 'mysenpai:install-snoozed-until';
 const SNOOZE_DAYS = 30;
-const PROMPT_EVENT = 'mysenpai:installprompt';
 
 function isIos(): boolean {
   if (typeof navigator === 'undefined') return false;
@@ -51,7 +50,7 @@ export function isAppWindow(): boolean {
 
 function readSnoozed(): boolean {
   try {
-    const raw = localStorage.getItem(SNOOZE_KEY);
+    const raw = localStorage.getItem(INSTALL_SNOOZE_KEY);
     if (!raw) return false;
     const until = Date.parse(raw);
     return Number.isFinite(until) && until > Date.now();
@@ -63,7 +62,7 @@ function readSnoozed(): boolean {
 function persistSnooze(): void {
   try {
     const until = new Date(Date.now() + SNOOZE_DAYS * 24 * 60 * 60 * 1000).toISOString();
-    localStorage.setItem(SNOOZE_KEY, until);
+    localStorage.setItem(INSTALL_SNOOZE_KEY, until);
   } catch {
     // Storage can be blocked. The row may return next time; that is fine.
   }
@@ -108,14 +107,14 @@ export function useInstallApp() {
     const minimalQuery = window.matchMedia('(display-mode: minimal-ui)');
     const fullscreenQuery = window.matchMedia('(display-mode: fullscreen)');
 
-    window.addEventListener(PROMPT_EVENT, onPrompt);
+    window.addEventListener(INSTALL_PROMPT_EVENT, onPrompt);
     window.addEventListener('appinstalled', onInstalled);
     standaloneQuery.addEventListener('change', refresh);
     minimalQuery.addEventListener('change', refresh);
     fullscreenQuery.addEventListener('change', refresh);
 
     return () => {
-      window.removeEventListener(PROMPT_EVENT, onPrompt);
+      window.removeEventListener(INSTALL_PROMPT_EVENT, onPrompt);
       window.removeEventListener('appinstalled', onInstalled);
       standaloneQuery.removeEventListener('change', refresh);
       minimalQuery.removeEventListener('change', refresh);

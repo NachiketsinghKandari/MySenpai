@@ -1,3 +1,4 @@
+import { messageOf } from '../lib/errors';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
@@ -44,7 +45,7 @@ import {
   stopSpeaking,
   type SpeechRecognitionLike,
 } from '../lib/speech';
-import type { AnswerLanguage } from '../lib/languages';
+import { asAnswerLanguage, type AnswerLanguage } from '../lib/languages';
 import {
   estimateWordStarts,
   marksForWords,
@@ -116,14 +117,6 @@ interface RecitationEvent {
   language?: string;
   error?: string;
   mode?: 'show' | 'say';
-}
-
-const SUPPORTED_ANSWER_LANGUAGES: AnswerLanguage[] = ['en', 'hi', 'hinglish', 'mr', 'kn'];
-
-function asAnswerLanguage(language: string | undefined): AnswerLanguage {
-  return SUPPORTED_ANSWER_LANGUAGES.includes(language as AnswerLanguage)
-    ? (language as AnswerLanguage)
-    : 'en';
 }
 
 function localizedPrompt(
@@ -263,7 +256,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         setLanguage(asAnswerLanguage(result.chapter.language));
       })
       .catch((err) => {
-        if (!cancelled) setLoadError(err instanceof Error ? err.message : copy.notices.chapterNotFound);
+        if (!cancelled) setLoadError(messageOf(err, copy.notices.chapterNotFound));
       });
     return () => {
       cancelled = true;
@@ -1759,7 +1752,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     send({ type: 'ready' });
   }
 
-  function connect(sessionId: string, provider: 'sarvam' | 'deepgram' | 'browser' = 'sarvam') {
+  function connect(sessionId: string) {
     // One session, one socket. A previous socket would keep its own STT
     // pipeline alive and both would send turns for the same microphone.
     const previous = socketRef.current;
@@ -1777,7 +1770,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         // Already closed.
       }
     }
-    const socket = new WebSocket(recitationSocketUrl(sessionId, provider));
+    const socket = new WebSocket(recitationSocketUrl(sessionId));
     socketRef.current = socket;
     readySentRef.current = false;
     socket.onopen = () => {
@@ -1861,10 +1854,10 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       // Set this before connect(): its onopen handler runs before React can
       // re-render, and startListening must already know the real provider.
       sttProviderRef.current = created.stt_provider;
-      connect(created.session_id, created.stt_provider);
+      connect(created.session_id);
     } catch (err) {
       setStage('setup');
-      setLoadError(err instanceof Error ? err.message : copy.notices.sessionCouldNotStart);
+      setLoadError(messageOf(err, copy.notices.sessionCouldNotStart));
     }
   }
 

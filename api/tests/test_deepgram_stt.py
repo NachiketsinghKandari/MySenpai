@@ -8,16 +8,16 @@ from pipecat.processors.frame_processor import FrameDirection
 from pipecat.services.deepgram.stt import DeepgramSTTService
 from pipecat.transcriptions.language import Language
 
-from app.routers.pipecat_ws import (
+from app.routers.live_tutor_ws import (
     DEEPGRAM_LANGUAGES,
     STT_LANGUAGES,
 )
-from app.services.deepgram_stt import (
+from app.providers.deepgram.streaming_stt import (
     MAX_KEYTERMS,
     NonFinalizingDeepgramSTT,
     build_keyterms,
 )
-from app.services.voice_catalog import TTS_LANGUAGES
+from app.voice.voice_catalog import TTS_LANGUAGES
 
 
 def _service(cls):

@@ -1,5 +1,9 @@
 # PRD 001 — Consolidate the Sarvam provider boundary
 
+> Historical record. The tree moved in December 2026: provider modules now live
+> under `api/app/providers/<vendor>/`, not `api/app/services/`. The decisions
+> and the two-client finding below still stand; read paths accordingly.
+
 **Status:** ready for implementation  
 **Branch:** `feat/voice-cost-pipeline`  
 **Date:** 2026-12-07  
@@ -184,7 +188,7 @@ New/extended `api/tests/test_providers.py`:
 - `test_tts_override_with_missing_key_raises`
 - `test_readback_policy_unchanged`
 
-`api/tests/test_pipecat_ws_contract.py`:
+`api/tests/test_live_tutor_ws_contract.py`:
 
 - update imports to `app.services.pipecat_sarvam`
 - `test_pipecat_sarvam_classes_are_not_defined_in_router` (inspect the module)

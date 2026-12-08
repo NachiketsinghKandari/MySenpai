@@ -7,12 +7,12 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.models import QuestionProgress
+from app.database_models import QuestionProgress
 from app.seed import HINDI_QUESTIONS, MARATHI_QUESTIONS, QUESTIONS
-from app.services.coaching import needs_practice_message
-from app.services.dialogue import evaluate_answer
-from app.services.pipecat_tutor import TutorProcessor
-from app.services.word_marks import WordMarks
+from app.tutor.pedagogy.coaching import needs_practice_message
+from app.tutor.pedagogy.grading import evaluate_answer
+from app.tutor.engine.tutor_processor import TutorProcessor
+from app.voice.word_marks import WordMarks
 
 
 def _tutor() -> TutorProcessor:
@@ -402,26 +402,37 @@ def test_the_first_question_waits_for_the_client_ready_frame():
     assert tutor._asked_first is True
 
 
-def test_a_clean_complete_answer_reveals_the_whole_answer_before_advancing():
+def test_a_clean_complete_answer_moves_on_without_replaying_the_answer():
     tutor, question, progress = _handler_harness("en")
     question.follow_up = None
+    advances: list[tuple[str, bool]] = []
+
+    async def fake_advance(intro: str, *, advanced: bool = False) -> None:
+        advances.append((intro, advanced))
+
+    tutor._advance = fake_advance  # type: ignore[method-assign]
 
     asyncio.run(tutor.handle_student_text(question.expected_answer))
 
-    reveal = next(payload for payload in tutor.sent if payload["type"] == "answer.reveal")
-    assert reveal["mode"] == "show"
-    assert reveal["answer"] == question.expected_answer
-    assert tutor.revealed == [question.expected_answer]
+    # The child already said every point. A full-answer reveal or a fixed
+    # praise line here only repeated the same content and delayed the next
+    # question.
+    assert not any(payload["type"] == "answer.reveal" for payload in tutor.sent)
+    assert tutor.revealed == []
+    assert tutor.spoken == []
     assert progress.complete is True
     assert tutor.index == 1
-    assert tutor._advance_after_reveal == "next"
-    # The short "That's right" verdict is replaced by the answer itself.
-    assert all(text != "That's right — you explained it fully." for text, _ in tutor.spoken)
+    assert advances == [("", True)]
 
 
 def test_the_reveal_carries_the_canonical_marks_when_the_clip_exists():
     tutor, question, progress = _handler_harness("en")
     question.follow_up = None
+    # One corrected point keeps the answer out of the clean path without
+    # leaving the question incomplete, so the reveal has a clip to mark up.
+    progress.correction_tries = {
+        str(chunk["label"]): 1 for chunk in question.recall_chunks[:1]
+    }
     tokens = question.expected_answer.split()
     duration = len(tokens) * 300 + 200
     marks = WordMarks.build(
@@ -450,26 +461,44 @@ def test_the_reveal_carries_the_canonical_marks_when_the_clip_exists():
     assert progress.complete is True
 
 
-def test_a_shaky_complete_answer_stays_open_for_one_repeat():
+def test_a_corrected_complete_answer_gives_the_answer_without_a_repeat():
     tutor, question, progress = _handler_harness("en")
     question.follow_up = None
     labels = [str(chunk["label"]) for chunk in question.recall_chunks]
-    # Five of six points needed a correction on the way to the answer.
+    # Five of six points needed a correction on the way to the answer. The
+    # child left nothing out at the close, so the answer is spoken once and
+    # the lesson moves on.
     progress.correction_tries = {label: 1 for label in labels[:-1]}
 
     asyncio.run(tutor.handle_student_text(question.expected_answer))
 
     reveal = next(payload for payload in tutor.sent if payload["type"] == "answer.reveal")
-    assert reveal["mode"] == "say"
+    assert reveal["mode"] == "show"
     assert reveal["answer"] == question.expected_answer
     assert tutor.revealed == [question.expected_answer]
-    assert tutor._readback_mode is True
-    assert tutor._readback_target == question.expected_answer
-    assert tutor._advance_after_reveal is None
-    # The question is not closed until the repeat is done or the cap fires.
-    assert progress.complete is False
-    assert tutor.index == 0
-    tutor._cancel_readback_cap()
+    assert tutor._readback_mode is False
+    assert tutor._readback_target == ""
+    assert tutor._advance_after_reveal == "next"
+    assert progress.complete is True
+    assert tutor.index == 1
+
+
+def test_explicit_help_with_a_small_gap_does_not_start_a_readback():
+    """Missing one point of six gets the answer, not a whole-answer repeat."""
+    tutor, question, progress = _handler_harness("en")
+    question.follow_up = None
+    labels = [str(chunk["label"]) for chunk in question.recall_chunks]
+    progress.landed_labels = labels[:-1]
+    progress.chunk_states = {label: "correct" for label in labels[:-1]}
+
+    asyncio.run(tutor.handle_student_text("I don't know", source="typed"))
+
+    reveal = next(payload for payload in tutor.sent if payload["type"] == "answer.reveal")
+    assert reveal["mode"] == "show"
+    assert reveal["answer"] == question.expected_answer
+    assert tutor._readback_mode is False
+    assert tutor._advance_after_reveal == "next"
+    assert tutor.index == 1
 
 
 def test_a_duplicate_main_answer_does_not_close_the_follow_up():
@@ -508,20 +537,18 @@ def test_the_readback_cap_closes_for_practice_and_advances():
 
 
 @pytest.mark.parametrize("language", ["hi", "mr"])
-def test_explicit_help_on_the_voice_path_models_one_point(language):
-    """Help models the next point, not the whole answer or a read-along."""
+def test_explicit_help_models_the_full_answer_and_reads_it_back(language):
+    """Help models the whole answer, then waits for the child to repeat it."""
     tutor, question, _progress = _handler_harness(language)
     help_text = "मुझे नहीं पता" if language == "hi" else "मला माहीत नाही"
-    first = question.recall_chunks[0]
-    spoken = str(first.get("spoken") or first.get("label") or "")
 
     asyncio.run(tutor.handle_student_text(help_text, source="typed"))
 
-    assert tutor._readback_mode is False
-    assert tutor._awaiting_echo is False
+    assert tutor._readback_mode is True
+    assert tutor._awaiting_echo is True
     reveal = [m for m in tutor.sent if m["type"] == "answer.reveal"]
-    assert reveal == []
-    assert tutor.spoken and spoken in tutor.spoken[0][0]
+    assert reveal and reveal[0]["answer"] == question.expected_answer
+    assert tutor.spoken and tutor.spoken[0][0] == question.expected_answer
     assert not any("?" in text for text, _ in tutor.spoken)
 
 
@@ -689,8 +716,8 @@ def test_silence_with_no_attempts_does_not_arm_the_echo_flag():
     assert tutor._awaiting_echo is False
 
 
-def test_silence_models_one_point_at_the_last_rung():
-    """The last rung models the next point, not the whole answer."""
+def test_silence_models_the_full_answer_at_the_last_rung():
+    """The last rung models the whole answer and closes the question."""
     tutor = _tutor()
     question = SimpleNamespace(
         id="q-silence",
@@ -722,6 +749,7 @@ def test_silence_models_one_point_at_the_last_rung():
     tutor._pending_obs = []
     tutor._pending_turns = []
     tutor._readback_mode = False
+    advanced: list[bool] = []
 
     async def run_db(work):
         return work()
@@ -732,10 +760,17 @@ def test_silence_models_one_point_at_the_last_rung():
         tutor.spoken.append((text, echo_reference))
 
     tutor.speak = speak  # type: ignore[method-assign]
+    tutor._close_and_advance = lambda *args, **kwargs: advanced.append(True)
+
+    async def advance(*args, **kwargs):
+        advanced.append(True)
+
+    tutor._advance = advance  # type: ignore[method-assign]
 
     asyncio.run(tutor._coach_on_silence_body())
 
-    assert tutor.spoken == [("plants make food", False)]
+    assert tutor.spoken == [("Plants make food.", False)]
+    assert len(advanced) == 2
     assert tutor._readback_mode is False
     assert tutor._awaiting_echo is False
     assert tutor._coach_steps[question.id] == 3
@@ -828,15 +863,15 @@ def test_pause_nudge_reads_the_whole_turn(monkeypatch):
     tutor._run_db = run_db  # type: ignore[method-assign]
 
     class _Settings:
-        pause_nudge_s = 0.01
-        live_coach_cooldown_s = 0.0
+        pause_nudge_min_words = 3
+        pause_nudge_cooldown_s = 0.0
         semantic_grader_timeout_s = 0.9
 
     monkeypatch.setattr(
-        "app.services.pipecat_tutor.get_settings", lambda: _Settings()
+        "app.tutor.engine.tutor_processor.get_settings", lambda: _Settings()
     )
 
-    asyncio.run(TutorProcessor._run_live_coach_body(tutor, "and"))
+    asyncio.run(TutorProcessor._run_pause_nudge_body(tutor, "and"))
 
     assert tutor.spoken == []
 
@@ -875,7 +910,8 @@ def test_apply_student_turn_escalates_after_a_named_nudge():
 
     assert result.meta["coach_step"] == 3
     assert "awaiting_echo" not in result.meta
-    assert result.assistant_text == "हामिद"
+    assert result.advance is True
+    assert result.assistant_text == question.expected_answer
     assert "?" not in result.assistant_text
 
 

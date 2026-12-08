@@ -4,7 +4,7 @@ import threading
 
 import pytest
 
-from app.services.pipecat_tutor import TutorProcessor
+from app.tutor.engine.tutor_processor import TutorProcessor
 
 
 class _FakeDB:
@@ -50,7 +50,7 @@ def test_failed_step_rolls_back_the_poisoned_session():
 
 def test_idle_transaction_is_treated_as_a_disconnect():
     """The pool must discard the connection; the server already rolled back."""
-    from app.turso_dbapi import TursoDialect
+    from app.turso_dialect import TursoDialect
 
     dialect = TursoDialect()
     error = Exception(

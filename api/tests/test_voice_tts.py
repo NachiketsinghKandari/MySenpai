@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from app.routers.voice import readback_provider
-from app.services.deepgram_tts import DeepgramTTS
+from app.routers.voice_readback import readback_provider
+from app.providers.deepgram.readback_tts import DeepgramTTS
 
 
 def _tts() -> DeepgramTTS:
@@ -41,7 +41,7 @@ def test_sarvam_tts_reconnects_after_a_server_error(monkeypatch):
 
     from pipecat.services.sarvam.tts import SarvamTTSService
 
-    from app.services.pipecat_sarvam import RecoveringSarvamTTSService
+    from app.providers.sarvam.streaming_tts import RecoveringSarvamTTSService
 
     service = RecoveringSarvamTTSService.__new__(RecoveringSarvamTTSService)
     service._recovering = False
@@ -78,7 +78,7 @@ def test_sarvam_tts_reconnects_after_a_server_error(monkeypatch):
 def test_recovery_disconnects_reconnects_and_resets_the_flag():
     import asyncio
 
-    from app.services.pipecat_sarvam import RecoveringSarvamTTSService
+    from app.providers.sarvam.streaming_tts import RecoveringSarvamTTSService
 
     service = RecoveringSarvamTTSService.__new__(RecoveringSarvamTTSService)
     service._recovering = False
@@ -109,7 +109,7 @@ def test_recovery_disconnects_reconnects_and_resets_the_flag():
 def test_recovery_resets_the_flag_when_the_reconnect_fails():
     import asyncio
 
-    from app.services.pipecat_sarvam import RecoveringSarvamTTSService
+    from app.providers.sarvam.streaming_tts import RecoveringSarvamTTSService
 
     service = RecoveringSarvamTTSService.__new__(RecoveringSarvamTTSService)
     service._recovering = False

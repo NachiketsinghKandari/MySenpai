@@ -1,3 +1,5 @@
+import { messageOf } from './errors';
+import { UNAUTHORIZED_EVENT, USER_KEY } from './storageKeys';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import {
@@ -11,11 +13,9 @@ import {
   type RegisterInput,
 } from './api';
 
-const USER_CACHE_KEY = 'mysenpai:user';
-
 function readCachedUser(): ApiUser | null {
   try {
-    const raw = localStorage.getItem(USER_CACHE_KEY);
+    const raw = localStorage.getItem(USER_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as ApiUser;
     return parsed && typeof parsed.id === 'string' && typeof parsed.role === 'string' ? parsed : null;
@@ -26,8 +26,8 @@ function readCachedUser(): ApiUser | null {
 
 function cacheUser(user: ApiUser | null): void {
   try {
-    if (user) localStorage.setItem(USER_CACHE_KEY, JSON.stringify(user));
-    else localStorage.removeItem(USER_CACHE_KEY);
+    if (user) localStorage.setItem(USER_KEY, JSON.stringify(user));
+    else localStorage.removeItem(USER_KEY);
   } catch {
     // A blocked cache only costs an extra sign-in when offline.
   }
@@ -87,8 +87,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       cacheUser(null);
       setUser(null);
     };
-    window.addEventListener('mysenpai:unauthorized', onUnauthorized);
-    return () => window.removeEventListener('mysenpai:unauthorized', onUnauthorized);
+    window.addEventListener(UNAUTHORIZED_EVENT, onUnauthorized);
+    return () => window.removeEventListener(UNAUTHORIZED_EVENT, onUnauthorized);
   }, []);
 
   const signIn = useCallback(async (email: string, password: string) => {
@@ -99,7 +99,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       cacheUser(result.user);
       setUser(result.user);
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Could not sign in.';
+      const message = messageOf(err, 'Could not sign in.');
       setError(message);
       throw err;
     }
@@ -114,7 +114,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(result.user);
       return result.user;
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Could not create your account.';
+      const message = messageOf(err, 'Could not create your account.');
       setError(message);
       throw err;
     }

@@ -1,10 +1,10 @@
+import { messageOf } from '../lib/errors';
+import { CLASS_LEVELS, DEFAULT_CLASS_LEVEL } from '../lib/classes';
 import { useRef, useState } from 'react';
 import { ArrowLeft, Loader2, Sprout } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { readPendingJoin } from '../lib/join';
 import { Link, navigate } from '../lib/router';
-
-const CLASS_LEVELS = ['Class 6', 'Class 7', 'Class 8'];
 
 export function SignupPage() {
   const { signUp } = useAuth();
@@ -15,7 +15,7 @@ export function SignupPage() {
   const emailRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
   const [role, setRole] = useState<'student' | 'teacher'>('student');
-  const [classLevel, setClassLevel] = useState('Class 7');
+  const [classLevel, setClassLevel] = useState(DEFAULT_CLASS_LEVEL);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -43,7 +43,7 @@ export function SignupPage() {
       );
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : 'Could not create your account.',
+        messageOf(err, 'Could not create your account.'),
       );
     } finally {
       setBusy(false);

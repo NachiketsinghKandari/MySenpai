@@ -2,28 +2,8 @@ from __future__ import annotations
 
 import pytest
 
-from app.config import Settings, VoiceConfigError
-
-
-def _settings(**overrides) -> Settings:
-    """A fully specified Settings so the local .env cannot leak into a test."""
-    base: dict = {
-        "sarvam_api_key": "sarvam-test",
-        "deepgram_api_key": "deepgram-test",
-        "voice_provider": "auto",
-        "tts_provider": None,
-        "tts_provider_en": None,
-        "tts_provider_hi": None,
-        "tts_provider_hinglish": None,
-        "tts_provider_mr": None,
-        "stt_provider": "auto",
-        "stt_provider_en": None,
-        "stt_provider_hi": None,
-        "stt_provider_hinglish": None,
-        "stt_provider_mr": None,
-    }
-    base.update(overrides)
-    return Settings(**base)
+from app.settings import VoiceConfigError
+from factories import settings as _settings
 
 
 def test_auto_routes_english_to_deepgram_and_indic_to_sarvam():
@@ -177,7 +157,7 @@ def test_voice_routing_reports_tts_per_language():
 
 def test_readback_policy_unchanged():
     """Readback keeps English on Deepgram and Indic on Sarvam."""
-    from app.routers.voice import readback_provider
+    from app.routers.voice_readback import readback_provider
 
     settings = _settings(tts_provider="browser", tts_provider_mr="sarvam")
     assert readback_provider("en", settings) == "deepgram"
