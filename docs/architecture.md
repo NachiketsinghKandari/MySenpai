@@ -35,6 +35,26 @@ Adding a provider is a new `providers/<vendor>/` module plus one entry in
 profile plus one entry in `tutor/language/registry.py`; `VOICE_LANGUAGES`, the
 voice catalog, the STT maps and the aligner derive from it.
 
+### How to extend
+
+**A provider.** Add `providers/<vendor>/stt.py` (or `tts.py` / `live_tts.py`)
+with a `build_live(request) -> service` using `providers.base.SttRequest` or
+`TtsRequest`. Register the builder in `providers/registry.py` and add the
+provider name to `config.STT_CHOICES` / `TTS_CHOICES` if it should be
+selectable. The router has no provider branch to edit.
+
+**A language.** Add `tutor/language/<code>.py` exporting one `LanguageProfile`
+(code, voice/code/pace, Sarvam and Deepgram STT codes, STT mode, align code,
+read-back voice, prompt/hint fields, terminal, conjunction, copy). Add it to
+the `_PROFILES` tuple in `tutor/language/registry.py`. Every provider map,
+`VOICE_LANGUAGES` and the voice catalog update automatically; the existing
+language tests iterate the registry.
+
+**A pedagogy rule.** Add a pure module under `tutor/pedagogy/` and export it
+from `tutor/pedagogy/__init__.py`; the engine only orchestrates it. Do not
+import the engine, DB session, or a provider from a pedagogy module.
+
+
 ## Where a decision lives
 
 - **Grading** is pure and lives in `dialogue.evaluate_answer`. It matches each
