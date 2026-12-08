@@ -9,9 +9,9 @@ from __future__ import annotations
 
 import pytest
 
-from app.services import materials
-from app.services.llm import LLMError
-from app.services.materials import (
+from app.content import materials
+from app.platform.llm import LLMError
+from app.content.materials import (
     EXTRACT_SYSTEM,
     VISION_SYSTEM,
     parse_extraction,

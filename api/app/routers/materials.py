@@ -17,8 +17,8 @@ from sqlalchemy import func, select
 from ..deps import CurrentUser, DbSession
 from ..models import Chapter, MaterialImage, Question, Subject
 from ..schemas import ComparisonOut, ComparisonSideOut, ExtractedQuestionOut
-from ..services.llm import LLMError
-from ..services.materials import (
+from ..platform.llm import LLMError
+from ..content.materials import (
     Comparison,
     ExtractedQuestion,
     ExtractionResult,

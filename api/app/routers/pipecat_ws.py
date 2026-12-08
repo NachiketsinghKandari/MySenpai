@@ -25,12 +25,12 @@ from ..deps import user_from_ws_token
 from ..models import LearningSession
 from ..providers.base import SttRequest, TtsRequest
 from ..providers.registry import LIVE_STT, LIVE_TTS, build_live_stt, build_live_tts
-from ..services.audio_maintenance import save_recorded_audio
-from ..services.cost import SessionLedger
+from ..voice.maintenance import save_recorded_audio
+from ..core.cost import SessionLedger
 from ..tutor.language import LANGUAGES
-from ..services.object_storage import get_object_storage
-from ..services.pipecat_json import MySenpaiFrameSerializer
-from ..services.pipecat_tutor import TutorProcessor, WebSocketTTSSink
+from ..platform.storage import get_object_storage
+from app.tutor.session.serializer import MySenpaiFrameSerializer
+from app.tutor.engine.processor import TutorProcessor, WebSocketTTSSink
 from ..voice.catalog import pace_for as voice_catalog_pace
 from ..voice.recorder import (
     MicMixTap,

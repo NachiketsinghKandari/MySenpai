@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from app.services.coaching import recast_chunk_message
-from app.services.recast import build_recast, finish_line
+from app.tutor.pedagogy.coaching import recast_chunk_message
+from app.tutor.pedagogy.recast import build_recast, finish_line
 
 
 def question(*chunks):

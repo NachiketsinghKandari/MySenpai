@@ -8,8 +8,8 @@ from pipecat.frames.frames import (
 )
 from pipecat.processors.frame_processor import FrameDirection
 
-from app.services.cost import SessionLedger
-from app.services.speech_gate import SpeechGateProcessor
+from app.core.cost import SessionLedger
+from app.voice.gate import SpeechGateProcessor
 
 
 class Recorder(SpeechGateProcessor):

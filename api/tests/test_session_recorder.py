@@ -10,8 +10,8 @@ from sqlalchemy import delete
 
 from app.db import SessionLocal
 from app.models import SessionAudio
-from app.services.audio_maintenance import save_recorded_audio
-from app.services.session_recorder import (
+from app.voice.maintenance import save_recorded_audio
+from app.voice.recorder import (
     QuestionAudioMixer,
     RecordedAudio,
     SessionAudioRecorder,

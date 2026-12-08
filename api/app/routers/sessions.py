@@ -17,10 +17,10 @@ from ..models import (
 )
 from ..schemas import SessionCreated, SessionCreateRequest, SessionState
 from ..serializers import chapter_summary, progress_out, question_out, session_state
-from ..services import access
-from ..services.dialogue import chunk_labels
-from ..services.lesson_completion import finalize_lesson
-from ..services.object_storage import get_object_storage
+from ..core import access
+from app.tutor.pedagogy.dialogue import chunk_labels
+from app.tutor.pedagogy.completion import finalize_lesson
+from ..platform.storage import get_object_storage
 
 router = APIRouter(prefix="/api/sessions", tags=["sessions"])
 

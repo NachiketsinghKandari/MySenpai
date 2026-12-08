@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 
 from app.config import Settings
-from app.services.vad import create_vad
+from app.voice.vad import create_vad
 
 
 def test_silero_is_default():

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from app.services.lesson_policy import correction_load, plan_completion
+from app.tutor.pedagogy.policy import correction_load, plan_completion
 
 
 def question(*, answer: str = "Plants use sunlight and water to make food.", points: int = 4):

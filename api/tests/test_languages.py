@@ -5,10 +5,10 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 from app.config import VOICE_LANGUAGES, Settings
-from app.services import voice_catalog
+from app.voice import catalog as voice_catalog
 from app.tutor.language import LANGUAGES, copy_for, profile_for
-from app.services.question_content import hint_text, prompt_text
-from app.services.recast import finish_line
+from app.tutor.pedagogy.content import hint_text, prompt_text
+from app.tutor.pedagogy.recast import finish_line
 
 
 def test_every_routable_language_has_a_profile():

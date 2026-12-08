@@ -42,7 +42,7 @@ from pipecat.frames.frames import (
 from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
 
 from ..models import new_id
-from ..services.object_storage import ObjectStorage, audio_key
+from ..platform.storage import ObjectStorage, audio_key
 
 logger = logging.getLogger(__name__)
 

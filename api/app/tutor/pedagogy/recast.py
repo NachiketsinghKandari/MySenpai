@@ -21,7 +21,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from ..language import profile_for
-from app.services.text import STOPWORDS, content_words, normalize, same_word, sentence_case
+from app.tutor.text import STOPWORDS, content_words, normalize, same_word, sentence_case
 
 DEFAULT_OVERLAP_WORDS = 3
 DEFAULT_NUDGE_WORDS = 3

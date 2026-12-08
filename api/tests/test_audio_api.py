@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 
 from app.db import SessionLocal
 from app.models import SessionAudio, new_id
-from app.services.object_storage import audio_key, get_object_storage
+from app.platform.storage import audio_key, get_object_storage
 
 
 def _write_wav(path, seconds: float = 0.25, rate: int = 16000) -> None:

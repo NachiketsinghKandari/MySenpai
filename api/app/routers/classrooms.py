@@ -37,7 +37,7 @@ from ..schemas import (
 )
 from ..security import generate_invite_token, generate_join_code
 from ..serializers import assignment_out
-from ..services import access
+from ..core import access
 
 student_router = APIRouter(prefix="/api/classes", tags=["classes"])
 teacher_router = APIRouter(prefix="/api/teacher", tags=["teacher"])

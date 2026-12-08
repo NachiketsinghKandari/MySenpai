@@ -3,7 +3,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 from app.seed import HINDI_QUESTIONS, MARATHI_QUESTIONS, QUESTIONS
-from app.services.coaching import (
+from app.tutor.pedagogy.coaching import (
     BANNED_PHRASES,
     MAX_LINE_WORDS,
     advance_message,
@@ -20,9 +20,9 @@ from app.services.coaching import (
     silence_may_advance,
     too_short_message,
 )
-from app.services.dialogue import evaluate_answer, silence_message
-from app.services.question_content import prompt_text
-from app.services.text import count_words, natural_list
+from app.tutor.pedagogy.dialogue import evaluate_answer, silence_message
+from app.tutor.pedagogy.content import prompt_text
+from app.tutor.text import count_words, natural_list
 
 PHOTOSYNTHESIS = QUESTIONS[0]
 
@@ -1022,7 +1022,7 @@ def test_the_hint_is_not_attached_to_a_later_missing_point():
 
 def test_every_copy_key_is_reachable():
     """A copy key nobody reads is a silently dead asset."""
-    from app.services.coaching import copy_for
+    from app.tutor.pedagogy.coaching import copy_for
 
     expected = {
         "greet",
@@ -1040,8 +1040,8 @@ def test_every_copy_key_is_reachable():
 
 
 def test_continuation_span_addresses_the_authored_tokens():
-    from app.services.coaching import continuation_span
-    from app.services.recast import finish_line
+    from app.tutor.pedagogy.coaching import continuation_span
+    from app.tutor.pedagogy.recast import finish_line
 
     question = SimpleNamespace(
         expected_answer="Photosynthesis is the process in which green plants make food."
@@ -1055,7 +1055,7 @@ def test_continuation_span_addresses_the_authored_tokens():
 
 
 def test_continuation_span_uses_the_model_answer_for_uploaded_chapters():
-    from app.services.coaching import continuation_span
+    from app.tutor.pedagogy.coaching import continuation_span
 
     question = SimpleNamespace(
         expected_answer="",
@@ -1071,7 +1071,7 @@ def test_continuation_span_uses_the_model_answer_for_uploaded_chapters():
 
 
 def test_pause_parts_splits_on_the_devanagari_danda():
-    from app.services.speech_text import pause_parts
+    from app.voice.speech_text import pause_parts
 
     # Hindi and Marathi lines end in "।"; the splitter must see it as a stop.
     assert pause_parts("हा प्रश्न आहे। उत्तर सांगा.") == [

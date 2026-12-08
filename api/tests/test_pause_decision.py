@@ -6,10 +6,10 @@ import array
 import asyncio
 from types import SimpleNamespace
 
-from app.services.alignment import ALIGNMENT_VERSION, ENVELOPE_VERSION
-from app.services.pipecat_tutor import TutorProcessor
-from app.services.tts_assets import SAMPLE_RATE, TTSClip
-from app.services.word_marks import WordMarks
+from app.providers.deepgram.alignment import ALIGNMENT_VERSION, ENVELOPE_VERSION
+from app.tutor.engine.processor import TutorProcessor
+from app.voice.assets import SAMPLE_RATE, TTSClip
+from app.voice.marks import WordMarks
 
 ANSWER = "Photosynthesis is the process in which green plants make food."
 

@@ -10,7 +10,7 @@ import pytest
 
 from app.config import get_settings
 from app.routers.ws import VoiceRunner
-from app.services.cost import SessionLedger
+from app.core.cost import SessionLedger
 
 
 def _create_session(client, headers) -> tuple[str, str]:

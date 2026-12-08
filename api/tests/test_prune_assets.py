@@ -9,7 +9,7 @@ from sqlalchemy.orm import sessionmaker
 from app.config import Settings
 from app.db import Base
 from app.models import TTSAsset, new_id
-from app.services.tts_assets import asset_key, cache_key, prune_assets
+from app.voice.assets import asset_key, cache_key, prune_assets
 
 
 class PruneStorage:
@@ -54,7 +54,7 @@ def session_factory(monkeypatch, tmp_path):
     engine = create_engine(f"sqlite:///{(tmp_path / 'prune.db').as_posix()}")
     Base.metadata.create_all(engine)
     factory = sessionmaker(bind=engine, expire_on_commit=False)
-    monkeypatch.setattr("app.services.tts_assets.SessionLocal", factory)
+    monkeypatch.setattr("app.voice.assets.SessionLocal", factory)
     yield factory
     engine.dispose()
 

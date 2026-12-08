@@ -11,7 +11,7 @@ from sqlalchemy.orm import sessionmaker
 
 from app.db import Base
 from app.models import TTSAsset, new_id
-from app.services.tts_assets import asset_key
+from app.voice.assets import asset_key
 
 API_ROOT = Path(__file__).resolve().parents[1]
 

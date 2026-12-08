@@ -18,11 +18,11 @@ from pathlib import Path
 
 from sqlalchemy import select
 
-from ..config import get_settings
-from ..db import SessionLocal
-from ..models import SessionAudio
-from .object_storage import audio_key, get_object_storage
-from ..voice.recorder import RecordedAudio
+from app.config import get_settings
+from app.db import SessionLocal
+from app.models import SessionAudio
+from app.platform.storage import audio_key, get_object_storage
+from .recorder import RecordedAudio
 
 logger = logging.getLogger(__name__)
 

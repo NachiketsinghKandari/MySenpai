@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 
 from app.config import Settings
-from app.services.cost import SessionLedger
+from app.core.cost import SessionLedger
 
 
 def test_the_ledger_turns_counters_into_rupees_per_minute():

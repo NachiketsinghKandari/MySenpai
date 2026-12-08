@@ -4,7 +4,7 @@ import threading
 
 import pytest
 
-from app.services.pipecat_tutor import TutorProcessor
+from app.tutor.engine.processor import TutorProcessor
 
 
 class _FakeDB:

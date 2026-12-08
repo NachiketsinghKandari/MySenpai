@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from app.services.dialogue import (
+from app.tutor.pedagogy.dialogue import (
     answer_matches_question,
     build_summary,
     evaluate_answer,

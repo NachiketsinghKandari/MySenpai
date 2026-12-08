@@ -20,7 +20,7 @@ from .content import (
     spoken_of,
 )
 from .recast import build_recast, finish_line
-from app.services.text import (
+from app.tutor.text import (
     STOPWORDS,
     content_words,
     normalize,

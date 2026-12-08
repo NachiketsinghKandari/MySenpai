@@ -6,7 +6,7 @@ import math
 import wave
 
 from app.config import Settings
-from app.services.tts_assets import (
+from app.voice.assets import (
     SAMPLE_RATE,
     TTSClip,
     asset_identity,
@@ -15,8 +15,8 @@ from app.services.tts_assets import (
     encode_wav,
     normalize_text,
 )
-from app.services.word_marks import WordMarks
-from app.services.word_timing import word_spans, word_starts_from_pcm
+from app.voice.marks import WordMarks
+from app.voice.timing import word_spans, word_starts_from_pcm
 
 
 def _tone(samples: int, amplitude: int = 12000) -> array.array:

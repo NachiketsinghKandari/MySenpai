@@ -9,10 +9,10 @@ import pytest
 
 from app.models import QuestionProgress
 from app.seed import HINDI_QUESTIONS, MARATHI_QUESTIONS, QUESTIONS
-from app.services.coaching import needs_practice_message
-from app.services.dialogue import evaluate_answer
-from app.services.pipecat_tutor import TutorProcessor
-from app.services.word_marks import WordMarks
+from app.tutor.pedagogy.coaching import needs_practice_message
+from app.tutor.pedagogy.dialogue import evaluate_answer
+from app.tutor.engine.processor import TutorProcessor
+from app.voice.marks import WordMarks
 
 
 def _tutor() -> TutorProcessor:

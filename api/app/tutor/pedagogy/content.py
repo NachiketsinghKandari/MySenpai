@@ -15,7 +15,7 @@ from __future__ import annotations
 from typing import Any
 
 from ..language import authored_field, profile_for
-from app.services.text import normalize
+from app.tutor.text import normalize
 
 
 def prompt_text(question: Any, language: str = "en") -> str:

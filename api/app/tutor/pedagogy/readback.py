@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from .dialogue import answer_matches_question, chunk_labels, matched_labels
-from app.services.text import normalize
+from app.tutor.text import normalize
 
 
 @dataclass(frozen=True)

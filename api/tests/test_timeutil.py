@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from app.services.transcripts import label_for, render_text
+from app.tutor.session.transcripts import label_for, render_text
 from app.timeutil import to_local
 
 

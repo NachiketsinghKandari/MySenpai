@@ -12,12 +12,12 @@ from app.routers.pipecat_ws import (
     DEEPGRAM_LANGUAGES,
     STT_LANGUAGES,
 )
-from app.services.deepgram_stt import (
+from app.providers.deepgram.stt import (
     MAX_KEYTERMS,
     NonFinalizingDeepgramSTT,
     build_keyterms,
 )
-from app.services.voice_catalog import TTS_LANGUAGES
+from app.voice.catalog import TTS_LANGUAGES
 
 
 def _service(cls):

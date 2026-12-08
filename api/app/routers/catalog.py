@@ -16,7 +16,7 @@ from ..serializers import (
     study_question_out,
     subject_out,
 )
-from ..services import access
+from ..core import access
 
 router = APIRouter(prefix="/api", tags=["catalog"])
 

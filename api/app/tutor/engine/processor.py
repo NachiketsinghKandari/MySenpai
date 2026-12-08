@@ -68,7 +68,7 @@ from ..session.frames import (
 )
 from ..pedagogy.content import model_answer
 from ..pedagogy.readback import settle_readback
-from app.services.text import (
+from app.tutor.text import (
     count_words,
     merge_transcript,
     normalize,

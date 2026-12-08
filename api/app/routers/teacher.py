@@ -53,15 +53,15 @@ from ..schemas import (
     TeacherTurnOut,
     UserOut,
 )
-from ..services import access
-from ..services.materials import (
+from ..core import access
+from ..content.materials import (
     ExtractedQuestion,
     ExtractionResult,
     comparison_from_chunks,
     parse_comparison,
     question_rows,
 )
-from ..services.object_storage import get_object_storage
+from ..platform.storage import get_object_storage
 from ..timeutil import to_local
 
 router = APIRouter(prefix="/api/teacher", tags=["teacher"])

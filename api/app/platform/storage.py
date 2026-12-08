@@ -32,8 +32,8 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Protocol
 
-from ..config import Settings, get_settings
-from ..timeutil import to_local
+from app.config import Settings, get_settings
+from app.timeutil import to_local
 
 logger = logging.getLogger(__name__)
 

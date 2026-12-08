@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from app.config import Settings
-from app.services.llm import _payload
+from app.platform.llm import _payload
 
 
 def _payload_for(settings: Settings) -> dict:

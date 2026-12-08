@@ -23,7 +23,7 @@ from typing import Any
 
 import httpx
 
-from ..config import Settings, get_settings
+from app.config import Settings, get_settings
 
 logger = logging.getLogger(__name__)
 

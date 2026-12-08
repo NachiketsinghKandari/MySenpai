@@ -10,14 +10,14 @@ from sqlalchemy import delete, select
 from app.config import get_settings
 from app.db import SessionLocal
 from app.models import Question, TTSAsset, new_id
-from app.services.object_storage import get_object_storage
-from app.services.tts_assets import (
+from app.platform.storage import get_object_storage
+from app.voice.assets import (
     SAMPLE_RATE,
     asset_key,
     cache_key,
     encode_wav,
 )
-from app.services.word_marks import text_sha256
+from app.voice.marks import text_sha256
 
 
 def _legacy(words: list[str], duration_ms: int) -> list[dict]:

@@ -33,8 +33,8 @@ from pipecat.frames.frames import (
 from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
 
 from app.config import Settings
-from app.services.cost import SessionLedger
-from app.services.object_storage import ObjectStorage, get_object_storage
+from app.core.cost import SessionLedger
+from app.platform.storage import ObjectStorage, get_object_storage
 from .assets import TTSClip, lookup_clip
 
 logger = logging.getLogger(__name__)

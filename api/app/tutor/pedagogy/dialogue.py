@@ -23,7 +23,7 @@ from .content import (
 from .content import (
     prompt_text as question_text,
 )
-from app.services.text import STOPWORDS, content_words, natural_list, normalize, same_word
+from app.tutor.text import STOPWORDS, content_words, natural_list, normalize, same_word
 
 # Words that turn a trap phrase into its opposite. Kept explicit even though a
 # negator is also a content word, so the guard survives a future STOPWORDS edit.

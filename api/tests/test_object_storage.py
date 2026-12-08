@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 import pytest
 
 from app.config import Settings
-from app.services.object_storage import (
+from app.platform.storage import (
     LocalObjectStorage,
     audio_key,
     build_object_storage,
@@ -70,7 +70,7 @@ def test_auto_uses_local_when_r2_is_not_configured(tmp_path):
 
 
 def test_r2_is_selected_when_configured(tmp_path):
-    from app.services.object_storage import AutoObjectStorage, R2ObjectStorage
+    from app.platform.storage import AutoObjectStorage, R2ObjectStorage
 
     settings = Settings(
         _env_file=None,
@@ -117,7 +117,7 @@ class _FailingStorage:
 
 @pytest.mark.asyncio
 async def test_auto_keeps_a_local_copy_when_r2_fails(tmp_path):
-    from app.services.object_storage import AutoObjectStorage
+    from app.platform.storage import AutoObjectStorage
 
     primary = _FailingStorage()
     fallback = LocalObjectStorage(tmp_path / "fallback")

@@ -6,8 +6,8 @@ from sqlalchemy import select
 
 from app.db import SessionLocal
 from app.models import LearningSession, Question, QuestionProgress, User
-from app.services.dialogue import chunk_labels
-from app.services.lesson_completion import finalize_lesson
+from app.tutor.pedagogy.dialogue import chunk_labels
+from app.tutor.pedagogy.completion import finalize_lesson
 
 
 def _create_session(client, headers) -> str:

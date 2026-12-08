@@ -30,9 +30,9 @@ from ..models import (
     User,
 )
 from ..serializers import chapter_summary, progress_out, question_out, session_state
-from ..services.coaching import copy_for, needs_practice_message
-from ..services.cost import SessionLedger
-from ..services.dialogue import (
+from app.tutor.pedagogy.coaching import copy_for, needs_practice_message
+from ..core.cost import SessionLedger
+from app.tutor.pedagogy.dialogue import (
     chunk_labels,
     evaluate_answer,
     hint_text,
@@ -40,10 +40,10 @@ from ..services.dialogue import (
     silence_message,
     spoken_points,
 )
-from ..services.lesson_completion import finalize_lesson
-from ..services.readback import settle_readback
+from app.tutor.pedagogy.completion import finalize_lesson
+from app.tutor.pedagogy.readback import settle_readback
 from ..providers.sarvam import SarvamError, SarvamSTT, SarvamTTS
-from ..services.text import merge_transcript
+from ..tutor.text import merge_transcript
 from ..voice.assets import lookup_clip
 from ..voice.origin import origin_allowed
 

@@ -35,8 +35,8 @@ from app.models import (
 )
 from app.serializers import progress_out, question_out
 from ..pedagogy.dialogue import chunk_labels, evaluate_answer
-from app.services.object_storage import get_object_storage
-from app.services.transcripts import save_session_transcript
+from app.platform.storage import get_object_storage
+from app.tutor.session.transcripts import save_session_transcript
 
 logger = logging.getLogger(__name__)
 

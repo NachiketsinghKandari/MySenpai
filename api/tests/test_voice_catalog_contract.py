@@ -1,7 +1,7 @@
 """One catalog decides which voice reads a line, at what language and pace.
 
 The live pipeline, the legacy REST adapter and the asset compiler all import
-`app.services.voice_catalog`. These tests pin that every routable language
+`app.voice.catalog`. These tests pin that every routable language
 resolves through it, so a second map with the same values cannot hide here.
 """
 
@@ -13,8 +13,8 @@ from pathlib import Path
 import pytest
 
 from app.config import VOICE_LANGUAGES, Settings
-from app.services import voice_catalog
-from app.services.sarvam import SarvamTTS
+from app.voice import catalog as voice_catalog
+from app.providers.sarvam import SarvamTTS
 
 APP_ROOT = Path(__file__).resolve().parents[1] / "app"
 

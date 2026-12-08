@@ -14,7 +14,7 @@ from ..db import get_db
 from ..deps import AudioUser
 from ..models import Question
 from ..providers.deepgram.tts import DeepgramTTS, DeepgramTTSError
-from ..services.dialogue import question_text
+from app.tutor.pedagogy.dialogue import question_text
 from ..tutor.language import LANGUAGES
 from ..providers.sarvam import SarvamError, SarvamTTS
 from ..voice.speech_text import pause_parts

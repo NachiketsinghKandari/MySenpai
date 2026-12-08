@@ -22,7 +22,7 @@ from .routers import (
 )
 from .schemas import VoiceConfig
 from .seed import seed_demo_data
-from .services.audio_maintenance import maintain_audio_store
+from .voice.maintenance import maintain_audio_store
 
 settings = get_settings()
 

@@ -31,7 +31,7 @@ from pipecat.frames.frames import (
 )
 from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
 
-from ..services.cost import SessionLedger
+from ..core.cost import SessionLedger
 
 logger = logging.getLogger(__name__)
 

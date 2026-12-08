@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 
 from app.config import Settings
-from app.services.alignment import align_wav, map_words, words_from_response
+from app.providers.deepgram.alignment import align_wav, map_words, words_from_response
 
 
 def _asr(word: str, start: float, end: float | None = None, confidence: float = 0.9):

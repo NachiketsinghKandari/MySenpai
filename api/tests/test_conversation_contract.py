@@ -13,9 +13,9 @@ import pytest
 
 from app.models import QuestionProgress
 from app.seed import HINDI_QUESTIONS, MARATHI_QUESTIONS, QUESTIONS
-from app.services.comparison_coach import ComparisonCorrection
-from app.services.dialogue import chunk_labels, evaluate_answer, find_trap
-from app.services.pipecat_tutor import TutorProcessor
+from app.tutor.pedagogy.comparison import ComparisonCorrection
+from app.tutor.pedagogy.dialogue import chunk_labels, evaluate_answer, find_trap
+from app.tutor.engine.processor import TutorProcessor
 
 EN = [(data, "en") for data in QUESTIONS]
 HI = [(data, "hi") for data in HINDI_QUESTIONS]

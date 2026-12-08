@@ -20,15 +20,15 @@ from app.config import Settings
 from app.db import SessionLocal
 from app.models import TTSAsset, new_id
 from app.routers import voice as voice_router
-from app.services.object_storage import get_object_storage
-from app.services.sarvam import SarvamError, SarvamTTS
-from app.services.tts_assets import (
+from app.platform.storage import get_object_storage
+from app.providers.sarvam import SarvamError, SarvamTTS
+from app.voice.assets import (
     SAMPLE_RATE,
     asset_key,
     cache_key,
     encode_wav,
 )
-from app.services.word_marks import text_sha256
+from app.voice.marks import text_sha256
 
 HINDI_TEXT = "सूरज पूरब से उगता है"
 MISS_TEXT = "यह पंक्ति अभी तक संकलित नहीं है"

@@ -4,7 +4,7 @@ import pytest
 from botocore.exceptions import ClientError
 
 from app.config import Settings
-from app.services.object_storage import (
+from app.platform.storage import (
     AutoObjectStorage,
     LocalObjectStorage,
     NoopObjectStorage,

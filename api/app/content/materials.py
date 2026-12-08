@@ -21,9 +21,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from ..config import get_settings
-from .llm import LLMError, chat_json, vision_text
-from .object_storage import get_object_storage, material_image_key
+from app.config import get_settings
+from app.platform.llm import LLMError, chat_json, vision_text
+from app.platform.storage import get_object_storage, material_image_key
 
 logger = logging.getLogger(__name__)
 

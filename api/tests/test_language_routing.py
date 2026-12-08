@@ -4,7 +4,7 @@ from pipecat.transcriptions.language import Language
 
 from app.config import VOICE_LANGUAGES
 from app.routers.pipecat_ws import DEEPGRAM_LANGUAGES
-from app.services.alignment import _LANGUAGE_CODES
+from app.providers.deepgram.alignment import _LANGUAGE_CODES
 
 
 def test_every_supported_language_has_a_live_stt_language():
