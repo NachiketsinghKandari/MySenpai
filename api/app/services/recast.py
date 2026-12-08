@@ -20,6 +20,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from .languages import profile_for
 from .text import STOPWORDS, content_words, normalize, same_word, sentence_case
 
 DEFAULT_OVERLAP_WORDS = 3
@@ -258,7 +259,7 @@ def _correction(
 
 
 def _punctuation(language: str) -> str:
-    return "।" if (language or "").strip().lower() in {"hi", "mr"} else "."
+    return profile_for(language).terminal
 
 
 def finish_line(text: str, language: str = "en") -> str:

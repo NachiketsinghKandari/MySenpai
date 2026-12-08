@@ -12,6 +12,7 @@ from collections import Counter
 from dataclasses import dataclass
 from typing import Any
 
+from .languages import copy_for
 from .question_content import (
     chunk_index,
     model_answer,
@@ -237,65 +238,6 @@ _HELP_PARTICLES = frozenset(
     }
 )
 
-_COPY: dict[str, dict[str, str]] = {
-    "en": {
-        "greet": (
-            "Hi {name}. I am {tutor}. Let's recite {chapter}. "
-            "Take your time. I will help you build the answer."
-        ),
-        "model_chunk": "{model}",
-        "needs_practice": "Let's keep this point for practice. Next question.",
-        "complete": "That's right — you explained it fully.",
-        "stop": "Okay. Let's stop here.",
-        "try_again": "Let's try that again.",
-        "next_question": "Next question.",
-        "followup_done": "Let's move to the next question.",
-        "followup_intro": "One more question: {follow_up}",
-    },
-    "hinglish": {
-        "greet": (
-            "Hi {name}. Main {tutor} hoon. Chalo {chapter} dohrate hain. "
-            "Aaram se bolo, main madad karungi."
-        ),
-        "model_chunk": "{model}",
-        "needs_practice": "Ise abhyas ke liye rakh lete hain. Agla sawaal.",
-        "complete": "Sahi hai — aapne poora samjhaya.",
-        "stop": "Theek hai. Yahan rukte hain.",
-        "try_again": "Chalo phir se koshish karein.",
-        "next_question": "Agla sawaal.",
-        "followup_done": "Theek hai, agle sawaal par chalte hain.",
-        "followup_intro": "Ek aur sawaal: {follow_up}",
-    },
-    "hi": {
-        "greet": (
-            "नमस्ते {name}। मैं {tutor} हूँ। चलो {chapter} दोहराते हैं। "
-            "आराम से बोलो, मैं मदद करूँगी।"
-        ),
-        "model_chunk": "{model}",
-        "needs_practice": "इसे अभ्यास के लिए रख लेते हैं। अगला सवाल।",
-        "complete": "सही है — आपने पूरा समझाया।",
-        "stop": "ठीक है। यहीं रुकते हैं।",
-        "try_again": "चलो फिर से कोशिश करें।",
-        "next_question": "अगला सवाल।",
-        "followup_done": "ठीक है, अगले सवाल पर चलते हैं।",
-        "followup_intro": "एक और सवाल: {follow_up}",
-    },
-    "mr": {
-        "greet": (
-            "नमस्कार {name}. मी {tutor} आहे. चला {chapter} वाचूया. "
-            "घाई नको, मी मदत करते."
-        ),
-        "model_chunk": "{model}",
-        "needs_practice": "हे सरावासाठी ठेवूया. पुढचा प्रश्न.",
-        "complete": "बरोबर — तुम्ही पूर्ण समजावून सांगितले.",
-        "stop": "ठीक आहे. इथे थांबूया.",
-        "try_again": "चला, पुन्हा प्रयत्न करूया.",
-        "next_question": "पुढचा प्रश्न.",
-        "followup_done": "ठीक आहे, पुढच्या प्रश्नाकडे जाऊया.",
-        "followup_intro": "अजून एक प्रश्न: {follow_up}",
-    },
-}
-
 # Marathi templates are authored, not translated word-for-word: the tutor's
 # voice and the child's answer both run through Sarvam's MR_IN model.
 
@@ -489,10 +431,6 @@ def find_repetition(text: str, previous_text: str = "") -> str | None:
                 return "that"
 
     return None
-
-
-def copy_for(language: str) -> dict[str, str]:
-    return _COPY.get((language or "en").strip().lower(), _COPY["en"])
 
 
 def decide(

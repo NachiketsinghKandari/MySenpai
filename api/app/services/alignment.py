@@ -23,6 +23,7 @@ from itertools import pairwise
 import httpx
 
 from ..config import Settings
+from .languages import LANGUAGES
 from .word_marks import MarksError, WordMark, WordMarks, normalize_text
 from .word_timing import _distribute
 
@@ -36,12 +37,7 @@ ENVELOPE_VERSION = "envelope-v1"
 # Indian classroom English rather than a pure en-IN clip. Explicit en-IN
 # returned an empty transcript on some short lines; multilingual mode with
 # hints recognizes them. Hindi and Marathi are better served explicitly.
-_LANGUAGE_CODES = {
-    "en": "multi",
-    "hi": "hi",
-    "mr": "mr",
-    "hinglish": "multi",
-}
+_LANGUAGE_CODES = {code: profile.align_code for code, profile in LANGUAGES.items()}
 # A bad key would otherwise make a 156-line compiler wait on every request.
 # Once the provider rejects authentication, the rest of the run uses the
 # envelope fallback immediately.

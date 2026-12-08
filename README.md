@@ -330,9 +330,11 @@ the prompt-lab history.
    startup error by design.
 5. **Where things live.** `api/app/services/pipecat_tutor.py` is the turn
    loop, `api/app/services/dialogue.py` grades, `api/app/services/coaching.py`
-   is the deterministic ladder, `app/src/pages/RecitePage.tsx` is the student
-   voice surface, `app/src/styles.css` and `app/src/learn.css` are the design
-   system. UI changes follow `AGENTS.md`.
+   is the deterministic ladder and the continuation, `api/app/services/languages.py`
+   is the one language registry (voice, STT codes, prompt field, punctuation,
+   copy), `app/src/pages/RecitePage.tsx` is the student voice surface,
+   `app/src/styles.css` and `app/src/learn.css` are the design system. The
+   pipeline diagram is `docs/architecture.md`. UI changes follow `AGENTS.md`.
 6. **Before calling it finished:** `./scripts/gate.sh` (pyflakes, backend
    tests with a timeout, `npm ci`, build and frontend tests), then
    `node .opencode/skills/interface-craft/scripts/audit-ui.mjs` and

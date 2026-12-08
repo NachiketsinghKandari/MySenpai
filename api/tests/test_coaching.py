@@ -1068,3 +1068,13 @@ def test_continuation_span_uses_the_model_answer_for_uploaded_chapters():
 
     assert span is not None
     assert span.text == "Make food using sunlight."
+
+
+def test_pause_parts_splits_on_the_devanagari_danda():
+    from app.services.speech_text import pause_parts
+
+    # Hindi and Marathi lines end in "।"; the splitter must see it as a stop.
+    assert pause_parts("हा प्रश्न आहे। उत्तर सांगा.") == [
+        "हा प्रश्न आहे।",
+        "उत्तर सांगा.",
+    ]

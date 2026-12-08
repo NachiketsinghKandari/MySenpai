@@ -30,6 +30,7 @@ from ..services import voice_catalog
 from ..services.audio_maintenance import save_recorded_audio
 from ..services.cost import SessionLedger
 from ..services.deepgram_stt import NonFinalizingDeepgramSTT, build_keyterms
+from ..services.languages import LANGUAGES, profile_for
 from ..services.object_storage import get_object_storage
 from ..services.pipecat_json import MySenpaiFrameSerializer
 from ..services.pipecat_sarvam import CachedSarvamTTSService
@@ -49,27 +50,13 @@ router = APIRouter(tags=["voice"])
 logger = logging.getLogger(__name__)
 
 
-STT_LANGUAGES = {
-    "en": Language.EN_IN,
-    "hi": Language.HI_IN,
-    "hinglish": Language.HI_IN,
-    "mr": Language.MR_IN,
-}
-
-# Deepgram needs an explicit language per session. Hinglish stays on en-IN:
-# the grader expects Roman-script tokens, and hi-IN would return Devanagari.
-# Nova-3 streams Hindi and Marathi under the base tags ("hi", "mr"); the
-# region-tagged "hi-IN" variant is rejected at the WebSocket handshake.
-# Live child speech keeps an explicit language per chapter. Multi is not a
-# universal default: it costs more than mono, and Nova-3 multi does not cover
-# Marathi. English and Hinglish use en-IN because the child is speaking Indian
-# English; multi is used only in the build-time aligner, where the audio is the
-# Hinglish companion voice reading an English line.
+# One registry, two live STT views. Sarvam uses the region-tagged code; Nova-3
+# streams the base tag ("hi", "mr") and rejects the region-tagged variant at
+# the WebSocket handshake. Hinglish stays on en-IN for Deepgram: the grader
+# expects Roman-script tokens, and hi-IN would return Devanagari.
+STT_LANGUAGES = {code: Language(p.stt_sarvam) for code, p in LANGUAGES.items()}
 DEEPGRAM_LANGUAGES = {
-    "en": Language.EN_IN,
-    "hi": Language.HI,
-    "hinglish": Language.EN_IN,
-    "mr": Language.MR,
+    code: Language(p.stt_deepgram) for code, p in LANGUAGES.items()
 }
 
 def _deepgram_keyterms(
@@ -190,7 +177,7 @@ async def pipecat_voice_session(
         ),
     )
 
-    stt_mode = "codemix" if language == "hinglish" else "transcribe"
+    stt_mode = profile_for(language).stt_mode
 
     if stt_provider == "deepgram":
         stt_options: dict = {

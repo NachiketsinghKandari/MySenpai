@@ -7,31 +7,21 @@ up under another and every line misses. Keep the mapping here and import it.
 
 from __future__ import annotations
 
-# English chapters use the Hinglish companion voice: the material is Indian
-# classroom English with Indian names, and the hi-IN model handles that better
-# than a pure en-IN voice. Hindi and Hinglish share it.
-TTS_VOICES = {
-    "en": "ishita_enhi_companion",
-    "hi": "aparna_hi_customer",
-    "hinglish": "ishita_enhi_companion",
-    "mr": "ishita_mr_conversational",
-    "kn": "chaitra_kn_conversation",
-}
-
-TTS_LANGUAGES = {
-    "en": "hi-IN",
-    "hi": "hi-IN",
-    "hinglish": "hi-IN",
-    "mr": "mr-IN",
-    "kn": "kn-IN",
-}
+from .languages import LANGUAGES
 
 DEFAULT_TTS_VOICE = "aparna_en_edtech"
 DEFAULT_TTS_LANGUAGE = "en-IN"
 
-# Hindi and Marathi are easier to follow at natural speed. English keeps the
-# 1.2x classroom pace that was tuned for it.
-INDIC_LANGUAGES = {"hi", "mr"}
+# One identity per language, derived from the profile registry so the live
+# pipeline, the compiler and the REST adapter cannot disagree.
+TTS_VOICES = {code: profile.tts_voice for code, profile in LANGUAGES.items()}
+TTS_LANGUAGES = {code: profile.tts_code for code, profile in LANGUAGES.items()}
+
+# Hindi and Marathi are easier to follow at natural speed. English and
+# Hinglish keep the 1.2x classroom pace.
+INDIC_LANGUAGES = frozenset(
+    code for code, profile in LANGUAGES.items() if profile.indic
+)
 
 
 def voice_for(language: str, fallback: str = DEFAULT_TTS_VOICE) -> str:

@@ -1,11 +1,26 @@
 # Pipeline simplification plan
 
-Status: proposed, not started. Owner: Nachiket. Written 8 Dec 2026 after four read-only audits
+Status: in progress. Owner: Nachiket. Written 8 Dec 2026 after four read-only audits
 (endpointing, tutor object/language, core size, audio preload).
 
 The goal: one student, one tutor, precompiled audio, one pause rule, one small decision core.
 Everything else is an adapter. Remove dead weight first, then change behaviour, then split the
 object.
+
+## Progress (8 Dec 2026)
+
+| Phase | State | Notes |
+|---|---|---|
+| 0 Guardrails | done | baseline 572 passed; new pause-decision, continuation-span and language tests |
+| 1 Delete junk | done | `LiveCoach`, dead copy keys, `cue_of`, `complete_message`, `tutor_name` attr, dead config, unused readback/reveal helpers |
+| 2 One 2.0 s pause | done | both providers accumulate finals; `_decide_pending` is the single nudge-or-grade decision; fast path and `transcript_looks_complete` deleted |
+| 3 Slice the answer clip | done | `continuation_span`, `slice_pcm`, `play_clip`; aligned marks only, live speech fallback |
+| 4 Language profiles | partial | `services/languages.py` is the one registry; six tables now derive from it; `pause_parts` splits on `।`. The `Tutor`/`TutorOut`/`Say` object split and `VoiceRunner` retirement are **not** done. |
+| 5 Core extraction | not started | `tutor_core.py` would need the turn-taking rewrite that Phase 4 deferred. |
+
+The pause/overlap/language work is the user-visible simplification. The object split and the
+~266-line core remain the architecture branch; they are behaviour-neutral and deserve their own
+change with the 580-test suite as the guard.
 
 ## Decisions
 

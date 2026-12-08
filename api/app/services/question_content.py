@@ -14,35 +14,20 @@ from __future__ import annotations
 
 from typing import Any
 
+from .languages import authored_field, profile_for
 from .text import normalize
-
-
-def _language(language: str | None) -> str:
-    return (language or "en").strip().lower()
 
 
 def prompt_text(question: Any, language: str = "en") -> str:
     """The question in the language the child hears."""
-    normalized = _language(language)
-    if normalized == "hi" and getattr(question, "prompt_hi", None):
-        return str(question.prompt_hi)
-    if normalized == "hinglish" and getattr(question, "prompt_hinglish", None):
-        return str(question.prompt_hinglish)
-    if normalized == "mr" and getattr(question, "prompt_mr", None):
-        return str(question.prompt_mr)
-    return str(getattr(question, "prompt", "") or "")
+    profile = profile_for(language)
+    return authored_field(question, profile.prompt_field, language)
 
 
 def hint_text(question: Any, language: str = "en") -> str:
     """The authored hint in the same language as the question."""
-    normalized = _language(language)
-    if normalized == "hi" and getattr(question, "hint_hi", None):
-        return str(question.hint_hi)
-    if normalized == "hinglish" and getattr(question, "hint_hinglish", None):
-        return str(question.hint_hinglish)
-    if normalized == "mr" and getattr(question, "hint_mr", None):
-        return str(question.hint_mr)
-    return str(getattr(question, "hint", "") or "")
+    profile = profile_for(language)
+    return authored_field(question, profile.hint_field, language)
 
 
 def chunk_index(question: Any) -> dict[str, dict]:

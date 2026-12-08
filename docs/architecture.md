@@ -1,0 +1,91 @@
+# Architecture: the voice tutor
+
+One student, one tutor, one pause rule, one language registry. Everything else
+is an adapter around that.
+
+```
+browser mic (AEC on)
+  → FastAPI websocket transport         api/app/routers/pipecat_ws.py
+  → VAD (Silero)                        api/app/services/vad.py
+  → speech gate (drop silence + echo)   api/app/services/speech_gate.py
+  → STT (Deepgram or Sarvam)            pipecat services
+  → TutorProcessor                      api/app/services/pipecat_tutor.py
+      ├─ SessionWriter (DB shell)       api/app/services/session_writer.py
+      ├─ dialogue.evaluate_answer       api/app/services/dialogue.py
+      ├─ coaching ladder/continuation   api/app/services/coaching.py
+      └─ lesson policy / completion     api/app/services/lesson_policy.py
+  → CachedSpeechMixin (L1 PCM cache)    api/app/services/cached_tts.py
+  → WebSocketTTSSink → browser          api/app/services/pipecat_tutor.py
+```
+
+## Where a decision lives
+
+- **Grading** is pure and lives in `dialogue.evaluate_answer`. It matches each
+  point exactly on content words, then returns landed/missing labels, the
+  coaching line, and the completion plan.
+- **The ladder and the continuation** are pure and live in `coaching.py`.
+  `continuation_span(question, heard)` is the only place a stall inside the
+  model answer becomes words; it returns token indices, not a re-tokenised
+  string.
+- **Turn-taking** is `TutorProcessor`: VAD, the one pause deadline, echo
+  suppression, barge-in, reveal ordering and the DB hand-off. It owns timers,
+  not wording.
+- **Persistence** is `SessionWriter`: buffered turns/observations, one commit
+  at a question boundary.
+
+## One pause, one decision
+
+Both providers end a turn at **2.0 s** (`deepgram_endpointing_ms`,
+`deepgram_turn_silence_s`, `sarvam_stt_silence_ms`). At the deadline
+`_decide_pending` makes one choice:
+
+- the fragment continues the model answer → say the next few words and keep the
+  turn open;
+- otherwise → grade.
+
+A thinking pause is never graded as a turn. A provider final is accumulated as a
+segment; the local VAD has the last word on whether the child is still speaking.
+
+## One language registry
+
+`api/app/services/languages.py` holds one frozen `LanguageProfile` per routable
+language (`VOICE_LANGUAGES`). It is data, not a subclass:
+
+| Field | Example (`mr`) |
+|---|---|
+| `tts_voice`, `tts_code`, `indic` | `ishita_mr_conversational`, `mr-IN`, `True` |
+| `stt_sarvam`, `stt_deepgram` | `mr-IN`, `mr` |
+| `stt_mode` | `transcribe` (`codemix` for Hinglish) |
+| `align_code` | `mr` (`multi` for the en-hi companion voice) |
+| `readback_provider`, `readback_voice` | `sarvam`, `flux-pooja-mr` |
+| `prompt_field`, `hint_field` | `prompt_mr`, `hint_mr` |
+| `terminal` | `।` (`.` for Roman-script languages) |
+| `copy` | authored `greet`, `complete`, `stop`, `next_question`, … |
+
+`voice_catalog`, the live STT maps, the aligner, the Deepgram read-back voices,
+the one-shot read-back route, `question_content` and `recast` all derive from
+this registry, so a voice and its cache key cannot disagree. Only two branches
+remain language-shaped: which authored prompt/hint field is read, and the
+terminal mark. If a language later needs different *logic* (morphology, a
+different LLM policy), add a strategy to the profile; do not subclass the tutor.
+
+## Stored speech
+
+The compiler stores one WAV per static line (prompt, hint, model answer, each
+point, verdicts, compiled follow-ups), addressed by text + voice + pace, with
+canonical word marks (`stt-nova3-v1` when the Deepgram alignment pass succeeds,
+`envelope-v1` otherwise). The live cache keeps the decoded PCM in L1.
+
+A continuation is **not** a new line. `TutorProcessor` slices the already-warm
+answer clip from the echoed word's `start_ms` to the last continuation word's
+`end_ms`, and `CachedSpeechMixin.play_clip` queues that PCM directly. A missing
+clip, envelope-only marks, or a token mismatch falls back to ordinary
+synthesis.
+
+## What is deliberately not here
+
+- No device-side clip cache: "preloaded" means compiled on the server and warm
+  in the server's L1.
+- No per-language tutor subclass. The state machine is one implementation.
+- No second tutor in the legacy `/ws/sessions` runner; it is a browser
+  transport, not a place for policy.

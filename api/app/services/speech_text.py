@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 
-_PAUSE_BREAK = re.compile(r"^(.{1,72}?[.!?])\s+(.+)$")
+_PAUSE_BREAK = re.compile(r"^(.{1,72}?[.!?।])\s+(.+)$")
 
 
 def pause_parts(text: str) -> list[str]:

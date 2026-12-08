@@ -11,16 +11,14 @@ from __future__ import annotations
 import httpx
 
 from ..config import Settings
+from .languages import LANGUAGES
 
 DEEPGRAM_SPEAK_URL = "https://api.deepgram.com/v2/speak"
 
 # Indic voices are the fallback when Sarvam is not configured; the live
 # routing normally sends Hindi and Marathi to Sarvam.
 VOICE_BY_LANGUAGE = {
-    "en": "flux-priya-en",
-    "hinglish": "flux-priya-en",
-    "hi": "flux-anjali-hi",
-    "mr": "flux-pooja-mr",
+    code: profile.readback_voice for code, profile in LANGUAGES.items()
 }
 
 MAX_TTS_CHARS = 2400
