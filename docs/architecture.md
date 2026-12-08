@@ -87,5 +87,6 @@ synthesis.
 - No device-side clip cache: "preloaded" means compiled on the server and warm
   in the server's L1.
 - No per-language tutor subclass. The state machine is one implementation.
-- No second tutor in the legacy `/ws/sessions` runner; it is a browser
-  transport, not a place for policy.
+- The legacy `/ws/sessions` runner (`routers/ws.py`) still carries the keyless
+  browser path and duplicates some policy. It is a retirement candidate; the
+  Pipecat route is the supported live tutor.
