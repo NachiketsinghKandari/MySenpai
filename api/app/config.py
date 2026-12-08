@@ -90,6 +90,7 @@ class Settings(BaseSettings):
     vad_confidence: float = 0.65
     vad_start_secs: float = 0.2
     vad_stop_secs: float = 0.3
+    vad_min_speech_ms: int = 250
     vad_min_volume: float = 0.3
     firered_vad_model_dir: str | None = None
     deepgram_api_key: str | None = None
@@ -191,15 +192,16 @@ class Settings(BaseSettings):
     llm_model: str = "deepseek-v4.1-flash-1017-fast"
     llm_vision_model: str | None = None
     llm_headers: str | None = None
-    # Live coaching must answer inside one pause. "none" disables the
-    # reasoning pass, which otherwise burns the token budget before content.
+    # LLM calls must answer inside one pause. "none" disables the reasoning
+    # pass, which otherwise burns the token budget before content.
     llm_reasoning_effort: str = "none"
-    live_coach_enabled: bool = True
-    live_coach_interval_ms: int = 650
-    live_coach_min_words: int = 3
-    live_coach_cooldown_s: float = 4.0
-    live_coach_timeout_s: float = 3.0
-    live_coach_max_say_words: int = 8
+    # Default budget for one structured reply when the caller passes none.
+    llm_timeout_s: float = 3.0
+
+    # A pause nudge names the next missing point. It must not fire before the
+    # child has said enough for the pause to be a stall rather than a breath.
+    pause_nudge_min_words: int = 3
+    pause_nudge_cooldown_s: float = 4.0
 
     # Optional semantic coverage used by experiments. The recitation grader
     # does not credit a point through the model: the chunk must be exact or an
@@ -210,9 +212,6 @@ class Settings(BaseSettings):
 
     # How long after Senpai stops speaking the mic is treated as echoing it.
     echo_guard_ms: int = 1500
-    # Speech must persist this long before it cuts the tutor off, so a cough
-    # or a stray echo blip cannot stop a sentence.
-    barge_in_confirm_ms: int = 250
 
     # Object storage. R2 is the system of record for session audio, notes and
     # future uploads. "auto" uses R2 when credentials are present and falls

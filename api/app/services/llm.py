@@ -166,7 +166,7 @@ async def chat_json(
         max_tokens=max_tokens,
         temperature=temperature,
     )
-    budget = timeout_s if timeout_s is not None else settings.live_coach_timeout_s
+    budget = timeout_s if timeout_s is not None else settings.llm_timeout_s
     try:
         data = await _post(settings, payload, budget)
     except LLMError as exc:

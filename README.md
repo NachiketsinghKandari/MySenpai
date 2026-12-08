@@ -95,8 +95,11 @@ Two things keep it low:
    point's own words ("carbon dioxide"), never a carrier sentence around them
    and never a cue question. The only question the child hears is the authored
    prompt. A line is synthesized once for the whole product, not once per
-   child. The compiler also records word start/end times, so a stuck word is
-   replayed by seeking inside the stored clip
+   child. One kind of line is deliberately not precompiled, though: a
+   continuation. When the child stops inside the model answer, the tutor echoes
+   their last word and gives the next few words on the spot, so that line is
+   synthesized on demand. The compiler also records word start/end times, so a
+   stuck word is replayed by seeking inside the stored clip
    (`GET /api/voice/word?question_id=…&index=…`) instead of paying for another
    synthesis. Run it once a day; a second run in the same day synthesizes
    nothing:
@@ -140,11 +143,12 @@ Two things keep it low:
 
 **The end of a question.** When the child has said every point, Tara reads the
 full answer back and the card underlines each word as it is spoken. If more than
-half the points needed correction (or the correction budget was spent), the same
-card becomes a read-along: the child says the answer once more, and an incomplete
-repeat closes the question for practice. A 20-second cap means a silent child
-never leaves the lesson sitting on an open read-along. The policy is pure and
-lives in `api/app/services/lesson_policy.py`; the tutor only executes it.
+half the points needed correction, or the child took more than max(2, points/2)
+turns, or the correction budget was spent, the same card becomes a read-along: the
+child says the answer once more, and an incomplete repeat closes the question for
+practice. A 20-second cap means a silent child never leaves the lesson sitting on
+an open read-along. The policy is pure and lives in
+`api/app/services/lesson_policy.py`; the tutor only executes it.
 
 **Changing question content.** Authored questions carry `origin` and
 `content_version`. `sync_authored_questions()` runs from `init_db()` and updates
@@ -181,9 +185,9 @@ For the part typed transcripts cannot test, speak a real answer into the voice
 socket at talking pace:
 
 ```bash
-python3 scripts/stream_answer.py --text "plants use sunlight and water to make food"
-python3 scripts/stream_answer.py --text "..." --wpm 60 --pause-at 3.0 --pause-ms 2000
-python3 scripts/stream_answer.py --text "..." --barge-text "wait i have a question"
+python3 api/scripts/stream_answer.py --text "plants use sunlight and water to make food"
+python3 api/scripts/stream_answer.py --text "..." --wpm 60 --pause-at 3.0 --pause-ms 2000
+python3 api/scripts/stream_answer.py --text "..." --barge-text "wait i have a question"
 ```
 
 On macOS it synthesizes with `say` and streams 20 ms PCM frames in real time, so
@@ -369,8 +373,10 @@ the Dockerfiles are the supported way to run both together.
 
 ### UI direction prototype
 
-The Lamp & Leaf UI direction, boot.dev teardown and mobile QA contract live in
-[`docs/research/ui-direction.md`](docs/research/ui-direction.md). The clickable prototype is a
+The Lamp & Leaf UI direction is the prototype itself: [`app/public/design/`](app/public/design/)
+holds the tokens (`design.css` `:root`) and the screens, and
+[`.opencode/skills/interface-craft/references/mysenpai.md`](.opencode/skills/interface-craft/references/mysenpai.md)
+is the enforcement layer for roles, tokens and authored exceptions. The clickable prototype is a
 static, no-dependency page served by Vite:
 
 ```text
@@ -418,7 +424,6 @@ its own, so:
 app/               working MySenpai frontend
 api/               working MySenpai FastAPI backend
 prompts/           prompt versions under test (v0, v1, ...)
-seed/              optional starter files copied into every attempt
 scripts/run.mjs    isolated one-shot runner
 scripts/check.mjs  generic install/build/test/static checks
 runs/<stamp>-<label>/
@@ -440,9 +445,6 @@ node scripts/run.mjs --prompt prompts/v1.md
 
 # optional: extra attempts when we want a convergence check
 node scripts/run.mjs --prompt prompts/v1.md --runs 3 --concurrency 1
-
-# with a starter scaffold
-node scripts/run.mjs --prompt prompts/v1.md --seed seed/
 ```
 
 Keep concurrency at 1: multiple OpenCode servers contend for the same local

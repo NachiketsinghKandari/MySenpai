@@ -14,14 +14,14 @@ sees, reads, clicks, or hears. It applies to new work and to cleanup of existing
 The project's direction is **Lamp & Leaf**: a child's field notebook at dusk, not a SaaS landing
 page. Warm paper, deep ink, jade, gold, one vermilion stamp. A diya for the streak, a six-card deck
 for the recitation, a newspaper front page for the finish. The full direction, tokens, and screen
-specs are in `references/mysenpai.md` and `docs/research/ui-direction.md`.
+specs are in `references/mysenpai.md`; the prototype is `app/public/design/`.
 
 **Before editing, read `references/mysenpai.md`.** It has the exact tokens, the authored
 exceptions, and the per-screen rules. Do not design from the summary alone.
 
 ## The design contract
 
-Every screen must pass these seven tests:
+Every screen must hold to these seven principles:
 
 1. **One job.** One primary action. If two things compete for the first click, one is wrong.
 2. **Information before decoration.** If an element carries no information, it is not there.
@@ -41,7 +41,8 @@ case" UI.
 
 These are defaults, not the Lamp & Leaf system. The authored exceptions are listed in
 `references/mysenpai.md`; they are allowed **only** as specified there. A one-off copy of an
-exception is not.
+exception is not. The audit machine-checks three bans only — emoji, `Sparkles`, raw hex; the rest
+are reviewed by eye and count as un-authored soft tells.
 
 1. **Emoji as icons, bullets, or illustration.** No 🌱 📚 🌤️ ☀️ 🌼 ✨. Use the Lamp & Leaf SVG
    sprite in the prototype, a Lucide icon in the app, or nothing.
@@ -90,8 +91,8 @@ exception is not.
 1. **Write the job in one sentence.** "This screen helps a student start the assigned chapter."
    If you cannot, the screen is not ready.
 2. **Inventory before inventing.** Check `references/mysenpai.md`, the prototype at
-   `app/public/design/`, and `app/src/styles.css`. Reuse the pattern. If you need a new pattern,
-   say why in one sentence.
+   `app/public/design/`, and the `--lamp-*` tokens in `app/src/learn.css`. Reuse the pattern. A new
+   pattern needs a one-sentence reason.
 3. **Sketch the hierarchy in plain text**, top to bottom. More than five blocks means cut.
 4. **Choose the one memorable element.** Everything around it stays quiet. On home, it is the
    lamp. On the deck, it is the question. On the report, it is the headline.
@@ -101,12 +102,14 @@ exception is not.
 
 ### Tokens
 
-- Use the Lamp & Leaf roles in `references/mysenpai.md` and `app/public/design/design.css :root`.
-  The live app's `styles.css` is legacy; migrate it to these roles.
+- Use the Lamp & Leaf roles in `references/mysenpai.md`. The live set is `--lamp-*` in
+  `app/src/learn.css`; `app/public/design/design.css :root` is the prototype; `app/src/styles.css`
+  still carries the legacy palette (`--cream`, `--teal`, `--amber`, `--coral`) and is being
+  migrated. Do not copy values from `styles.css` into new work.
 - No raw hex, no ad-hoc radii, no one-off shadows in TSX.
 - A new value needs a role name and a reason. Add it to the token set; do not scatter it.
-- Current debt to avoid adding to: 90+ font sizes, 90+ hex values, 35 radii, 28 shadows, 29 pill
-  radii. The target is the small, named Lamp & Leaf set.
+- Current drift is whatever the audit reports; run it and do not copy numbers from this file. The
+  target is the small, named Lamp & Leaf set.
 
 ### Type
 
@@ -185,19 +188,25 @@ screenshot is not a screen.
 
 ## After you code — definition of done
 
-1. **Typecheck/build:** `cd app && npm run build`.
-2. **Screenshot at 390px and 1440px.** Compare to the Lamp & Leaf prototype at
-   `app/public/design/index.html`. Look at the first thing your eye hits. Is it the action?
-3. **Run the audit:** `node .opencode/skills/interface-craft/scripts/audit-ui.mjs`.
-4. **Count the tells.** Budget: 0 hard bans, 0 un-authored tells. The stamped labels, paper cards,
-   and chips are not tells when used as specified.
-5. **Run the five tests:**
-   - **Squint:** can you still see the hierarchy?
-   - **Grayscale:** does it work without color?
-   - **Swap-logo:** could this be any ed-tech product?
-   - **Five-second:** can a new user say what the screen is for and what to click?
-   - **Read-aloud:** does the copy sound like a person or a brochure?
-6. **Remove one accessory.** Then ship.
+The canonical list is in `AGENTS.md` §Definition of done; do not keep a second version here. In
+short: `cd app && npm run build`, `cd app && npm test`, screenshot at 390px and 1440px against the
+prototype at `app/public/design/index.html`, run the audit, stay within budget, run the eight tests,
+remove one accessory.
+
+- **Audit scope:** every page is lazy-imported (`lazy(() => import(...))`), and the walker does not
+  follow that import form. The default scan reaches the shell and stylesheets but no page. Pass
+  `--page=<path>` for the screen you changed, or `--all` for the whole tree.
+- **Budget:** 0 hard bans (emoji, `Sparkles`, raw hex); at most 2 un-authored soft tells per screen.
+  Authored Lamp & Leaf exceptions are not tells.
+- **The eight tests** — run all of them:
+  - **Squint:** can you still see the hierarchy?
+  - **Grayscale:** does it work without color?
+  - **Swap-logo:** could this be any ed-tech product?
+  - **Five-second:** can a new user say what the screen is for and what to click?
+  - **Read-aloud:** does the copy sound like a person or a brochure?
+  - **320px:** no horizontal scroll, no clipped text, no tiny targets.
+  - **Keyboard-only:** is focus visible, is the order logical, is there any trap?
+  - **Slow connection:** does the loading state say what is happening?
 
 For a read-only second opinion, run `/design-review <path>`. It audits without editing.
 
@@ -237,7 +246,6 @@ Empty is allowed. Quiet is allowed. Confident is the goal.
 
 - `references/ai-tells.md` — the tells, why they read generated, and the fix.
 - `references/design-principles.md` — hierarchy, space, type, color, copy, motion, states.
-- `references/mysenpai.md` — the Lamp & Leaf direction, tokens, screen rules, and current debt.
-- `docs/research/ui-direction.md` — the full design research and screen specs.
-- `app/public/design/` — the clickable prototype.
+- `references/mysenpai.md` — the Lamp & Leaf direction, tokens, screen rules, and migration state.
+- `app/public/design/` — the clickable prototype; `design.css :root` is the token reference.
 - `scripts/audit-ui.mjs` — static audit for hard bans, soft tells, and token drift.

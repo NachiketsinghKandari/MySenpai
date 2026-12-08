@@ -252,7 +252,7 @@ def test_a_longer_prefix_continues_even_after_a_point_lands():
         attempts=0,
     )
     assert "uses sunlight" in result.landed
-    assert result.assistant_text == "Sunlight carbon dioxide and water."
+    assert result.assistant_text == "Sunlight, carbon dioxide and water."
 
 
 def test_a_paused_prefix_gets_the_next_words():
@@ -266,9 +266,36 @@ def test_a_paused_prefix_gets_the_next_words():
     assert line == "Process in which green plants."
 
 
-def test_a_landed_point_resets_the_ladder():
+def test_a_filler_inside_the_prefix_does_not_break_the_continuation():
+    """An inserted filler is the child's glue, not a deviation."""
     q = question()
-    # The child was two rungs deep, then added a new idea.
+    line = remaining_message(
+        q,
+        landed=[],
+        missing=labels(),
+        heard="Photosynthesis is, like, the process",
+    )
+    assert line == "Process in which green plants."
+
+
+def test_a_skipped_word_of_glue_does_not_derail_the_continuation():
+    """The child who drops "in which" is still reciting the same answer."""
+    q = question()
+    result = evaluate_answer(
+        q,
+        "Photosynthesis is the process green plants use sunlight",
+        landed=[],
+        stage="collect",
+        attempts=0,
+    )
+    assert result.assistant_text == "Sunlight, carbon dioxide and water."
+
+
+def test_a_landed_point_resets_the_ladder_and_returns_to_the_answer():
+    q = question()
+    # The child said a later point out of order. It still lands, the ladder
+    # resets, and the tutor takes them back to the start of the answer rather
+    # than naming a point phrase.
     result = evaluate_answer(
         q,
         "Plants use sunlight.",
@@ -279,8 +306,7 @@ def test_a_landed_point_resets_the_ladder():
     )
     assert result.landed == ["uses sunlight"]
     assert result.meta["coach_step"] == 1
-    # The reset moves to the first missing point and says its words.
-    assert result.assistant_text == "make their own food"
+    assert result.assistant_text == "Photosynthesis is the process in which."
 
 
 # --- repetition ------------------------------------------------------------
@@ -350,7 +376,7 @@ def test_a_full_exact_answer_closes_the_question():
     assert "Say the whole answer" not in result.assistant_text
 
 
-def test_a_partial_answer_asks_only_for_the_next_point():
+def test_a_later_fragment_returns_to_the_start_not_the_next_point():
     q = question()
     result = evaluate_answer(
         q,
@@ -362,7 +388,9 @@ def test_a_partial_answer_asks_only_for_the_next_point():
     )
     assert result.complete is False
     assert result.advance is False
-    assert "carbon dioxide" in result.assistant_text
+    # The child skipped the opening, so a point phrase would not make the
+    # answer correct. Start the answer again.
+    assert result.assistant_text == "Photosynthesis is the process in which."
     assert "Say the whole answer" not in result.assistant_text
 
 

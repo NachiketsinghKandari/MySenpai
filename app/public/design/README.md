@@ -33,7 +33,8 @@ synthesized with WebAudio; confetti is a small canvas routine.
 
 This is not wired to the FastAPI session, the real auth, or the real transcript. It uses the
 six seeded `Nutrition in Plants` questions and their key points so the feel is honest. The
-production plan is in `docs/research/ui-direction.md`.
+production rules are in `.opencode/skills/interface-craft/references/mysenpai.md`; this prototype is
+the visual reference.
 
 ## QA seams
 

@@ -290,18 +290,6 @@ class SessionWriter:
         self._awaiting_echo = bool(result.meta.get("awaiting_echo"))
         return result, progress_out(progress, question).model_dump(mode="json")
 
-    def _record_live_coach(self, question: Question, decision: Any) -> None:
-        self.db.add(
-            Observation(
-                session_id=self.session.id,
-                question_id=question.id,
-                kind="live_coach",
-                label=decision.action,
-                note=decision.say,
-            )
-        )
-        self.db.commit()
-
     def _record_pause_nudge(self, question: Question, line: str, pause_ms: int) -> None:
         self._pending_obs.append(
             {

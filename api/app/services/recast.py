@@ -20,7 +20,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from .text import STOPWORDS, normalize, same_word, sentence_case
+from .text import STOPWORDS, content_words, normalize, same_word, sentence_case
 
 DEFAULT_OVERLAP_WORDS = 3
 DEFAULT_NUDGE_WORDS = 3
@@ -93,7 +93,7 @@ def _find(token: str, heard: list[str], start: int) -> int:
 
 def _divergence(
     expected: list[str], heard: list[str]
-) -> tuple[int, int] | None:
+) -> tuple[int, int, int, bool] | None:
     """The first expected content word the child did not say in order.
 
     Stopwords are flexible, exactly as they are in the exact matcher. Extra
@@ -101,6 +101,13 @@ def _divergence(
     skipped. The first expected content word that has no later match is the
     point to correct; this is deliberately not the *last* mismatch, which
     would correct "new" and leave "something" out.
+
+    Returns ``(divergence, after_heard, continue_at, stopped)``. ``continue_at``
+    is where the nudge starts: the divergence itself when the child went on to
+    say more, or the word right after their last one when they stopped. That
+    second case keeps the glue the child has not said yet ("process **in
+    which** green plants"), instead of dropping it and starting the line on a
+    bare relative word.
     """
     heard_position = 0
     last_expected = -1
@@ -128,11 +135,36 @@ def _divergence(
                 and expected[start - 1] in _POSSESSIVES
             ):
                 start -= 1
-            return start, last_heard + 1
+            stopped = heard_position >= len(heard)
+            continuation = last_expected + 1 if stopped else start
+            return start, last_heard + 1, continuation, stopped
         heard_position = found + 1
         last_expected = index
         last_heard = found
     return None
+
+
+def _prefix_end(expected: list[str], heard: list[str]) -> int:
+    """Where the child stopped when they are reciting the point from its start.
+
+    Returns the expected index of the last word they said, or ``-1`` when the
+    utterance is not a prefix. Only content words are walked, so a filler the
+    child adds ("is, like, the") or glue of the point they skip ("in which")
+    does not look like a stop at the wrong word.
+    """
+    spoken = content_words(" ".join(heard))
+    first = next((index for index, token in enumerate(expected) if not _stop(token)), -1)
+    if first < 0 or not spoken or not same_word(expected[first], spoken[0]):
+        return -1
+    last = -1
+    reach = 0
+    for token in spoken:
+        found = _find(token, expected, reach)
+        if found < 0:
+            return -1
+        last = found
+        reach = found + 1
+    return last
 
 
 def _overlap(
@@ -257,23 +289,41 @@ def build_recast(
     if not expected_tokens or not heard_tokens:
         return None
 
-    found = _divergence(expected_tokens, heard_tokens)
-    if found is None:
-        return None
-    expected_index, heard_index = found
-
-    overlap = _overlap(
-        expected_tokens,
-        heard_tokens,
-        expected_index,
-        heard_index,
-        max(0, overlap_words),
-    )
-    if not overlap:
-        return None
+    prefix = _prefix_end(expected_tokens, heard_tokens)
+    if prefix >= 0:
+        # The child stopped inside the point. Echo the word they stopped on,
+        # then give the next words: they are finishing their own sentence.
+        if prefix >= len(expected_tokens) - 1:
+            return None
+        expected_index = prefix
+        heard_index = len(heard_tokens) - 1
+        overlap = [expected_tokens[prefix]]
+        continuation = prefix + 1
+    else:
+        found = _divergence(expected_tokens, heard_tokens)
+        if found is None:
+            return None
+        expected_index, heard_index, continuation, stopped = found
+        # The overlap is the child's last words, and the nudge picks up right
+        # after the last one they said. Starting the nudge at the divergence
+        # content word dropped the glue in between ("process **in which**
+        # green plants" became "Process which green plants").
+        overlap = _overlap(
+            expected_tokens,
+            heard_tokens,
+            continuation,
+            heard_index,
+            max(0, overlap_words),
+        )
+        if stopped:
+            # The child stopped on a filler or an unmatched word; hand back
+            # the last content word they said and carry on from there.
+            overlap = [word for word in overlap if not _stop(word)][-1:]
+        if not overlap:
+            return None
     correction = _correction(
         expected_tokens,
-        expected_index,
+        continuation,
         max(1, nudge_words + max(0, extend) * RETRY_NUDGE_STEP),
     )
 

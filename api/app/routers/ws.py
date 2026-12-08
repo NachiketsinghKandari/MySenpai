@@ -321,26 +321,6 @@ class VoiceRunner:
         await self.send({"type": "answer.reveal.end"})
         await self._move_to_next()
 
-    async def _start_readback(self, question: Question, progress: QuestionProgress) -> bool:
-        answer = str(getattr(question, "expected_answer", "") or "").strip()
-        if not answer:
-            answer = " ".join(spoken_points(question)).strip()
-        if not answer:
-            return False
-        self._readback_mode = True
-        self._readback_text = ""
-        self._readback_target = answer
-        await self.send(
-            await self._reveal_payload(
-                question_id=question.id,
-                answer=answer,
-                points=spoken_points(question),
-                mode="say",
-            )
-        )
-        await self.speak(answer)
-        return True
-
     async def handle_readback_done(self, text: str) -> None:
         logger.info("readback.done mode=%s text=%r", self._readback_mode, text[:80])
         if not self._readback_mode:

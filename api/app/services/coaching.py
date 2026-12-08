@@ -12,12 +12,13 @@ from collections import Counter
 from dataclasses import dataclass
 from typing import Any
 
-from .question_content import chunk_index, cue_of, prompt_text, spoken_of
+from .question_content import chunk_index, prompt_text, spoken_of
 from .recast import build_recast, finish_line
 from .text import (
     STOPWORDS,
     content_words,
     normalize,
+    same_word,
 )
 
 # No spoken line may need more than one breath. The chunk handed back is
@@ -237,20 +238,8 @@ _COPY: dict[str, dict[str, str]] = {
             "Hi {name}. I am {tutor}. Let's recite {chapter}. "
             "Take your time. I will help you build the answer."
         ),
-        # One ask per line. Naming the missing term and then asking the
-        # question that has that term as its answer reads as a contradiction
-        # ("Chimta? What did he buy?"), so a cue line carries only the cue.
-        "cue_only": "{cue}",
-        "rung2": "{term}",
-        "repeat": "{term}",
         "model_chunk": "{model}",
         "needs_practice": "Let's keep this point for practice. Next question.",
-        "advance": "Let's move on. Practise {items} next time.",
-        "advance_generic": "Let's move on. We will practise this one again.",
-        "too_short": "{term}",
-        "remaining": "{term}",
-        # ask. Keeping the three as separate clips lets all of them be
-        "remaining_bare": "{term}",
         "complete": "That's right — you explained it fully.",
         "stop": "Okay. Let's stop here.",
         "try_again": "Let's try that again.",
@@ -263,16 +252,8 @@ _COPY: dict[str, dict[str, str]] = {
             "Hi {name}. Main {tutor} hoon. Chalo {chapter} dohrate hain. "
             "Aaram se bolo, main madad karungi."
         ),
-        "cue_only": "{cue}",
-        "rung2": "{term}",
-        "repeat": "{term}",
         "model_chunk": "{model}",
         "needs_practice": "Ise abhyas ke liye rakh lete hain. Agla sawaal.",
-        "advance": "Aage badhte hain. Agli baar {items} ka abhyas karna.",
-        "advance_generic": "Aage badhte hain. Ise agli baar phir karenge.",
-        "too_short": "{term}",
-        "remaining": "{term}",
-        "remaining_bare": "{term}",
         "complete": "Sahi hai — aapne poora samjhaya.",
         "stop": "Theek hai. Yahan rukte hain.",
         "try_again": "Chalo phir se koshish karein.",
@@ -285,16 +266,8 @@ _COPY: dict[str, dict[str, str]] = {
             "नमस्ते {name}। मैं {tutor} हूँ। चलो {chapter} दोहराते हैं। "
             "आराम से बोलो, मैं मदद करूँगी।"
         ),
-        "cue_only": "{cue}",
-        "rung2": "{term}",
-        "repeat": "{term}",
         "model_chunk": "{model}",
         "needs_practice": "इसे अभ्यास के लिए रख लेते हैं। अगला सवाल।",
-        "advance": "आगे बढ़ते हैं। अगली बार {items} का अभ्यास करना।",
-        "advance_generic": "आगे बढ़ते हैं। इसे अगली बार फिर करेंगे।",
-        "too_short": "{term}",
-        "remaining": "{term}",
-        "remaining_bare": "{term}",
         "complete": "सही है — आपने पूरा समझाया।",
         "stop": "ठीक है। यहीं रुकते हैं।",
         "try_again": "चलो फिर से कोशिश करें।",
@@ -307,16 +280,8 @@ _COPY: dict[str, dict[str, str]] = {
             "नमस्कार {name}. मी {tutor} आहे. चला {chapter} वाचूया. "
             "घाई नको, मी मदत करते."
         ),
-        "cue_only": "{cue}",
-        "rung2": "{term}",
-        "repeat": "{term}",
         "model_chunk": "{model}",
         "needs_practice": "हे सरावासाठी ठेवूया. पुढचा प्रश्न.",
-        "advance": "पुढे जाऊया. पुढच्या वेळी {items} चा सराव करा.",
-        "advance_generic": "पुढे जाऊया. हे पुढच्या वेळी पुन्हा करू.",
-        "too_short": "{term}",
-        "remaining": "{term}",
-        "remaining_bare": "{term}",
         "complete": "बरोबर — तुम्ही पूर्ण समजावून सांगितले.",
         "stop": "ठीक आहे. इथे थांबूया.",
         "try_again": "चला, पुन्हा प्रयत्न करूया.",
@@ -541,12 +506,16 @@ def decide(
 ) -> CoachDecision:
     """Pick the next spoken line for a stalled turn.
 
-    Every intervention after the opening ask says the point's own words and
-    nothing else. A cue question ("What colour is it inside the leaf?") was a
-    second question wrapped around one word; a child who is already unsure
-    does not need to answer a new question to get the word. The one exception
-    is a wholly silent first pause: there is no deviation to correct yet, so
-    the tutor repeats the question it already asked.
+    A cue question ("What colour is it inside the leaf?") was a second
+    question wrapped around one word; a child who is already unsure does not
+    need to answer a new question to get the word. The one exception is a
+    wholly silent first pause: there is no deviation to correct yet, so the
+    tutor repeats the question it already asked.
+
+    When the child is reciting the model answer, the turn carries the answer's
+    own words instead of a point phrase: the line continues after the child's
+    last word, or starts again from the answer's opening when they began in the
+    middle. Otherwise the turn says the next missing point's words.
 
     `step` is how many coaching turns this question has already had. One rung
     per stalled turn; the ladder is capped so a stuck child is never
@@ -585,9 +554,12 @@ def decide(
             chunk=missing[0],
         )
 
-    # The child is reciting the model answer and stopped inside it. Carry
-    # their own sentence instead of restarting with a point phrase.
-    line = expected_continuation(question, heard, language=language)
+    # The child is reciting the model answer, from its opening or from a
+    # later part of it. Carry their sentence, or take them back to the top
+    # when they started in the middle, instead of naming a point phrase. A
+    # turn the child repeated is handled by the ladder: saying the same
+    # continuation again would be dropped as a duplicate line.
+    line = expected_continuation(question, heard, language=language) if repeated is None else ""
     if line:
         return CoachDecision(
             text=line,
@@ -616,26 +588,51 @@ def decide(
 # Four is roughly one breath and enough to restart a stalled sentence.
 CONTINUATION_WORDS = 4
 
-# Relative pronouns and glue words make a poor anchor at the start of a spoken
-# line ("Which green plants…"). Continue from the last real word instead.
-_CONTINUATION_GLUE = STOPWORDS | {
-    "which",
-    "that",
-    "who",
-    "whom",
-    "whose",
-    "where",
-    "when",
-    "why",
-    "how",
-}
 
+def _answer_position(expected: list[str], heard: str) -> int:
+    """Where in the model answer the child is, or ``-1`` when they are off it.
 
-def _continuation_start(tokens: list[str]) -> int:
-    for index in range(len(tokens) - 1, -1, -1):
-        if tokens[index] not in _CONTINUATION_GLUE:
-            return index
-    return max(0, len(tokens) - 1)
+    Only content words count as evidence. A filler the child adds ("is, like,
+    the") is their own glue, not a deviation, so it is skipped instead of
+    breaking the match; glue on the answer's side ("in which") may be left
+    unsaid.
+
+    The return value is a position in ``expected``, not in ``heard``. The two
+    differ as soon as the child skips a word ("green plants use sunlight" for
+    "…in which green plants use sunlight"), and slicing the answer with the
+    heard index used to hand back the wrong words.
+
+    ``0`` means the child is quoting a later part of the answer without its
+    opening. The tutor then starts again from the top; "Plants use sunlight"
+    is a point, not the answer, and the child needs "Photosynthesis is the
+    process in…" before the point makes sense. ``-1`` means the words are not
+    in the answer at all, so the point ladder owns the turn.
+    """
+    spoken = content_words(heard)
+    first = next((index for index, token in enumerate(expected) if token not in STOPWORDS), -1)
+    if first < 0 or not spoken:
+        return -1
+
+    def walk(start: int) -> int:
+        position = -1
+        reach = start
+        for token in spoken:
+            found = -1
+            for index in range(reach, len(expected)):
+                if same_word(expected[index], token):
+                    found = index
+                    break
+            if found < 0:
+                return -1
+            position = found
+            reach = found + 1
+        return position
+
+    if same_word(expected[first], spoken[0]):
+        return walk(0)
+    # Not from the start. If every word is on the answer's track, the child
+    # is quoting a later part and should be taken back to the opening.
+    return 0 if walk(0) >= 0 else -1
 
 
 def expected_continuation(
@@ -645,29 +642,40 @@ def expected_continuation(
     language: str = "en",
     next_words: int = CONTINUATION_WORDS,
 ) -> str:
-    """The next few words of the model answer when the child stopped inside it.
+    """The model answer from the child's last word onward, one breath long.
 
     A short answer is usually a prefix, not a separate idea. The child who says
-    "Photosynthesis is the process" should hear "Process in which green
-    plants.", not a point phrase that restarts the explanation. The child's last
-    word is repeated so the continuation joins their sentence.
+    "Photosynthesis is the process" hears "Process in which green plants." The
+    last word is echoed so the line joins their sentence instead of starting
+    cold mid-clause; the next few words are the answer's own, so the child can
+    finish it.
+
+    The child's words are matched on content only, so a inserted filler ("is,
+    like, the") or an unsaid word of glue ("in which") does not break the
+    match and restart the explanation from a point phrase. The run keeps the
+    authored surface, so a comma the answer carries stays spoken.
     """
     answer = str(getattr(question, "expected_answer", "") or "").strip()
     if not answer or not str(heard or "").strip():
         return ""
     expected = normalize(answer).split()
-    said = normalize(heard).split()
-    if len(said) < 2 or len(said) >= len(expected):
+    # The authored surface keeps commas and capitals; fall back to the
+    # normalized tokens when normalisation changed the token count.
+    surface = answer.split()
+    if len(surface) != len(expected):
+        surface = expected
+    if len(content_words(heard)) < 2:
         return ""
-    if expected[: len(said)] != said:
+    start = _answer_position(expected, heard)
+    if start < 0 or start >= len(expected) - 1:
         return ""
-    start = _continuation_start(said)
-    end = min(len(expected), len(said) + max(1, int(next_words)))
+    # Echo the child's last word, then give the next few of the answer.
+    end = min(len(expected), start + 1 + max(1, int(next_words)))
     # Do not stop the model on "and" or "in"; carry the phrase to the next
     # content word so the child hears a usable run.
     while end < len(expected) and expected[end - 1] in STOPWORDS:
         end += 1
-    return finish_line(" ".join(expected[start:end]), language)
+    return finish_line(" ".join(surface[start:end]), language)
 
 
 def too_short_message(
@@ -719,7 +727,6 @@ def remaining_message(
 # Copy that never takes a value. One clip per language, shared by every chapter.
 FIXED_COPY_KEYS = (
     "needs_practice",
-    "advance_generic",
     "complete",
     "stop",
     "try_again",
@@ -753,10 +760,6 @@ def advance_message(question: Any, *, missing: list[str], language: str = "en") 
     # The model answer has already been shown and repeated. A list of missed
     # points here is another carrier sentence; one move is enough.
     return copy_for(language)["next_question"]
-
-
-def complete_message(language: str = "en") -> str:
-    return copy_for(language)["complete"]
 
 
 def recast_chunk_message(
@@ -830,10 +833,8 @@ __all__ = [
     "MAX_LINE_WORDS",
     "CoachDecision",
     "advance_message",
-    "complete_message",
     "copy_for",
     "copy_violations",
-    "cue_of",
     "decide",
     "expected_continuation",
     "find_repetition",

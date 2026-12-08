@@ -1,5 +1,7 @@
 # REA setup
 
+> Status: configured on Windows only. `opencode.json` points at a Windows Node path and the helper scripts are PowerShell, so `tools.rea.*` is not connected in this checkout. See the MCP error's `nextStep` before relying on it.
+
 [REA](https://rea.tools/) (Reverse Engineer Anything) is installed as a project-local OpenCode MCP server in `opencode.json`.
 
 ## What is installed

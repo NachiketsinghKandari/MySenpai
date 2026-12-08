@@ -77,7 +77,7 @@ The scope is resolved through `Chapter.teacher_id` + `Enrollment`, never through
 
 ## 4. Data model changes
 
-All additive. There is no migration runner; new tables ride `Base.metadata.create_all`, new columns use the existing idempotent `PRAGMA table_info` + `ALTER TABLE` helper pattern in `api/app/db.py:67-149`.
+All additive. Schema changes go through Alembic (`api/alembic.ini`, `api/migrations/`); startup upgrades to head in `api/app/db.py:95-98` (`command.upgrade(_alembic_config(), "head")`). New tables are added as migrations rather than riding `Base.metadata.create_all`; new columns use the existing idempotent `PRAGMA table_info` + `ALTER TABLE` helper pattern in `api/app/db.py:107-125`, which now runs only once to adopt a pre-Alembic database.
 
 ### 4.1 `chapters` — ownership and visibility
 
@@ -172,7 +172,7 @@ Student-facing:
 
 | Method | Path | Behaviour |
 |---|---|---|
-| `POST` | `/api/classes/join` | `{code}`, `{token}`, or `{classroom_id}`. 404 unknown/expired/revoked, 409 already active. Returns classroom summary. |
+| `POST` | `/api/classes/join` | `{code}`, `{token}`, or `{classroom_id}`. 404 unknown/expired/revoked. Rejoining is idempotent: 200 with `already_member=True`, one enrollment row. Returns classroom summary. |
 | `GET` | `/api/classes/mine` | classes the caller is actively enrolled in |
 
 Teacher-facing (all require `role == teacher` and ownership):
@@ -338,8 +338,7 @@ Not built: per-question coverage aggregation (`GET /api/teacher/chapters/{id}/co
 26. Removed stale "English only" copy on the student home.
 27. `pytest`, `npm run build`, `smoke.py`, and the UI audit all pass; README and `.env.example` document the limits and the referrer policy.
 
-Known gap, stated rather than hidden: login is not rate-limited. A per-account
-failure counter would be the next step if this leaves the demo.
+Login is rate-limited: `api/app/routers/auth.py:76-80` calls `check_rate_limit("login", f"{email}:{client_key(request)}", get_settings().login_rate_limit)`. A per-account failure counter would still be the next step if this leaves the demo.
 
 Total: ~7 working days.
 
@@ -386,7 +385,7 @@ Frontend:
 | create class | teacher 200, student 403 |
 | join by code / link | enrollment created, appears in `/api/classes/mine` |
 | join expired / revoked / unknown | 404 |
-| join twice | 409, single enrollment row |
+| join twice | 200 with `already_member=True`, single enrollment row |
 | remove + re-join | status flips, no duplicate row |
 | tenant leak: teacher B reads A's class/student/session | 404 |
 | chapter scope: A's student recites B's chapter | invisible to A, visible to B |

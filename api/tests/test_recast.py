@@ -74,6 +74,29 @@ def test_a_grammar_variant_is_not_the_divergence():
     assert recast.correction == ["food"]
 
 
+def test_a_stopped_prefix_echoes_the_last_word_then_carries_the_glue():
+    """The echo is the child's word; the nudge keeps the word after it."""
+    recast = build_recast(
+        "Photosynthesis is the process in which green plants make food",
+        "photosynthesis is the process",
+    )
+
+    assert recast is not None
+    assert recast.text == "Process in which green plants."
+    assert recast.overlap == ["process"]
+
+
+def test_a_stopped_prefix_that_skipped_glue_is_still_a_prefix():
+    recast = build_recast(
+        "Photosynthesis is the process in which green plants make food",
+        "photosynthesis is the process green plants",
+    )
+
+    assert recast is not None
+    assert recast.text == "Plants make food."
+    assert recast.overlap == ["plants"]
+
+
 def test_a_light_paraphrase_is_nudged_without_the_rest_of_the_answer():
     recast = build_recast(
         "objects that give out light",

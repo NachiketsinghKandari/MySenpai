@@ -56,7 +56,6 @@ from ..services.dialogue import (
     spoken_points,
 )
 from ..services.lesson_completion import finalize_lesson
-from ..services.live_coach import LiveCoach
 from ..services.pipecat_frames import (
     TutorEndFrame,
     TutorHintFrame,
@@ -310,7 +309,6 @@ class TutorProcessor(SessionWriter, FrameProcessor):
         # The same cached clips carry the canonical word marks for the reveal.
         self.clip_for: Callable[[str], Awaitable[Any]] | None = None
         self._prefetch_task: asyncio.Task | None = None
-        self.tutor_name = get_settings().tutor_name
         self.chapter = db.get(Chapter, session.chapter_id)
         if not self.chapter:
             raise RuntimeError("Chapter missing")
@@ -380,9 +378,9 @@ class TutorProcessor(SessionWriter, FrameProcessor):
         self._speech_epoch = 0
         self._playback_task: asyncio.Task | None = None
         self._vad_was_echo = False
-        # Live coaching. The model only nudges; it never grades or advances.
-        self.live_coach = LiveCoach()
-        self._coach_task: asyncio.Task | None = None
+        # A mid-answer pause gets one deterministic nudge; it never grades or
+        # advances the question.
+        self._nudge_task: asyncio.Task | None = None
         self._last_coach_line = ""
         self._last_coach_at = 0.0
         self._pause_nudge_at = 0.0
@@ -677,7 +675,7 @@ class TutorProcessor(SessionWriter, FrameProcessor):
             await self.finalize()
             return
         question, progress = current
-        self._reset_live_coach(question.id)
+        self._reset_pause_nudge(question.id)
         question_payload, progress_payload = await self._run_db(
             lambda: self._prepare_question(question, progress)
         )
@@ -813,13 +811,13 @@ class TutorProcessor(SessionWriter, FrameProcessor):
 
     # -- live coaching ----------------------------------------------------
 
-    def _cancel_live_coach(self) -> None:
-        if self._coach_task:
-            self._coach_task.cancel()
-            self._coach_task = None
+    def _cancel_pause_nudge(self) -> None:
+        if self._nudge_task:
+            self._nudge_task.cancel()
+            self._nudge_task = None
 
-    def _reset_live_coach(self, question_id: str | None) -> None:
-        self._cancel_live_coach()
+    def _reset_pause_nudge(self, question_id: str | None) -> None:
+        self._cancel_pause_nudge()
         self._coach_question_id = question_id
         self._last_coach_line = ""
         self._last_coach_at = 0.0
@@ -833,14 +831,14 @@ class TutorProcessor(SessionWriter, FrameProcessor):
         self._graded_turn_text = ""
         self._graded_turn_at = 0.0
 
-    def _schedule_live_coach(self, partial: str) -> None:
+    def _schedule_pause_nudge(self, partial: str) -> None:
         # No words, no nudge. Silence is the idle coach's job; a pause nudge
         # with an empty transcript would name a missing part the child has not
         # even attempted, and a one-word "okay" is not a stall.
-        if self.finished or count_words(partial) < get_settings().live_coach_min_words:
+        if self.finished or count_words(partial) < get_settings().pause_nudge_min_words:
             return
-        self._cancel_live_coach()
-        self._coach_task = asyncio.create_task(self._run_live_coach(partial))
+        self._cancel_pause_nudge()
+        self._nudge_task = asyncio.create_task(self._run_pause_nudge(partial))
 
 
 
@@ -907,10 +905,10 @@ class TutorProcessor(SessionWriter, FrameProcessor):
         )
         await self.speak(line, echo_reference=False, pause_s=0.3)
 
-    async def _run_live_coach(self, partial: str) -> None:
+    async def _run_pause_nudge(self, partial: str) -> None:
         task = asyncio.current_task()
         try:
-            await self._run_live_coach_body(partial)
+            await self._run_pause_nudge_body(partial)
         except asyncio.CancelledError:
             raise
         except Exception:
@@ -921,10 +919,10 @@ class TutorProcessor(SessionWriter, FrameProcessor):
             # as the timer woke meant a grade could no longer stop a nudge that
             # was still in flight, and the child heard the hint *and* the
             # verdict for the same turn.
-            if self._coach_task is task:
-                self._coach_task = None
+            if self._nudge_task is task:
+                self._nudge_task = None
 
-    async def _run_live_coach_body(self, partial: str) -> None:
+    async def _run_pause_nudge_body(self, partial: str) -> None:
         """A mid-answer pause gets one short line or none at all.
 
         For a normal recall answer this is deliberately deterministic: no
@@ -952,8 +950,8 @@ class TutorProcessor(SessionWriter, FrameProcessor):
             return
         question, progress = current
         if self._coach_question_id != question.id:
-            self._reset_live_coach(question.id)
-        if time.monotonic() - self._last_coach_at < get_settings().live_coach_cooldown_s:
+            self._reset_pause_nudge(question.id)
+        if time.monotonic() - self._last_coach_at < get_settings().pause_nudge_cooldown_s:
             return
 
         heard = merge_transcript(self._pending_stt, self._last_interim or partial)
@@ -1112,7 +1110,7 @@ class TutorProcessor(SessionWriter, FrameProcessor):
         self._grade_epoch += 1
         # A grade is starting, so a pause nudge armed for the same pause must
         # not speak: the child gets Tara's verdict, not a hint and a verdict.
-        self._cancel_live_coach()
+        self._cancel_pause_nudge()
         started_at = time.monotonic()
         self._cancel_idle()
 
@@ -1275,7 +1273,7 @@ class TutorProcessor(SessionWriter, FrameProcessor):
         self._assistant_speaking = True
         self._assistant_started_at = time.monotonic()
         self._cancel_playback_end()
-        self._cancel_live_coach()
+        self._cancel_pause_nudge()
         self._cancel_idle()
         notify = getattr(self, "on_speaking_changed", None)
         if notify:
@@ -1348,16 +1346,6 @@ class TutorProcessor(SessionWriter, FrameProcessor):
         self._cancel_reveal_advance()
         self._reveal_task = asyncio.create_task(
             self._advance_after_reveal_delay(max(0.25, clip_s) + 0.25)
-        )
-
-    def _schedule_reveal_fallback(self, text: str) -> None:
-        """Advance by estimate when TTSStoppedFrame never arrives."""
-        if self._reveal_task and not self._reveal_task.done():
-            return
-        words = max(1, len((text or "").split()))
-        self._cancel_reveal_advance()
-        self._reveal_task = asyncio.create_task(
-            self._advance_after_reveal_delay(words / 2.2 + 1.5)
         )
 
     async def _advance_after_reveal_delay(self, delay: float) -> None:
@@ -1764,7 +1752,7 @@ class TutorProcessor(SessionWriter, FrameProcessor):
             for task in (
                 self._pending_timer,
                 self._idle_timer,
-                self._coach_task,
+                self._nudge_task,
                 self._playback_task,
                 self._readback_cap_task,
                 self._prefetch_task,
@@ -1776,7 +1764,7 @@ class TutorProcessor(SessionWriter, FrameProcessor):
             task.cancel()
         self._pending_timer = None
         self._idle_timer = None
-        self._coach_task = None
+        self._nudge_task = None
         self._playback_task = None
         self._readback_cap_task = None
         self._prefetch_task = None
@@ -1915,7 +1903,7 @@ class TutorProcessor(SessionWriter, FrameProcessor):
     async def finalize(self) -> None:
         self._cancel_pending_timer()
         self._cancel_idle()
-        self._cancel_live_coach()
+        self._cancel_pause_nudge()
         self._cancel_playback_end()
         self._cancel_reveal_advance()
         self._advance_after_reveal = None
@@ -2068,7 +2056,7 @@ class TutorProcessor(SessionWriter, FrameProcessor):
                     "heard": self.live_heard(frame.text),
                 }
             )
-            self._schedule_live_coach(frame.text)
+            self._schedule_pause_nudge(frame.text)
             return
 
         if isinstance(frame, VADUserStartedSpeakingFrame):
@@ -2082,7 +2070,7 @@ class TutorProcessor(SessionWriter, FrameProcessor):
                 # answer we already heard.
                 self._cancel_pending_timer()
             self._cancel_idle()
-            self._cancel_live_coach()
+            self._cancel_pause_nudge()
             if not self._vad_was_echo:
                 await self.send({"type": "speech.start"})
             await self.push_frame(frame, direction)
@@ -2098,7 +2086,7 @@ class TutorProcessor(SessionWriter, FrameProcessor):
             self._reset_pending_timer()
             if not (self._vad_was_echo and self._assistant_speaking):
                 await self.send({"type": "speech.end"})
-                self._schedule_live_coach(
+                self._schedule_pause_nudge(
                     merge_transcript(self._pending_stt, self._last_interim)
                 )
             self._vad_was_echo = False

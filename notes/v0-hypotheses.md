@@ -1,5 +1,7 @@
 # v0 pre-run hypotheses
 
+> Historical record — predictions written before the v0 run.
+
 Written before seeing any output, to keep the post-mortem honest.
 
 ## What I expect it to build

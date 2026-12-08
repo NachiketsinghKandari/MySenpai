@@ -1,5 +1,7 @@
 # PWA installability brief — React 19 + Vite 6, 2026
 
+> Historical record — dated research (5 Dec 2026). Includes PDF.js/Tesseract guidance for dependencies this tree has since removed.
+
 Research date: 2026-12-05. Scope: making the MySenpai web app installable on Android Chrome and
 iOS Safari, with the smallest defensible amount of machinery.
 

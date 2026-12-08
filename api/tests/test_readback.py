@@ -346,7 +346,7 @@ def _handler_harness(language: str):
     tutor._pending_obs = []
     tutor._graded_turn_text = ""
     tutor._graded_turn_at = 0.0
-    tutor._coach_task = None
+    tutor._nudge_task = None
     tutor._idle_timer = None
     tutor._grade_epoch = 0
     tutor._pending_stt = ""
@@ -829,14 +829,14 @@ def test_pause_nudge_reads_the_whole_turn(monkeypatch):
 
     class _Settings:
         pause_nudge_s = 0.01
-        live_coach_cooldown_s = 0.0
+        pause_nudge_cooldown_s = 0.0
         semantic_grader_timeout_s = 0.9
 
     monkeypatch.setattr(
         "app.services.pipecat_tutor.get_settings", lambda: _Settings()
     )
 
-    asyncio.run(TutorProcessor._run_live_coach_body(tutor, "and"))
+    asyncio.run(TutorProcessor._run_pause_nudge_body(tutor, "and"))
 
     assert tutor.spoken == []
 

@@ -76,8 +76,7 @@ Score these from the actual UI and code, not from the landing copy:
 - **Source grounding**: corrections cite the uploaded notes/chapter, not generic
   world knowledge.
 - **Follow-up**: at least one conditional follow-up based on the answer.
-- **Report**: marks, per-question correct/missed/error, revision topics, and a
-  concrete "practise this next" recommendation.
+- **Report**: points landed per question, one next step, and a concrete "practise this next" recommendation.
 - **Teacher loop**: class, material, assignment, and student result are connected,
   not four disconnected screens.
 

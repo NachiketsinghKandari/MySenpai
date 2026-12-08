@@ -1,5 +1,7 @@
 # v0 autopsy — Oral Buddy
 
+> Historical record — autopsy of run 20261122-225737-v0.
+
 Run: `runs/20261122-225737-v0/attempt-01`
 Model: `opencode-go/deepseek-v4.1-flash#max`
 Result: timeout at 45m; 98 steps; $0.3555; 424 KB source; build passed at the

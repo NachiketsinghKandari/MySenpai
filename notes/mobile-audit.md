@@ -1,5 +1,7 @@
 # MySenpai mobile audit
 
+> Historical record — 5 Dec 2026. A snapshot of defects from before the deck and modal fixes landed; line numbers and the blocker list no longer describe the tree. Current UI rules: `.opencode/skills/interface-craft/SKILL.md`.
+
 Read-only audit of the routes reachable from `app/src/App.tsx`, plus `AppChrome`, the shared
 `Modal`, `ProfileModal`, `TeacherModals`, `styles.css`, `learn.css`, and `index.html`.
 Reference viewports: **390×844**, stress **320×700** and **320×568**.

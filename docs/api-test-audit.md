@@ -1,5 +1,12 @@
 # API test-suite audit — 5 Dec 2026
 
+> Historical record — a 217-test audit of a 31-file suite. The suite is now ~61 files / ~499 test functions. Do not treat per-test verdicts here as current; the two still-live items are lifted to the top of this file.
+
+## Still live
+
+1. **Rejoin is settled.** `POST /api/classes/join` returns 200 with `already_member=True` (`api/app/routers/classrooms.py:139`), not the 409 the plan predicted. The active-enrollment branch returns `classroom=_my_class(db, classroom), already_member=True`; the route at `api/app/routers/classrooms.py:89` sets no `status_code`, so the response is FastAPI's default 200.
+2. **The `/ws/pipecat` happy path is still untested end-to-end.** The `ready` → `question` → `assistant` path has no test; auth and origin refusals are covered in `api/tests/test_pipecat_ws_contract.py`.
+
 Scope: `api/tests/` — **217 test functions / 220 collected cases across 31 files** (the
 3-case difference is three parametrised tests). The suite passes: `220 passed` in ~30 s.
 

@@ -147,7 +147,7 @@ def _handler_tutor(data: dict, language: str = "en") -> TutorProcessor:
     tutor._pending_obs = []
     tutor._graded_turn_text = ""
     tutor._graded_turn_at = 0.0
-    tutor._coach_task = None
+    tutor._nudge_task = None
     tutor._idle_timer = None
     tutor._playback_task = None
     tutor._reveal_task = None
@@ -268,7 +268,7 @@ def _comparison_tutor() -> TutorProcessor:
     }
     tutor._coach_question_id = question.id
     tutor._coach_steps = {question.id: 0}
-    tutor._coach_task = None
+    tutor._nudge_task = None
     tutor._last_coach_at = 0.0
     tutor._last_coach_line = ""
     tutor._said_lines = set()
@@ -306,7 +306,7 @@ def _comparison_tutor() -> TutorProcessor:
 
 class _PauseSettings:
     pause_nudge_s = 0.01
-    live_coach_cooldown_s = 0.0
+    pause_nudge_cooldown_s = 0.0
     semantic_grader_timeout_s = 0.9
 
 
@@ -326,7 +326,7 @@ def test_a_comparison_pause_speaks_only_a_wrong_point_correction(monkeypatch):
         "app.services.pipecat_tutor.get_settings", lambda: _PauseSettings()
     )
 
-    asyncio.run(TutorProcessor._run_live_coach_body(tutor, "every day."))
+    asyncio.run(TutorProcessor._run_pause_nudge_body(tutor, "every day."))
 
     assert tutor.spoken == [(correction, False)]
     assert [obs["kind"] for obs in tutor._pending_obs] == ["pause"]
@@ -346,7 +346,7 @@ def test_a_comparison_pause_stays_silent_when_the_child_is_on_track(monkeypatch)
         "app.services.pipecat_tutor.get_settings", lambda: _PauseSettings()
     )
 
-    asyncio.run(TutorProcessor._run_live_coach_body(tutor, "every day."))
+    asyncio.run(TutorProcessor._run_pause_nudge_body(tutor, "every day."))
 
     # Missing points are not wrong: the deterministic "what about X" nudge must
     # not run while the child is still giving the comparison.
@@ -376,7 +376,7 @@ def test_a_pause_correction_stays_silent_while_a_grade_is_in_flight(monkeypatch)
         # coach woke after the Deepgram final was already confirmed, so it must
         # see the grade rather than speak a hint the verdict will contradict.
         async with tutor.lock:
-            await TutorProcessor._run_live_coach_body(tutor, "every day.")
+            await TutorProcessor._run_pause_nudge_body(tutor, "every day.")
 
     asyncio.run(run())
 

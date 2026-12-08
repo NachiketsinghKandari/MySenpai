@@ -220,7 +220,7 @@ async def pipecat_voice_session(
                 stream_type="fast",
                 mode=stt_mode,
                 silence_duration_ms=settings.sarvam_stt_silence_ms,
-                min_speech_duration_ms=250,
+                min_speech_duration_ms=settings.vad_min_speech_ms,
             ),
         )
 

@@ -78,20 +78,6 @@ def spoken_of(index: dict[str, dict], label: str) -> str:
     return text
 
 
-def cue_of(index: dict[str, dict], label: str, default_cue: str = "") -> str:
-    """The authored cue for a wholly silent child, never a correction.
-
-    A cue that just repeats the term reads as a stutter ("Next: X. X"), so it
-    is dropped rather than spoken twice.
-    """
-    chunk = index.get(label) or {}
-    label_text = str(chunk.get("label") or label).strip()
-    cue = str(chunk.get("cue") or "").strip()
-    if not cue:
-        cue = str(default_cue or "").strip() or label_text
-    return "" if normalize(cue) == normalize(label_text) else cue
-
-
 def model_answer(question: Any) -> str:
     """The complete answer the child should be able to say.
 
@@ -110,7 +96,6 @@ def model_answer(question: Any) -> str:
 __all__ = [
     "chunk_index",
     "chunk_labels",
-    "cue_of",
     "hint_text",
     "model_answer",
     "prompt_text",

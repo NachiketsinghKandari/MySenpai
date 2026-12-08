@@ -1,12 +1,12 @@
 # MySenpai: the Lamp & Leaf design constitution
 
 This is the project-specific layer of the skill. Read it with `SKILL.md` before touching a page.
-It records the direction, the tokens, the authored exceptions, and the debt.
+It records the direction, the tokens, the authored exceptions, and the current migration state.
 
-The design source of truth is `docs/research/ui-direction.md`. The clickable reference is
-`app/public/design/index.html` (source: `app/public/design/`). This file is the enforcement layer:
-if the direction and this file conflict, the direction's explicit decision wins, and this file
-should be updated.
+The design reference is the clickable prototype, `app/public/design/index.html` (source:
+`app/public/design/`; `design.css :root` holds the tokens). This file is the enforcement layer:
+tokens, authored exceptions, screen rules. If the prototype and this file conflict, this file's
+explicit decision wins, and the prototype should be updated.
 
 ## The product in one paragraph
 
@@ -42,17 +42,21 @@ Cream is not the problem. The problem is cream + serif + terracotta + identical 
 which is now its own template. The exercise-book structure, the diya, the red stamp, and the real
 classroom content are what make this palette ours.
 
-## Live surface (29 Nov 2026)
+## Live surface (8 Dec 2026)
 
-`app/src/App.tsx` routes `/login`, `/`, `/recite/:chapterId`, `/report/session/:id`, and
-`/teacher` (coming soon). The pages built from `HomePage.tsx`, `ExamPage.tsx`, `PracticePage.tsx`,
-`ReportPage.tsx`, `UploadPage.tsx`, `TeacherOverviewPage.tsx`, and `TeacherClassPage.tsx` are
-legacy and not currently reachable. Keep them out of the live review; apply the same rules if
-they are re-routed.
+All 13 pages in `app/src/pages/` are lazy-imported by `app/src/App.tsx`; there are no legacy pages.
+Routes: `/login`, `/signup`, `/join`, `/join/:token`, `/`, `/learn/:chapterId`,
+`/recite/:chapterId`, `/report/session/:id`, `/upload`, `/teacher`, `/teacher/upload`,
+`/teacher/chapters/:id`, `/teacher/classes/:id`, `/teacher/students/:id`,
+`/teacher/sessions/:id`.
 
-The production layout has not been rebuilt yet. The prototype is deliberately separate so the
-live app is not half-redesigned. Until Phase 1 lands, the live app is the "before", not the
-reference.
+The Learn surface (`LearnPage`, `RecitePage`, and their stylesheets) carries the `--lamp-*` tokens
+from `app/src/learn.css` and is the closest thing to the reference. Most of the rest of the app
+still runs on the legacy palette in `app/src/styles.css` and migrates screen by screen; treat it
+as the "before", not the reference.
+
+The audit's default scan does not reach these pages, because the walker does not follow
+`lazy(() => import(...))`. Pass `--page=<path>` for one screen or `--all` for the whole tree.
 
 ## What stays
 
@@ -100,8 +104,10 @@ These are the authored exceptions, not the ban list. They are allowed **only** a
 
 ## Tokens
 
-Use the values in `app/public/design/design.css :root` as the starting point. The live app's
-`styles.css` is legacy; migrate it to these roles.
+Use the values in `app/public/design/design.css :root` as the reference. The live set is
+`--lamp-*` in `app/src/learn.css` (same values, prefix `--lamp-`, not yet the full list);
+`app/src/styles.css` is legacy and is being migrated to these roles. Do not start new work from
+`styles.css` values.
 
 ### Color
 
@@ -145,7 +151,7 @@ Rules:
 - Serif for the voice; sans for the controls. Do not use the serif for buttons or labels.
 - Do not go below 11px for meaningful copy. The prototype's 8.5–10px labels are a QA debt; do not
   copy them into new work. Inputs are 16px to prevent iOS zoom.
-- The type scale is the set in `ui-direction.md` §4.4 and `design.css`. Do not add a size per
+- The type scale is the set in `design.css` and the tables above. Do not add a size per
   component. If a new size is needed, add it to the scale and say why.
 - Numbers (streak, score, fraction) use the serif and `font-variant-numeric: tabular-nums`.
 - Stamped labels are rare: `TODAY'S RECITATION`, `YOUR LAMP`, `ONE NEXT STEP`, `LANDED`, `SAID IT`.
@@ -162,7 +168,7 @@ Rules:
 
 ### Motion
 
-Use the tokens in `ui-direction.md` §6.1:
+Use these motion tokens (`design.css` is the reference implementation):
 
 | Token | Value | Use |
 | --- | --- | --- |
@@ -326,21 +332,16 @@ Voice rules:
   concrete behavior.
 - Keep `ma'am` where the teacher is named. Do not sand it off into "the teacher" everywhere.
 
-## Current debt (audit, 29 Nov 2026)
+## Current state (audit, 8 Dec 2026)
 
-The prototype is the target. The live app is the "before". These are measurements, not opinions.
-Re-run the audit after each pass.
+The prototype is the target. The live app is the "before". Run the audit for the current count; do
+not copy numbers from this file.
 
-- `app/src/styles.css`: 7,053 lines; **93** distinct font sizes; **92** hex values; **35**
-  border-radius values; **28** box-shadow values; **24** gradients; **29** pill radii.
-- `StudentHomePage.tsx`: 8 card-like surfaces; 6 links to the same session; 3 `Start reciting`
-  labels; 7 `ArrowRight`s; 2 `Sparkles`; 7 emoji.
-- `SessionReportPage.tsx`: 7 eyebrows; 3 arrows; 2 emoji; 3 card-like surfaces.
-- `LoginPage.tsx`: 2 `Sparkles`; 3 proof chips; 3 emoji; orbit illustration; marketing half.
-- `TeacherOverviewPage.tsx` (legacy): 8 eyebrows; 6 arrows; 5 card-like surfaces.
-- `TeacherClassPage.tsx` (legacy): 7 eyebrows; 4 arrows; 8 card-like surfaces.
-- Shared: pill buttons (`999px`), 18–30px card radii, hover lift, tinted icon squares, blobs,
-  doodles, `.chapter-emoji`, `.highlighter`.
+- `app/src/styles.css` still carries the legacy palette (`--cream`, `--teal`, `--amber`, `--coral`)
+  and most of the CSS drift. It is being migrated to the `--lamp-*` roles.
+- `app/src/learn.css` carries the Lamp & Leaf tokens and the Learn surface components.
+- Remaining legacy patterns to avoid extending: pill buttons (`999px`), 18–30px card radii, hover
+  lift, tinted icon squares, blobs, doodles, `.safe-card`, `.highlighter`.
 
 The prototype itself is hand-tuned: 38 font-size declarations, 20 radii, 20 shadows, and some
 labels below 11px. Do not copy the hand-tuning into production; use the token set above. The
@@ -348,25 +349,25 @@ prototype is the feel, not the final CSS.
 
 ## Migration order
 
-Do not redesign everything at once. Work in the phases from `ui-direction.md` §8, and keep the app
-shippable after each one.
+Do not redesign everything at once. Work in these phases and keep the app shippable after each one.
 
-1. **Phase 1 — "One action, one lamp" (3 days).** Add `app/src/ui-v2.css` (tokens + components)
-   after the existing stylesheet; keep old pages working. New `LoginPage`, `StudentHomePage`,
-   `StreakLamp`, `Diya`, `PathRail`, `Stamp`, `Button`. Remove duplicate chapter/practice cards.
-   Acceptance: login CTA visible at 390×844; home primary above the fold; no text under 11px; all
-   targets ≥44px; no horizontal overflow at 320.
+1. **Phase 1 — "One action, one lamp" (3 days).** Consolidate the `--lamp-*` tokens and components
+   in `app/src/learn.css`; keep untouched screens working. Bring `LoginPage` and `StudentHomePage`
+   onto it with `StreakLamp`, `Diya`, `PathRail`, `Stamp`, `Button`. Remove duplicate
+   chapter/practice cards. Acceptance: login CTA visible at 390×844; home primary above the fold;
+   no text under 11px; all targets ≥44px; no horizontal overflow at 320.
 2. **Phase 2 — "The deck" (4 days).** Replace the `RecitePage` presentational shell with the fixed
    card deck; keep voice/socket/audio intact. One card per question; buffer the next; set
    `--app-height` from `visualViewport.height`; mic dock visible at 320×568; swipe only when
    `landed`; Next fallback; hint/type/transcript sheets; compress setup to one screen.
-3. **Phase 3 — "The headline" (2 days).** `lib/sound.ts`, `lib/confetti.ts`,
-   `CelebrationOverlay`, *The Daily Leaf*; report compression; calm mode `data-calm="true"`.
+3. **Phase 3 — "The headline" (2 days).** Build the completion sequence and *The Daily Leaf*;
+   compress the report; calm mode `data-calm="true"`.
 4. **Phase 4 — QA (1 day).** 320/360/390/430, iOS Safari + Android Chrome, keyboard, 200% text,
    reduced motion, muted, screen reader. Lighthouse mobile: CLS <0.05, INP <200ms.
 
-After each pass: `cd app && npm run build`, screenshot at 390/1440, run the audit, and compare to
-the prototype. The budget is zero hard bans and zero un-authored tells.
+After each pass: `cd app && npm run build`, `cd app && npm test`, screenshot at 390/1440, run the
+audit with `--page` or `--all`, and compare to the prototype. The budget is 0 hard bans and at most
+2 un-authored soft tells per screen.
 
 ## Do not add
 
