@@ -480,16 +480,37 @@ class TutorProcessor(SessionWriter, FrameProcessor):
         progress: QuestionProgress,
         result: Any,
     ) -> bool:
-        """Show and speak the finished answer, then move on or ask for a repeat.
+        """Speak the finished answer, then move on or ask for a repeat.
 
-        A clean answer gets the full answer as a read-back and the next question
-        follows the clip. A shaky or capped answer gets the same read-back, but
-        stays open for one spoken repeat; the client's read-along panel already
-        knows how to collect it.
+        A clean answer already contains every point, so the next question is
+        the acknowledgment; replaying the model answer or a fixed praise line
+        only adds latency and repeats itself across the chapter. A small gap
+        gets the model answer once, without a read-along. A mostly missing
+        answer stays open for one spoken repeat, which the client's read-along
+        panel already knows how to collect.
         """
         plan = getattr(result, "completion", None)
         if plan is None or not plan.answer:
             return False
+        if plan.reason == "clean":
+            closed_index = self.index
+            await self._run_db(
+                lambda: self._close_and_advance(
+                    question, progress, complete=result.complete
+                )
+            )
+            closed_payload = progress_out(progress, question).model_dump(mode="json")
+            await self.send(
+                {
+                    "type": "progress",
+                    "progress": closed_payload,
+                    "index": closed_index,
+                    "total": len(self.questions),
+                }
+            )
+            # No reveal and no spoken verdict: ask the next question now.
+            await self._advance("", advanced=True)
+            return True
         mode = "say" if plan.ask_repeat else "show"
         reveal = {
             "type": "answer.reveal",
@@ -500,9 +521,9 @@ class TutorProcessor(SessionWriter, FrameProcessor):
         }
         reveal.update(await self._answer_marks(plan.answer))
         await self.send(reveal)
-        # Record the model answer under the question it belongs to. In the
-        # clean path the index advances before the clip is spoken, so recording
-        # inside `speak()` would file it under the next question.
+        # Record the model answer under the question it belongs to. The index
+        # advances before the clip is spoken, so recording inside `speak()`
+        # would file it under the next question.
         self._turn("assistant", plan.answer)
         if plan.ask_repeat:
             # The question stays current until the child repeats the answer or

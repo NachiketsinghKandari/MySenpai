@@ -149,13 +149,17 @@ Two things keep it low:
    the tutor says the next few words instead of grading; a finished or off-track
    turn is graded.
 
-**The end of a question.** When the child has said every point, Tara reads the
-full answer back and the card underlines each word as it is spoken. If more than
-half the points needed correction, or the child took more than max(2, points/2)
-turns, or the correction budget was spent, the same card becomes a read-along: the
-child says the answer once more, and an incomplete repeat closes the question for
-practice. A 20-second cap means a silent child never leaves the lesson sitting on
-an open read-along. The policy is pure and lives in
+**The end of a question.** When the child has said every point, the next
+question follows; the model answer is not replayed and no fixed praise line is
+added.
+If half or fewer of the points are missing, or a point needed correction, Tara
+says the full answer once and moves on. When more than half the points are
+missing, or the child never got started, the answer card becomes a read-along:
+the child says the answer once more, and an incomplete repeat closes the
+question for practice. Coverage is measured on the authored key points, so a
+short fluent answer is not punished for using fewer words than the model
+sentence. A 20-second cap means a silent child never leaves the lesson sitting
+on an open read-along. The policy is pure and lives in
 `api/app/tutor/pedagogy/lesson_policy.py`; the tutor only executes it.
 
 **Changing question content.** Authored questions carry `origin` and

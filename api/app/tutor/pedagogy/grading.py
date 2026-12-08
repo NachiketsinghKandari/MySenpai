@@ -909,7 +909,6 @@ def _close_question(
             question,
             states=states,
             correction_tries=tries,
-            attempts=attempts,
         ),
     )
 
@@ -950,7 +949,6 @@ def evaluate_answer(
                 question,
                 states=chunk_states or {},
                 correction_tries=correction_tries or {},
-                attempts=attempts,
             ),
             meta={"attempts": attempts, "coach_step": 0},
         )
@@ -1005,8 +1003,6 @@ def evaluate_answer(
                 states=prior_states,
                 correction_tries=tries,
                 missing=missing,
-                attempts=attempts,
-                force_repeat=True,
             ),
         )
 
@@ -1120,7 +1116,6 @@ def evaluate_answer(
                 states=states,
                 correction_tries=tries,
                 missing=missing,
-                force_repeat=True,
             ),
         )
 
@@ -1166,8 +1161,6 @@ def evaluate_answer(
             states=states,
             correction_tries=tries,
             missing=missing,
-            attempts=attempts,
-            force_repeat=True,
         )
         if decision.advance
         else None

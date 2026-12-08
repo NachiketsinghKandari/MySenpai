@@ -402,26 +402,37 @@ def test_the_first_question_waits_for_the_client_ready_frame():
     assert tutor._asked_first is True
 
 
-def test_a_clean_complete_answer_reveals_the_whole_answer_before_advancing():
+def test_a_clean_complete_answer_moves_on_without_replaying_the_answer():
     tutor, question, progress = _handler_harness("en")
     question.follow_up = None
+    advances: list[tuple[str, bool]] = []
+
+    async def fake_advance(intro: str, *, advanced: bool = False) -> None:
+        advances.append((intro, advanced))
+
+    tutor._advance = fake_advance  # type: ignore[method-assign]
 
     asyncio.run(tutor.handle_student_text(question.expected_answer))
 
-    reveal = next(payload for payload in tutor.sent if payload["type"] == "answer.reveal")
-    assert reveal["mode"] == "show"
-    assert reveal["answer"] == question.expected_answer
-    assert tutor.revealed == [question.expected_answer]
+    # The child already said every point. A full-answer reveal or a fixed
+    # praise line here only repeated the same content and delayed the next
+    # question.
+    assert not any(payload["type"] == "answer.reveal" for payload in tutor.sent)
+    assert tutor.revealed == []
+    assert tutor.spoken == []
     assert progress.complete is True
     assert tutor.index == 1
-    assert tutor._advance_after_reveal == "next"
-    # The short "That's right" verdict is replaced by the answer itself.
-    assert all(text != "That's right — you explained it fully." for text, _ in tutor.spoken)
+    assert advances == [("", True)]
 
 
 def test_the_reveal_carries_the_canonical_marks_when_the_clip_exists():
     tutor, question, progress = _handler_harness("en")
     question.follow_up = None
+    # One corrected point keeps the answer out of the clean path without
+    # leaving the question incomplete, so the reveal has a clip to mark up.
+    progress.correction_tries = {
+        str(chunk["label"]): 1 for chunk in question.recall_chunks[:1]
+    }
     tokens = question.expected_answer.split()
     duration = len(tokens) * 300 + 200
     marks = WordMarks.build(
@@ -450,26 +461,44 @@ def test_the_reveal_carries_the_canonical_marks_when_the_clip_exists():
     assert progress.complete is True
 
 
-def test_a_shaky_complete_answer_stays_open_for_one_repeat():
+def test_a_corrected_complete_answer_gives_the_answer_without_a_repeat():
     tutor, question, progress = _handler_harness("en")
     question.follow_up = None
     labels = [str(chunk["label"]) for chunk in question.recall_chunks]
-    # Five of six points needed a correction on the way to the answer.
+    # Five of six points needed a correction on the way to the answer. The
+    # child left nothing out at the close, so the answer is spoken once and
+    # the lesson moves on.
     progress.correction_tries = {label: 1 for label in labels[:-1]}
 
     asyncio.run(tutor.handle_student_text(question.expected_answer))
 
     reveal = next(payload for payload in tutor.sent if payload["type"] == "answer.reveal")
-    assert reveal["mode"] == "say"
+    assert reveal["mode"] == "show"
     assert reveal["answer"] == question.expected_answer
     assert tutor.revealed == [question.expected_answer]
-    assert tutor._readback_mode is True
-    assert tutor._readback_target == question.expected_answer
-    assert tutor._advance_after_reveal is None
-    # The question is not closed until the repeat is done or the cap fires.
-    assert progress.complete is False
-    assert tutor.index == 0
-    tutor._cancel_readback_cap()
+    assert tutor._readback_mode is False
+    assert tutor._readback_target == ""
+    assert tutor._advance_after_reveal == "next"
+    assert progress.complete is True
+    assert tutor.index == 1
+
+
+def test_explicit_help_with_a_small_gap_does_not_start_a_readback():
+    """Missing one point of six gets the answer, not a whole-answer repeat."""
+    tutor, question, progress = _handler_harness("en")
+    question.follow_up = None
+    labels = [str(chunk["label"]) for chunk in question.recall_chunks]
+    progress.landed_labels = labels[:-1]
+    progress.chunk_states = {label: "correct" for label in labels[:-1]}
+
+    asyncio.run(tutor.handle_student_text("I don't know", source="typed"))
+
+    reveal = next(payload for payload in tutor.sent if payload["type"] == "answer.reveal")
+    assert reveal["mode"] == "show"
+    assert reveal["answer"] == question.expected_answer
+    assert tutor._readback_mode is False
+    assert tutor._advance_after_reveal == "next"
+    assert tutor.index == 1
 
 
 def test_a_duplicate_main_answer_does_not_close_the_follow_up():

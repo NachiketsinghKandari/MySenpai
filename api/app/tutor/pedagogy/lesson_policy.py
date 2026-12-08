@@ -2,6 +2,11 @@
 
 Pure policy: decide whether the tutor models the full answer and whether the
 child repeats it. The executor speaks the plan; this module owns no transport.
+
+Coverage is measured on the authored key points, not raw words. A point is one
+thing the child had to say, so a short fluent answer is not punished for being
+shorter than the model sentence. More than half the points missing is the
+read-along case; at exactly half the child keeps the answer and moves on.
 """
 
 from __future__ import annotations
@@ -59,37 +64,67 @@ def correction_load(
     return corrected / len(labels)
 
 
+def _missing_labels(
+    labels: list[str],
+    *,
+    states: dict[str, str] | None,
+    missing: list[str] | None,
+) -> tuple[str, ...]:
+    """Which authored points are still unanswered.
+
+    A caller that knows the graded missing list wins over the state map. An
+    absent state map is not the same as "everything missing": tests and the
+    follow-up close use it to mean "no per-point information", so the
+    correction tries are the only signal.
+    """
+    if missing is not None:
+        wanted = set(missing)
+        return tuple(label for label in labels if label in wanted)
+    if states:
+        return tuple(label for label in labels if _state(states, label) != "correct")
+    return ()
+
+
 def plan_completion(
     question: Any,
     *,
     states: dict[str, str] | None = None,
     correction_tries: dict[str, int] | None = None,
     missing: list[str] | None = None,
-    attempts: int = 0,
-    force_repeat: bool = False,
 ) -> CompletionPlan | None:
-    """Model the full answer, and repeat it when the answer was shaky.
+    """Model the full answer, and ask for a repeat only when most is missing.
 
-    A capped answer always repeats. ``attempts`` catches a child who needed
-    several turns to assemble points that were never marked wrong.
+    Three end states:
+
+    - ``clean``: every point landed first time. The next question follows;
+      neither the full answer nor a fixed praise line is replayed.
+    - ``answer``: a small gap, or a point that needed correction. Tara says
+      the full answer once, without a read-along, and the next question
+      follows.
+    - ``practice``: more than half the points are missing. Tara says the full
+      answer and the child reads it back.
     """
     answer = model_answer(question)
     labels = chunk_labels(question)
-    missing_labels = tuple(label for label in labels if label in set(missing or []))
     if not answer:
         return None
-    load = correction_load(
-        labels,
-        states=states,
-        correction_tries=correction_tries,
+    absent = _missing_labels(labels, states=states, missing=missing)
+    missing_share = len(absent) / len(labels) if labels else 0.0
+    corrected = (
+        correction_load(labels, states=states, correction_tries=correction_tries)
+        > 0.0
     )
-    struggled = attempts > max(2, len(labels) // 2)
-    shaky = load > 0.5 or struggled
+    if missing_share > 0.5:
+        reason = "practice"
+    elif absent or corrected:
+        reason = "answer"
+    else:
+        reason = "clean"
     return CompletionPlan(
         answer=answer,
-        ask_repeat=bool(force_repeat or shaky),
-        reason="practice" if force_repeat else ("shaky" if shaky else "clean"),
-        missing=missing_labels,
+        ask_repeat=reason == "practice",
+        reason=reason,
+        missing=absent,
     )
 
 

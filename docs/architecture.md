@@ -99,7 +99,9 @@ import the engine, DB session, or a provider from a pedagogy module.
 
 - **Grading** is pure and lives in `grading.evaluate_answer`. It matches each
   point exactly on content words, then returns landed/missing labels, the
-  coaching line, and the completion plan.
+  coaching line, and the completion plan. The plan measures coverage on the
+  authored points: none missing is a clean close, half or fewer missing gets
+  the model answer once, and more than half missing becomes the read-along.
 - **The ladder and the continuation** are pure and live in `coaching.py`.
   `continuation_span(question, heard)` is the only place a stall inside the
   model answer becomes words; it returns token indices, not a re-tokenised
