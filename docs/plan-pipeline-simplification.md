@@ -20,7 +20,7 @@ object.
 
 The pause/overlap/language work is the user-visible simplification. The object split and the
 ~266-line core remain the architecture branch; they are behaviour-neutral and deserve their own
-change with the 580-test suite as the guard.
+change with the 586-test suite as the guard.
 
 ## Decisions
 

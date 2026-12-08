@@ -213,3 +213,19 @@ def test_envelope_marks_fall_back_to_live_speech(monkeypatch):
     assert handled is True
     assert played == []
     assert tutor.spoken == ["Process in which green plants."]
+
+
+def test_a_nudge_keeps_the_words_for_the_eventual_grade(monkeypatch):
+    _patch_settings(monkeypatch)
+    tutor = _tutor(_question(), text="Photosynthesis is the process")
+
+    asyncio.run(tutor._decide_pending("Photosynthesis is the process"))
+
+    assert tutor.graded == []
+    assert tutor._pending_stt == "Photosynthesis is the process"
+
+    complete = _tutor(_question(), text=ANSWER)
+    asyncio.run(complete._decide_pending(ANSWER))
+
+    assert complete.graded == [(ANSWER, "sarvam")]
+    assert complete._pending_stt == ""

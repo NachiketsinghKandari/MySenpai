@@ -1748,10 +1748,9 @@ class TutorProcessor(SessionWriter, FrameProcessor):
         provider and helped by the other.
         """
         if await self._run_pause_nudge_body(text):
-            # The pause was answered. Clear the buffer so the end of playback
-            # does not grade the same fragment again; the child has the floor.
-            self._pending_stt = ""
-            self._last_interim = ""
+            # Keep the buffer. The child continues from here, and the next
+            # deadline grades the whole turn with the prefix intact; a nudge
+            # is not a reason to forget the words already said.
             return
         try:
             await self.handle_student_text(text, source=self.stt_provider)
@@ -1763,7 +1762,8 @@ class TutorProcessor(SessionWriter, FrameProcessor):
             return
         # A final can arrive while the grade is in flight; keep anything that
         # was appended after the snapshot instead of wiping the next clause.
-        if self._pending_stt.strip() == text.strip():
+        pending = self._pending_stt.strip()
+        if not pending or text.strip().startswith(pending):
             self._pending_stt = ""
         self._last_interim = ""
 
@@ -1816,11 +1816,13 @@ class TutorProcessor(SessionWriter, FrameProcessor):
 
     async def _commit_pending_stt(self) -> None:
         self._cancel_pending_timer()
-        text = self._pending_stt.strip()
-        self._pending_stt = ""
-        self._last_interim = ""
-        if not text:
+        text = merge_transcript(self._pending_stt, self._last_interim)
+        if not text.strip():
+            self._pending_stt = ""
+            self._last_interim = ""
             return
+        # Decide on the snapshot without clearing it first: a nudge keeps the
+        # words for the eventual grade, and a grade clears them below.
         await self._decide_pending(text)
 
     def _finalize_state(self) -> dict:
