@@ -3197,7 +3197,9 @@ textarea {
 .recite-setup-page {
   max-width: 1120px;
   margin: 0 auto;
-  padding-top: clamp(1rem, 3vw, 2rem);
+  /* Match .learn-page exactly. The Read/Practice control is right-aligned in
+     this box, so a different gutter or top padding makes it jump on switch. */
+  padding: 28px clamp(18px, 4vw, 44px) 72px;
 }
 
 .recite-setup-hero {
