@@ -36,10 +36,10 @@ from ..models import TTSAsset, new_id
 from .alignment import ALIGNMENT_VERSION, ENVELOPE_VERSION, align_wav
 from .object_storage import ObjectStorage, get_object_storage
 from .sarvam import BUILD_TTS, SarvamError, SarvamTTS
-from .speech_text import pause_parts
-from .voice_catalog import language_code_for, pace_for, voice_for
-from .word_marks import MarksError, WordMark, WordMarks, normalize_text
-from .word_timing import word_spans
+from ..voice.speech_text import pause_parts
+from ..voice.catalog import language_code_for, pace_for, voice_for
+from ..voice.marks import MarksError, WordMark, WordMarks, normalize_text
+from ..voice.timing import word_spans
 
 logger = logging.getLogger(__name__)
 

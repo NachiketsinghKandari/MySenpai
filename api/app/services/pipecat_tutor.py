@@ -74,7 +74,7 @@ from ..services.text import (
     normalize,
 )
 from .session_writer import SessionWriter
-from .speech_text import pause_parts as _pause_parts
+from ..voice.speech_text import pause_parts as _pause_parts
 
 SendJson = Callable[[dict], Awaitable[None]]
 

@@ -24,8 +24,8 @@ import httpx
 
 from ..config import Settings
 from ..tutor.language import LANGUAGES
-from .word_marks import MarksError, WordMark, WordMarks, normalize_text
-from .word_timing import _distribute
+from ..voice.marks import MarksError, WordMark, WordMarks, normalize_text
+from ..voice.timing import _distribute
 
 logger = logging.getLogger(__name__)
 

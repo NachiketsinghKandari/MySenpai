@@ -35,15 +35,15 @@ from ..services.object_storage import get_object_storage
 from ..services.pipecat_json import MySenpaiFrameSerializer
 from ..services.pipecat_sarvam import CachedSarvamTTSService
 from ..services.pipecat_tutor import TutorProcessor, WebSocketTTSSink
-from ..services.session_recorder import (
+from ..voice.recorder import (
     MicMixTap,
     QuestionAudioMixer,
     SessionAudioRecorder,
     TTSMixTap,
 )
-from ..services.speech_gate import SpeechGateProcessor
-from ..services.vad import create_vad
-from ..services.voice_origin import origin_allowed
+from ..voice.gate import SpeechGateProcessor
+from ..voice.vad import create_vad
+from ..voice.origin import origin_allowed
 
 router = APIRouter(tags=["voice"])
 

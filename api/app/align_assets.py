@@ -27,7 +27,7 @@ from .models import TTSAsset
 from .services.alignment import ALIGNMENT_VERSION, align_wav
 from .services.object_storage import get_object_storage
 from .services.tts_assets import _decode_wav, clip_duration_ms
-from .services.word_marks import MarksError, WordMarks
+from .voice.marks import MarksError, WordMarks
 
 logger = logging.getLogger("mysenpai.align")
 

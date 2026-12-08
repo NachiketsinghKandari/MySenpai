@@ -22,7 +22,7 @@ from ..config import get_settings
 from ..db import SessionLocal
 from ..models import SessionAudio
 from .object_storage import audio_key, get_object_storage
-from .session_recorder import RecordedAudio
+from ..voice.recorder import RecordedAudio
 
 logger = logging.getLogger(__name__)
 

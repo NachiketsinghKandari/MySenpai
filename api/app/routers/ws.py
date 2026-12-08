@@ -45,7 +45,7 @@ from ..services.readback import settle_readback
 from ..services.sarvam import SarvamError, SarvamSTT, SarvamTTS
 from ..services.text import merge_transcript
 from ..services.tts_assets import lookup_clip
-from ..services.voice_origin import origin_allowed
+from ..voice.origin import origin_allowed
 
 router = APIRouter(tags=["voice"])
 logger = logging.getLogger(__name__)

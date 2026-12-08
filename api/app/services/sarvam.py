@@ -11,9 +11,9 @@ import httpx
 import websockets
 
 from ..config import Settings
-from .voice_catalog import language_code_for as voice_catalog_language
-from .voice_catalog import pace_for as voice_catalog_pace
-from .voice_catalog import voice_for
+from ..voice.catalog import language_code_for as voice_catalog_language
+from ..voice.catalog import pace_for as voice_catalog_pace
+from ..voice.catalog import voice_for
 
 EventHandler = Callable[[dict], Awaitable[None]]
 
