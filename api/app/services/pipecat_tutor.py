@@ -36,10 +36,11 @@ from ..models import (
 )
 from ..serializers import chapter_summary, progress_out, session_state
 from ..services.coaching import (
+    ContinuationSpan,
     advance_message,
+    continuation_span,
     copy_for,
     decide,
-    expected_continuation,
     is_next_request,
     is_stop_request,
     needs_practice_message,
@@ -56,6 +57,7 @@ from ..services.dialogue import (
     spoken_points,
 )
 from ..services.lesson_completion import finalize_lesson
+from ..services.alignment import ALIGNMENT_VERSION
 from ..services.pipecat_frames import (
     TutorEndFrame,
     TutorHintFrame,
@@ -334,6 +336,7 @@ class TutorProcessor(SessionWriter, FrameProcessor):
         # key identifies one ask: the missing point plus how much has landed.
         self._nudge_key: tuple[str, int] | None = None
         self._nudge_at = 0.0
+        self._nudge_count = 0
         # End-of-question reveal. A finished answer is shown and spoken, and a
         # shaky answer is offered once more as a read-along. These fields keep
         # the clip and the next prompt in the right order.
@@ -762,6 +765,7 @@ class TutorProcessor(SessionWriter, FrameProcessor):
         self._last_coach_at = 0.0
         self._nudge_key = None
         self._nudge_at = 0.0
+        self._nudge_count = 0
         self._said_lines.clear()
         # Question boundary. Turn text and the duplicate guard belong to the
         # question that just closed; carrying them into the next one made the
@@ -887,23 +891,27 @@ class TutorProcessor(SessionWriter, FrameProcessor):
         # that is where the verdict and the next point belong. This is the
         # plan's single rule: continuation and not complete -> nudge, else
         # grade.
-        line = expected_continuation(question, heard, language=self.session.language)
-        if not line:
+        span = continuation_span(question, heard, language=self.session.language)
+        if span is None:
             return False
+        line = span.text
         if count_words(heard) < get_settings().pause_nudge_min_words:
             # A breath or a single word is not a stall; grade it normally so
             # the too-short path gives the child the point's own words.
             return False
         if time.monotonic() - self._last_coach_at < get_settings().pause_nudge_cooldown_s:
             return False
-        first_key = (missing[0], len(landed))
+        # The span, not just the point, identifies the stall. A child who
+        # stalls twice at the same word hears the same continuation once more;
+        # a third deadline on it is graded instead of nagged.
+        first_key = (missing[0], len(landed), span.start)
         now = time.monotonic()
+        count = getattr(self, "_nudge_count", 0)
         if self._nudge_key == first_key and now - self._nudge_at < 20:
-            # This exact gap was named moments ago. Grade now instead of
-            # repeating the same ask in different words.
-            return False
-        if normalize(line) in self._said_lines:
-            return False
+            if count >= 2:
+                return False
+        else:
+            count = 0
         if self._vad_speaking or self._assistant_speaking or self.lock.locked():
             return False
 
@@ -913,6 +921,7 @@ class TutorProcessor(SessionWriter, FrameProcessor):
         self._pause_nudge_at = time.monotonic()
         self._nudge_key = first_key
         self._nudge_at = self._pause_nudge_at
+        self._nudge_count = count + 1
         await self._run_db(lambda: self._record_pause_nudge(question, line, pause_ms))
         if self._vad_speaking or self._assistant_speaking or self.lock.locked():
             # The child resumed, or a reply started, during the DB round trip.
@@ -925,8 +934,55 @@ class TutorProcessor(SessionWriter, FrameProcessor):
             pause_ms,
             line,
         )
-        await self.speak(line, echo_reference=False, pause_s=0.3)
+        # A warm, aligned answer clip makes the overlap a byte slice: no
+        # provider call and no storage read inside the child's pause. Any
+        # doubt (no clip, envelope marks, a token mismatch) falls back to
+        # live speech.
+        played = await self._play_continuation_span(question, span, line)
+        if not played:
+            await self.speak(
+                line,
+                echo_reference=False,
+                pause_s=0.3,
+                repeatable=self._nudge_count >= 2,
+            )
         return True
+
+    async def _play_continuation_span(
+        self, question: Question, span: ContinuationSpan, line: str
+    ) -> bool:
+        """Play the preloaded answer slice for a continuation, if it is safe.
+
+        Returns False when the clip is missing, the marks are the local
+        envelope rather than the aligned ones, or the span does not address the
+        clip exactly. The caller then speaks the line normally.
+        """
+        clip_for = getattr(self, "clip_for", None)
+        play_clip = getattr(self, "play_clip", None)
+        if clip_for is None or play_clip is None:
+            return False
+        answer = model_answer(question)
+        if not answer:
+            return False
+        try:
+            clip = await clip_for(answer)
+        except Exception:  # noqa: BLE001 - a fallback line is always allowed
+            logger.debug("Continuation clip lookup failed", exc_info=True)
+            return False
+        if clip is None or clip.marks_source != ALIGNMENT_VERSION:
+            return False
+        marks = clip.words.words
+        if len(marks) != len(answer.split()):
+            return False
+        if span.start < 0 or span.end <= span.start or span.end > len(marks):
+            return False
+        start_ms = marks[span.start].start_ms
+        end_ms = marks[span.end - 1].end_ms
+        try:
+            return await play_clip(clip.slice_pcm(start_ms, end_ms), text=line)
+        except Exception:  # noqa: BLE001 - fall back to live speech
+            logger.debug("Continuation slice playback failed", exc_info=True)
+            return False
 
     async def handle_student_text(self, text: str, source: str = "sarvam") -> None:
         if self.session.status != "active" or self.finished:

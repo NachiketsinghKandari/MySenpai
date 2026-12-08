@@ -1037,3 +1037,34 @@ def test_every_copy_key_is_reachable():
     }
     for language in ("en", "hi", "mr", "hinglish"):
         assert set(copy_for(language)) == expected
+
+
+def test_continuation_span_addresses_the_authored_tokens():
+    from app.services.coaching import continuation_span
+    from app.services.recast import finish_line
+
+    question = SimpleNamespace(
+        expected_answer="Photosynthesis is the process in which green plants make food."
+    )
+    span = continuation_span(question, "Photosynthesis is the process")
+
+    assert span is not None
+    tokens = question.expected_answer.split()
+    assert span.text == finish_line(" ".join(tokens[span.start : span.end]), "en")
+    assert span.text == "Process in which green plants."
+
+
+def test_continuation_span_uses_the_model_answer_for_uploaded_chapters():
+    from app.services.coaching import continuation_span
+
+    question = SimpleNamespace(
+        expected_answer="",
+        recall_chunks=[
+            {"label": "a", "spoken": "plants make food"},
+            {"label": "b", "spoken": "using sunlight"},
+        ],
+    )
+    span = continuation_span(question, "plants make")
+
+    assert span is not None
+    assert span.text == "Make food using sunlight."

@@ -163,6 +163,22 @@ class CachedSpeechMixin:
             )
             return None
 
+    async def play_clip(self, clip: TTSClip, *, text: str = "") -> bool:
+        """Play a stored clip directly, without synthesizing or looking it up.
+
+        Used for a slice of the preloaded answer: the samples are already in
+        memory, so the overlap costs no provider call and no storage read.
+        Returns False when caching is off, so the caller can fall back to
+        speaking the line normally.
+        """
+        if not self._enabled:
+            return False
+        self._count(text or clip.text, cached=True)
+        if self._worker is None:
+            self._worker = asyncio.create_task(self._drain())
+        self._queue.put_nowait(clip)
+        return True
+
     def _drain_queue(self) -> None:
         while not self._queue.empty():
             try:

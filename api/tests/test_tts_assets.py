@@ -593,3 +593,35 @@ async def test_cancelled_compile_releases_its_lock(monkeypatch):
     monkeypatch.setattr("app.services.tts_assets.synthesize_wav", fast_synthesize)
     asset = await ensure_asset(text, "en", settings, storage)
     assert asset.status == "ready"
+
+
+def test_slice_pcm_clamps_to_the_stored_clip():
+    from app.services.tts_assets import TTSClip
+    from app.services.word_marks import WordMarks
+
+    samples = array.array("h", [0] * SAMPLE_RATE)
+    marks = WordMarks.build(
+        ["one", "two"],
+        [0, 500],
+        text="one two",
+        duration_ms=1000,
+        source=ALIGNMENT_VERSION,
+    )
+    clip = TTSClip(
+        cache_key="k",
+        text="one two",
+        language="en",
+        sample_rate=SAMPLE_RATE,
+        duration_ms=1000,
+        words=marks,
+        pcm=samples,
+        marks_source=ALIGNMENT_VERSION,
+    )
+
+    sliced = clip.slice_pcm(200, 700)
+    assert 0 < len(sliced.pcm) < len(samples)
+    assert abs(sliced.duration_ms - 500) <= 2
+
+    past_end = clip.slice_pcm(900, 5000)
+    assert past_end.pcm
+    assert past_end.duration_ms <= clip.duration_ms

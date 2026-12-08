@@ -12,7 +12,12 @@ from collections import Counter
 from dataclasses import dataclass
 from typing import Any
 
-from .question_content import chunk_index, prompt_text, spoken_of
+from .question_content import (
+    chunk_index,
+    model_answer,
+    prompt_text,
+    spoken_of,
+)
 from .recast import build_recast, finish_line
 from .text import (
     STOPWORDS,
@@ -589,6 +594,20 @@ def decide(
 CONTINUATION_WORDS = 4
 
 
+@dataclass(frozen=True, slots=True)
+class ContinuationSpan:
+    """Where the continuation sits in the model answer's token list.
+
+    ``start`` is the echoed word and ``end`` is exclusive. The indices address
+    the same whitespace tokens as the stored clip's word marks, so the caller
+    can slice the preloaded audio instead of synthesizing the text again.
+    """
+
+    start: int
+    end: int
+    text: str
+
+
 def _answer_position(expected: list[str], heard: str) -> int:
     """Where in the model answer the child is, or ``-1`` when they are off it.
 
@@ -635,13 +654,13 @@ def _answer_position(expected: list[str], heard: str) -> int:
     return 0 if walk(0) >= 0 else -1
 
 
-def expected_continuation(
+def continuation_span(
     question: Any,
     heard: str,
     *,
     language: str = "en",
     next_words: int = CONTINUATION_WORDS,
-) -> str:
+) -> ContinuationSpan | None:
     """The model answer from the child's last word onward, one breath long.
 
     A short answer is usually a prefix, not a separate idea. The child who says
@@ -650,14 +669,20 @@ def expected_continuation(
     cold mid-clause; the next few words are the answer's own, so the child can
     finish it.
 
-    The child's words are matched on content only, so a inserted filler ("is,
+    The child's words are matched on content only, so an inserted filler ("is,
     like, the") or an unsaid word of glue ("in which") does not break the
     match and restart the explanation from a point phrase. The run keeps the
     authored surface, so a comma the answer carries stays spoken.
+
+    The span indices address the same whitespace tokens the stored clip's word
+    marks use, so the caller can play ``marks[start].start_ms`` to
+    ``marks[end-1].end_ms`` instead of paying to synthesize the line again.
+    ``model_answer`` is the source, not ``expected_answer``: an uploaded
+    chapter with no written answer still has a compiled clip of its points.
     """
-    answer = str(getattr(question, "expected_answer", "") or "").strip()
+    answer = model_answer(question)
     if not answer or not str(heard or "").strip():
-        return ""
+        return None
     expected = normalize(answer).split()
     # The authored surface keeps commas and capitals; fall back to the
     # normalized tokens when normalisation changed the token count.
@@ -665,17 +690,38 @@ def expected_continuation(
     if len(surface) != len(expected):
         surface = expected
     if len(content_words(heard)) < 2:
-        return ""
+        return None
     start = _answer_position(expected, heard)
     if start < 0 or start >= len(expected) - 1:
-        return ""
+        return None
     # Echo the child's last word, then give the next few of the answer.
     end = min(len(expected), start + 1 + max(1, int(next_words)))
     # Do not stop the model on "and" or "in"; carry the phrase to the next
     # content word so the child hears a usable run.
     while end < len(expected) and expected[end - 1] in STOPWORDS:
         end += 1
-    return finish_line(" ".join(surface[start:end]), language)
+    return ContinuationSpan(
+        start=start,
+        end=end,
+        text=finish_line(" ".join(surface[start:end]), language),
+    )
+
+
+def expected_continuation(
+    question: Any,
+    heard: str,
+    *,
+    language: str = "en",
+    next_words: int = CONTINUATION_WORDS,
+) -> str:
+    """The continuation line, or ``""`` when there is nothing to continue."""
+    span = continuation_span(
+        question,
+        heard,
+        language=language,
+        next_words=next_words,
+    )
+    return span.text if span else ""
 
 
 def too_short_message(
@@ -832,7 +878,9 @@ __all__ = [
     "BANNED_PHRASES",
     "MAX_LINE_WORDS",
     "CoachDecision",
+    "ContinuationSpan",
     "advance_message",
+    "continuation_span",
     "copy_for",
     "copy_violations",
     "decide",

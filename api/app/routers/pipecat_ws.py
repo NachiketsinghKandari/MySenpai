@@ -318,6 +318,7 @@ async def pipecat_voice_session(
     # child is thinking so the reveal does not start with storage I/O.
     tutor.prefetch = tts.prefetch
     tutor.clip_for = tts.clip_for
+    tutor.play_clip = tts.play_clip
     sink = WebSocketTTSSink(
         send_json,
         on_speaking_started=tutor.on_assistant_started,

@@ -208,6 +208,48 @@ class TTSClip:
         last = min(len(self.pcm), max(first + 1, int(end * self.sample_rate / 1000)))
         return encode_wav(self.pcm[first:last], self.sample_rate)
 
+    def slice_pcm(
+        self,
+        start_ms: int,
+        end_ms: int,
+        *,
+        lead_ms: int = 0,
+        tail_ms: int = 0,
+    ) -> TTSClip:
+        """One span of the stored PCM, ready to play without re-synthesis.
+
+        Clamping matches `slice_wav`: the PCM is the authority, and a span that
+        falls outside it is shortened rather than padded. The marks are carried
+        unchanged; playback only needs the samples and the sample rate.
+        """
+        total_ms = (
+            (len(self.pcm) / self.sample_rate) * 1000.0
+            if self.sample_rate > 0
+            else 0.0
+        )
+        start = max(0, int(start_ms) - lead_ms)
+        end = min(total_ms, int(end_ms) + tail_ms)
+        if end <= start:
+            end = min(total_ms, start + 200)
+        first = int(start * self.sample_rate / 1000)
+        last = min(len(self.pcm), max(first + 1, int(end * self.sample_rate / 1000)))
+        pcm = self.pcm[first:last]
+        duration = (
+            int(round(len(pcm) * 1000.0 / self.sample_rate))
+            if self.sample_rate > 0
+            else 0
+        )
+        return TTSClip(
+            cache_key=f"{self.cache_key}#{first}-{last}",
+            text=self.text,
+            language=self.language,
+            sample_rate=self.sample_rate,
+            duration_ms=duration,
+            words=self.words,
+            pcm=pcm,
+            marks_source=self.marks_source,
+        )
+
 
 def _row_to_clip(row: TTSAsset, data: bytes, *, strict: bool = False) -> TTSClip | None:
     try:

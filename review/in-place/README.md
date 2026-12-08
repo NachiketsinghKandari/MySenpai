@@ -51,7 +51,7 @@ A stall inside the model answer is not a missing point. When the child is reciti
 - An inserted filler (*"Photosynthesis is, like, the process"*) or a word of glue the child skipped does not break the match. *"Photosynthesis is the process green plants use sunlight"* (with *"in which"* dropped) → **"Sunlight, carbon dioxide and water."**
 - A later part of the answer is taken back to the opening. *"Plants use sunlight."* is a point, not the answer's start, so Tara says **"Photosynthesis is the process in which."** Naming the next missing point would not make the answer correct. The point ladder is used only when the child's words are not in the answer at all.
 
-Continuations are dynamic lines: they are built from the child's last word at runtime (or from the answer's opening when the child started late) and synthesized on demand, not precompiled with the rest of the question.
+Continuations are taken from the preloaded answer clip: the echoed word through the next few words is a byte slice of the stored PCM, so a stall costs no provider call. If the answer clip is missing or its marks are the local envelope rather than the aligned pass, the same line is synthesized live.
 
 ### Pause
 

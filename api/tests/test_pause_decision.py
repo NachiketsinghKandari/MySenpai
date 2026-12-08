@@ -2,12 +2,37 @@
 
 from __future__ import annotations
 
+import array
 import asyncio
 from types import SimpleNamespace
 
+from app.services.alignment import ALIGNMENT_VERSION, ENVELOPE_VERSION
 from app.services.pipecat_tutor import TutorProcessor
+from app.services.tts_assets import SAMPLE_RATE, TTSClip
+from app.services.word_marks import WordMarks
 
 ANSWER = "Photosynthesis is the process in which green plants make food."
+
+
+def _clip(answer: str, source: str = ALIGNMENT_VERSION) -> TTSClip:
+    tokens = answer.split()
+    marks = WordMarks.build(
+        tokens,
+        [index * 200 for index in range(len(tokens))],
+        text=answer,
+        duration_ms=len(tokens) * 200,
+        source=source,
+    )
+    return TTSClip(
+        cache_key="answer",
+        text=answer,
+        language="en",
+        sample_rate=SAMPLE_RATE,
+        duration_ms=len(tokens) * 200,
+        words=marks,
+        pcm=array.array("h", [0] * int(SAMPLE_RATE * len(tokens) * 0.2)),
+        marks_source=source,
+    )
 
 
 def _question(answer: str = ANSWER) -> SimpleNamespace:
@@ -109,16 +134,21 @@ def test_a_later_fragment_returns_to_the_answer_opening(monkeypatch):
     assert tutor.graded == []
 
 
-def test_the_same_gap_is_nudged_once_then_graded(monkeypatch):
+def test_the_same_gap_is_nudged_twice_then_graded(monkeypatch):
     _patch_settings(monkeypatch)
     tutor = _tutor(_question(), text="Photosynthesis is the process")
 
     first = asyncio.run(tutor._run_pause_nudge_body(tutor._pending_stt))
     second = asyncio.run(tutor._run_pause_nudge_body(tutor._pending_stt))
+    third = asyncio.run(tutor._run_pause_nudge_body(tutor._pending_stt))
 
     assert first is True
-    assert second is False
-    assert tutor.spoken == ["Process in which green plants."]
+    assert second is True
+    assert third is False
+    assert tutor.spoken == [
+        "Process in which green plants.",
+        "Process in which green plants.",
+    ]
 
 
 def test_sarvam_and_deepgram_share_the_decision(monkeypatch):
@@ -130,3 +160,56 @@ def test_sarvam_and_deepgram_share_the_decision(monkeypatch):
 
     assert handled is True
     assert tutor.graded == []
+
+
+def test_an_aligned_answer_clip_is_sliced_instead_of_synthesized(monkeypatch):
+    _patch_settings(monkeypatch)
+    tutor = _tutor(_question(), text="Photosynthesis is the process")
+    played: list[tuple[TTSClip, str]] = []
+    answer_clip = _clip(ANSWER)
+
+    async def clip_for(text: str) -> TTSClip:
+        assert text == ANSWER
+        return answer_clip
+
+    async def play_clip(clip: TTSClip, *, text: str = "") -> bool:
+        played.append((clip, text))
+        return True
+
+    tutor.clip_for = clip_for
+    tutor.play_clip = play_clip
+
+    handled = asyncio.run(tutor._run_pause_nudge_body(tutor._pending_stt))
+
+    assert handled is True
+    assert tutor.spoken == []
+    assert len(played) == 1
+    clip, text = played[0]
+    assert text == "Process in which green plants."
+    # The slice covers the echoed word through the last continuation word.
+    marks = answer_clip.words.words
+    expected_ms = marks[7].end_ms - marks[3].start_ms
+    assert abs(clip.duration_ms - expected_ms) <= 2
+
+
+def test_envelope_marks_fall_back_to_live_speech(monkeypatch):
+    _patch_settings(monkeypatch)
+    tutor = _tutor(_question(), text="Photosynthesis is the process")
+    played: list[TTSClip] = []
+    answer_clip = _clip(ANSWER, source=ENVELOPE_VERSION)
+
+    async def clip_for(text: str) -> TTSClip:
+        return answer_clip
+
+    async def play_clip(clip: TTSClip, *, text: str = "") -> bool:
+        played.append(clip)
+        return True
+
+    tutor.clip_for = clip_for
+    tutor.play_clip = play_clip
+
+    handled = asyncio.run(tutor._run_pause_nudge_body(tutor._pending_stt))
+
+    assert handled is True
+    assert played == []
+    assert tutor.spoken == ["Process in which green plants."]
