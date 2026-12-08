@@ -508,20 +508,18 @@ def test_the_readback_cap_closes_for_practice_and_advances():
 
 
 @pytest.mark.parametrize("language", ["hi", "mr"])
-def test_explicit_help_on_the_voice_path_models_one_point(language):
-    """Help models the next point, not the whole answer or a read-along."""
+def test_explicit_help_models_the_full_answer_and_reads_it_back(language):
+    """Help models the whole answer, then waits for the child to repeat it."""
     tutor, question, _progress = _handler_harness(language)
     help_text = "मुझे नहीं पता" if language == "hi" else "मला माहीत नाही"
-    first = question.recall_chunks[0]
-    spoken = str(first.get("spoken") or first.get("label") or "")
 
     asyncio.run(tutor.handle_student_text(help_text, source="typed"))
 
-    assert tutor._readback_mode is False
-    assert tutor._awaiting_echo is False
+    assert tutor._readback_mode is True
+    assert tutor._awaiting_echo is True
     reveal = [m for m in tutor.sent if m["type"] == "answer.reveal"]
-    assert reveal == []
-    assert tutor.spoken and spoken in tutor.spoken[0][0]
+    assert reveal and reveal[0]["answer"] == question.expected_answer
+    assert tutor.spoken and tutor.spoken[0][0] == question.expected_answer
     assert not any("?" in text for text, _ in tutor.spoken)
 
 
@@ -689,8 +687,8 @@ def test_silence_with_no_attempts_does_not_arm_the_echo_flag():
     assert tutor._awaiting_echo is False
 
 
-def test_silence_models_one_point_at_the_last_rung():
-    """The last rung models the next point, not the whole answer."""
+def test_silence_models_the_full_answer_at_the_last_rung():
+    """The last rung models the whole answer and closes the question."""
     tutor = _tutor()
     question = SimpleNamespace(
         id="q-silence",
@@ -722,6 +720,7 @@ def test_silence_models_one_point_at_the_last_rung():
     tutor._pending_obs = []
     tutor._pending_turns = []
     tutor._readback_mode = False
+    advanced: list[bool] = []
 
     async def run_db(work):
         return work()
@@ -732,10 +731,17 @@ def test_silence_models_one_point_at_the_last_rung():
         tutor.spoken.append((text, echo_reference))
 
     tutor.speak = speak  # type: ignore[method-assign]
+    tutor._close_and_advance = lambda *args, **kwargs: advanced.append(True)
+
+    async def advance(*args, **kwargs):
+        advanced.append(True)
+
+    tutor._advance = advance  # type: ignore[method-assign]
 
     asyncio.run(tutor._coach_on_silence_body())
 
-    assert tutor.spoken == [("plants make food", False)]
+    assert tutor.spoken == [("Plants make food.", False)]
+    assert len(advanced) == 2
     assert tutor._readback_mode is False
     assert tutor._awaiting_echo is False
     assert tutor._coach_steps[question.id] == 3
@@ -875,7 +881,8 @@ def test_apply_student_turn_escalates_after_a_named_nudge():
 
     assert result.meta["coach_step"] == 3
     assert "awaiting_echo" not in result.meta
-    assert result.assistant_text == "हामिद"
+    assert result.advance is True
+    assert result.assistant_text == question.expected_answer
     assert "?" not in result.assistant_text
 
 

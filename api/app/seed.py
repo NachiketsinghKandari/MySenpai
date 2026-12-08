@@ -28,15 +28,17 @@ DEMO_PASSWORD = "mysenpai123"
 # Bump this when the authored prompt, hint, answer, points or cues change. The
 # content sync updates seed-owned rows below this revision; teacher edits and
 # uploaded chapters are never touched.
-QUESTION_CONTENT_VERSION = 2
+QUESTION_CONTENT_VERSION = 3
 
 
 def _chunks(*items: tuple) -> list[dict]:
     """Build recall chunks.
 
-    Each item is `(label, accepts)`, optionally `(label, accepts, spoken, cue)`.
-    `spoken` is the short noun phrase used in Senpai's sentences ("water"), and
-    `cue` is the one question that prompts the child towards that point.
+    Each item is `(label, accepts)`, optionally
+    `(label, accepts, spoken, cue, implied_by)`. `spoken` is the short noun
+    phrase used in Senpai's sentences ("water"), `cue` is the one question that
+    prompts the child towards that point, and `implied_by` lists points that
+    already cover it ("gas exchange" is covered by both gas directions).
     """
     chunks: list[dict] = []
     for item in items:
@@ -45,6 +47,8 @@ def _chunks(*items: tuple) -> list[dict]:
             chunk["spoken"] = item[2]
         if len(item) > 3 and item[3]:
             chunk["cue"] = item[3]
+        if len(item) > 4 and item[4]:
+            chunk["implied_by"] = list(item[4])
         chunks.append(chunk)
     return chunks
 
@@ -201,6 +205,7 @@ QUESTIONS: list[dict] = [
                 ["gas exchange", "gases exchange", "gas"],
                 "gas exchange",
                 "What passes in and out of them?",
+                ["carbon dioxide in", "oxygen out"],
             ),
             (
                 "carbon dioxide in",
@@ -518,7 +523,13 @@ HINDI_QUESTIONS: list[dict] = [
         "recall_chunks": _chunks(
             (
                 "बड़ों का ख्याल",
-                ["बड़ों का ख्याल", "दादी का ख्याल", "अपनों का ख्याल"],
+                [
+                    "बड़ों का ख्याल",
+                    "बड़ों का खयाल",
+                    "खयाल",
+                    "दादी का ख्याल",
+                    "अपनों का ख्याल",
+                ],
                 "बड़ों का ख्याल",
                 "हामिद किसका ख्याल रखता है?",
             ),
@@ -552,7 +563,7 @@ MARATHI_QUESTIONS: list[dict] = [
         "recall_chunks": _chunks(
             (
                 "कुत्र्याचे नाव भुलू",
-                ["भुलू", "नाव भुलू", "bhulu"],
+                ["भुलू", "भूलू", "भुल", "नाव भुलू", "नाव भूलू", "bhulu"],
                 "भुलू",
                 "कुत्र्याला काय म्हणतात?",
             ),

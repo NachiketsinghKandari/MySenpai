@@ -89,13 +89,14 @@ long answers are only comparable that way. The rate card is in `.env.example`
 Two things keep it low:
 
 1. **Stored speech.** `python -m app.prewarm_audio` compiles every static line of the
-   question bank — prompt, hint, full model answer, each recall chunk, each
-   point's own words and the fixed verdicts — into one WAV per line, addressed
-   by the hash of its text, voice and pace. A correction is one clip: the
-   point's own words ("carbon dioxide"), never a carrier sentence around them
-   and never a cue question. The only question the child hears is the authored
-   prompt. A line is synthesized once for the whole product, not once per
-   child. One line is not stored on its own, though: a continuation. When the
+   question bank — prompt, hint, full model answer, each model sentence, each
+   recall chunk, each point's own words and the fixed verdicts — into one WAV
+   per line, addressed by the hash of its text, voice and pace. A correction is
+   one clip: a complete sentence from the model answer, never a bare label
+   ("carbon dioxide") and never a cue question. The ladder ends on the full
+   model answer, so a question never closes on a fragment. The only question
+   the child hears is the authored prompt. A line is synthesized once for the
+   whole product, not once per child. One line is not stored on its own, though: a continuation. When the
    child stops inside the model answer, the tutor echoes their last word and
    gives the next few words. The answer clip is already in the session cache
    with word marks, so this is a byte slice of that clip (from the echoed

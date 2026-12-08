@@ -11,6 +11,7 @@ from .coaching import (
     is_explicit_help,
     is_too_short,
     model_chunk_message,
+    model_sentence_for,
     needs_practice_message,
     recast_chunk_message,
     too_short_message,
@@ -723,6 +724,26 @@ def assess_chunks(
     for label in labels:
         if label in exact:
             states[label] = "correct"
+    # An umbrella point such as "gas exchange" is covered when the points it
+    # summarises are covered. The child should not have to say the category
+    # name after already saying both gases.
+    changed = True
+    while changed:
+        changed = False
+        for chunk in getattr(question, "recall_chunks", None) or []:
+            if not isinstance(chunk, dict):
+                continue
+            label = str(chunk.get("label", "") or "").strip()
+            if not label or states.get(label) == "correct":
+                continue
+            implied_by = [
+                str(item or "").strip()
+                for item in (chunk.get("implied_by") or [])
+                if str(item or "").strip()
+            ]
+            if implied_by and all(states.get(item) == "correct" for item in implied_by):
+                states[label] = "correct"
+                changed = True
     for chunk in getattr(question, "recall_chunks", None) or []:
         if not isinstance(chunk, dict):
             continue
@@ -963,11 +984,13 @@ def evaluate_answer(
             )
         target = missing[0]
         return DialogueResult(
-            assistant_text=model_chunk_message(question, target, language),
-            stage="collect",
+            assistant_text=model_sentence_for(question, target, language)
+            or model_chunk_message(question, target, language),
+            stage="complete",
             landed=[label for label in labels if prior_states.get(label) == "correct"],
             missing=missing,
             complete=False,
+            advance=True,
             chunk_states=prior_states,
             meta={
                 "attempts": attempts,
@@ -977,6 +1000,14 @@ def evaluate_answer(
                 "correction_tries": tries,
                 "model_chunk": target,
             },
+            completion=plan_completion(
+                question,
+                states=prior_states,
+                correction_tries=tries,
+                missing=missing,
+                attempts=attempts,
+                force_repeat=True,
+            ),
         )
 
     trap = find_trap(question.traps or [], text)
@@ -1129,13 +1160,25 @@ def evaluate_answer(
         attempts=attempts,
         heard=text,
     )
+    completion = (
+        plan_completion(
+            question,
+            states=states,
+            correction_tries=tries,
+            missing=missing,
+            attempts=attempts,
+            force_repeat=True,
+        )
+        if decision.advance
+        else None
+    )
     return DialogueResult(
         assistant_text=decision.text,
-        stage="collect",
+        stage="complete" if decision.advance else "collect",
         landed=correct,
         missing=missing,
         complete=False,
-        advance=False,
+        advance=decision.advance,
         chunk_states=states,
         meta={
             "attempts": attempts,
@@ -1144,6 +1187,7 @@ def evaluate_answer(
             "chunk_states": states,
             "correction_tries": tries,
         },
+        completion=completion,
     )
 
 

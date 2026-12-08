@@ -1,8 +1,10 @@
 """Stall coaching: what Senpai says when the child stops part-way.
 
-The ladder is deliberately small: one rung per stalled turn. It hands back the
-next few words, never the whole answer, and never advances a question on
-silence — a child who steps away must not burn the chapter unattended.
+The ladder is deliberately small. A child who is reciting the model answer gets
+the next few words as a continuation; a stalled turn gets one point's words.
+The final rung always models the full answer, because a question must never end
+on a bare label. Silence still repeats the question and never advances a
+question on its own.
 """
 
 from __future__ import annotations
@@ -427,6 +429,40 @@ def find_repetition(text: str, previous_text: str = "") -> str | None:
     return None
 
 
+_SENTENCE_SPLIT = re.compile(r"(?<=[.!?।])\s+")
+
+
+def model_sentence_for(question: Any, label: str, language: str = "en") -> str:
+    """The model-answer sentence that carries one point.
+
+    A point label is not a spoken line ("gas exchange", "carbon dioxide going
+    in"). Pick the authored sentence that contains it; fall back to the whole
+    answer when no sentence matches.
+    """
+    answer = model_answer(question)
+    if not answer:
+        return ""
+    spoken = spoken_of(chunk_index(question), label)
+    terms = set(content_words(spoken))
+    if not terms:
+        return answer
+    sentences = [
+        sentence.strip()
+        for sentence in _SENTENCE_SPLIT.split(answer)
+        if sentence.strip()
+    ]
+    if not sentences:
+        return answer
+    score, best = max(
+        (
+            (len(terms & set(content_words(sentence))), sentence)
+            for sentence in sentences
+        ),
+        key=lambda item: item[0],
+    )
+    return best if score else answer
+
+
 def decide(
     question: Any,
     *,
@@ -444,8 +480,10 @@ def decide(
     """Pick the next spoken line for a stalled turn.
 
     The line continues the child's own answer when they are reciting it;
-    otherwise it gives the next missing point. ``step`` selects the ladder
-    rung; silence repeats the question instead of adding a new one.
+    otherwise it gives the next missing point. At the end of the budget it
+    models the full answer and closes the question, so the ladder never ends on
+    a bare label. ``step`` selects the rung; silence repeats the question
+    instead of adding a new one.
     """
     index = chunk_index(question)
     step = max(0, int(step))
@@ -463,12 +501,14 @@ def decide(
         )
 
     budget = nudge_budget(missing)
-    first = spoken_of(index, missing[0])
-
-    # Rotate through the missing points so a longer answer gets a different
-    # target on each rung, not the same point four times.
+    answer = model_answer(question)
+    first = model_sentence_for(question, missing[0], language) or spoken_of(
+        index, missing[0]
+    )
     target_label = missing[step % len(missing)]
-    target = spoken_of(index, target_label)
+    target = model_sentence_for(question, target_label, language) or spoken_of(
+        index, target_label
+    )
 
     # Help is the strongest signal: say the exact point. The child repeats it,
     # not the whole answer; the rest is already tracked.
@@ -494,13 +534,13 @@ def decide(
         )
 
     if step >= budget:
-        # The nudge budget is spent. Say the point and wait for the child to
-        # repeat it, then continue from the next point.
+        # The nudge budget is spent. Model the whole answer once and close the
+        # question; there is no value in another bare point label.
         return CoachDecision(
-            text=first,
+            text=answer or spoken_of(index, missing[0]),
             step=budget + 1,
             reason="capped",
-            chunk=missing[0],
+            advance=True,
         )
 
     return CoachDecision(
@@ -633,9 +673,9 @@ def too_short_message(
     label = missing[0] if missing else ""
     if not label:
         return ""
-    # The child has spoken, even if only a fragment. Give the point's words,
-    # not a new cue question.
-    return spoken_of(index, label)
+    # The child has spoken, even if only a fragment. Give the model sentence
+    # that carries the point, not a bare label or a new cue question.
+    return model_sentence_for(question, label, language) or spoken_of(index, label)
 
 
 def remaining_message(
@@ -659,7 +699,9 @@ def remaining_message(
         return line
     index = chunk_index(question)
     if landed or attempts > 0:
-        return spoken_of(index, missing[0])
+        return model_sentence_for(question, missing[0], language) or spoken_of(
+            index, missing[0]
+        )
     return prompt_text(question, language)
 
 
@@ -718,6 +760,10 @@ def recast_chunk_message(
     model = spoken_of(index, label)
     if not model:
         return ""
+    # Indic short points have no safe partial echo: the recast can start on a
+    # postposition ("लिए त्याग"). The child hears the whole point instead.
+    if language in {"hi", "mr"} and len(model.split()) <= 6:
+        return finish_line(model, language)
     extend = max(0, int(extend))
 
     recast = build_recast(
@@ -782,6 +828,7 @@ __all__ = [
     "is_stop_request",
     "is_too_short",
     "model_chunk_message",
+    "model_sentence_for",
     "needs_practice_message",
     "nudge_budget",
     "recast_chunk_message",

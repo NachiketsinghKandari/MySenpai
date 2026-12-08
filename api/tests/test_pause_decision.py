@@ -8,6 +8,7 @@ from types import SimpleNamespace
 
 from app.providers.deepgram.word_alignment import ALIGNMENT_VERSION, ENVELOPE_VERSION
 from app.tutor.engine.tutor_processor import TutorProcessor
+from app.tutor.text_utils import normalize
 from app.voice.speech_assets import SAMPLE_RATE, TTSClip
 from app.voice.word_marks import WordMarks
 
@@ -186,6 +187,9 @@ def test_an_aligned_answer_clip_is_sliced_instead_of_synthesized(monkeypatch):
     assert len(played) == 1
     clip, text = played[0]
     assert text == "Process in which green plants."
+    # A delayed final may grade the same continuation; the duplicate guard
+    # must know the slice already spoke it.
+    assert normalize(text) in tutor._said_lines
     # The slice covers the echoed word through the last continuation word.
     marks = answer_clip.words.words
     expected_ms = marks[7].end_ms - marks[3].start_ms

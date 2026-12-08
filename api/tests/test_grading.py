@@ -96,6 +96,42 @@ def test_partial_gets_next_phrase_not_full_answer():
     assert q.expected_answer not in result.assistant_text
 
 
+def test_an_umbrella_point_is_credited_when_its_parts_land():
+    """`gas exchange` is covered by saying both gas directions."""
+    q = SimpleNamespace(
+        id="q-stomata",
+        prompt="What are stomata?",
+        hint="",
+        follow_up=None,
+        expected_answer=(
+            "Stomata are tiny pores. They allow gas exchange: carbon dioxide "
+            "goes in, oxygen goes out."
+        ),
+        recall_chunks=[
+            {"label": "tiny pores", "accepts": ["pores", "stomata"]},
+            {
+                "label": "gas exchange",
+                "accepts": ["gas exchange"],
+                "implied_by": ["carbon dioxide in", "oxygen out"],
+            },
+            {"label": "carbon dioxide in", "accepts": ["carbon dioxide in"]},
+            {"label": "oxygen out", "accepts": ["oxygen out"]},
+        ],
+        traps=[],
+    )
+
+    result = evaluate_answer(
+        q,
+        "Stomata are tiny pores. Carbon dioxide goes in and oxygen goes out.",
+        landed=[],
+        stage="ask",
+        attempts=0,
+    )
+
+    assert "gas exchange" in result.landed
+    assert "gas exchange" not in result.missing
+
+
 def test_naming_every_point_in_one_terse_turn_asks_the_follow_up():
     terse = "Sunlight, carbon dioxide, water, food, oxygen."
     first = evaluate_answer(question(), terse, landed=[], stage="ask", attempts=0)

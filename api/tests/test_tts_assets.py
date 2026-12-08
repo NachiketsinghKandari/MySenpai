@@ -173,6 +173,22 @@ def test_spoken_lines_match_the_tutor_segments():
     assert len(lines) == len(set(lines))
 
 
+def test_spoken_lines_include_the_finished_correction_form():
+    """`recast_chunk_message` finishes the point; compile that exact string."""
+    question = Question(
+        prompt="What does chlorophyll do?",
+        hint="",
+        expected_answer="It helps make food.",
+        recall_chunks=[{"label": "helps make food", "spoken": "food"}],
+        key_points=[],
+        traps=[],
+    )
+    lines = spoken_lines(question, "en")
+
+    assert "food" in lines
+    assert "Food." in lines
+
+
 def test_a_correction_is_only_the_point_words():
     question = Question(
         prompt="What is photosynthesis?",
@@ -188,14 +204,14 @@ def test_a_correction_is_only_the_point_words():
     )
     compiled = set(spoken_lines(question, "en"))
 
-    # Mid-answer, the tutor corrects with the missing point's words.
+    # Mid-answer, the tutor completes the model's own sentence.
     line = remaining_message(
         question,
         landed=["uses sunlight"],
         missing=["makes food"],
         language="en",
     )
-    assert line == "makes food"
+    assert line == "Plants use sunlight and water to make food."
     assert "What about" not in line
     assert "You have" not in line
     assert line in compiled
@@ -225,7 +241,8 @@ def test_the_ladder_and_the_short_answer_line_are_words_only():
         traps=[],
     )
     compiled = set(spoken_lines(question, "en"))
-    assert too_short_message(question, missing=["makes food"]) == "makes food"
+    answer = "Plants use sunlight and water to make food."
+    assert too_short_message(question, missing=["makes food"]) == answer
     for step in (0, 1):
         decision = decide(
             question,
@@ -235,7 +252,7 @@ def test_the_ladder_and_the_short_answer_line_are_words_only():
             step=step,
             language="en",
         )
-        assert decision.text == "makes food"
+        assert decision.text == answer
         assert "?" not in decision.text
         assert decision.text in compiled
     help_decision = decide(
@@ -247,7 +264,7 @@ def test_the_ladder_and_the_short_answer_line_are_words_only():
         reason="explicit_help",
         language="en",
     )
-    assert help_decision.text == "makes food"
+    assert help_decision.text == answer
     assert "Say it with me" not in help_decision.text
     assert help_decision.text in compiled
 

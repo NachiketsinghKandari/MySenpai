@@ -13,6 +13,7 @@ import asyncio
 import hashlib
 import io
 import logging
+import re
 import sys
 import tempfile
 import threading
@@ -45,6 +46,8 @@ from .voice_catalog import language_code_for, pace_for, voice_for
 from .word_timing import word_spans
 
 logger = logging.getLogger(__name__)
+
+_SENTENCE_SPLIT = re.compile(r"(?<=[.!?।])\s+")
 
 SAMPLE_RATE = BUILD_TTS.sample_rate
 MAX_CHARS = MAX_TTS_CHARS
@@ -469,6 +472,7 @@ def spoken_lines(question, language: str) -> list[str]:
         model_answer,
         prompt_text,
     )
+    from app.tutor.pedagogy.recast import finish_line
 
     lines: list[str] = []
     prompt = prompt_text(question, language)
@@ -479,16 +483,35 @@ def spoken_lines(question, language: str) -> list[str]:
     answer = getattr(question, "expected_answer", "") or ""
     if answer:
         lines.append(answer)
+        # A cue speaks the authored sentence that carries the missing point.
+        lines.extend(
+            sentence.strip()
+            for sentence in _SENTENCE_SPLIT.split(answer)
+            if sentence.strip()
+        )
     # Uploaded chapters have no written answer; the reveal falls back to the
     # points joined in authored order, so compile that exact line too.
     model = model_answer(question)
     if model:
         lines.append(model)
+        if model != answer:
+            lines.extend(
+                sentence.strip()
+                for sentence in _SENTENCE_SPLIT.split(model)
+                if sentence.strip()
+            )
     for label in chunk_labels(question):
         if label:
             lines.append(label)
     # Every correction is the point's own words. Cues are no longer spoken.
-    lines.extend(spoken_chunk_lines(question, language))
+    # Compile the sentence form as well: a correction finishes the point with a
+    # terminal mark (`food` -> `Food.`), and that exact string is what runtime
+    # looks up.
+    for line in spoken_chunk_lines(question, language):
+        lines.append(line)
+        finished = finish_line(line, language)
+        if finished:
+            lines.append(finished)
     lines.extend(fixed_lines(language))
     follow_up = getattr(question, "follow_up", "") or ""
     if follow_up:

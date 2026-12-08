@@ -294,6 +294,38 @@ def merge_transcript(committed: str, interim: str) -> str:
     return f"{committed} {interim}"
 
 
+def append_segment(committed: str, segment: str, *, min_overlap: int = 2) -> str:
+    """Append a provider segment without repeating its overlap.
+
+    Deepgram can finalise a phrase boundary and then send the tail with the
+    last few words repeated ("... oxygen and" + "and oxygen and water vapour").
+    A plain space-join duplicates them. Drop the longest suffix/prefix overlap
+    first; a one-word overlap is left alone because a repeated "and" is real
+    speech.
+    """
+    committed = (committed or "").strip()
+    segment = (segment or "").strip()
+    if not committed:
+        return segment
+    if not segment:
+        return committed
+    left = committed.split()
+    right = segment.split()
+    overlap = 0
+    for size in range(min(len(left), len(right)), 0, -1):
+        if all(
+            same_word(normalize(left[-size + index]), normalize(right[index]))
+            for index in range(size)
+        ):
+            overlap = size
+            break
+    if overlap >= max(1, int(min_overlap)):
+        return " ".join(left + right[overlap:])
+    if normalize(segment) in normalize(committed):
+        return committed
+    return f"{committed} {segment}"
+
+
 def natural_list(items: list[str], language: str = "en") -> str:
     clean = [item.strip() for item in items if item and item.strip()]
     if not clean:
@@ -308,6 +340,7 @@ def natural_list(items: list[str], language: str = "en") -> str:
 
 __all__ = [
     "STOPWORDS",
+    "append_segment",
     "content_words",
     "count_words",
     "merge_transcript",

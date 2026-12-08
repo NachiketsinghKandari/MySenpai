@@ -238,6 +238,8 @@ def test_websocket_short_prefix_continues_the_model_answer(client, auth):
         assert events[-1]["type"] == "assistant"
         assert events[-1]["text"] == "Process in which green plants."
         socket.send_json({"type": "end"})
+        while socket.receive_json()["type"] != "summary":
+            pass
 
 
 def test_websocket_correct_chlorophyll_answer_does_not_emit_trap(client, auth):
@@ -298,6 +300,8 @@ def test_websocket_correct_chlorophyll_answer_does_not_emit_trap(client, auth):
         assert "not food" not in events[-1]["text"].lower()
 
         socket.send_json({"type": "end"})
+        while socket.receive_json()["type"] != "summary":
+            pass
 
 
 def test_websocket_rejects_missing_token(client, auth):

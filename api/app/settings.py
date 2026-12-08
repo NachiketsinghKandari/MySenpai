@@ -123,11 +123,14 @@ class Settings(BaseSettings):
     deepgram_keyterm: bool = True
     # Extra comma-separated terms on top of the chapter's key points.
     deepgram_keyterm_extra: str = ""
-    # Backstop only: one deadline per turn, armed at the VAD stop and never
+    # One deadline per turn, measured from the actual speech end, never
     # restarted by a late segment (restarting it added 4.1 s to every answer).
-    # The provider's own 2.0 s endpointing normally ends the turn first. This is
-    # the one pause number for every provider and every language.
+    # 2.0 s is the same pause for every provider and every language.
     deepgram_turn_silence_s: float = 2.0
+    # The deadline may fire a few milliseconds before Deepgram's own final
+    # (Marathi lost the last word by 20-50 ms). Hold the decision for one short
+    # grace so the final can land; a resumed child still cancels it.
+    stt_final_grace_s: float = 0.5
     # Silence after Senpai stops speaking before the next coaching rung is
     # offered. 0 disables the server-side nudge.
     coach_idle_s: float = 6.0
@@ -199,6 +202,9 @@ class Settings(BaseSettings):
     # child has said enough for the pause to be a stall rather than a breath.
     pause_nudge_min_words: int = 3
     pause_nudge_cooldown_s: float = 4.0
+    # After the turn deadline decides the child is stalled, wait this long
+    # before speaking the nudge. A child who resumes in the gap keeps the turn.
+    pause_nudge_delay_s: float = 2.0
 
     # Optional semantic coverage used by experiments. The recitation grader
     # does not credit a point through the model: the chunk must be exact or an

@@ -103,7 +103,9 @@ import the engine, DB session, or a provider from a pedagogy module.
 - **The ladder and the continuation** are pure and live in `coaching.py`.
   `continuation_span(question, heard)` is the only place a stall inside the
   model answer becomes words; it returns token indices, not a re-tokenised
-  string.
+  string. A missing point is spoken as the authored model sentence that
+  carries it, never as a bare label; the terminal rung is the full model
+  answer.
 - **Turn-taking** is `TutorProcessor`: VAD, the one pause deadline, echo
   suppression, barge-in, reveal ordering and the DB hand-off. It owns timers,
   not wording.
@@ -112,16 +114,27 @@ import the engine, DB session, or a provider from a pedagogy module.
 
 ## One pause, one decision
 
-Both providers end a turn at **2.0 s** (`deepgram_endpointing_ms`,
-`deepgram_turn_silence_s`, `sarvam_stt_silence_ms`). At the deadline
-`_decide_pending` makes one choice:
+Both providers end a turn at **2.0 s from the actual speech end**
+(`deepgram_endpointing_ms`, `deepgram_turn_silence_s`, `sarvam_stt_silence_ms`).
+Deepgram's `speech_final` is the provider's decision. If it arrives while the
+local VAD still hears the child, it is held and committed at the VAD stop
+instead of charging a second full silence window. A bare segment final is
+accumulated, not graded.
+
+The local timer is a backstop. It waits 2.0 s from speech end, then holds for
+`stt_final_grace_s` (0.5 s) so the provider's complete final can land before a
+phrase-boundary prefix is graded. The grace applies even after a held
+`speech_final`, because the provider can finalise a truncated segment and send
+the tail separately. At the deadline `_decide_pending` makes one
+choice:
 
 - the fragment continues the model answer → say the next few words and keep the
   turn open;
 - otherwise → grade.
 
-A thinking pause is never graded as a turn. A provider final is accumulated as a
-segment; the local VAD has the last word on whether the child is still speaking.
+A pause nudge is scheduled `pause_nudge_delay_s` (2.0 s) after that decision.
+If the child resumes, the scheduled nudge is cancelled. A thinking pause is
+never graded as a turn.
 
 ## One language registry
 
@@ -162,11 +175,16 @@ round trip; `STORAGE_CACHE_MAX_MB` caps that cache and the oldest clips are
 pruned. The process memory cache is the third tier. Recordings and uploads are
 not mirrored: they are one-shot and would only fill the disk.
 
+The compiler stores both a point and its finished sentence form (`food` and
+`Food.`), because a correction finishes the point at runtime and the cache key
+is exact after whitespace normalization.
+
 A continuation is **not** a new line. `TutorProcessor` slices the already-warm
 answer clip from the echoed word's `start_ms` to the last continuation word's
-`end_ms`, and `CachedSpeechMixin.play_clip` queues that PCM directly. A missing
-clip, envelope-only marks, or a token mismatch falls back to ordinary
-synthesis.
+`end_ms`, and `CachedSpeechMixin.play_clip` queues that PCM directly. A sliced
+line is recorded in `_said_lines`, so a delayed final cannot re-speak it through
+live TTS; a graded continuation takes the same slice path. A missing clip,
+envelope-only marks, or a token mismatch falls back to ordinary synthesis.
 
 ## Logging
 

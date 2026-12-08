@@ -47,6 +47,18 @@ def test_a_missing_leading_word_models_the_full_point():
     )
 
 
+def test_a_short_point_is_not_cut_to_a_postposition_fragment():
+    """Hindi "लिए त्याग" is not a sentence; the whole point is."""
+    recast = build_recast(
+        "अपनों के लिए त्याग",
+        "अपनों के लिए",
+        language="hi",
+    )
+
+    assert recast is not None
+    assert recast.text == "अपनों के लिए त्याग।"
+
+
 def test_a_short_point_is_not_cut_on_a_glue_word():
     recast = build_recast(
         "plants making their own food",

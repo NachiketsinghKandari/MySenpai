@@ -267,7 +267,13 @@ def build_recast(
             return None
         expected_index = prefix
         heard_index = len(heard_tokens) - 1
-        overlap = [expected_tokens[prefix]]
+        # A short point has no room for a partial echo: "लिए त्याग" is a
+        # postposition fragment, not a sentence. Speak the whole point.
+        overlap = (
+            expected_tokens[: prefix + 1]
+            if len(expected_tokens) <= 6
+            else [expected_tokens[prefix]]
+        )
         continuation = prefix + 1
     else:
         found = _divergence(expected_tokens, heard_tokens)
