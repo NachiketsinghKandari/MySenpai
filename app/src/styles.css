@@ -1,25 +1,26 @@
 :root {
   color-scheme: light;
-  --cream: #fbf5e9;
-  --cream-deep: #f5ecda;
-  --paper: #fffdf8;
-  --paper-warm: #fffaf0;
-  --ink: #19322e;
-  --ink-soft: #324a45;
-  --muted: #6d7b75;
-  --teal: #0d5e56;
-  --teal-dark: #09453f;
-  --teal-soft: #dcece6;
-  --teal-mist: #eef5f1;
-  --amber: #f0b44c;
-  --amber-deep: #c98318;
-  --amber-soft: #fff0ce;
-  --coral: #c9674f;
-  --coral-soft: #fbe7e0;
+  --cream: #f6efdf;
+  --cream-deep: #efe5d2;
+  --paper: #fffdf7;
+  --paper-warm: #fffaef;
+  --ink: #1c1b18;
+  --ink-soft: #3e3a33;
+  --muted: #5e5a50;
+  --teal: #2f6b4f;
+  --teal-dark: #24543d;
+  --teal-soft: #e4efe7;
+  --teal-mist: #f0f5f0;
+  --amber: #f2b134;
+  --amber-deep: #7a4e00;
+  --amber-soft: #fcebc4;
+  --amber-press: #e0a01f;
+  --coral: #b3402e;
+  --coral-soft: #f6e3de;
   --sage: #7c9a83;
   --sage-soft: #e9f0e7;
-  --line: rgba(25, 50, 46, 0.12);
-  --line-strong: rgba(25, 50, 46, 0.2);
+  --line: rgba(28, 27, 24, 0.12);
+  --line-strong: rgba(28, 27, 24, 0.2);
   --shadow-sm: 0 5px 18px rgba(45, 56, 44, 0.07);
   --shadow-md: 0 18px 44px rgba(50, 55, 40, 0.1);
   --shadow-lg: 0 28px 70px rgba(43, 52, 37, 0.14);
@@ -288,14 +289,16 @@ p {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  color: var(--teal);
+  color: var(--ink);
   font-size: 0.88rem;
   font-weight: 750;
+  text-decoration: underline;
+  text-decoration-color: var(--amber);
+  text-underline-offset: 3px;
 }
 
 .text-link:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  text-decoration-color: var(--amber-deep);
 }
 
 .button {
@@ -305,7 +308,7 @@ p {
   gap: 8px;
   min-height: 46px;
   border: 1px solid transparent;
-  border-radius: 999px;
+  border-radius: 13px;
   padding: 11px 20px;
   color: var(--ink);
   background: transparent;
@@ -331,14 +334,19 @@ p {
 }
 
 .button-primary {
-  background: var(--teal);
-  color: #fffdf7;
-  box-shadow: 0 9px 20px rgba(13, 94, 86, 0.22);
+  background: var(--amber);
+  color: var(--ink);
+  box-shadow: 0 3px 0 rgba(28, 27, 24, 0.18);
 }
 
 .button-primary:hover {
-  background: var(--teal-dark);
-  box-shadow: 0 12px 24px rgba(9, 69, 63, 0.25);
+  background: var(--amber-press);
+  box-shadow: 0 3px 0 rgba(28, 27, 24, 0.22);
+}
+
+.button-primary:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 rgba(28, 27, 24, 0.18);
 }
 
 .button-secondary {

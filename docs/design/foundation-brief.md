@@ -1,19 +1,53 @@
-# Design foundation: reopening the palette
+# Design foundation: Marigold & Ink
 
-Status: exploration, 9 Dec 2026.
+Status: chosen direction, 9 Dec 2026.
 Branch: `design/foundation`.
-Authority: the seven interface-craft principles stay. The palette and the streak
-metaphor are reopened by the product owner.
+Authority: the seven interface-craft principles stay. The palette, the streak
+metaphor, and the completion metaphor are revised by the product owner.
 
 ## Why
 
-The current Lamp & Leaf palette reads AI-generated to the product owner. The
-product wants Duolingo's clarity and energy without copying its green trade
-dress, and Attio-style restraint without becoming a generic SaaS dashboard.
+The previous Lamp & Leaf palette read AI-generated. The product wants
+Duolingo's clarity and energy without copying its green trade dress, and
+Attio-style restraint without becoming a generic SaaS dashboard.
 
-The contract is coherent but mostly unshipped: two palettes, 37 teal primary
-buttons, no completion state. Migrating before the chapter and doubt journeys
-is cheaper than migrating after them.
+The old contract was coherent but mostly unshipped: two palettes, 37 teal
+primary buttons, no completion state. Migrating before the chapter and doubt
+journeys is cheaper than migrating after them.
+
+## Chosen direction: A. Marigold & Ink
+
+A child's notebook on a warm desk. Cream paper, near-black ink, marigold as the
+single action, jade for progress, brick for error. Familiar Indian classroom,
+not a SaaS landing page.
+
+| Role | Value | Use |
+|---|---|---|
+| paper | `#F6EFDF` | page background |
+| paper deep | `#EFE5D2` | pressed or recessed paper |
+| surface | `#FFFDF7` | cards and sheets |
+| ink | `#1C1B18` | primary text |
+| ink soft | `#3E3A33` | secondary text |
+| muted | `#5E5A50` | metadata, captions |
+| action | `#F2B134` | primary fill only |
+| action ink | `#1C1B18` | text on the action fill |
+| action text | `#7A4E00` | action-coloured text on paper |
+| progress | `#2F6B4F` | landed points, week strip |
+| error | `#B3402E` | errors, recording, pending |
+| line | `rgba(28, 27, 24, 0.14)` | hairlines |
+
+The action colour is a **fill**, not small text. Marigold on paper fails
+contrast; links use ink with an action underline, or `action text` when the
+accent is needed. This was the first finding from the lab.
+
+## What changed
+
+- The streak is a seven-day strip, not a diya. The strip is information first:
+  one lit day, the week's shape, and "3 weeks in a row".
+- The Daily Leaf is retired. The completion moment is a held card: the chapter,
+  "6 of 6", the week strip, and one next action. No leaf, no confetti inflation.
+- The child and teacher surfaces share the palette. The teacher surface uses
+  fewer accents and a denser layout; it does not get its own brand.
 
 ## What stays
 
@@ -27,94 +61,34 @@ is cheaper than migrating after them.
 - No emoji, gradients, glassmorphism, blobs, or decorative illustration.
 - 44px targets, no horizontal overflow, the swap test.
 
-## What is open
+## What ships in the foundation pass
 
-- The palette.
-- The streak mark: a diya, a seven-day strip, or another object.
-- The completion metaphor: a leaf, a plain card, or something quieter.
-- The child/teacher tone split: one palette, different density.
+1. Tokens in `app/src/learn.css` and `app/src/styles.css`.
+2. `.button-primary` becomes the marigold action; secondary actions become
+   text links or quiet buttons.
+3. The five student surfaces migrate first: login/join, home, learn/recite,
+   report, upload.
+4. The teacher surfaces inherit the tokens; their layout waits.
+5. Audit at 390px and 1440px: 0 hard bans, at most 2 soft tells per screen.
 
-## Three directions
+## Duolingo reference
 
-### A. Marigold & Ink
+Use Duolingo as a **design language**, not a screenshot to copy: one action,
+fixed shell, countable progress, immediate feedback, one completion moment.
+Do not copy the green, the owl, the hearts, the league tiers, the confetti
+composition, or the screen layout. The research synthesis in
+`docs/research/duolingo-ux.md` and `docs/research/duolingo-clone/` is enough;
+no screenshots are needed unless a specific interaction is ambiguous.
 
-A child's notebook on a warm desk. Cream paper, near-black ink, marigold as the
-single action, jade for progress, brick for error. Familiar, Indian classroom,
-not a SaaS landing page.
+## Alternates
 
-| Role | Value |
-|---|---|
-| paper | `#F6EFDF` |
-| surface | `#FFFDF7` |
-| ink | `#1C1B18` |
-| muted ink | `#5E5A50` |
-| action | `#F2B134` |
-| progress | `#2F6B4F` |
-| error | `#B3402E` |
-
-Button: ink text on marigold. Risk: closest to the current direction, so it may
-read as a refinement rather than a reinvention.
-
-### B. Tangerine & Teal
-
-A bright playground, not a cartoon. Warm white, deep plum ink, tangerine as the
-action, teal for progress, cobalt as a secondary, red for error. The most
-Duolingo-like energy without the green.
-
-| Role | Value |
-|---|---|
-| paper | `#FFF8F0` |
-| surface | `#FFFFFF` |
-| ink | `#23202B` |
-| muted ink | `#625D6B` |
-| action | `#E85D04` |
-| progress | `#0E7C66` |
-| error | `#C62828` |
-| secondary | `#3A5CCC` |
-
-Button: ink text on tangerine. Risk: too many hues if the secondary is used
-without discipline.
-
-### C. Cobalt & Chalk
-
-A quiet studio. Chalk white, charcoal ink, cobalt as the action, green for
-progress, amber for a highlight, red for error. The most Attio-like: crisp,
-professional, calm.
-
-| Role | Value |
-|---|---|
-| paper | `#F6F5F2` |
-| surface | `#FFFFFF` |
-| ink | `#1A1A1A` |
-| muted ink | `#5C5C5C` |
-| action | `#1F4FD8` |
-| progress | `#0F7B5A` |
-| error | `#C0392B` |
-| highlight | `#E0A100` |
-
-Button: white text on cobalt. Risk: reads like a professional tool, not a
-child's tutor; the voice and the character have to carry the warmth.
-
-## How we choose
-
-- Contrast: body text 4.5:1, large text 3:1, button text checked.
-- Child test: can a seven-year-old point to the one action and say what happens?
-- Teacher test: does it read as a tool a teacher would trust with a class?
-- Swap test: replace the logo; does the page still look like MySenpai?
-- Grayscale: does the hierarchy survive without colour?
-- 390px and 1440px: no overflow, no clipped text, the action above the fold.
-- AI-tell test: no purple gradient, no glass card, no floating blob, no
-  sparkle, no generic dashboard.
+B. Tangerine & Teal and C. Cobalt & Chalk remain in
+`app/public/design/palette-lab.html` for reference. They are not the chosen
+direction.
 
 ## Next
 
-1. Review `app/public/design/palette-lab.html`.
-2. Pick one direction, or mix named roles from two.
-3. Write the chosen tokens into `app/src/learn.css` and update
-   `references/mysenpai.md`.
-4. Migrate the five student surfaces first: login/join, home, learn/recite,
-   report, upload.
-5. Audit at 390px and 1440px before the chapter-to-recitation slice continues.
-
-The streak mark and the completion metaphor are decided in the same review, not
-before it.
+1. Land the tokens and the primary-action rule.
+2. Screenshot home, learn, recite, report, login at 390px and 1440px.
+3. Fix the worst contrast and duplicate-action issues found by the audit.
+4. Only then continue the chapter-to-recitation slice on the new shell.
