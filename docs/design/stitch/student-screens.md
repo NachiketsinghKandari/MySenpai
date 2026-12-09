@@ -63,7 +63,7 @@ screen.
 | **Quiet button** | Surface fill, hairline, ink label, 44px | Secondary path only. Never marigold, never outlined gold. |
 | **Text link** | Ink text, marigold 2px underline, 44px target | The third action at most. Never a second route to the same place. |
 | **Surface card** | `#FFFDF7`, hairline, 18–22px radius, 20–24px padding | No nested cards. One card per idea. |
-| **Node rail** | Six 24px circles, 8px gap, plus `2 of 6 answered` | Answered: jade fill, paper number. Current: paper fill, 2px jade ring, ink number. Unasked: hairline circle, muted number. Never a percentage. Never a lock. |
+| **Node rail** | Six 24px circles, 8px gap, plus `2 of 6 answered` | Answered: jade fill, paper number. Current: paper fill, 2px jade ring, ink number. Unasked: hairline circle, muted number. The percentage sits beside the rail, never inside the circle. Never a lock. |
 | **Week strip** | Seven 28px circles, M T W T F S S, plus two labels | Lit: jade fill, paper letter. Unlit: hairline. Weekend: dashed hairline. Today: 1.5px ink underline under the circle. Label `This week: 2 days`, then `3 weeks in a row`. |
 | **Chip** | 999px, 12px label, 6px dot optional | Landed: jade dot, ink text. Missing: dashed hairline, muted text. Rest: dashed hairline, muted. Never red. |
 | **Mic dock** | 72px orb, surface fill, 1.5px ink hairline, 13px label under, two text links | Never gold. Listening adds a 3px brick ring and the word `Listening`. Mic off removes the orb entirely (see L6). |
@@ -257,7 +257,7 @@ The week strip is the only place a fake number is tempting. Mark every value.
 | `This week: 2 days` | Count of lit days this week | **Real** | `This week: —` |
 | `3 weeks in a row` | Consecutive lit ISO weeks | **Placeholder**: the streak query is not shipped, the mock shows 3 | Hide the phrase. Never seed a 3. |
 | Today's underline | Client date, Asia/Kolkata | **Real** | Use the server date, never the device clock |
-| `2 of 6 answered` | `question_progress.attempts > 0` | **Real** | `Not started` |
+| `2 of 6 complete · 72% of words` | questions at 100% coverage; mean word coverage | **Real** | `Not started` |
 | `Due Mon` | `assignments.due_at` | **Real** | `No due date` |
 | Sound on or off | Local storage | **Real** | Default on |
 
@@ -309,7 +309,7 @@ Greeting row, chapter card, node rail, week strip, primary button, text link, do
 - Greeting: `Good evening, Aryan.` Date: `Friday, 12 December`
 - Card meta: `Class 7 Science · Due Mon`
 - Meta: `6 questions · about 6 minutes`
-- Progress: `2 of 6 answered`
+- Progress: `2 of 6 complete · 72% of words`
 - Action: `Continue: Question 3 of 6` / `Start: Question 1 of 6` / `Practise again`
 - Week: `This week: 2 days` then `3 weeks in a row`
 - Rest note: `Saturday and Sunday are rest days.`
@@ -334,7 +334,7 @@ Greeting row, chapter card, node rail, week strip, primary button, text link, do
 Style: STYLE.
 Screen: student home with one assigned chapter.
 Top: serif greeting "Good evening, Aryan." at 26px, muted date beneath, a 44px text button "More" at the right.
-Surface card: muted label "Class 7 Science · Due Mon", serif title "Nutrition in plants" at 26px, meta "6 questions · about 6 minutes", six 24px circles with two filled jade and a jade ring on the third, "2 of 6 answered", a full-width marigold button "Continue: Question 3 of 6", then a text link "Read the answers first".
+Surface card: muted label "Class 7 Science · Due Mon", serif title "Nutrition in plants" at 26px, meta "6 questions · about 6 minutes", six numbered 24px circles, 1 and 2 jade complete with paper numbers and 3 paper with a 2px jade ring and ink number, 4-6 hairline, "2 of 6 answered", a full-width marigold button "Continue: Question 3 of 6", then a text link "Read the answers first".
 Below, a card with seven day circles M T W T F S S, Monday and Tuesday filled jade, Saturday and Sunday dashed, today Friday underlined, labels "This week: 2 days" and "3 weeks in a row", note "Saturday and Sunday are rest days."
 Then one row "My doubts · 2 waiting".
 No second gold, no XP, no streak number.
@@ -629,8 +629,9 @@ No separate setup heading, no illustration, no second button.
 **Mobile, top to bottom**
 
 1. App bar: close 44px, centre `3 of 6` at 13px, sound toggle 44px.
-2. Node rail: six 24px circles, nodes 1 and 2 jade filled, node 3 jade ring, 4 to 6 hairline, then
-   `2 of 6 answered` at 12px muted.
+2. Numbered rail: six 24px circles with their numbers inside. 1 and 2 are jade complete with paper
+   numbers; 3 is paper with a 2px jade ring and an ink number; 4 to 6 are paper with a hairline.
+   Under the rail: `Question 3 of 6` at 12px muted.
 3. Surface card, 22px radius, 24px padding:
    - `Question 3` at 12px muted
    - serif prompt 28px: `What is chlorophyll?`
@@ -639,8 +640,10 @@ No separate setup heading, no illustration, no second button.
    - status line at 13px: `Tara is asking…` / `Listening` / `Tap to answer` / `Checking your answer…`
 4. Three text buttons in one row under the prompt: `Hear it again`, `Ask what this means`,
    `Type instead`. Each 44px.
-5. Dock on paper: 72px orb, surface fill, 1.5px ink hairline, label under at 13px. Listening adds a
-   3px brick ring and the word `Listening`, plus `Tap to stop` at 12px muted.
+5. Dock on paper: 72px mic orb. Idle is surface with a 1.5px ink ring and the label
+   `Tap to answer`. Listening is the same orb filled brick `#B3402E` with a stop glyph inside, a live
+   five-bar waveform, and the single label `Listening`; tapping the orb stops the turn. There is no
+   separate stop control and no `Tap to stop` text.
 6. Nothing else. The card never scrolls away from the mic.
 
 **Desktop 1440**
@@ -657,7 +660,8 @@ App bar, node rail, surface card, mic dock, status pill, text buttons.
 
 - Status: `Tara is asking…`, `Listening`, `Tap to answer`, `Checking your answer…`
 - Secondary: `Hear it again`, `Ask what this means`, `Type instead`
-- Mic label: `Listening` with `Tap to stop` while recording; `Tap to answer` when idle
+- Mic label: `Listening` while recording, `Tap to answer` when idle; the orb toggles itself, with no
+  second stop control
 
 **States**
 
@@ -667,7 +671,7 @@ App bar, node rail, surface card, mic dock, status pill, text buttons.
 | Empty | Not applicable; a chapter with no questions never reaches this state. |
 | Error | Socket loss keeps the card, the prompt and the transcript, and shows one notice: `Tara lost the connection. Your words are safe. Try again.` Gold `Try again`, text link `Type instead`. Never a fall-through to setup. |
 | Disabled | The orb while `Checking`. Label `Checking your answer…`, no pulse, no tap. |
-| Focus | The prompt receives focus on card entry and is announced. The orb has a state-dependent name: `Answer question 3`, `Stop Tara speaking`, `Microphone off`. |
+| Focus | The prompt receives focus on card entry and is announced. The orb has a state-dependent name: `Answer question 3`, `Listening, tap to stop`, `Checking your answer`, `Tara is speaking`, `Microphone off`. |
 | 320 px | Prompt 24px, rail circles 20px, the three text buttons wrap to two rows, orb 64px. No horizontal scroll. |
 | Reduced motion | No pulse, no waveform. The brick ring appears instantly. Status is text, so nothing is lost. |
 | 200% text | The prompt grows and the card scrolls internally while the dock stays pinned. The rail collapses to the text `2 of 6` only. The dock is never clipped. |
@@ -679,10 +683,10 @@ App bar, node rail, surface card, mic dock, status pill, text buttons.
 Style: STYLE.
 Screen: question 3 of 6, listening.
 Top bar: 44px close, centre "3 of 6" at 13px, 44px sound toggle.
-A six-node rail: 24px circles, nodes 1 and 2 filled jade, node 3 with a 2px jade ring, nodes 4 to 6 hairline, and "2 of 6 answered" in 12px muted to the right.
+A numbered six-node rail: 24px circles with numbers inside; 1 and 2 jade complete with paper numbers; 3 paper with a 2px jade ring and ink number; 4-6 paper with a hairline. Under the rail "Question 3 of 6" in 12px muted.
 A large surface card, 22px radius, 24px padding: small muted label "Question 3", serif prompt at 28px "What is chlorophyll?", muted line "Answer in one or two sentences.", a 16px ink-soft live transcript "It is the green colour in the leaf…", and a 13px status "Listening".
 Under the prompt, three 44px text buttons: "Hear it again", "Ask what this means", "Type instead".
-Bottom dock on paper: a 72px circular mic, surface fill, 1.5px ink border, a 3px brick ring, label "Listening" and small "Tap to stop" beneath.
+Bottom dock on paper: a 72px mic orb filled brick #B3402E with a stop glyph inside and a live 5-bar waveform, one label "Listening" beneath it. No second stop control, no "Tap to stop" text.
 No gold button on this screen.
 ```
 
@@ -693,68 +697,74 @@ No gold button on this screen.
 | | |
 |---|---|
 | Route | `/recite/:chapterId` |
-| Purpose | Name what landed, name one gap, and never use the word wrong. |
-| Entered from | An evaluated turn with some but not all key points |
+| Purpose | Show the words the child has said in order, the next words to say, and the coverage. Never show a score or an idea count. |
+| Entered from | An evaluated turn whose word sequence is incomplete |
 | Exits to | L2 (answer again), L4 (show the words), D1 |
 | Primary action | Gold `Show the words` |
 
 **Mobile, top to bottom**
 
-1. Same app bar and node rail as L2. The current node stays on 3.
-2. The prompt stays at the top of the card, unchanged, at 24px serif. Feedback never replaces the
-   question.
-3. Hairline rule, then at 16px ink: `Two of three ideas.`
-4. At 16px ink-soft: `You had green and leaf. Add what chlorophyll does with sunlight.`
-5. Chip row: `green` and `leaf` with a 6px jade dot; `catches sunlight` in a dashed-hairline chip
-   with muted text. Under the row at 12px muted: `One idea is still to add.`
-6. Dock: 56px orb labelled `Answer again`, then gold `Show the words`, then text buttons
-   `Ask what this means` and `Type instead`.
-7. No red. No cross. No score. No progress percentage.
+1. Same app bar and numbered rail as L2. Node 3 is the current question and keeps its 2px jade ring;
+   its fill is mustard when coverage is 50–99%, brick below 50%. Under the rail:
+   `Question 3 of 6 · 77%`.
+2. The prompt stays at the top of the card at 24px serif. Feedback never replaces the question.
+3. The expected answer as a sentence strip, 19px serif, line height 1.55:
+   - the spoken prefix in jade, solid underline
+   - the remaining words in muted, dashed underline
+   - the next two to four words in ink with a 2px jade underline
+   For Q3: `Chlorophyll is the green pigment in leaves` in jade, `that` and `captures` underlined as
+   the next words, `sunlight` muted and dashed.
+4. One line at 15px ink-soft: `You have 7 of 10 words. Next: "that captures".`
+5. Coverage line at 13px: `69% · One more pass` in mustard. The percentage is never inside a circle.
+6. Dock: the mic orb, idle, labelled `Answer again`; gold `Show the words`; text buttons
+   `Ask what this means` and `Type instead` on one wrap-safe row.
+7. No red. No cross. No score. No `Two of three ideas`. No key-point chips on the child screen.
 
-**Second sample, poem.** Q4 of The Road Not Taken: child says `He cannot walk on both roads.`
-Feedback: `Two of four ideas. You had one traveller and two roads. Add that he must choose, and that
-he cannot come back.`
+**Poem variant.** The strip keeps the line breaks. A spoken line stays jade; the current line is
+underlined; later stanzas are muted. The status counts words in the current stanza only, and the
+coverage line still uses the whole answer.
 
 **Desktop 1440**
 
-The same two-column shell as L2. The feedback block sits under the prompt at 600px; the rail shows
-the same node. The gold is inside the card, not in the rail.
+The same two-column shell as L2. The strip sits under the prompt at 600px, the rail shows the same
+node, and the gold stays inside the card. The strip never runs wider than 34 characters per line.
 
 **Components**
 
-App bar, node rail, surface card, chip, mic dock, primary button, text buttons.
+App bar, numbered coverage rail, surface card, sentence strip, mic dock, primary button, text
+buttons.
 
 **Copy, exact**
 
-- Count: `Two of three ideas.` (never `2/3`, never a percentage)
-- Landed: `You had green and leaf.`
-- Gap: `Add what chlorophyll does with sunlight.`
-- Missing chip: `catches sunlight` plus `One idea is still to add.`
+- Status while checking: `Checking your answer…`
+- Progress: `You have 7 of 10 words. Next: "that captures".`
+- Coverage: `69% · One more pass` (mustard) / `34% · Full pass` (brick) / `100% · Complete` (jade)
 - Actions: `Answer again`, `Show the words`, `Ask what this means`, `Type instead`
 
 **States**
 
 | State | Behaviour |
 |---|---|
-| Loading | `Checking your answer…` replaces the feedback block; the prompt and chips stay; the gold is absent. |
-| Empty | Not applicable; feedback always has at least one landed or one missing idea. |
+| Loading | `Checking your answer…` takes the strip's place; the prompt and rail stay; the gold is absent. |
+| Empty | Not applicable; an evaluated turn always has a spoken prefix or zero words. Zero words shows the whole strip muted and `0 of 10 words`. |
 | Error | The turn is kept on screen. One notice: `We could not check that answer. It is still here. Try again.` Gold `Try again`, text `Type instead`. |
-| Disabled | `Show the words` is never disabled. A `Next question` control does not appear on this screen at all, so nothing is offered and then blocked. |
-| Focus | Feedback is announced politely as it appears. Focus stays on the orb; the feedback is not a dialog. |
-| 320 px | Chips wrap to two rows, the gap sentence wraps to four lines, the dock stays pinned. |
-| Reduced motion | The chips appear without a stagger. |
-| 200% text | The card scrolls; the dock and the gold stay reachable; chips wrap rather than shrink. |
+| Disabled | `Show the words` is never disabled. A `Next question` control does not appear on this screen at all. |
+| Focus | The new strip and status are announced politely. Focus stays on the orb; the feedback is not a dialog. |
+| 320 px | The strip wraps at word boundaries, the status wraps to four lines, the dock stays pinned. |
+| Reduced motion | The prefix and underline appear without a stagger. |
+| 200% text | The card scrolls; the dock and the gold stay reachable; the strip wraps rather than shrinking. |
 
 **Stitch prompt**
 
 ```text
-Style: STYLE.
-Screen: partial answer feedback on the same question card.
-Same top bar and six-node rail as the question screen. The serif prompt stays at the top of the card at 24px: "What is chlorophyll?"
-Under a hairline: "Two of three ideas." in 16px ink, then "You had green and leaf. Add what chlorophyll does with sunlight." in 16px ink-soft.
-A chip row: two chips with a 6px jade dot, "green" and "leaf"; one dashed hairline chip with muted text "catches sunlight"; a 12px muted line under it "One idea is still to add."
-Bottom dock: a 56px mic orb labelled "Answer again", a full-width marigold button "Show the words", then text buttons "Ask what this means" and "Type instead".
-No red, no cross, no score, no percentage.
+Use the existing MySenpai - Marigold & Ink design system. Replace the existing "Question 3 of 6 — Partial Feedback" screen with this word-sequence version; do not add a duplicate.
+Screen: partial answer feedback on question 3 of 6, mobile 390x844.
+Top bar: 44px close, centre "3 of 6" at 13px, 44px sound toggle.
+Numbered six-node rail: circles 1 and 2 jade complete, 3 mustard partial with a 2px jade ring, 4-6 hairline; numbers inside the circles. Under the rail "Question 3 of 6 - 69%".
+Surface card, 22px radius, 24px padding: label "Question 3" at 12px muted, serif prompt "What is chlorophyll?" at 24px.
+A sentence strip at 19px serif: jade "Chlorophyll is the green pigment in leaves", then the next words "that captures" in ink with a 2px jade underline, then "sunlight" muted with a dashed underline. One line "You have 7 of 10 words. Next: "that captures"." A mustard line "69% - One more pass".
+Bottom dock: mic orb labelled "Answer again", full-width marigold "Show the words", text buttons "Ask what this means" and "Type instead".
+No red, no cross, no score, no idea chips, no key-point chips.
 ```
 
 ---
@@ -815,7 +825,7 @@ App bar, node rail, surface card, text button, primary button, read-back text st
 ```text
 Style: STYLE.
 Screen: the model answer and read-back.
-Same shell: top bar and six-node rail, with the question in 16px muted at the top of the card.
+Same shell: top bar and numbered coverage rail, with the question in 16px muted at the top of the card.
 Label "The answer" at 12px. Model answer in serif 22px: "Chlorophyll is the green pigment inside a leaf. It catches sunlight, and the plant uses that light to make food."
 A 44px text button "Hear it again", then muted 13px "Tara reads it once. Then you read it back."
 Bottom dock: full-width marigold "Read it back", and a text button "Skip for now".
@@ -873,7 +883,7 @@ App bar, node rail, surface card, textarea, primary button, text buttons.
 ```text
 Style: STYLE.
 Screen: typing an answer instead of speaking.
-Same top bar and six-node rail. The question stays at the top of the card at 24px serif.
+Same top bar and numbered coverage rail. The question stays at the top of the card at 24px serif.
 Label "Type your answer" at 13px. A 120px textarea, surface fill, hairline, 13px radius, placeholder "Write what you would say out loud." in muted, 16px ink text.
 A 12px muted line: "Typing sends words only. No audio is recorded."
 Bottom dock: full-width marigold "Send answer", with two text buttons under it: "Use the mic instead" and "Ask what this means".
@@ -937,7 +947,7 @@ Surface card, notice panel, primary button, text buttons, sheet.
 ```text
 Style: STYLE.
 Screen: microphone blocked during a question.
-Same top bar and six-node rail. The question stays at the top of the card.
+Same top bar and numbered coverage rail. The question stays at the top of the card.
 Where the mic dock was, a paper-deep panel with 18px radius: brick label "Mic off" at 13px, serif "Tara cannot hear you." at 22px, body at 16px "Your browser blocked the microphone. Type your answer, or turn the mic back on in your browser settings."
 Full-width marigold button "Type your answer". Under it two text buttons: "Try the mic again" and "How to turn it on".
 No mic orb, no pulsing ring, no "Tap to answer" text anywhere, no red illustration.
@@ -963,12 +973,13 @@ No mic orb, no pulsing ring, no "Tap to answer" text anywhere, no red illustrati
 2. 13px muted `Chapter complete`.
 3. Serif 34px, three lines max: `Six questions. Said out loud.`
 4. 16px ink `Nutrition in plants`, then 13px muted `6 of 6 answered`.
-5. Node rail, all six jade.
+5. Numbered rail: circles 1, 2, 3 and 5 jade complete; 4 and 6 mustard partial; numbers inside.
+   Under the rail: `4 complete · 2 one more pass · 84% of words`.
 6. Surface card:
    - week strip, Monday, Tuesday and Friday jade, Wednesday and Thursday unlit, Saturday and Sunday dashed
    - `This week: 3 days` then `3 weeks in a row`
    - the rest line at 12px muted
-7. 16px ink-soft `Four landed every point. Two need one more go.`
+7. 16px ink-soft `Four definitions came out in order. Two need another pass.`
 8. Gold `See my summary`, full width.
 9. Text link `Back to home`.
 10. Nothing moves after the first 200ms fade, and under reduced motion there is no fade at all. The card holds until the child taps.
@@ -1008,8 +1019,8 @@ Week strip, node rail, primary button, text link.
 Style: STYLE.
 Screen: held chapter completion card, full screen.
 Paper background, centred 340px column. Small muted line "Chapter complete" at 13px. Serif headline at 34px: "Six questions. Said out loud." Then "Nutrition in plants" at 16px and "6 of 6 answered" at 13px muted.
-A rail of six 24px circles, all filled jade. A surface card with a seven-day strip: Monday, Tuesday and Friday filled jade, Wednesday and Thursday unlit, Saturday and Sunday dashed, labels "This week: 3 days" and "3 weeks in a row".
-One line at 16px ink-soft: "Four landed every point. Two need one more go."
+A numbered rail of six 24px circles: 1, 2, 3 and 5 jade complete; 4 and 6 mustard partial; numbers inside; no current ring. Under the rail: "4 complete - 2 one more pass - 84% of words". A surface card with a seven-day strip: Monday, Tuesday and Friday filled jade, Wednesday and Thursday unlit, Saturday and Sunday dashed, labels "This week: 3 days" and "3 weeks in a row".
+One line at 16px ink-soft: "Four definitions came out in order. Two need another pass."
 Full-width marigold button "See my summary", and a text link "Back to home".
 No confetti, no leaf, no mascot, no illustration, no second gold.
 ```
@@ -1033,16 +1044,17 @@ No confetti, no leaf, no mascot, no illustration, no second gold.
 1. Back link `Home`, 44px.
 2. Serif 30px `Your recitation`.
 3. Meta 13px muted `Nutrition in plants · 6 of 6 answered · Friday`.
-4. Summary 16px: `Four questions landed every point. Two need one more go.`
-5. Six rows, **pending first**, then landed. Each row:
-   - `01` at 12px muted
+4. Summary 16px: `Four questions complete. Two need one more pass. 84% of the words.`
+5. Six rows, **needing a pass first**, then complete. Each row:
+   - a numbered coverage circle, 28px, jade or mustard, number inside
    - the question, 16px ink, two lines max with a real expand
-   - status word: `pending` in brick or `landed` in jade, 13px
+   - status word: `One more pass` in mustard or `Complete` in jade, 13px
+   - the percentage, 13px, right-aligned in a fixed column
    - a 44px disclosure control
 6. An open row shows two labelled blocks, never merged:
    - `You said` at 12px muted, then the transcript at 15px ink-soft
    - `The answer` at 12px muted, then the model at 15px ink
-   - for a pending row, one line `One idea to add: carbon dioxide.`
+   - for a partial row, one line `Words 7 of 10 · Key points 2 of 3 · 69%`
 7. Gold `Practise the two pending questions`.
 8. Text link `Back to home`.
 9. 12px muted `Your teacher can read this report.`
@@ -1077,8 +1089,8 @@ Back link, surface row, status word, disclosure, primary button, text link.
 ```text
 Style: STYLE.
 Screen: session report for one chapter.
-Back link "Home" at top. Serif title "Your recitation" at 30px. Meta "Nutrition in plants · 6 of 6 answered · Friday" at 13px muted. Summary at 16px: "Four questions landed every point. Two need one more go."
-Six stacked rows, pending first: small muted number, the question in 16px ink, a 13px status word "pending" in brick or "landed" in jade, and a 44px disclosure. One row is open, showing two labelled blocks: "You said" with a transcript, and "The answer" with the model, kept separate.
+Back link "Home" at top. Serif title "Your recitation" at 30px. Meta "Nutrition in plants - 6 of 6 answered - Friday" at 13px muted. Summary at 16px: "Four questions complete. Two need one more pass. 84% of the words."
+Six stacked rows, partial first: a 28px numbered circle (jade complete or mustard partial) with the number inside, the question in 16px ink, a 13px status word "Complete" in jade or "One more pass" in mustard, a percentage label right-aligned, and a 44px disclosure. One row is open, showing two labelled blocks: "You said" with a transcript, and "The answer" with the model, kept separate. Under them "Words 7 of 10 - Key points 2 of 3 - 69%".
 Full-width marigold "Practise the two pending questions". A text link "Back to home" and a muted line "Your teacher can read this report."
 No ring badge, no score out of six, no XP, no second gold.
 ```
@@ -1409,19 +1421,25 @@ No answer text, no teacher name, no chat bubbles, no gold button.
 **Nutrition in plants.** Class 7 Science, CBSE, prose, six questions, about six minutes.
 Summary: `How plants make their own food, and how some plants trap insects.`
 
-| # | Question | Key points |
-|---|---|---|
-| 1 | What is photosynthesis? | sunlight, water, carbon dioxide, chlorophyll, makes food |
-| 2 | Where does a plant get water and minerals from? | roots, soil, water |
-| 3 | What is chlorophyll? | green, in the leaf, catches sunlight |
-| 4 | What are stomata and what do they do? | tiny pores, underside of the leaf, carbon dioxide in, oxygen out |
-| 5 | How does a pitcher plant get its food? | insects, slippery trap, digestive juice, poor soil |
-| 6 | Why do farmers add manure to the soil? | nutrients, better soil, growth |
+| # | Question | Expected answer (graded in order) | Key points |
+|---|---|---|---|
+| 1 | What is photosynthesis? | Photosynthesis is how a green plant makes its own food using sunlight, water and carbon dioxide. | sunlight, water, carbon dioxide, chlorophyll, makes food |
+| 2 | Where does a plant get water and minerals from? | A plant gets water and minerals from the soil through its roots. | roots, soil, water |
+| 3 | What is chlorophyll? | Chlorophyll is the green pigment in leaves that captures sunlight. | green, in the leaf, catches sunlight |
+| 4 | What are stomata and what do they do? | Stomata are tiny pores on the underside of a leaf; carbon dioxide goes in and oxygen comes out. | tiny pores, underside of the leaf, carbon dioxide in, oxygen out |
+| 5 | How does a pitcher plant get its food? | A pitcher plant traps insects in a slippery cup and digests them because the soil is poor. | insects, slippery trap, digestive juice, poor soil |
+| 6 | Why do farmers add manure to the soil? | Farmers add manure to the soil to give plants nutrients and help them grow. | nutrients, better soil, growth |
 
-**Partial sample, question 1.** The child says: `Plants make food with sunlight and water.`
-Landed: `sunlight`, `water`. Missing: `carbon dioxide`, `chlorophyll`.
-Model: `Photosynthesis is how a green plant makes its own food. The leaves take in sunlight, water
-and carbon dioxide, and chlorophyll in the leaf turns them into food.`
+**Partial sample, question 3.** Expected is 10 words. The child says:
+`Chlorophyll is the green pigment in leaves.`
+
+- Matched prefix: 7 of 10 words. Next: `that captures`.
+- Word score: 70%. Key points: `green` yes, `in the leaf` yes, `catches sunlight` no = 2 of 3.
+- Coverage: `0.6 x 70 + 0.4 x 67 = 69%` -> mustard, `One more pass`.
+- The child sees the first 7 words jade, `that captures` underlined, `sunlight` muted and dashed.
+
+**Report sample:** 6 of 6 answered, 4 complete, 2 need one more pass, 84% of words. The two
+partial rows (Q1 and Q5) are shown first, then the complete rows Q2, Q3, Q4, Q6.
 
 **Report sample:** 6 of 6 answered, 4 landed every point, 2 pending. The pending rows (Q1 and Q5)
 are shown first, then the landed rows Q2, Q3, Q4, Q6.

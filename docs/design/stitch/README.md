@@ -15,6 +15,7 @@ then use Google Stitch to generate reference UI for frontend work.
 | `stitch-global.md` | Product context, tokens, the global prompt, cross-surface screens, the full screen matrix, and how to use Stitch |
 | `student-screens.md` | S1-S6 plus in-context doubts, the private doubt list, and the 17 student screens |
 | `teacher-screens.md` | T1-T6 plus upload, review, chapter editor, assign, student/session review, doubt board, and the later admin surface |
+| `screen-map.md` | Every journey stage to its screen ID and Stitch frame, so a missing screen is visible |
 
 ## The UX bar
 
@@ -25,10 +26,14 @@ Every generated screen is judged against this list:
 3. Real copy in Indian classroom English. No filler, no praise, no Lorem ipsum.
 4. Loading, empty, error, disabled, focus, 320px, reduced motion, 200% text.
 5. The next action is above the fold at 390x844.
-6. The screen survives grayscale; colour never carries meaning alone.
-7. The swap test: replace the logo and it still looks like MySenpai.
-8. No emoji, gradients, glass, blobs, decorative illustration, or copied
-   Duolingo screens.
+6. Alignment: one 20px gutter, one left edge per card, full-width card buttons,
+   optically centred circles, fixed right columns for status.
+7. The screen survives grayscale; colour never carries meaning alone. Coverage
+   is always number + percentage + status word.
+8. The mic is one toggle with a state colour; there is no separate stop control.
+9. The swap test: replace the logo and it still looks like MySenpai.
+10. No emoji, gradients, glass, blobs, decorative illustration, or copied
+    Duolingo screens.
 
 ## Canonical decisions
 
@@ -39,6 +44,10 @@ These are already decided; the prompts should not reopen them:
   language without fillers.
 - The streak is a **seven-day strip**, not a diya.
 - Completion is a **held card**, not a leaf or confetti.
+- Grading is **ordered words plus key points, 60/40**. Completion needs 100% of
+  the required words in order. Exact words only: `CO2` does not match `carbon
+  dioxide`.
+- The question rail is **numbered**: jade 100%, mustard 50-99%, brick 0-49%.
 - Doubts are **tutor-first**: Tara answers from the current question, model
   answer, key points, and chapter source. `Send to my teacher` is the gold only
   when Tara cannot ground the answer. The teacher can pin an anonymized
@@ -61,10 +70,20 @@ These are already decided; the prompts should not reopen them:
 5. Generate login/join, upload, and the doubt screens.
 6. Generate the teacher flow: studio, create class, class detail, upload,
    review, chapter editor, assign, student/session, doubt board.
-7. Generate the cross-surface screens: login, signup, join, expired code,
-   account, 404, offline, loading, error.
+7. Generate the cross-surface screens: signup, expired code, account, 404,
+   offline, loading, error. X-01 and X-03 reuse A1 and A2.
 8. Leave the admin console, chat, payments, parent dashboard, and leaderboard
    out of the pilot.
+
+Coverage: 17 student frames + 12 teacher frames + 7 unique cross-surface
+frames = **36 unique screens**. X-01 and X-03 are the same frames as A1 and A2.
+`screen-map.md` is the checklist. All 36 frames are generated in the shared
+Stitch project as of 9 Dec 2026.
+
+The generated frames are references, not production code. The invariants that
+must survive implementation are in `screen-map.md`: one 20px alignment grid, one
+marigold action, a numbered coverage rail, the ordered-word strip, and one mic
+toggle with no separate stop control.
 
 ## How to use with Stitch
 

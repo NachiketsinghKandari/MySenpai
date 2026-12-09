@@ -149,12 +149,14 @@ proximity, not a border per row.
 ### 2.9 Chips and the week strip
 
 - Chip: 999px, 1px border, 12px/700, 5px 10px padding, transparent fill.
-  Landed: `progress` text, progress at 40% border. Pending: `error` text, error
-  at 40% border. Chips label answer points only, never filters or categories.
+  Complete: `progress` text, progress at 40% border. One more pass: `partial`
+  text, partial at 40% border. Low coverage: `error` text, error at 40% border.
+  Chips label answer points only, never filters or categories.
 - Week strip: seven 30px circles, Mon–Sun, 12px/700 letters inside. A lit day is
-  marigold fill with ink letter; a rest day is a 1px line and muted letter. Label
-  to the right, 12px muted, two lines max: "3 weeks / in a row". This is the
-  streak object; there is no flame, no diya, no leaf.
+  jade `#2F6B4F` fill with paper letter; a rest day is a 1px line and muted
+  letter. Marigold is never used here: it is the action, not progress. Label to
+  the right, 12px muted, two lines max: "3 weeks / in a row". This is the streak
+  object; there is no flame, no diya, no leaf.
 
 ### 2.10 Icons
 
@@ -207,7 +209,84 @@ muted audio, and a slow 3G connection. No horizontal scroll at 320.
 | Diya, Daily Leaf, leaf metaphor | Retired by the product brief. The week strip and the held completion card replace them. |
 | Old muted `#5E5A50` on old paper | Was 3.7:1. New paper lifts it to 6.0:1, so 12–14px muted text is legal. |
 | Nunito, one family, uppercase controls | Half adopted: Nunito carries body and controls, the serif carries voice, and controls stay sentence case. |
-| Gold as tint or border | Removed. Gold is the primary fill and the lit day only. |
+| Gold as tint or border | Removed. Gold is the primary fill only. The lit day is jade. |
+
+### 2.14 Numbered coverage rail
+
+The rail is the chapter's question map. It appears on the question card, the
+completion card, the session report, and the teacher's student and session
+detail. The circle holds the **question number**; the percentage sits beside the
+rail, so no circle carries two numbers.
+
+| State | Circle fill | Number | Meaning |
+|---|---|---|---|
+| Complete | jade `#2F6B4F` | paper `#FFFDF7` | 100% of required words, in order |
+| Partial | mustard `#C98A00` | ink `#1C1B18` | 50–99% |
+| Low or none | brick `#B3402E` | paper `#FFFDF7` | 0–49% |
+| Current | its coverage fill, plus a 2px jade ring | ink or paper for contrast | the question on screen; paper fill only if unattempted |
+| Unasked | paper `#FFFDF7` | ink | 1px `line` hairline, no percentage yet |
+
+- Rail label, one line under the rail: `Question 3 of 6 · 77%` while answering;
+  `4 of 6 complete · 72% of words` on a summary.
+- Coverage colour is status, never action. Never put mustard, jade, or brick on a
+  button. The action stays marigold `#F2B134`.
+- Colour is always paired with the number, the percentage, and the status word
+  (`Complete`, `One more pass`, `Full pass`). Nothing relies on colour alone.
+- More than six questions: the rail scrolls horizontally **inside its card**.
+  The page never scrolls sideways.
+- The same rail appears at 24px on a question card, 28px on completion, and 32px
+  in the report and teacher surfaces.
+
+### 2.15 Grading, in one place
+
+The score is dual and ordered.
+
+```text
+required words  = every word except fillers (um, uh, yeah, hmm)
+word_score      = matched required words in order / required words
+key_score       = covered key points / total key points
+coverage        = 0.6 x word_score + 0.4 x key_score
+```
+
+- **Exact:** `carbon dioxide` counts; `CO2` does not. No stemming: `current` is
+  not `currently`. Only an authored variant list per word may accept a synonym.
+- **Ordered:** out-of-order words are ignored and the matched prefix stays. Only
+  the next expected word advances. The child continues from the overlap after a
+  nudge.
+- **Complete** requires 100% of the required words in order. Key points lift a
+  partial answer; they never replace the exact words.
+- **50–99%** is `One more pass`; **0–49%** is `Full pass`; **100%** is `Complete`.
+- The child sees a sentence strip: spoken words jade, remaining words muted with
+  a dashed underline, the next two to four words underlined, and one line such
+  as `You have 7 of 10 words. Next: "that captures".` No idea chips, no "two of
+  three", no score.
+- The report and teacher surfaces show the breakdown:
+  `Words 7 of 10 · Key points 2 of 3 · 69%`.
+
+### 2.16 The mic button
+
+The mic is one control that toggles itself. There is no separate stop button, no
+stop square beside it, and no "Tap to stop" label that reads as a second action.
+Tapping the orb while it is listening stops the turn; tapping it again starts a
+new one. The glyph changes inside the same 72px orb.
+
+| State | Orb | Glyph | Label |
+|---|---|---|---|
+| Idle | surface `#FFFDF7`, 1.5px ink ring | mic | `Tap to answer` |
+| Listening | brick `#B3402E` fill, live 5-bar waveform inside | stop square | `Listening` |
+| Checking | paper-deep `#EFE5D2`, no ring | ellipsis | `Checking your answer…` |
+| Tara speaking | surface, 2px jade ring | speaker | `Tara is reading` |
+| Mic off | surface, 1.5px brick ring | mic-off | `Mic off`; `Type instead` becomes the quiet action |
+| Error | surface, 2px brick ring | mic | `Try again` |
+
+- The mic is never marigold. It carries its own state colour so a child can tell
+  waiting, recording, checking, and off without reading.
+- The waveform animates only while listening. Reduced motion uses static bars
+  and keeps the text state.
+- The orb is 72px with a 44px minimum target area. The label sits directly under
+  it on the same centre line.
+- The app bar has one 44px sound toggle; it is not a second mic and never
+  controls recording.
 
 ---
 
@@ -231,8 +310,8 @@ no glow, no blobs, no doodles, no 3D, no texture, no emoji.
 
 Colour, use only these: paper #F6EFDF, paper-deep #EFE5D2, surface #FFFDF7,
 ink #1C1B18, ink-soft #3E3A33, muted #5E5A50, action #F2B134, action-ink
-#1C1B18, action-text #7A4E00, progress #2F6B4F, error #B3402E, line
-rgba(28,27,24,0.14).
+#1C1B18, action-text #7A4E00, progress #2F6B4F, partial #C98A00, error #B3402E,
+line rgba(28,27,24,0.14).
 
 Type: serif for headings, chapter titles, the question, and numbers (Iowan
 Old Style / Palatino / Georgia). Nunito for body, labels and controls, then
@@ -243,7 +322,17 @@ Rules:
 - ONE primary action: marigold fill, ink label, 13px radius, 48px tall, 3px
   #7A4E00 ledge. Other actions are a quiet bordered button or an ink text
   link. Never two gold buttons, never two links to the same place.
-- Gold is a fill, not text, not a border, not a tint, not a glow.
+- Gold is a fill, not text, not a border, not a tint, not a glow. Gold is never
+  coverage and never the mic.
+- The question rail is numbered. Complete is jade, 50–99% is mustard, 0–49% is
+  brick, unasked is paper with a hairline, and the current question keeps a 2px
+  jade ring. Show the percentage beside the rail, never inside the circle.
+- The mic is one toggle: idle surface, listening brick with the waveform and a
+  stop glyph inside the same orb, checking paper-deep, Tara speaking jade ring,
+  off brick hairline, error brick ring. No separate stop control.
+- Ordered-word grading is the child-facing truth: spoken words jade, remaining
+  words muted and dashed, the next words underlined, one line "You have 7 of 10
+  words. Next: "that captures"."
 - One paper card per section: surface fill, 1px line, 20px radius, one soft
   shadow. Never a card inside a card.
 - 44px minimum targets. 20px gutter. Spacing on 4/8/12/16/24/32/48 only.
@@ -266,6 +355,10 @@ Return one screen at the requested size. Do not add sections I did not ask for.
 ---
 
 ## 4. Journey to screen matrix
+
+> The canonical, generated-frame checklist is `screen-map.md`. It uses the same
+> screen IDs as the per-surface packs (A1, H1, L2, S1, X-01). This matrix keeps
+> the older route/component view; where the two disagree, `screen-map.md` wins.
 
 Legend: **documented** = named in a journey doc and reachable in `App.tsx`;
 **state** = a state of a documented screen, not a new page; **missing** = needed

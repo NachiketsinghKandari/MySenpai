@@ -25,7 +25,7 @@ desktop layout differs, the prompt ends with a `1440:` line; run it as a second 
 ```text
 A warm paper school surface, not a SaaS dashboard and not a game.
 
-COLOUR. Paper #F6EFDF page. Surface #FFFDF7 cards. Ink #1C1B18 text. Ink-soft #3E3A33. Muted #5E5A50 metadata. Action #F2B134 as a button fill only, always with an ink #1C1B18 label. Action-text #7A4E00 for links and accent text on paper. Progress #2F6B4F for landed and done. Error #B3402E for pending, errors, and recording. Hairline rgba(28,27,24,0.14). Gold is never small text on paper, never a glow, never a gradient.
+COLOUR. Paper #F6EFDF page. Surface #FFFDF7 cards. Ink #1C1B18 text. Ink-soft #3E3A33. Muted #5E5A50 metadata. Action #F2B134 as a button fill only, always with an ink #1C1B18 label. Action-text #7A4E00 for links and accent text on paper. Progress #2F6B4F for complete and done. Partial #C98A00 for one more pass. Error #B3402E for errors, recording, and low coverage. Hairline rgba(28,27,24,0.14). Gold is never small text on paper, never a glow, never a gradient.
 
 TYPE. Serif display — Iowan Old Style, Palatino, Georgia — for screen titles and for the chapter's own quoted text (summary, question prompt). Nunito or the system sans for all controls, labels, tables, and body. Body 16px, metadata 13px, control label 15-16px semibold, tiny field label 11px tracked uppercase. No third family.
 
@@ -245,7 +245,7 @@ assigned` tag, `ActionBar`.
 - Row 1: `Meera` / `Class 7B · stuck on question 4: stomata` / `2 days ago`
 - Row 2: `Aryan` / `Class 7B · not started` / `Assigned Monday`
 - Row 3: `Ishan` / `Class 6C · ended at question 2` / `Yesterday`
-- Row 4: `Fatima` / `Class 7B · landed 6 of 6` / `Monday`
+- Row 4: `Fatima` / `Class 7B · 6 of 6 complete` / `Monday`
 - Primary: `Review Meera first`
 - Class card: `Class 7B` / `28 students · 84 of 168 questions this week · 3 open doubts` / code
   `7B-K4M2` / `Open`
@@ -275,7 +275,7 @@ Style: the SHARED STYLE BLOCK.
 Screen: Teacher Studio, working. Mobile 390×844.
 Top bar: serif "MySenpai" left, muted "Sunita Rao" right.
 Eyebrow "TEACHER STUDIO", serif headline "What the class said.", fact line 13px: "3 classes · 71 students · 12 recitations this week".
-Follow-up block: label 11px tracked "FOLLOW-UP · 4 STUDENTS". Four rows, 64px, hairline between. Row 1 on paper-deep: "Meera" bold, "Class 7B · stuck on question 4: stomata" 13px, "2 days ago" 12px muted. Row 2 "Aryan · Class 7B · not started". Row 3 "Ishan · Class 6C · ended at question 2". Row 4 "Fatima · Class 7B · landed 6 of 6" with the reason in jade.
+Follow-up block: label 11px tracked "FOLLOW-UP · 4 STUDENTS". Four rows, 64px, hairline between. Row 1 on paper-deep: "Meera" bold, "Class 7B · stuck on question 4: stomata" 13px, "2 days ago" 12px muted. Row 2 "Aryan · Class 7B · not started". Row 3 "Ishan · Class 6C · ended at question 2". Row 4 "Fatima · Class 7B · 6 of 6 complete" with the reason in jade.
 Section "Classes": three cards, name 18px serif, fact "28 students · 84 of 168 questions this week · 3 open doubts", code chip "7B-K4M2", quiet "Open".
 Section "Your chapters": three rows, one tagged "Not assigned" in brick.
 Sticky bottom bar: one marigold button "Review Meera first".
@@ -699,32 +699,33 @@ No draft button, no publish button, no illustration, no second filled button, no
 **Route** `/teacher/students/:id` · **Journey** T5 · **State** one student.
 
 **Purpose** The smallest useful answer to "how is Meera doing": her latest chapter's six questions,
-what landed, what is pending, and her own doubts. Not a report card, not a chart.
+what is complete, what needs one more pass, and her own doubts. Not a report card, not a chart.
 
 **Mobile** Back link `Class 7B`. Eyebrow class line. Serif headline 28. Facts 13px. Primary
-`Open latest recitation`. Progress card: chapter name, `4 of 6 questions`, a six-cell strip, then two
-chip rows, `Landed` in jade and `Pending` in brick. Doubts block: two cards, open then resolved.
+`Open latest recitation`. Progress card: chapter name, `4 of 6 questions`, a numbered coverage rail,
+then two chip rows, `Complete` in jade and `One more pass` in mustard. Doubts block: two cards, open then resolved.
 Sessions block: four rows, newest first.
 
 **Desktop** 720px column. Progress card and doubts side by side at 360px each under the header; the
 session list spans the full column below. No charts, no sparkline, no percentage ring.
 
-**Components** `StudioHeader`, six-cell strip, chip row, `DoubtCard` (compact), session row.
+**Components** `StudioHeader`, numbered coverage rail, chip row, `DoubtCard` (compact), session row.
 
 **Copy**
 - Eyebrow: `Class 7B · CBSE`
 - Headline: `Meera`
 - Facts: `4 recitations · last spoke 2 days ago`
 - Primary: `Open latest recitation`
-- Progress: `Nutrition in plants` / `4 of 6 questions` / `Landed: chlorophyll, guard cells` /
-  `Pending: stomata, transpiration`
-- Strip cells: `1`–`4` jade with `landed` as the accessible label, `5`–`6` brick with `pending`.
+- Progress: `Nutrition in plants` / `4 of 6 questions` / `71% of words` /
+  `Complete: chlorophyll, guard cells` / `One more pass: stomata, transpiration`
+- Rail cells: `1`–`4` jade with `complete` as the accessible label, `5`–`6` mustard with
+  `one more pass`; the percentage is a separate label.
 - Doubts: `Why do stomata close at night?` / `Nutrition in plants · Open · 2 days ago` and
   `What is transpiration?` / `Resolved · last week`
 - Sessions: `Mon 7 Dec · Nutrition in plants · 4 of 6` / `Fri 4 Dec · Nutrition in plants · 6 of 6` /
   `Wed 2 Dec · Nutrition in plants · ended at question 2`
 - Empty: `Meera has not finished a recitation yet. The first completed session will appear here with
-  what landed.`
+  what is complete.`
 
 **States**
 - Loading — headline block skeleton, then two card skeletons, `Opening the student record`.
@@ -732,9 +733,9 @@ session list spans the full column below. No charts, no sparkline, no percentage
   has none open.
 - Error — `That student did not load.` + `Try again`; back link stays.
 - Disabled — none on this screen; the primary is a navigation.
-- Focus — six-cell strip cells are not individually focusable; the progress card is one link with one
+- Focus — coverage rail cells are not individually focusable; the progress card is one link with one
   ring, so keyboard order stays short.
-- 320px — chip rows become two stacked lines, cells 36px, the doubts cards lose the chapter chip and
+- 320px — chip rows become two stacked lines, rail cells 36px, the doubts cards lose the chapter chip and
   keep the state word.
 - Reduced motion — no change; numbers and cells are static.
 - 200% text — cells grow to 44px, chip rows become bullet lines, session rows five lines each.
@@ -746,7 +747,7 @@ Style: the SHARED STYLE BLOCK.
 Screen: Student detail. Mobile 390×844.
 Back link "Class 7B". Eyebrow "Class 7B · CBSE". Serif headline "Meera". Facts 13px: "4 recitations · last spoke 2 days ago".
 Primary full width marigold: "Open latest recitation".
-Card "Nutrition in plants": serif 20px title, "4 of 6 questions" 13px. A six-cell strip, 40px cells, 6px gaps: cells 1-4 jade with ink numbers, cells 5-6 brick with ink numbers. Two chip rows: "Landed: chlorophyll, guard cells" chips jade outline, "Pending: stomata, transpiration" chips brick outline.
+Card "Nutrition in plants": serif 20px title, "4 of 6 questions" 13px. A numbered coverage rail, 40px circles, 6px gaps: 1-4 jade complete with paper numbers, 5-6 mustard one more pass with ink numbers, plus "71% of words" beside the rail. Two chip rows: "Complete: chlorophyll, guard cells" chips jade outline, "One more pass: stomata, transpiration" chips mustard outline.
 Section "Doubts · 2": card "Why do stomata close at night?" with "Nutrition in plants · Open · 2 days ago"; second card muted "What is transpiration? · Resolved · last week".
 Section "Sessions · 4": rows "Mon 7 Dec · 4 of 6", "Fri 4 Dec · 6 of 6", "Wed 2 Dec · ended at question 2".
 1440: 720px column, progress and doubts side by side 360px, sessions full width below.
@@ -759,11 +760,11 @@ No streak, no leaf, no rank, no XP, no percentage ring, no chart, no second fill
 
 **Route** `/teacher/sessions/:id` · **Journey** T6 · **State** one recitation.
 
-**Purpose** Let the teacher hear what the child actually said and see what landed. Summary first,
+**Purpose** Let the teacher hear what the child actually said and see what is complete. Summary first,
 because the teacher has 40 seconds; audio and transcript second, because that is the evidence.
 
 **Mobile** Back link `Meera`. Eyebrow with date and time. Serif headline 26 (chapter name can be
-long). Facts. Summary card: landed chips, pending chips, one next-step line. Player card: marigold
+long). Facts. Summary card: complete chips, one-more-pass chips, one next-step line. Player card: marigold
 `Play the recording`, speed chips, part chips. Transcript: one question group open, the rest folded
 `Question by question · 6`. Each turn: speaker 11px caps, time, pause tag, text 15/23, question prompt
 above in serif when present. `4 of 6` shown as words, never a ring.
@@ -771,18 +772,19 @@ above in serif when present. `4 of 6` shown as words, never a ring.
 **Desktop** Two columns: left 520px summary and player, sticky while scrolling; right 480px transcript
 with question groups. Speed chips right-aligned in the player head.
 
-**Components** `QuestionRow` (transcript), audio player, speed chip, part chip, pending chip row.
+**Components** `QuestionRow` (transcript), audio player, speed chip, part chip, one-more-pass chip row.
 
 **Copy**
 - Eyebrow: `Recitation · Mon 7 Dec, 4:12 pm`
 - Headline: `Nutrition in plants`
 - Facts: `Meera, Class 7B · 4 of 6 questions · 6 min 40 s`
-- Landed: `chlorophyll` · `guard cells`
-- Pending: `stomata` · `transpiration`
+- Complete: `chlorophyll`, `guard cells`
+- One more pass: `stomata`, `transpiration`
+- Score: `Words 34 of 48 · Key points 9 of 14 · 71%`
 - Next step: `Ask Meera when stomata close, in one sentence.`
 - Player: `Play the recording` · `1×` `1.25×` `1.5×` · `Questions 1-2 · 2:10` /
   `Questions 3-4 · 2:40` / `Questions 5-6 · 1:50`
-- Turn: `MEERA · 11:42 · 1.5 s pause` — `Stomata woh pore hain, sir, leaf ke neeche.` — `landed`
+- Turn: `MEERA · 11:42 · 1.5 s pause` — `Stomata woh pore hain, sir, leaf ke neeche.` — `in order`
 - Turn: `TUTOR · 11:48` — `Good. Now say what closes them.`
 - No audio: `No recording was saved for this session. The transcript is complete.`
 - No transcript: `No transcript was saved. The recording is still here.`
@@ -808,9 +810,9 @@ Style: the SHARED STYLE BLOCK.
 
 Screen: Session detail. Mobile 390×844.
 Back link "Meera". Eyebrow "Recitation · Mon 7 Dec, 4:12 pm". Serif headline "Nutrition in plants". Facts 13px: "Meera, Class 7B · 4 of 6 questions · 6 min 40 s".
-Block "Summary": label "LANDED" with jade outline chips "chlorophyll", "guard cells"; label "PENDING" with brick outline chips "stomata", "transpiration"; one 15px line "Next step: ask Meera when stomata close, in one sentence."
+Block "Summary": label "COMPLETE" with jade outline chips "chlorophyll", "guard cells"; label "ONE MORE PASS" with mustard outline chips "stomata", "transpiration"; a 13px line "Words 34 of 48 - Key points 9 of 14 - 71%"; one 15px line "Next step: ask Meera when stomata close, in one sentence."
 Player card: one marigold button "Play the recording", speed chips "1×", "1.25×", "1.5×" right aligned, then part chips "Questions 1-2 · 2:10", "Questions 3-4 · 2:40", "Questions 5-6 · 1:50".
-Transcript: one question group open. Turn: 11px caps "MEERA", "11:42", tag "1.5 s pause", text 15/23 "Stomata woh pore hain, sir, leaf ke neeche." with a jade "landed" tag. Next turn: "TUTOR", "11:48", "Good. Now say what closes them."
+Transcript: one question group open. Turn: 11px caps "MEERA", "11:42", tag "1.5 s pause", text 15/23 "Stomata woh pore hain, sir, leaf ke neeche." with a jade "in order" tag. Next turn: "TUTOR", "11:48", "Good. Now say what closes them."
 Below, folded rows: "Question 3 · nothing landed yet" and "Question by question · 6".
 1440: left 520px summary and player sticky, right 480px transcript.
 No waveform decoration, no gradient, no confetti, no second filled button.
