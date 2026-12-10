@@ -90,3 +90,41 @@ Priorities: **now** = next UI pass on the core loop; **later** = after the loop 
 - Latency design: a placeholder for the next line while grading, and no spinner that outlasts
   the learner's patience.
 - Per-line audio in the session report, for the learner and for the teacher.
+
+## Mobile decisions for MySenpai
+
+The phone captures change or confirm the following. Everything else in the map stands.
+
+1. **Session shell: adopt the phone lesson shell.** X top-left, a labeled progress track ("Line 2
+   of 6"), one status item (the diya), the exercise in the top-middle, and the commit or mic in the
+   bottom third. Drop the help icon, the energy pill, and the combo counter.
+2. **Commit and mic are bottom-anchored and full width.** The phone proves a 50px pill inside the
+   safe area is reachable and stable. Use it for "Check" and "Begin line"; secondary actions are
+   text buttons above or below it.
+3. **Feedback is a bottom sheet sized to the verdict.** Correct: two lines and Continue, about
+   20-25% of the screen. Close: add the one-word fix. Not yet or nothing heard: add the expected
+   line, meaning, and retry, up to 40%. Keep the line visible above the sheet.
+4. **Adopt the pass-with-correction state.** A jade sheet that says "One sound to fix" and marks
+   the syllable in gold is the mobile answer to partial credit; vermilion is reserved for "not yet".
+5. **Push-to-talk is the default turn model; composer plus transcript is the fallback.** The video
+   call's tap-to-speak / tap-to-send, with the button disabled while the tutor speaks, is the
+   clearest model. The roleplay's transcribe-edit-send is right for free response. For the report,
+   use the per-turn verdict strip plus one key takeaway (`017/11`, `018/17`).
+6. **Listening must be visible and stoppable.** The library only turns a button into a waveform.
+   MySenpai adds a "Listening" label, a level or pulse, elapsed seconds, and Stop. This confirms the
+   gap with evidence.
+7. **A timed quiet mode replaces a permanent disable.** "We'll skip speaking for 15 minutes" in
+   amber is the model; restate as "Quiet mode for 10 minutes" with a visible end time and a Type
+   fallback.
+8. **Fixed-length sessions use a labeled milestone track.** Adopt the rapid-review 5/10/20 track as
+   "1/6 ... 6/6"; keep the thin bar for open-ended practice.
+9. **Streak: object header, count, week row, month with run pills.** The diya replaces the flame and
+   the header stays paper, not orange. Two stat pills: days practised, days rested. No freezes, no
+   friend streaks, no countdowns.
+10. **Continuation surfaces: one factual resume card.** Copy the Live Activity and Dynamic Island
+    content (session name, lines remaining, elapsed time, streak) without the loss countdown. It is
+    the best mobile idea for a device picked up in short sessions.
+11. **Navigation: three tabs maximum, icon plus label.** The six-tab icon-only bar confirms that
+    labels cannot be assumed. Use Home, Practice, Progress; settings lives behind the profile gear.
+12. **Do not build the reward carousel or the eleven-screen post-lesson run.** One completion
+    screen, two numbers, review as the secondary action.
