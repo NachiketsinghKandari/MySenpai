@@ -1,0 +1,133 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M90EFNN52YHH54BMSKF0W9AY",
+    "name": "After the placement quiz",
+    "rank": 7,
+    "tier": 1,
+    "parent": null
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-lesson-summary-showing-an-animated-owl-earned-xp-accura-ae183121.webp",
+      "present": true,
+      "name": "Lesson summary showing an animated owl, earned XP, accuracy score, and navigation buttons.",
+      "alt": "Lesson summary showing an animated owl, earned XP, accuracy score, and navigation buttons.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VV5",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-complete-sm-4b496fe8.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-complete-sm-4b496fe8.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-modal-scorecard-grid-showing-correct-and-incorrect-ques-7c36a989.webp",
+      "present": true,
+      "name": "Modal scorecard grid showing correct and incorrect question review tiles.",
+      "alt": "Modal scorecard grid showing correct and incorrect question review tiles.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VVG",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-scorecard-sm-f8188678.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-scorecard-sm-f8188678.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-language-score-unlocked-announcement-with-a-korean-flag-44fbbff2.webp",
+      "present": true,
+      "name": "Language score unlocked announcement with a Korean flag badge and mascot illustration.",
+      "alt": "Language score unlocked announcement with a Korean flag badge and mascot illustration.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VV7",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-score-sm-9835ef69.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-score-sm-9835ef69.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-course-score-progress-bar-explaining-connection-to-real-ad7aa7f3.webp",
+      "present": true,
+      "name": "Course score progress bar explaining connection to real-life skills.",
+      "alt": "Course score progress bar explaining connection to real-life skills.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VV8",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-score-connects-sm-1be55d3b.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-score-connects-sm-1be55d3b.webp"
+    },
+    {
+      "order": 5,
+      "file": "05-one-day-streak-confirmation-with-a-flame-icon-and-a-wee-a9eca1f5.webp",
+      "present": true,
+      "name": "One-day streak confirmation with a flame icon and a weekly day-tracker calendar.",
+      "alt": "One-day streak confirmation with a flame icon and a weekly day-tracker calendar.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VV9",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-streak1-sm-691ca5d1.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-streak1-sm-691ca5d1.webp"
+    },
+    {
+      "order": 6,
+      "file": "06-streak-goal-selection-list-with-options-ranging-from-7-0b615720.webp",
+      "present": true,
+      "name": "Streak goal selection list with options ranging from 7 to 50 days.",
+      "alt": "Streak goal selection list with options ranging from 7 to 50 days.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VVA",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-streakgoal-sm-5ef8be10.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-streakgoal-sm-5ef8be10.webp"
+    },
+    {
+      "order": 7,
+      "file": "07-selected-7-day-streak-goal-option-with-a-motivational-s-38a37711.webp",
+      "present": true,
+      "name": "Selected 7-day streak goal option with a motivational speech bubble and continue button.",
+      "alt": "Selected 7-day streak goal option with a motivational speech bubble and continue button.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VVB",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-streakgoal-picked-sm-84bc5622.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-streakgoal-picked-sm-84bc5622.webp"
+    },
+    {
+      "order": 8,
+      "file": "08-daily-quests-completion-notification-with-an-xp-progres-e67ed315.webp",
+      "present": true,
+      "name": "Daily quests completion notification with an XP progress bar and action buttons.",
+      "alt": "Daily quests completion notification with an XP progress bar and action buttons.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VVC",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-quests-done-sm-faa0e2b8.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-quests-done-sm-faa0e2b8.webp"
+    },
+    {
+      "order": 9,
+      "file": "09-gems-reward-modal-with-an-open-treasure-chest-graphic-a-949b5169.webp",
+      "present": true,
+      "name": "Gems reward modal with an open treasure chest graphic and continue buttons.",
+      "alt": "Gems reward modal with an open treasure chest graphic and continue buttons.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VVD",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-gems-sm-0819fc70.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-gems-sm-0819fc70.webp"
+    },
+    {
+      "order": 10,
+      "file": "10-mascot-owl-showing-recommended-level-section-placement-2d8030ad.webp",
+      "present": true,
+      "name": "Mascot owl showing recommended level section placement in a speech bubble.",
+      "alt": "Mascot owl showing recommended level section placement in a speech bubble.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VVE",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-right-level-sm-a40bbdb7.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-right-level-sm-a40bbdb7.webp"
+    }
+  ]
+}

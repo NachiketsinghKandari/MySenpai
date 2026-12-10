@@ -1,0 +1,109 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M6B63YSJEAPWJ5DW5JWCG6J6",
+    "name": "Creating a profile",
+    "rank": 8,
+    "tier": 1,
+    "parent": "Onboarding"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-account-registration-prompt-with-owl-mascot-holding-a-p-38b5c420.webp",
+      "present": true,
+      "name": "Account registration prompt with owl mascot holding a phone and action buttons.",
+      "alt": "Account registration prompt with owl mascot holding a phone and action buttons.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VVF",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-create-profile-sm-974841a2.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-create-profile-sm-974841a2.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-age-entry-form-with-an-empty-text-field-and-terms-agree-8f836370.webp",
+      "present": true,
+      "name": "Age entry form with an empty text field and terms agreement note.",
+      "alt": "Age entry form with an empty text field and terms agreement note.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VVH",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-age-sm-cbeaa694.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-age-sm-cbeaa694.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-age-entry-form-with-25-entered-and-an-enabled-next-butt-c92707c7.webp",
+      "present": true,
+      "name": "Age entry form with 25 entered and an enabled Next button.",
+      "alt": "Age entry form with 25 entered and an enabled Next button.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VVJ",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-age-typed-sm-629b6937.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-age-typed-sm-629b6937.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-account-registration-form-with-name-email-and-password-69162e90.webp",
+      "present": true,
+      "name": "Account registration form with name, email, and password fields.",
+      "alt": "Account registration form with name, email, and password fields.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VVK",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-email-form-sm-ad094731.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-email-form-sm-ad094731.webp"
+    },
+    {
+      "order": 5,
+      "file": "05-profile-creation-form-filled-with-a-name-blurred-email-8f4349b9.webp",
+      "present": true,
+      "name": "Profile creation form filled with a name, blurred email and masked password.",
+      "alt": "Profile creation form filled with a name, blurred email and masked password.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VVM",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pp4s665wryjfp4jsbc-sm-16c66f25.webp",
+      "sourceFile": "pp4s665wryjfp4jsbc-sm-16c66f25.webp"
+    },
+    {
+      "order": 6,
+      "file": "06-profile-creation-form-with-the-password-revealed-as-pla-cdbe5cbd.webp",
+      "present": true,
+      "name": "Profile creation form with the password revealed as plain text via the eye toggle.",
+      "alt": "Profile creation form with the password revealed as plain text via the eye toggle.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VVN",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pp88vrrp9s7b38yggc-sm-ea153438.webp",
+      "sourceFile": "pp88vrrp9s7b38yggc-sm-ea153438.webp"
+    },
+    {
+      "order": 7,
+      "file": "07-profile-creation-form-submitting-with-loading-dots-insi-5bb98f3d.webp",
+      "present": true,
+      "name": "Profile creation form submitting, with loading dots inside the Create Account button.",
+      "alt": "Profile creation form submitting, with loading dots inside the Create Account button.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VVP",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppxmeh8mwv3vtf303x-sm-c23f5d47.webp",
+      "sourceFile": "ppxmeh8mwv3vtf303x-sm-c23f5d47.webp"
+    },
+    {
+      "order": 8,
+      "file": "08-home-learning-dashboard-with-a-course-path-map-and-side-9c1c189c.webp",
+      "present": true,
+      "name": "Home learning dashboard with a course path map and sidebar widgets.",
+      "alt": "Home learning dashboard with a course path map and sidebar widgets.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VVQ",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-learn-sm-aaeb43d0.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-learn-sm-aaeb43d0.webp"
+    }
+  ]
+}

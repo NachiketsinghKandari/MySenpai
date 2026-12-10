@@ -1,0 +1,61 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M6B63YSJEAPWJ5DW5JWCG6K9",
+    "name": "Updating payment method",
+    "rank": 71,
+    "tier": 3,
+    "parent": "Settings"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-subscription-benefits-with-current-plan-next-payment-da-25422d28.webp",
+      "present": true,
+      "name": "Subscription benefits with current plan, next payment date, cancel plan and update payment method links.",
+      "alt": "Subscription benefits with current plan, next payment date, cancel plan and update payment method links.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA6E",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pp98jk9zm5bzv92xht-sm-57789fe0.webp",
+      "sourceFile": "pp98jk9zm5bzv92xht-sm-57789fe0.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-update-payment-method-dialog-with-empty-card-number-exp-d40757be.webp",
+      "present": true,
+      "name": "Update payment method dialog with empty card number, expiry, CVC, country and zip code fields.",
+      "alt": "Update payment method dialog with empty card number, expiry, CVC, country and zip code fields.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA77",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppvzyvqa5xd5r03zwb-sm-143a9a1b.webp",
+      "sourceFile": "ppvzyvqa5xd5r03zwb-sm-143a9a1b.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-update-payment-method-dialog-with-new-visa-card-details-c9bd324a.webp",
+      "present": true,
+      "name": "Update payment method dialog with new Visa card details filled in and an update button.",
+      "alt": "Update payment method dialog with new Visa card details filled in and an update button.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA78",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppjn17mfyxk690659d-sm-b44e815b.webp",
+      "sourceFile": "ppjn17mfyxk690659d-sm-b44e815b.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-subscription-settings-showing-benefits-next-payment-amo-4517f786.webp",
+      "present": true,
+      "name": "Subscription settings showing benefits, next payment amount and the updated Visa card ending in 3800.",
+      "alt": "Subscription settings showing benefits, next payment amount and the updated Visa card ending in 3800.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA79",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppk20b8p9b2v07m4vw-sm-45812ec9.webp",
+      "sourceFile": "ppk20b8p9b2v07m4vw-sm-45812ec9.webp"
+    }
+  ]
+}

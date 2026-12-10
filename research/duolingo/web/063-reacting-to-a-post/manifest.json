@@ -1,0 +1,49 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M6B63YSJEAPWJ5DW5JWCG6JM",
+    "name": "Reacting to a post",
+    "rank": 63,
+    "tier": 3,
+    "parent": "Profile"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-profile-with-avatar-stats-and-a-friend-activity-feed-wi-bcb24275.webp",
+      "present": true,
+      "name": "Profile with avatar, stats and a friend activity feed with celebrate buttons next to a following list.",
+      "alt": "Profile with avatar, stats and a friend activity feed with celebrate buttons next to a following list.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETAM",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppkr0zemwzqsesb4gg-sm-93b0db8d.webp",
+      "sourceFile": "ppkr0zemwzqsesb4gg-sm-93b0db8d.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-profile-page-with-an-emoji-reaction-picker-open-above-a-4e336c80.webp",
+      "present": true,
+      "name": "Profile page with an emoji reaction picker open above a friend's badge update in the sidebar feed.",
+      "alt": "Profile page with an emoji reaction picker open above a friend's badge update in the sidebar feed.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETBF",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppay432s4v53j0en4h-sm-8d232bb8.webp",
+      "sourceFile": "ppay432s4v53j0en4h-sm-8d232bb8.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-profile-page-with-a-friends-badge-update-marked-high-fi-71d6aec7.webp",
+      "present": true,
+      "name": "Profile page with a friend's badge update marked High Fived in the sidebar activity feed.",
+      "alt": "Profile page with a friend's badge update marked High Fived in the sidebar activity feed.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETBG",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppj20kzc4gha66jjvc-sm-5d8e3f82.webp",
+      "sourceFile": "ppj20kzc4gha66jjvc-sm-5d8e3f82.webp"
+    }
+  ]
+}

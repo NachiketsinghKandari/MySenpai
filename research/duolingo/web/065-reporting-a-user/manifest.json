@@ -1,0 +1,73 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M6B63YSJEAPWJ5DW5JWCG6KH",
+    "name": "Reporting a user",
+    "rank": 65,
+    "tier": 3,
+    "parent": "User profile"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-public-profile-page-showing-the-user-as-followed-with-a-3fb866c2.webp",
+      "present": true,
+      "name": "Public profile page showing the user as followed with a following status button.",
+      "alt": "Public profile page showing the user as followed with a following status button.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETB5",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppvt6bhxg5g3jjmxce-sm-88c789f7.webp",
+      "sourceFile": "ppvt6bhxg5g3jjmxce-sm-88c789f7.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-report-user-dialog-with-an-empty-reason-dropdown-and-a-63581a71.webp",
+      "present": true,
+      "name": "Report user dialog with an empty reason dropdown and a disabled report button over a profile page.",
+      "alt": "Report user dialog with an empty reason dropdown and a disabled report button over a profile page.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETB6",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppzkjh6e1kh80a7ykp-sm-a03440e0.webp",
+      "sourceFile": "ppzkjh6e1kh80a7ykp-sm-a03440e0.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-report-user-dialog-with-something-else-chosen-as-the-re-45970115.webp",
+      "present": true,
+      "name": "Report user dialog with \"Something else\" chosen as the reason and an active report button.",
+      "alt": "Report user dialog with \"Something else\" chosen as the reason and an active report button.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETB7",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppjk9xwq2r4jxw1wkj-sm-4380c8f7.webp",
+      "sourceFile": "ppjk9xwq2r4jxw1wkj-sm-4380c8f7.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-report-user-dialog-with-the-report-button-showing-loadi-e4ed2310.webp",
+      "present": true,
+      "name": "Report user dialog with the report button showing loading dots while the report is sent.",
+      "alt": "Report user dialog with the report button showing loading dots while the report is sent.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETB8",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppm6ys6fwfts0jxtsn-sm-477f611c.webp",
+      "sourceFile": "ppm6ys6fwfts0jxtsn-sm-477f611c.webp"
+    },
+    {
+      "order": 5,
+      "file": "05-learner-profile-with-an-avatar-banner-follow-status-sta-95c7b163.webp",
+      "present": true,
+      "name": "Learner profile with an avatar banner, follow status, stat cards, weekly XP chart and following list.",
+      "alt": "Learner profile with an avatar banner, follow status, stat cards, weekly XP chart and following list.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETB9",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppf2ebvbxyj6za2e7f-sm-d4f366b6.webp",
+      "sourceFile": "ppf2ebvbxyj6za2e7f-sm-d4f366b6.webp"
+    }
+  ]
+}

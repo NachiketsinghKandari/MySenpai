@@ -1,0 +1,37 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M6B63YSJEAPWJ5DW5JWCG6JK",
+    "name": "Following list",
+    "rank": 58,
+    "tier": 2,
+    "parent": "Profile"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-profile-with-avatar-stats-and-a-friend-activity-feed-wi-bcb24275.webp",
+      "present": true,
+      "name": "Profile with avatar, stats and a friend activity feed with celebrate buttons next to a following list.",
+      "alt": "Profile with avatar, stats and a friend activity feed with celebrate buttons next to a following list.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETAM",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppkr0zemwzqsesb4gg-sm-93b0db8d.webp",
+      "sourceFile": "ppkr0zemwzqsesb4gg-sm-93b0db8d.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-profile-page-with-a-dialog-listing-followed-users-and-t-f27a3480.webp",
+      "present": true,
+      "name": "Profile page with a dialog listing followed users and their XP, with Following and Followers tabs.",
+      "alt": "Profile page with a dialog listing followed users and their XP, with Following and Followers tabs.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETBE",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppmr024cafwec4veh3-sm-b04afda3.webp",
+      "sourceFile": "ppmr024cafwec4veh3-sm-b04afda3.webp"
+    }
+  ]
+}

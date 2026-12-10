@@ -1,0 +1,61 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M6B63YSJEAPWJ5DW5JWCG6HT",
+    "name": "Quests",
+    "rank": 31,
+    "tier": 1,
+    "parent": null
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-home-learning-dashboard-with-a-course-path-map-and-side-9c1c189c.webp",
+      "present": true,
+      "name": "Home learning dashboard with a course path map and sidebar widgets.",
+      "alt": "Home learning dashboard with a course path map and sidebar widgets.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VVQ",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-learn-sm-aaeb43d0.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-learn-sm-aaeb43d0.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-quests-dashboard-displaying-daily-quest-progress-and-mo-ba0ac272.webp",
+      "present": true,
+      "name": "Quests dashboard displaying daily quest progress and monthly challenge details.",
+      "alt": "Quests dashboard displaying daily quest progress and monthly challenge details.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETAB",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-n-quests-sm-0491b664.webp",
+      "sourceFile": "pixlpin-2026-12-04-n-quests-sm-0491b664.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-purple-dialog-over-the-quests-page-announcing-a-monthly-c681fdeb.webp",
+      "present": true,
+      "name": "Purple dialog over the quests page announcing a monthly challenge to earn an exclusive badge.",
+      "alt": "Purple dialog over the quests page announcing a monthly challenge to earn an exclusive badge.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETAC",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pp4y1jqp43cnet250k-sm-d153af5f.webp",
+      "sourceFile": "pp4y1jqp43cnet250k-sm-d153af5f.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-quests-page-with-a-monthly-challenge-progress-card-and-b3ceb46e.webp",
+      "present": true,
+      "name": "Quests page with a monthly challenge progress card and three daily quests with yellow progress bars.",
+      "alt": "Quests page with a monthly challenge progress card and three daily quests with yellow progress bars.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETAD",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppef5j0k2ayan5hdt5-sm-3216af6b.webp",
+      "sourceFile": "ppef5j0k2ayan5hdt5-sm-3216af6b.webp"
+    }
+  ]
+}

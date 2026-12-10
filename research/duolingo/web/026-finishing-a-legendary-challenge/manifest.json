@@ -1,0 +1,85 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M90EFNW8FYVRWWZKWYCJQDKK",
+    "name": "Finishing a Legendary challenge",
+    "rank": 26,
+    "tier": 1,
+    "parent": null
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-word-tile-translation-exercise-prompting-to-write-an-en-f8010924.webp",
+      "present": true,
+      "name": "Word tile translation exercise prompting to write an English phrase in Korean.",
+      "alt": "Word tile translation exercise prompting to write an English phrase in Korean.",
+      "screenId": "01M90EDSMS4KVTDB42GZBX1RNT",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-lg-bank-full-sm-aa844cfb.webp",
+      "sourceFile": "pixlpin-2026-12-04-lg-bank-full-sm-aa844cfb.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-completed-question-screen-showing-a-green-success-foote-c32b75fd.webp",
+      "present": true,
+      "name": "Completed question screen showing a green success footer banner with feedback and report options.",
+      "alt": "Completed question screen showing a green success footer banner with feedback and report options.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VWT",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-lg-bank-right-sm-2743ece2.webp",
+      "sourceFile": "pixlpin-2026-12-04-lg-bank-right-sm-2743ece2.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-checkpoint-reward-message-showing-an-owl-mascot-holding-067d6788.webp",
+      "present": true,
+      "name": "Checkpoint reward message showing an owl mascot holding a trophy with XP awarded.",
+      "alt": "Checkpoint reward message showing an owl mascot holding a trophy with XP awarded.",
+      "screenId": "01M90EDSMS4KVTDB42GZBX1RNV",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-lg-halfway-sm-8e40d32f.webp",
+      "sourceFile": "pixlpin-2026-12-04-lg-halfway-sm-8e40d32f.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-challenge-completion-summary-screen-displaying-total-xp-c8652e1f.webp",
+      "present": true,
+      "name": "Challenge completion summary screen displaying total XP earned, accuracy score, and a dancing mascot.",
+      "alt": "Challenge completion summary screen displaying total XP earned, accuracy score, and a dancing mascot.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VWV",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-lg-complete-sm-82421c1c.webp",
+      "sourceFile": "pixlpin-2026-12-04-lg-complete-sm-82421c1c.webp"
+    },
+    {
+      "order": 5,
+      "file": "05-celebration-screen-with-an-owl-mascot-after-earning-leg-1699c87b.webp",
+      "present": true,
+      "name": "Celebration screen with an owl mascot after earning Legendary status on a level.",
+      "alt": "Celebration screen with an owl mascot after earning Legendary status on a level.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VWY",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-lg-earned-sm-e01a17cf.webp",
+      "sourceFile": "pixlpin-2026-12-04-lg-earned-sm-e01a17cf.webp"
+    },
+    {
+      "order": 6,
+      "file": "06-learning-path-overview-showing-completed-lesson-nodes-a-eec85ec9.webp",
+      "present": true,
+      "name": "Learning path overview showing completed lesson nodes and a sidebar with user stats.",
+      "alt": "Learning path overview showing completed lesson nodes and a sidebar with user stats.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VWZ",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-lg-after-sm-aeacd60b.webp",
+      "sourceFile": "pixlpin-2026-12-04-lg-after-sm-aeacd60b.webp"
+    }
+  ]
+}

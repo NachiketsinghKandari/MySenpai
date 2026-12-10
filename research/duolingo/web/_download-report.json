@@ -1,0 +1,500 @@
+{
+  "platform": "web",
+  "downloaded": 471,
+  "skipped": 0,
+  "failed": [],
+  "flows": [
+    {
+      "rank": 1,
+      "name": "Onboarding",
+      "dir": "001-onboarding",
+      "screens": 13
+    },
+    {
+      "rank": 2,
+      "name": "Picking a course",
+      "dir": "002-picking-a-course",
+      "screens": 2
+    },
+    {
+      "rank": 3,
+      "name": "Answering the welcome questions",
+      "dir": "003-answering-the-welcome-questions",
+      "screens": 10
+    },
+    {
+      "rank": 4,
+      "name": "Finding your level",
+      "dir": "004-finding-your-level",
+      "screens": 3
+    },
+    {
+      "rank": 5,
+      "name": "Placement quiz questions",
+      "dir": "005-placement-quiz-questions",
+      "screens": 10
+    },
+    {
+      "rank": 6,
+      "name": "Placement quiz pairs and typing",
+      "dir": "006-placement-quiz-pairs-and-typing",
+      "screens": 10
+    },
+    {
+      "rank": 7,
+      "name": "After the placement quiz",
+      "dir": "007-after-the-placement-quiz",
+      "screens": 10
+    },
+    {
+      "rank": 8,
+      "name": "Creating a profile",
+      "dir": "008-creating-a-profile",
+      "screens": 8
+    },
+    {
+      "rank": 9,
+      "name": "Creating a profile",
+      "dir": "009-creating-a-profile",
+      "screens": 8
+    },
+    {
+      "rank": 10,
+      "name": "Learn",
+      "dir": "010-learn",
+      "screens": 3
+    },
+    {
+      "rank": 11,
+      "name": "Learn page menus",
+      "dir": "011-learn-page-menus",
+      "screens": 6
+    },
+    {
+      "rank": 12,
+      "name": "Guidebook",
+      "dir": "012-guidebook",
+      "screens": 3
+    },
+    {
+      "rank": 13,
+      "name": "Guidebook and sections",
+      "dir": "013-guidebook-and-sections",
+      "screens": 3
+    },
+    {
+      "rank": 14,
+      "name": "Section detail",
+      "dir": "014-section-detail",
+      "screens": 4
+    },
+    {
+      "rank": 15,
+      "name": "Starting a lesson and reporting a question",
+      "dir": "015-starting-a-lesson-and-reporting-a-question",
+      "screens": 9
+    },
+    {
+      "rank": 16,
+      "name": "Completing a lesson",
+      "dir": "016-completing-a-lesson",
+      "screens": 19
+    },
+    {
+      "rank": 17,
+      "name": "Completing a quiz",
+      "dir": "017-completing-a-quiz",
+      "screens": 25
+    },
+    {
+      "rank": 18,
+      "name": "Review a lesson",
+      "dir": "018-review-a-lesson",
+      "screens": 2
+    },
+    {
+      "rank": 19,
+      "name": "Finishing a lesson",
+      "dir": "019-finishing-a-lesson",
+      "screens": 6
+    },
+    {
+      "rank": 20,
+      "name": "Reporting a question",
+      "dir": "020-reporting-a-question",
+      "screens": 4
+    },
+    {
+      "rank": 21,
+      "name": "Completing a lesson (letters)",
+      "dir": "021-completing-a-lesson-letters",
+      "screens": 17
+    },
+    {
+      "rank": 22,
+      "name": "Letters",
+      "dir": "022-letters",
+      "screens": 2
+    },
+    {
+      "rank": 23,
+      "name": "Letters, practice, quests and shop",
+      "dir": "023-letters-practice-quests-and-shop",
+      "screens": 5
+    },
+    {
+      "rank": 24,
+      "name": "Starting a Legendary challenge",
+      "dir": "024-starting-a-legendary-challenge",
+      "screens": 7
+    },
+    {
+      "rank": 25,
+      "name": "Completing a legend challenge",
+      "dir": "025-completing-a-legend-challenge",
+      "screens": 13
+    },
+    {
+      "rank": 26,
+      "name": "Finishing a Legendary challenge",
+      "dir": "026-finishing-a-legendary-challenge",
+      "screens": 6
+    },
+    {
+      "rank": 27,
+      "name": "Maintaining streak",
+      "dir": "027-maintaining-streak",
+      "screens": 6
+    },
+    {
+      "rank": 28,
+      "name": "Streak",
+      "dir": "028-streak",
+      "screens": 4
+    },
+    {
+      "rank": 29,
+      "name": "Refilling hearts",
+      "dir": "029-refilling-hearts",
+      "screens": 2
+    },
+    {
+      "rank": 30,
+      "name": "Shop",
+      "dir": "030-shop",
+      "screens": 3
+    },
+    {
+      "rank": 31,
+      "name": "Quests",
+      "dir": "031-quests",
+      "screens": 4
+    },
+    {
+      "rank": 32,
+      "name": "Completing a practice test",
+      "dir": "032-completing-a-practice-test",
+      "screens": 12
+    },
+    {
+      "rank": 33,
+      "name": "Profile",
+      "dir": "033-profile",
+      "screens": 6
+    },
+    {
+      "rank": 34,
+      "name": "Profile, achievements and friends",
+      "dir": "034-profile-achievements-and-friends",
+      "screens": 5
+    },
+    {
+      "rank": 35,
+      "name": "Creating an avatar",
+      "dir": "035-creating-an-avatar",
+      "screens": 6
+    },
+    {
+      "rank": 36,
+      "name": "Avatar options and saving",
+      "dir": "036-avatar-options-and-saving",
+      "screens": 6
+    },
+    {
+      "rank": 37,
+      "name": "Editing an avatar",
+      "dir": "037-editing-an-avatar",
+      "screens": 11
+    },
+    {
+      "rank": 38,
+      "name": "Settings",
+      "dir": "038-settings",
+      "screens": 9
+    },
+    {
+      "rank": 39,
+      "name": "Settings pages",
+      "dir": "039-settings-pages",
+      "screens": 10
+    },
+    {
+      "rank": 40,
+      "name": "Switching to dark mode",
+      "dir": "040-switching-to-dark-mode",
+      "screens": 6
+    },
+    {
+      "rank": 41,
+      "name": "Switching to dark mode",
+      "dir": "041-switching-to-dark-mode",
+      "screens": 4
+    },
+    {
+      "rank": 42,
+      "name": "Changing language",
+      "dir": "042-changing-language",
+      "screens": 6
+    },
+    {
+      "rank": 43,
+      "name": "Adding a course",
+      "dir": "043-adding-a-course",
+      "screens": 6
+    },
+    {
+      "rank": 44,
+      "name": "Adding a course",
+      "dir": "044-adding-a-course",
+      "screens": 4
+    },
+    {
+      "rank": 45,
+      "name": "Updating a username",
+      "dir": "045-updating-a-username",
+      "screens": 3
+    },
+    {
+      "rank": 46,
+      "name": "Updating notification settings",
+      "dir": "046-updating-notification-settings",
+      "screens": 2
+    },
+    {
+      "rank": 47,
+      "name": "Updating lesson experience",
+      "dir": "047-updating-lesson-experience",
+      "screens": 2
+    },
+    {
+      "rank": 48,
+      "name": "Turning off unlimited hearts",
+      "dir": "048-turning-off-unlimited-hearts",
+      "screens": 2
+    },
+    {
+      "rank": 49,
+      "name": "Logging in",
+      "dir": "049-logging-in",
+      "screens": 5
+    },
+    {
+      "rank": 50,
+      "name": "Logging out",
+      "dir": "050-logging-out",
+      "screens": 3
+    },
+    {
+      "rank": 51,
+      "name": "Resetting a password",
+      "dir": "051-resetting-a-password",
+      "screens": 8
+    },
+    {
+      "rank": 52,
+      "name": "Connecting to Google account",
+      "dir": "052-connecting-to-google-account",
+      "screens": 2
+    },
+    {
+      "rank": 53,
+      "name": "Setting a status",
+      "dir": "053-setting-a-status",
+      "screens": 2
+    },
+    {
+      "rank": 54,
+      "name": "Leaderboards",
+      "dir": "054-leaderboards",
+      "screens": 3
+    },
+    {
+      "rank": 55,
+      "name": "Searching for friends",
+      "dir": "055-searching-for-friends",
+      "screens": 3
+    },
+    {
+      "rank": 56,
+      "name": "User profile",
+      "dir": "056-user-profile",
+      "screens": 3
+    },
+    {
+      "rank": 57,
+      "name": "Following a user",
+      "dir": "057-following-a-user",
+      "screens": 2
+    },
+    {
+      "rank": 58,
+      "name": "Following list",
+      "dir": "058-following-list",
+      "screens": 2
+    },
+    {
+      "rank": 59,
+      "name": "Friend updates",
+      "dir": "059-friend-updates",
+      "screens": 2
+    },
+    {
+      "rank": 60,
+      "name": "Copying an invitation link",
+      "dir": "060-copying-an-invitation-link",
+      "screens": 3
+    },
+    {
+      "rank": 61,
+      "name": "Inviting a friend",
+      "dir": "061-inviting-a-friend",
+      "screens": 3
+    },
+    {
+      "rank": 62,
+      "name": "Nudging a friend",
+      "dir": "062-nudging-a-friend",
+      "screens": 3
+    },
+    {
+      "rank": 63,
+      "name": "Reacting to a post",
+      "dir": "063-reacting-to-a-post",
+      "screens": 3
+    },
+    {
+      "rank": 64,
+      "name": "Removing a friend suggestion",
+      "dir": "064-removing-a-friend-suggestion",
+      "screens": 3
+    },
+    {
+      "rank": 65,
+      "name": "Reporting a user",
+      "dir": "065-reporting-a-user",
+      "screens": 5
+    },
+    {
+      "rank": 66,
+      "name": "Blocking a user",
+      "dir": "066-blocking-a-user",
+      "screens": 3
+    },
+    {
+      "rank": 67,
+      "name": "Add score to LinkedIn",
+      "dir": "067-add-score-to-linkedin",
+      "screens": 2
+    },
+    {
+      "rank": 68,
+      "name": "Starting a free trial",
+      "dir": "068-starting-a-free-trial",
+      "screens": 11
+    },
+    {
+      "rank": 69,
+      "name": "Free trial plan steps",
+      "dir": "069-free-trial-plan-steps",
+      "screens": 5
+    },
+    {
+      "rank": 70,
+      "name": "Canceling a plan",
+      "dir": "070-canceling-a-plan",
+      "screens": 6
+    },
+    {
+      "rank": 71,
+      "name": "Updating payment method",
+      "dir": "071-updating-payment-method",
+      "screens": 4
+    },
+    {
+      "rank": 72,
+      "name": "Starting Duoliongo English Test",
+      "dir": "072-starting-duoliongo-english-test",
+      "screens": 11
+    },
+    {
+      "rank": 73,
+      "name": "Purchase a test",
+      "dir": "073-purchase-a-test",
+      "screens": 8
+    },
+    {
+      "rank": 74,
+      "name": "Submit a coupon code",
+      "dir": "074-submit-a-coupon-code",
+      "screens": 4
+    },
+    {
+      "rank": 75,
+      "name": "View the format",
+      "dir": "075-view-the-format",
+      "screens": 2
+    },
+    {
+      "rank": 76,
+      "name": "Searching institutions",
+      "dir": "076-searching-institutions",
+      "screens": 3
+    },
+    {
+      "rank": 77,
+      "name": "Cart",
+      "dir": "077-cart",
+      "screens": 2
+    },
+    {
+      "rank": 78,
+      "name": "Exporting personal data",
+      "dir": "078-exporting-personal-data",
+      "screens": 4
+    },
+    {
+      "rank": 79,
+      "name": "Erasing personal data",
+      "dir": "079-erasing-personal-data",
+      "screens": 3
+    },
+    {
+      "rank": 80,
+      "name": "Deleting a course",
+      "dir": "080-deleting-a-course",
+      "screens": 3
+    },
+    {
+      "rank": 81,
+      "name": "Completing a chess lesson",
+      "dir": "081-completing-a-chess-lesson",
+      "screens": 11
+    },
+    {
+      "rank": 82,
+      "name": "Playing with a friend",
+      "dir": "082-playing-with-a-friend",
+      "screens": 7
+    }
+  ]
+}

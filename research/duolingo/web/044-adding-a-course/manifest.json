@@ -1,0 +1,61 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M90EFNW8FYVRWWZKWYCJQDKT",
+    "name": "Adding a course",
+    "rank": 44,
+    "tier": 2,
+    "parent": null
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-learning-path-view-with-an-open-course-dropdown-menu-sh-b683527f.webp",
+      "present": true,
+      "name": "Learning path view with an open course dropdown menu showing Korean and an option to add a new course.",
+      "alt": "Learning path view with an open course dropdown menu showing Korean and an option to add a new course.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA5X",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-courses-pop-sm-84470711.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-courses-pop-sm-84470711.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-grid-of-available-language-courses-for-english-speakers-a23339ff.webp",
+      "present": true,
+      "name": "Grid of available language courses for English speakers with flags and learner counts.",
+      "alt": "Grid of available language courses for English speakers with flags and learner counts.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA5Y",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-c-courses-sm-16cbd045.webp",
+      "sourceFile": "pixlpin-2026-12-04-c-courses-sm-16cbd045.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-language-proficiency-question-with-multiple-choice-opti-04d27a3c.webp",
+      "present": true,
+      "name": "Language proficiency question with multiple choice options.",
+      "alt": "Language proficiency question with multiple choice options.",
+      "screenId": "01M90EDTNXDZNA8C2A1CV3SKR4",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-c-polish-level-sm-496a8f74.webp",
+      "sourceFile": "pixlpin-2026-12-04-c-polish-level-sm-496a8f74.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-language-level-selected-with-confirmation-message-from-9a8accf6.webp",
+      "present": true,
+      "name": "Language level selected with confirmation message from mascot and continue button.",
+      "alt": "Language level selected with confirmation message from mascot and continue button.",
+      "screenId": "01M90EDTNXDZNA8C2A1CV3SKR5",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-c-polish-level-picked-sm-8b0259fa.webp",
+      "sourceFile": "pixlpin-2026-12-04-c-polish-level-picked-sm-8b0259fa.webp"
+    }
+  ]
+}

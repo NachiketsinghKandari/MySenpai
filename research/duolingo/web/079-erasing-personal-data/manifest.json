@@ -1,0 +1,49 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M6B63YSJEAPWJ5DW5JWCG6KF",
+    "name": "Erasing personal data",
+    "rank": 79,
+    "tier": 3,
+    "parent": "Exporting personal data"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-data-vault-page-scrolled-to-show-access-personal-data-a-bb3df68a.webp",
+      "present": true,
+      "name": "Data vault page scrolled to show access personal data and red erase personal data buttons.",
+      "alt": "Data vault page scrolled to show access personal data and red erase personal data buttons.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA6S",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pp00hgkz6g2a6p2hgj-sm-ced31b14.webp",
+      "sourceFile": "pp00hgkz6g2a6p2hgj-sm-ced31b14.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-notice-that-a-confirmation-email-was-sent-to-approve-de-9b1bf486.webp",
+      "present": true,
+      "name": "Notice that a confirmation email was sent to approve deleting all personal data, with an owl mascot.",
+      "alt": "Notice that a confirmation email was sent to approve deleting all personal data, with an owl mascot.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA6V",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppaqe9dtcna7yv3js7-sm-4222928d.webp",
+      "sourceFile": "ppaqe9dtcna7yv3js7-sm-4222928d.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-confirmation-that-account-deletion-is-approved-explaini-18bd8208.webp",
+      "present": true,
+      "name": "Confirmation that account deletion is approved, explaining a 7-day grace period, with an owl mascot.",
+      "alt": "Confirmation that account deletion is approved, explaining a 7-day grace period, with an owl mascot.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA6W",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pp6pam9fb44bmc4fqy-sm-e98c9fc4.webp",
+      "sourceFile": "pp6pam9fb44bmc4fqy-sm-e98c9fc4.webp"
+    }
+  ]
+}

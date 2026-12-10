@@ -1,0 +1,49 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M6B63YSJEAPWJ5DW5JWCG6KC",
+    "name": "User profile",
+    "rank": 56,
+    "tier": 2,
+    "parent": "Searching for friends"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-search-results-list-showing-matching-user-profiles-with-c554763f.webp",
+      "present": true,
+      "name": "Search results list showing matching user profiles with follow buttons.",
+      "alt": "Search results list showing matching user profiles with follow buttons.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETB2",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pp87m2jzc0189ny69w-sm-ed8b9b20.webp",
+      "sourceFile": "pp87m2jzc0189ny69w-sm-ed8b9b20.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-public-profile-page-displaying-user-statistics-follow-b-e4ffedce.webp",
+      "present": true,
+      "name": "Public profile page displaying user statistics, follow button, and followers sidebar.",
+      "alt": "Public profile page displaying user statistics, follow button, and followers sidebar.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETB3",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pphfehwe2bzp5wg184-sm-43cffe7a.webp",
+      "sourceFile": "pphfehwe2bzp5wg184-sm-43cffe7a.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-user-profile-lower-section-showing-a-weekly-xp-line-gra-7d5d5b75.webp",
+      "present": true,
+      "name": "User profile lower section showing a weekly XP line graph and achievement badges.",
+      "alt": "User profile lower section showing a weekly XP line graph and achievement badges.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETB4",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pp69xqhvfswqjtkars-sm-55d53d19.webp",
+      "sourceFile": "pp69xqhvfswqjtkars-sm-55d53d19.webp"
+    }
+  ]
+}

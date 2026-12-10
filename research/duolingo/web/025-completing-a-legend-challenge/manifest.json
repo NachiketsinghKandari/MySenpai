@@ -1,0 +1,169 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M6B63YSJEAPWJ5DW5JWCG6JA",
+    "name": "Completing a legend challenge",
+    "rank": 25,
+    "tier": 1,
+    "parent": "Learn"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-learning-path-view-displaying-completed-lesson-nodes-du-8dd79a85.webp",
+      "present": true,
+      "name": "Learning path view displaying completed lesson nodes, Duo mascot, unit header, and sidebar widgets.",
+      "alt": "Learning path view displaying completed lesson nodes, Duo mascot, unit header, and sidebar widgets.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VWJ",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-g-section1-sm-cc474f2c.webp",
+      "sourceFile": "pixlpin-2026-12-04-g-section1-sm-cc474f2c.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-course-map-showing-learning-path-nodes-and-a-selected-l-d102c632.webp",
+      "present": true,
+      "name": "Course map showing learning path nodes and a selected lesson card with practice and legendary options.",
+      "alt": "Course map showing learning path nodes and a selected lesson card with practice and legendary options.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VWM",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-g-legend-pop-sm-697548cf.webp",
+      "sourceFile": "pixlpin-2026-12-04-g-legend-pop-sm-697548cf.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-legendary-challenge-intro-screen-featuring-a-golden-owl-651ebe2c.webp",
+      "present": true,
+      "name": "Legendary challenge intro screen featuring a golden owl trophy illustration on a dark background.",
+      "alt": "Legendary challenge intro screen featuring a golden owl trophy illustration on a dark background.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VWN",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-g-legend-intro-sm-3855e85c.webp",
+      "sourceFile": "pixlpin-2026-12-04-g-legend-intro-sm-3855e85c.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-dialog-presenting-options-to-pay-with-gems-for-a-single-f3477d36.webp",
+      "present": true,
+      "name": "Dialog presenting options to pay with gems for a single challenge or start a free trial for unlimited tries.",
+      "alt": "Dialog presenting options to pay with gems for a single challenge or start a free trial for unlimited tries.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VWP",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-g-legend-gems-sm-8e9b90a9.webp",
+      "sourceFile": "pixlpin-2026-12-04-g-legend-gems-sm-8e9b90a9.webp"
+    },
+    {
+      "order": 5,
+      "file": "05-lesson-start-screen-with-an-owl-mascot-holding-a-trophy-27ff243b.webp",
+      "present": true,
+      "name": "Lesson start screen with an owl mascot holding a trophy encouraging the user to stay focused.",
+      "alt": "Lesson start screen with an owl mascot holding a trophy encouraging the user to stay focused.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VWQ",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-lg-focus-sm-a03aeda2.webp",
+      "sourceFile": "pixlpin-2026-12-04-lg-focus-sm-a03aeda2.webp"
+    },
+    {
+      "order": 6,
+      "file": "06-translation-exercise-interface-with-an-english-sentence-6addfeb8.webp",
+      "present": true,
+      "name": "Translation exercise interface with an English sentence, character illustration, and selectable Korean chips.",
+      "alt": "Translation exercise interface with an English sentence, character illustration, and selectable Korean chips.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VWR",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-lg-bank-sm-3eb4156f.webp",
+      "sourceFile": "pixlpin-2026-12-04-lg-bank-sm-3eb4156f.webp"
+    },
+    {
+      "order": 7,
+      "file": "07-translation-quiz-screen-with-placed-word-tiles-in-the-a-368f17ca.webp",
+      "present": true,
+      "name": "Translation quiz screen with placed word tiles in the answer field and an active check button.",
+      "alt": "Translation quiz screen with placed word tiles in the answer field and an active check button.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VWS",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-lg-bank-partial-sm-d01b5468.webp",
+      "sourceFile": "pixlpin-2026-12-04-lg-bank-partial-sm-d01b5468.webp"
+    },
+    {
+      "order": 8,
+      "file": "08-completed-question-screen-showing-a-green-success-foote-c32b75fd.webp",
+      "present": true,
+      "name": "Completed question screen showing a green success footer banner with feedback and report options.",
+      "alt": "Completed question screen showing a green success footer banner with feedback and report options.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VWT",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-lg-bank-right-sm-2743ece2.webp",
+      "sourceFile": "pixlpin-2026-12-04-lg-bank-right-sm-2743ece2.webp"
+    },
+    {
+      "order": 9,
+      "file": "09-challenge-completion-summary-screen-displaying-total-xp-c8652e1f.webp",
+      "present": true,
+      "name": "Challenge completion summary screen displaying total XP earned, accuracy score, and a dancing mascot.",
+      "alt": "Challenge completion summary screen displaying total XP earned, accuracy score, and a dancing mascot.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VWV",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-lg-complete-sm-82421c1c.webp",
+      "sourceFile": "pixlpin-2026-12-04-lg-complete-sm-82421c1c.webp"
+    },
+    {
+      "order": 10,
+      "file": "10-daily-quests-complete-message-with-a-full-xp-progress-b-f0c16088.webp",
+      "present": true,
+      "name": "Daily quests complete message with a full XP progress bar, beside an ad blocker upsell card.",
+      "alt": "Daily quests complete message with a full XP progress bar, beside an ad blocker upsell card.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VWW",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pp83hsdtkjksqnqm7p-sm-ed107bb1.webp",
+      "sourceFile": "pp83hsdtkjksqnqm7p-sm-ed107bb1.webp"
+    },
+    {
+      "order": 11,
+      "file": "11-treasure-chest-illustration-announcing-5-gems-earned-fo-269bcf6c.webp",
+      "present": true,
+      "name": "Treasure chest illustration announcing 5 gems earned for reaching the daily goal, with an ad blocker card.",
+      "alt": "Treasure chest illustration announcing 5 gems earned for reaching the daily goal, with an ad blocker card.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VWX",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppv030k3czt96jb1t7-sm-c2659bf6.webp",
+      "sourceFile": "ppv030k3czt96jb1t7-sm-c2659bf6.webp"
+    },
+    {
+      "order": 12,
+      "file": "12-celebration-screen-with-an-owl-mascot-after-earning-leg-1699c87b.webp",
+      "present": true,
+      "name": "Celebration screen with an owl mascot after earning Legendary status on a level.",
+      "alt": "Celebration screen with an owl mascot after earning Legendary status on a level.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VWY",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-lg-earned-sm-e01a17cf.webp",
+      "sourceFile": "pixlpin-2026-12-04-lg-earned-sm-e01a17cf.webp"
+    },
+    {
+      "order": 13,
+      "file": "13-learning-path-overview-showing-completed-lesson-nodes-a-eec85ec9.webp",
+      "present": true,
+      "name": "Learning path overview showing completed lesson nodes and a sidebar with user stats.",
+      "alt": "Learning path overview showing completed lesson nodes and a sidebar with user stats.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VWZ",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-lg-after-sm-aeacd60b.webp",
+      "sourceFile": "pixlpin-2026-12-04-lg-after-sm-aeacd60b.webp"
+    }
+  ]
+}

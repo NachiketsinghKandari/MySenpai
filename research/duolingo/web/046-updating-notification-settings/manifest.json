@@ -1,0 +1,37 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M6B63YSJEAPWJ5DW5JWCG6K4",
+    "name": "Updating notification settings",
+    "rank": 46,
+    "tier": 2,
+    "parent": "Settings"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-notification-settings-page-with-checkboxes-for-product-2f170bba.webp",
+      "present": true,
+      "name": "Notification settings page with checkboxes for product updates, friend activity, and daily reminders.",
+      "alt": "Notification settings page with checkboxes for product updates, friend activity, and daily reminders.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA69",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-st-notifications-sm-c998d3bd.webp",
+      "sourceFile": "pixlpin-2026-12-04-st-notifications-sm-c998d3bd.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-email-notification-settings-with-checkboxes-for-updates-f26dc1ec.webp",
+      "present": true,
+      "name": "Email notification settings with checkboxes for updates and activity, plus a practice reminder time dropdown.",
+      "alt": "Email notification settings with checkboxes for updates and activity, plus a practice reminder time dropdown.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA6X",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppxfvr7a5vhss0fhzh-sm-4bc177cc.webp",
+      "sourceFile": "ppxfvr7a5vhss0fhzh-sm-4bc177cc.webp"
+    }
+  ]
+}

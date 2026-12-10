@@ -1,0 +1,85 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M6B63YSJEAPWJ5DW5JWCG6J0",
+    "name": "Adding a course",
+    "rank": 43,
+    "tier": 2,
+    "parent": null
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-home-learning-dashboard-with-a-course-path-map-and-side-9c1c189c.webp",
+      "present": true,
+      "name": "Home learning dashboard with a course path map and sidebar widgets.",
+      "alt": "Home learning dashboard with a course path map and sidebar widgets.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VVQ",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-learn-sm-aaeb43d0.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-learn-sm-aaeb43d0.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-learning-path-view-with-an-open-course-dropdown-menu-sh-b683527f.webp",
+      "present": true,
+      "name": "Learning path view with an open course dropdown menu showing Korean and an option to add a new course.",
+      "alt": "Learning path view with an open course dropdown menu showing Korean and an option to add a new course.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA5X",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-courses-pop-sm-84470711.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-courses-pop-sm-84470711.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-grid-of-available-language-courses-for-english-speakers-a23339ff.webp",
+      "present": true,
+      "name": "Grid of available language courses for English speakers with flags and learner counts.",
+      "alt": "Grid of available language courses for English speakers with flags and learner counts.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA5Y",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-c-courses-sm-16cbd045.webp",
+      "sourceFile": "pixlpin-2026-12-04-c-courses-sm-16cbd045.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-scrolled-grid-of-more-language-course-tiles-with-flags-96d03867.webp",
+      "present": true,
+      "name": "Scrolled grid of more language course tiles with flags such as Polish, Hebrew and Indonesian.",
+      "alt": "Scrolled grid of more language course tiles with flags such as Polish, Hebrew and Indonesian.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA5Z",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pp7xa6azrf3anyhsfa-sm-ac08d565.webp",
+      "sourceFile": "pp7xa6azrf3anyhsfa-sm-ac08d565.webp"
+    },
+    {
+      "order": 5,
+      "file": "05-new-course-learning-path-at-section-1-unit-1-with-masco-e9a0de72.webp",
+      "present": true,
+      "name": "New course learning path at section 1 unit 1 with mascot, league rank and daily quests.",
+      "alt": "New course learning path at section 1 unit 1 with mascot, league rank and daily quests.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA60",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pprmg7p8w8yk47m1q1-sm-21b14ea9.webp",
+      "sourceFile": "pprmg7p8w8yk47m1q1-sm-21b14ea9.webp"
+    },
+    {
+      "order": 6,
+      "file": "06-course-switcher-dropdown-now-listing-indonesian-and-kor-7b4565f4.webp",
+      "present": true,
+      "name": "Course switcher dropdown now listing Indonesian and Korean above an add new course option.",
+      "alt": "Course switcher dropdown now listing Indonesian and Korean above an add new course option.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA61",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pp7nfdxwevs9vff580-sm-f379ecd3.webp",
+      "sourceFile": "pp7nfdxwevs9vff580-sm-f379ecd3.webp"
+    }
+  ]
+}

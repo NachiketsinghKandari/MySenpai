@@ -1,0 +1,85 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M90EFNN52YHH54BMSKF0W9B0",
+    "name": "Learn page menus",
+    "rank": 11,
+    "tier": 1,
+    "parent": null
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-home-learning-dashboard-with-a-course-path-map-and-side-9c1c189c.webp",
+      "present": true,
+      "name": "Home learning dashboard with a course path map and sidebar widgets.",
+      "alt": "Home learning dashboard with a course path map and sidebar widgets.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VVQ",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-learn-sm-aaeb43d0.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-learn-sm-aaeb43d0.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-learning-path-screen-with-a-side-card-showing-streak-co-0f4c06e6.webp",
+      "present": true,
+      "name": "Learning path screen with a side card showing streak count, weekly days, and streak society progress.",
+      "alt": "Learning path screen with a side card showing streak count, weekly days, and streak society progress.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA62",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-streak-pop-sm-1e432171.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-streak-pop-sm-1e432171.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-learning-path-showing-current-starting-lesson-node-upco-889c0313.webp",
+      "present": true,
+      "name": "Learning path showing current starting lesson node, upcoming greyed milestones, and dashboard sidebars.",
+      "alt": "Learning path showing current starting lesson node, upcoming greyed milestones, and dashboard sidebars.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VWK",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-gems-pop-sm-f6782d5f.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-gems-pop-sm-f6782d5f.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-learning-path-dashboard-showing-progress-units-hearts-s-ab44ba75.webp",
+      "present": true,
+      "name": "Learning path dashboard showing progress units, hearts status panel, and daily quests sidebar.",
+      "alt": "Learning path dashboard showing progress units, hearts status panel, and daily quests sidebar.",
+      "screenId": "01M90EDTNXDZNA8C2A1CV3SKR3",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-hearts-pop-sm-eeeb4726.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-hearts-pop-sm-eeeb4726.webp"
+    },
+    {
+      "order": 5,
+      "file": "05-learning-path-view-with-an-open-course-dropdown-menu-sh-b683527f.webp",
+      "present": true,
+      "name": "Learning path view with an open course dropdown menu showing Korean and an option to add a new course.",
+      "alt": "Learning path view with an open course dropdown menu showing Korean and an option to add a new course.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA5X",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-courses-pop-sm-84470711.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-courses-pop-sm-84470711.webp"
+    },
+    {
+      "order": 6,
+      "file": "06-learning-path-screen-with-an-open-side-menu-popup-showi-770f5065.webp",
+      "present": true,
+      "name": "Learning path screen with an open side menu popup showing Settings, Help, and Log out.",
+      "alt": "Learning path screen with an open side menu popup showing Settings, Help, and Log out.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA5A",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-more-pop-sm-e6f7939d.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-more-pop-sm-e6f7939d.webp"
+    }
+  ]
+}

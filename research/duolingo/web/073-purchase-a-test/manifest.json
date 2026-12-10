@@ -1,0 +1,109 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M6B63YSJEAPWJ5DW5JWCG6JR",
+    "name": "Purchase a test",
+    "rank": 73,
+    "tier": 3,
+    "parent": "Starting Duoliongo English Test"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-english-test-home-with-a-purchase-test-prompt-illustrat-b19bdb1c.webp",
+      "present": true,
+      "name": "English test home with a purchase test prompt, illustration, practice and info cards, and side navigation.",
+      "alt": "English test home with a purchase test prompt, illustration, practice and info cards, and side navigation.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETBV",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pppdh28n2px081c9eh-sm-535a619e.webp",
+      "sourceFile": "pppdh28n2px081c9eh-sm-535a619e.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-test-quantity-choice-with-a-selected-two-test-bundle-ma-eb546740.webp",
+      "present": true,
+      "name": "Test quantity choice with a selected two-test bundle marked best value and a single test option.",
+      "alt": "Test quantity choice with a selected two-test bundle marked best value and a single test option.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETBZ",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pprym61s267jdmpqts-sm-3a1c8bbd.webp",
+      "sourceFile": "pprym61s267jdmpqts-sm-3a1c8bbd.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-test-quantity-choice-with-the-single-70-test-selected-b-f1931467.webp",
+      "present": true,
+      "name": "Test quantity choice with the single $70 test selected below a discounted two-test bundle.",
+      "alt": "Test quantity choice with the single $70 test selected below a discounted two-test bundle.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETC0",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppe3h1t729edz5cy5d-sm-e0d6a6c8.webp",
+      "sourceFile": "ppe3h1t729edz5cy5d-sm-e0d6a6c8.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-result-delivery-speed-options-with-same-day-selected-fo-bdbb9f3d.webp",
+      "present": true,
+      "name": "Result delivery speed options with same-day selected for $39 and an order summary on the side.",
+      "alt": "Result delivery speed options with same-day selected for $39 and an order summary on the side.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETC1",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pp1jwymb9ks5wpf4zd-sm-6e27bfac.webp",
+      "sourceFile": "pp1jwymb9ks5wpf4zd-sm-6e27bfac.webp"
+    },
+    {
+      "order": 5,
+      "file": "05-result-delivery-speed-options-with-the-free-two-day-opt-f62e9edd.webp",
+      "present": true,
+      "name": "Result delivery speed options with the free two-day option selected beside an order summary.",
+      "alt": "Result delivery speed options with the free two-day option selected beside an order summary.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETC2",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppbzdqjc7ryn4xjety-sm-6d1bd5ae.webp",
+      "sourceFile": "ppbzdqjc7ryn4xjety-sm-6d1bd5ae.webp"
+    },
+    {
+      "order": 6,
+      "file": "06-empty-payment-form-with-email-country-card-fields-and-a-d11402fd.webp",
+      "present": true,
+      "name": "Empty payment form with email, country, card fields and an order summary with a coupon link.",
+      "alt": "Empty payment form with email, country, card fields and an order summary with a coupon link.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETC3",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppqvvreg5yprx86fc8-sm-9294d6e4.webp",
+      "sourceFile": "ppqvvreg5yprx86fc8-sm-9294d6e4.webp"
+    },
+    {
+      "order": 7,
+      "file": "07-filled-card-payment-form-with-save-card-checked-and-an-d4ecbb5a.webp",
+      "present": true,
+      "name": "Filled card payment form with save card checked and an active buy now button.",
+      "alt": "Filled card payment form with save card checked and an active buy now button.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETC4",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pp4rwz5n00jmmq6b4v-sm-33b59ab1.webp",
+      "sourceFile": "pp4rwz5n00jmmq6b4v-sm-33b59ab1.webp"
+    },
+    {
+      "order": 8,
+      "file": "08-payment-form-showing-a-red-incorrect-card-number-error-c1a82d46.webp",
+      "present": true,
+      "name": "Payment form showing a red incorrect card number error with the buy button disabled.",
+      "alt": "Payment form showing a red incorrect card number error with the buy button disabled.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETC5",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pps1k4tpza5e0bw4m2-sm-1a89793f.webp",
+      "sourceFile": "pps1k4tpza5e0bw4m2-sm-1a89793f.webp"
+    }
+  ]
+}

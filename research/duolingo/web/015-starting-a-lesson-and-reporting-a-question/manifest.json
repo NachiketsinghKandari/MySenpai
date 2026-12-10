@@ -1,0 +1,121 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M90EFNN52YHH54BMSKF0W9B1",
+    "name": "Starting a lesson and reporting a question",
+    "rank": 15,
+    "tier": 1,
+    "parent": null
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-learning-path-dashboard-showing-unit-progress-lesson-st-e6471b4f.webp",
+      "present": true,
+      "name": "Learning path dashboard showing unit progress, lesson start popover, and sidebar widgets.",
+      "alt": "Learning path dashboard showing unit progress, lesson start popover, and sidebar widgets.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VVT",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-node-pop-sm-67a33af2.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-node-pop-sm-67a33af2.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-language-quiz-question-prompting-to-identify-a-vocabula-23aa2955.webp",
+      "present": true,
+      "name": "Language quiz question prompting to identify a vocabulary word from three image options.",
+      "alt": "Language quiz question prompting to identify a vocabulary word from three image options.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VVV",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-l-q1-sm-8474cb98.webp",
+      "sourceFile": "pixlpin-2026-12-04-l-q1-sm-8474cb98.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-language-quiz-question-with-the-first-card-option-selec-bfb61187.webp",
+      "present": true,
+      "name": "Language quiz question with the first card option selected and the check button active.",
+      "alt": "Language quiz question with the first card option selected and the check button active.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VVW",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-l-q1-picked-sm-d8468604.webp",
+      "sourceFile": "pixlpin-2026-12-04-l-q1-picked-sm-d8468604.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-quiz-exercise-result-showing-a-correct-answer-banner-at-79aadafb.webp",
+      "present": true,
+      "name": "Quiz exercise result showing a correct answer banner at the bottom with feedback options.",
+      "alt": "Quiz exercise result showing a correct answer banner at the bottom with feedback options.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VVX",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-l-q1-right-sm-0aaa15ac.webp",
+      "sourceFile": "pixlpin-2026-12-04-l-q1-right-sm-0aaa15ac.webp"
+    },
+    {
+      "order": 5,
+      "file": "05-report-problem-modal-dialog-over-a-lesson-exercise-show-b8010985.webp",
+      "present": true,
+      "name": "Report problem modal dialog over a lesson exercise showing a list of issue checkboxes and a submit button.",
+      "alt": "Report problem modal dialog over a lesson exercise showing a list of issue checkboxes and a submit button.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VWB",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-l-report-sm-798c7222.webp",
+      "sourceFile": "pixlpin-2026-12-04-l-report-sm-798c7222.webp"
+    },
+    {
+      "order": 6,
+      "file": "06-report-issue-modal-dialog-with-the-audio-is-missing-sel-ef7e4d03.webp",
+      "present": true,
+      "name": "Report issue modal dialog with \"The audio is missing\" selected and an active submit button over an exercise.",
+      "alt": "Report issue modal dialog with \"The audio is missing\" selected and an active submit button over an exercise.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VWC",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-l-report-ticked-sm-b4327bbb.webp",
+      "sourceFile": "pixlpin-2026-12-04-l-report-ticked-sm-b4327bbb.webp"
+    },
+    {
+      "order": 7,
+      "file": "07-multiple-choice-vocabulary-question-with-three-vertical-bee49e57.webp",
+      "present": true,
+      "name": "Multiple choice vocabulary question with three vertical answer options.",
+      "alt": "Multiple choice vocabulary question with three vertical answer options.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VTY",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-l-assist-sm-2fe9a502.webp",
+      "sourceFile": "pixlpin-2026-12-04-l-assist-sm-2fe9a502.webp"
+    },
+    {
+      "order": 8,
+      "file": "08-multiple-choice-vocabulary-question-with-the-second-ans-c00a3f65.webp",
+      "present": true,
+      "name": "Multiple choice vocabulary question with the second answer option selected.",
+      "alt": "Multiple choice vocabulary question with the second answer option selected.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VTZ",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-l-assist-picked-sm-89501d43.webp",
+      "sourceFile": "pixlpin-2026-12-04-l-assist-picked-sm-89501d43.webp"
+    },
+    {
+      "order": 9,
+      "file": "09-streak-encouragement-celebration-screen-displaying-a-fi-8e958c3b.webp",
+      "present": true,
+      "name": "Streak encouragement celebration screen displaying a five-in-a-row message and owl mascot.",
+      "alt": "Streak encouragement celebration screen displaying a five-in-a-row message and owl mascot.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VVY",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-l-5row-sm-e9c63f29.webp",
+      "sourceFile": "pixlpin-2026-12-04-l-5row-sm-e9c63f29.webp"
+    }
+  ]
+}

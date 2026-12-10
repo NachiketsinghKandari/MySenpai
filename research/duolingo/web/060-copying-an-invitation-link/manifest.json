@@ -1,0 +1,49 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M6B63YSJEAPWJ5DW5JWCG6JJ",
+    "name": "Copying an invitation link",
+    "rank": 60,
+    "tier": 2,
+    "parent": "Profile"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-profile-page-with-user-avatar-displayed-above-statistic-5c036e58.webp",
+      "present": true,
+      "name": "Profile page with user avatar displayed above statistics, achievements, and social options.",
+      "alt": "Profile page with user avatar displayed above statistics, achievements, and social options.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETAK",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-p-profile-sm-79751bc5.webp",
+      "sourceFile": "pixlpin-2026-12-04-p-profile-sm-79751bc5.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-invite-friends-modal-overlay-with-copyable-link-and-soc-cd125290.webp",
+      "present": true,
+      "name": "Invite friends modal overlay with copyable link and social sharing buttons.",
+      "alt": "Invite friends modal overlay with copyable link and social sharing buttons.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETBC",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-p-invite-sm-7d193ce4.webp",
+      "sourceFile": "pixlpin-2026-12-04-p-invite-sm-7d193ce4.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-invite-friends-dialog-with-the-invite-link-marked-as-co-791bb0a0.webp",
+      "present": true,
+      "name": "Invite friends dialog with the invite link marked as copied and social share buttons below.",
+      "alt": "Invite friends dialog with the invite link marked as copied and social share buttons below.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETBD",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppjr4dsxekv1jn54p7-sm-62a49c3b.webp",
+      "sourceFile": "ppjr4dsxekv1jn54p7-sm-62a49c3b.webp"
+    }
+  ]
+}

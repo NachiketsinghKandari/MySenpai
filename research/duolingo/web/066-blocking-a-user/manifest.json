@@ -1,0 +1,49 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M6B63Z4F6Y20A6ZJF3KAK784",
+    "name": "Blocking a user",
+    "rank": 66,
+    "tier": 3,
+    "parent": "User profile"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-learner-profile-with-an-avatar-banner-follow-status-sta-95c7b163.webp",
+      "present": true,
+      "name": "Learner profile with an avatar banner, follow status, stat cards, weekly XP chart and following list.",
+      "alt": "Learner profile with an avatar banner, follow status, stat cards, weekly XP chart and following list.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETB9",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppf2ebvbxyj6za2e7f-sm-d4f366b6.webp",
+      "sourceFile": "ppf2ebvbxyj6za2e7f-sm-d4f366b6.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-user-profile-with-a-small-menu-open-under-the-more-butt-679bb033.webp",
+      "present": true,
+      "name": "User profile with a small menu open under the more button offering to block the user.",
+      "alt": "User profile with a small menu open under the more button offering to block the user.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETBA",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppxqn0x957e2trtce6-sm-44f9811b.webp",
+      "sourceFile": "ppxqn0x957e2trtce6-sm-44f9811b.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-user-profile-with-a-greyed-out-blocked-button-in-place-b1689573.webp",
+      "present": true,
+      "name": "User profile with a greyed-out \"Blocked\" button in place of the follow button after blocking.",
+      "alt": "User profile with a greyed-out \"Blocked\" button in place of the follow button after blocking.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETBB",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pp994ag1adj5w4v1a7-sm-6f9e37be.webp",
+      "sourceFile": "pp994ag1adj5w4v1a7-sm-6f9e37be.webp"
+    }
+  ]
+}

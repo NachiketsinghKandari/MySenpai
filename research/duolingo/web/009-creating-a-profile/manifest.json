@@ -1,0 +1,109 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M90EFNN52YHH54BMSKF0W9AZ",
+    "name": "Creating a profile",
+    "rank": 9,
+    "tier": 1,
+    "parent": null
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-account-registration-prompt-with-owl-mascot-holding-a-p-38b5c420.webp",
+      "present": true,
+      "name": "Account registration prompt with owl mascot holding a phone and action buttons.",
+      "alt": "Account registration prompt with owl mascot holding a phone and action buttons.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VVF",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-create-profile-sm-974841a2.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-create-profile-sm-974841a2.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-age-entry-form-with-an-empty-text-field-and-terms-agree-8f836370.webp",
+      "present": true,
+      "name": "Age entry form with an empty text field and terms agreement note.",
+      "alt": "Age entry form with an empty text field and terms agreement note.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VVH",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-age-sm-cbeaa694.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-age-sm-cbeaa694.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-age-entry-form-with-25-entered-and-an-enabled-next-butt-c92707c7.webp",
+      "present": true,
+      "name": "Age entry form with 25 entered and an enabled Next button.",
+      "alt": "Age entry form with 25 entered and an enabled Next button.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VVJ",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-age-typed-sm-629b6937.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-age-typed-sm-629b6937.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-sign-up-method-selection-page-with-third-party-social-a-204223c9.webp",
+      "present": true,
+      "name": "Sign-up method selection page with third-party social auth buttons and a mascot illustration.",
+      "alt": "Sign-up method selection page with third-party social auth buttons and a mascot illustration.",
+      "screenId": "01M90EDRJMB5R1RM4WSDS145GN",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-signup-options-sm-fcb8a290.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-signup-options-sm-fcb8a290.webp"
+    },
+    {
+      "order": 5,
+      "file": "05-account-registration-form-with-name-email-and-password-69162e90.webp",
+      "present": true,
+      "name": "Account registration form with name, email, and password fields.",
+      "alt": "Account registration form with name, email, and password fields.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VVK",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-email-form-sm-ad094731.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-email-form-sm-ad094731.webp"
+    },
+    {
+      "order": 6,
+      "file": "06-account-creation-form-with-text-inputs-for-name-email-a-4b087e7f.webp",
+      "present": true,
+      "name": "Account creation form with text inputs for name, email, and password.",
+      "alt": "Account creation form with text inputs for name, email, and password.",
+      "screenId": "01M90EDRJMB5R1RM4WSDS145GJ",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-email-name-sm-05505d9a.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-email-name-sm-05505d9a.webp"
+    },
+    {
+      "order": 7,
+      "file": "07-create-account-form-with-name-and-email-address-entered-abd7fc47.webp",
+      "present": true,
+      "name": "Create account form with name and email address entered into text fields.",
+      "alt": "Create account form with name and email address entered into text fields.",
+      "screenId": "01M90EDRJMB5R1RM4WSDS145GK",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-email-half-sm-169798bc.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-email-half-sm-169798bc.webp"
+    },
+    {
+      "order": 8,
+      "file": "08-sign-up-form-showing-an-inline-error-state-for-password-65d19eb6.webp",
+      "present": true,
+      "name": "Sign-up form showing an inline error state for password length below the text field.",
+      "alt": "Sign-up form showing an inline error state for password length below the text field.",
+      "screenId": "01M90EDRJMB5R1RM4WSDS145GM",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-email-error-sm-99d71d62.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-email-error-sm-99d71d62.webp"
+    }
+  ]
+}

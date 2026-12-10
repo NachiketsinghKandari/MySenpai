@@ -1,0 +1,37 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M6B63YSJEAPWJ5DW5JWCG6HR",
+    "name": "Letters",
+    "rank": 22,
+    "tier": 2,
+    "parent": null
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-home-learning-dashboard-with-a-course-path-map-and-side-9c1c189c.webp",
+      "present": true,
+      "name": "Home learning dashboard with a course path map and sidebar widgets.",
+      "alt": "Home learning dashboard with a course path map and sidebar widgets.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VVQ",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-learn-sm-aaeb43d0.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-learn-sm-aaeb43d0.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-alphabet-learning-screen-displaying-a-grid-of-korean-ha-7e48da0f.webp",
+      "present": true,
+      "name": "Alphabet learning screen displaying a grid of Korean Hangeul letters and vowels.",
+      "alt": "Alphabet learning screen displaying a grid of Korean Hangeul letters and vowels.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ET9Q",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-n-characters-sm-780635e6.webp",
+      "sourceFile": "pixlpin-2026-12-04-n-characters-sm-780635e6.webp"
+    }
+  ]
+}

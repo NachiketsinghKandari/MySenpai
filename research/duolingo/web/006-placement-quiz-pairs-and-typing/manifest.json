@@ -1,0 +1,133 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M90EFNN52YHH54BMSKF0W9AX",
+    "name": "Placement quiz pairs and typing",
+    "rank": 6,
+    "tier": 1,
+    "parent": null
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-matching-pairs-exercise-displaying-two-columns-of-vocab-b73c98c7.webp",
+      "present": true,
+      "name": "Matching pairs exercise displaying two columns of vocabulary items to pair together.",
+      "alt": "Matching pairs exercise displaying two columns of vocabulary items to pair together.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VV1",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-match-sm-b9aeb8b7.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-match-sm-b9aeb8b7.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-vocabulary-matching-exercise-with-word-pairs-in-two-col-15788918.webp",
+      "present": true,
+      "name": "Vocabulary matching exercise with word pairs in two columns and a top progress bar.",
+      "alt": "Vocabulary matching exercise with word pairs in two columns and a top progress bar.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VV2",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-match-one-sm-c9885a6e.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-match-one-sm-c9885a6e.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-answer-feedback-banner-shown-at-the-bottom-of-a-matchin-1e0dd27c.webp",
+      "present": true,
+      "name": "Answer feedback banner shown at the bottom of a matching pairs quiz screen.",
+      "alt": "Answer feedback banner shown at the bottom of a matching pairs quiz screen.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VV4",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-match-done-sm-2f428e66.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-match-done-sm-2f428e66.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-korean-translation-exercise-with-selectable-word-bank-t-6e550d16.webp",
+      "present": true,
+      "name": "Korean translation exercise with selectable word bank tiles and a top progress bar.",
+      "alt": "Korean translation exercise with selectable word bank tiles and a top progress bar.",
+      "screenId": "01M90EDS35P2C5HRWMP7EZZM98",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-ko-sm-e5904bae.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-ko-sm-e5904bae.webp"
+    },
+    {
+      "order": 5,
+      "file": "05-translation-exercise-with-a-word-tile-placed-in-the-ans-4d75f17e.webp",
+      "present": true,
+      "name": "Translation exercise with a word tile placed in the answer field and active check button.",
+      "alt": "Translation exercise with a word tile placed in the answer field and active check button.",
+      "screenId": "01M90EDS35P2C5HRWMP7EZZM99",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-ko-partial-sm-f0c4a069.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-ko-partial-sm-f0c4a069.webp"
+    },
+    {
+      "order": 6,
+      "file": "06-translation-quiz-with-two-korean-word-tiles-placed-into-7b4facbb.webp",
+      "present": true,
+      "name": "Translation quiz with two Korean word tiles placed into the answer slot.",
+      "alt": "Translation quiz with two Korean word tiles placed into the answer slot.",
+      "screenId": "01M90EDS35P2C5HRWMP7EZZM9A",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-ko-full-sm-8272f39d.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-ko-full-sm-8272f39d.webp"
+    },
+    {
+      "order": 7,
+      "file": "07-completed-quiz-question-showing-a-green-bottom-success-d97a6975.webp",
+      "present": true,
+      "name": "Completed quiz question showing a green bottom success banner with feedback buttons.",
+      "alt": "Completed quiz question showing a green bottom success banner with feedback buttons.",
+      "screenId": "01M90EDS35P2C5HRWMP7EZZM9B",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-ko-right-sm-ba48cf65.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-ko-right-sm-ba48cf65.webp"
+    },
+    {
+      "order": 8,
+      "file": "08-language-exercise-prompting-to-translate-an-english-phr-718fc2be.webp",
+      "present": true,
+      "name": "Language exercise prompting to translate an English phrase into Korean using a text input area.",
+      "alt": "Language exercise prompting to translate an English phrase into Korean using a text input area.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VW0",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-kb-sm-c75213b5.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-kb-sm-c75213b5.webp"
+    },
+    {
+      "order": 9,
+      "file": "09-translation-exercise-with-typed-korean-answer-entered-i-0bd1447e.webp",
+      "present": true,
+      "name": "Translation exercise with typed Korean answer entered in the field and the check button enabled.",
+      "alt": "Translation exercise with typed Korean answer entered in the field and the check button enabled.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VW1",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-kb-typed-sm-5d82bbe2.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-kb-typed-sm-5d82bbe2.webp"
+    },
+    {
+      "order": 10,
+      "file": "10-exercise-feedback-banner-showing-alternative-correct-so-2379d717.webp",
+      "present": true,
+      "name": "Exercise feedback banner showing alternative correct solution with a 10-in-a-row indicator.",
+      "alt": "Exercise feedback banner showing alternative correct solution with a 10-in-a-row indicator.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VW2",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-kb-checked-sm-ae7db254.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-kb-checked-sm-ae7db254.webp"
+    }
+  ]
+}

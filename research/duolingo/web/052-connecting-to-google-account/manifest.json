@@ -1,0 +1,37 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M6B63YSJEAPWJ5DW5JWCG6K6",
+    "name": "Connecting to Google account",
+    "rank": 52,
+    "tier": 2,
+    "parent": "Settings"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-social-accounts-settings-page-with-toggle-switches-to-c-bbf8eeb3.webp",
+      "present": true,
+      "name": "Social accounts settings page with toggle switches to connect Facebook and Google accounts.",
+      "alt": "Social accounts settings page with toggle switches to connect Facebook and Google accounts.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA6C",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-st-social-sm-2d3fa7e0.webp",
+      "sourceFile": "pixlpin-2026-12-04-st-social-sm-2d3fa7e0.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-social-accounts-settings-with-facebook-and-google-toggl-4cf88fec.webp",
+      "present": true,
+      "name": "Social accounts settings with Facebook and Google toggles, Google switched on.",
+      "alt": "Social accounts settings with Facebook and Google toggles, Google switched on.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA70",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pp6qszdfvvj6ksapxd-sm-f29f077c.webp",
+      "sourceFile": "pp6qszdfvvj6ksapxd-sm-f29f077c.webp"
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M6B63YSJEAPWJ5DW5JWCG6HV",
+    "name": "Shop",
+    "rank": 30,
+    "tier": 1,
+    "parent": null
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-home-learning-dashboard-with-a-course-path-map-and-side-9c1c189c.webp",
+      "present": true,
+      "name": "Home learning dashboard with a course path map and sidebar widgets.",
+      "alt": "Home learning dashboard with a course path map and sidebar widgets.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VVQ",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-learn-sm-aaeb43d0.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-learn-sm-aaeb43d0.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-shop-screen-displaying-power-ups-and-items-available-fo-889d274c.webp",
+      "present": true,
+      "name": "Shop screen displaying power-ups and items available for purchase with in-game currency.",
+      "alt": "Shop screen displaying power-ups and items available for purchase with in-game currency.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETAE",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-n-shop-sm-ebcbdf9d.webp",
+      "sourceFile": "pixlpin-2026-12-04-n-shop-sm-ebcbdf9d.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-shop-for-a-premium-subscriber-with-a-super-banner-and-a-891425b3.webp",
+      "present": true,
+      "name": "Shop for a premium subscriber with a Super banner and an equipped streak freeze power-up.",
+      "alt": "Shop for a premium subscriber with a Super banner and an equipped streak freeze power-up.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETAF",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pppe2pda2cdge0a0np-sm-ba18fbc1.webp",
+      "sourceFile": "pppe2pda2cdge0a0np-sm-ba18fbc1.webp"
+    }
+  ]
+}

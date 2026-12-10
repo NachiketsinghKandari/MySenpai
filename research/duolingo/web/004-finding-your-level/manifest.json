@@ -1,0 +1,49 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M90EFNN52YHH54BMSKF0W9AV",
+    "name": "Finding your level",
+    "rank": 4,
+    "tier": 1,
+    "parent": null
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-starting-level-choice-between-beginning-from-scratch-an-1a649e19.webp",
+      "present": true,
+      "name": "Starting level choice between beginning from scratch and finding placement level.",
+      "alt": "Starting level choice between beginning from scratch and finding placement level.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VTQ",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-start-sm-82072716.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-start-sm-82072716.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-language-placement-level-selection-with-two-selectable-41518e58.webp",
+      "present": true,
+      "name": "Language placement level selection with two selectable options and an owl mascot speaking.",
+      "alt": "Language placement level selection with two selectable options and an owl mascot speaking.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VTR",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-start-picked-sm-db8b9347.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-start-picked-sm-db8b9347.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-level-recommendation-screen-with-an-owl-mascot-message-0049bd09.webp",
+      "present": true,
+      "name": "Level recommendation screen with an owl mascot message suggesting Section 2.",
+      "alt": "Level recommendation screen with an owl mascot message suggesting Section 2.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VTS",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-section2-sm-b1ba3904.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-section2-sm-b1ba3904.webp"
+    }
+  ]
+}

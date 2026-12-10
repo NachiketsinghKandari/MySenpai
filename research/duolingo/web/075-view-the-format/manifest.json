@@ -1,0 +1,37 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M6B63YSJEAPWJ5DW5JWCG6JT",
+    "name": "View the format",
+    "rank": 75,
+    "tier": 3,
+    "parent": "Starting Duoliongo English Test"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-english-test-info-page-with-an-illustration-and-four-ti-1b3bee37.webp",
+      "present": true,
+      "name": "English test info page with an illustration and four tiles for format, rules, workspace and scoring.",
+      "alt": "English test info page with an illustration and four tiles for format, rules, workspace and scoring.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETBX",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pp6x4snfgqddqy9wq4-sm-ae7dbfc0.webp",
+      "sourceFile": "pp6x4snfgqddqy9wq4-sm-ae7dbfc0.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-test-format-overview-with-a-vertical-timeline-of-sectio-7e77f7d9.webp",
+      "present": true,
+      "name": "Test format overview with a vertical timeline of sections and durations next to a walkthrough video thumbnail.",
+      "alt": "Test format overview with a vertical timeline of sections and durations next to a walkthrough video thumbnail.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETCM",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppr5jjvsebteq04pqa-sm-0038a3e6.webp",
+      "sourceFile": "ppr5jjvsebteq04pqa-sm-0038a3e6.webp"
+    }
+  ]
+}

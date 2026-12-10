@@ -1,0 +1,37 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M6B63YSJEAPWJ5DW5JWCG6JE",
+    "name": "Setting a status",
+    "rank": 53,
+    "tier": 2,
+    "parent": "Leaderboards"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-bronze-league-ranking-of-players-by-weekly-xp-with-the-3a489ee6.webp",
+      "present": true,
+      "name": "Bronze League ranking of players by weekly XP with the user's row highlighted and an emoji status picker.",
+      "alt": "Bronze League ranking of players by weekly XP with the user's row highlighted and an emoji status picker.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETA9",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pp7mn8r36xv9jkg96h-sm-04e7b0e9.webp",
+      "sourceFile": "pp7mn8r36xv9jkg96h-sm-04e7b0e9.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-league-ranking-with-a-100-emoji-status-chosen-and-shown-093818ec.webp",
+      "present": true,
+      "name": "League ranking with a 100 emoji status chosen and shown on the user's avatar in the highlighted row.",
+      "alt": "League ranking with a 100 emoji status chosen and shown on the user's avatar in the highlighted row.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETAA",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppxyjne6prxr8fs8n9-sm-e7e2fb0d.webp",
+      "sourceFile": "ppxyjne6prxr8fs8n9-sm-e7e2fb0d.webp"
+    }
+  ]
+}

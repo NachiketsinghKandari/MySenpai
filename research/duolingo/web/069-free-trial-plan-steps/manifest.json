@@ -1,0 +1,73 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M90EFNW8FYVRWWZKWYCJQDKM",
+    "name": "Free trial plan steps",
+    "rank": 69,
+    "tier": 3,
+    "parent": null
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-subscription-comparison-page-comparing-free-features-ag-e99cf07b.webp",
+      "present": true,
+      "name": "Subscription comparison page comparing free features against Super benefits.",
+      "alt": "Subscription comparison page comparing free features against Super benefits.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VX5",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-su-likely-sm-89cdde49.webp",
+      "sourceFile": "pixlpin-2026-12-04-su-likely-sm-89cdde49.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-trial-reminder-setting-screen-with-options-to-receive-a-5e789ef2.webp",
+      "present": true,
+      "name": "Trial reminder setting screen with options to receive a notification before the trial ends.",
+      "alt": "Trial reminder setting screen with options to receive a notification before the trial ends.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VX6",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-su-remind-sm-56849bf6.webp",
+      "sourceFile": "pixlpin-2026-12-04-su-remind-sm-56849bf6.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-trial-reminder-selection-with-date-options-and-a-button-05b7f11f.webp",
+      "present": true,
+      "name": "Trial reminder selection with date options and a button to start a free month.",
+      "alt": "Trial reminder selection with date options and a button to start a free month.",
+      "screenId": "01M90EDSMS4KVTDB42GZBX1RNW",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-su-remind-picked-sm-f0d2b8ca.webp",
+      "sourceFile": "pixlpin-2026-12-04-su-remind-picked-sm-f0d2b8ca.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-subscription-plan-selection-screen-showing-family-and-i-80d72727.webp",
+      "present": true,
+      "name": "Subscription plan selection screen showing Family and Individual plan options.",
+      "alt": "Subscription plan selection screen showing Family and Individual plan options.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VX8",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-su-plans-sm-a3d82b40.webp",
+      "sourceFile": "pixlpin-2026-12-04-su-plans-sm-a3d82b40.webp"
+    },
+    {
+      "order": 5,
+      "file": "05-subscription-plan-options-for-family-and-individual-tie-6a3b77bc.webp",
+      "present": true,
+      "name": "Subscription plan options for family and individual tiers with a button to try for free.",
+      "alt": "Subscription plan options for family and individual tiers with a button to try for free.",
+      "screenId": "01M90EDSMS4KVTDB42GZBX1RNX",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-su-plans-family-sm-76c14b13.webp",
+      "sourceFile": "pixlpin-2026-12-04-su-plans-family-sm-76c14b13.webp"
+    }
+  ]
+}

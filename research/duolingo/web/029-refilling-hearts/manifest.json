@@ -1,0 +1,37 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M6B63YSJEAPWJ5DW5JWCG6JF",
+    "name": "Refilling hearts",
+    "rank": 29,
+    "tier": 1,
+    "parent": "Shop"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-shop-screen-displaying-power-ups-and-items-available-fo-889d274c.webp",
+      "present": true,
+      "name": "Shop screen displaying power-ups and items available for purchase with in-game currency.",
+      "alt": "Shop screen displaying power-ups and items available for purchase with in-game currency.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETAE",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-n-shop-sm-ebcbdf9d.webp",
+      "sourceFile": "pixlpin-2026-12-04-n-shop-sm-ebcbdf9d.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-shop-page-listing-heart-refills-unlimited-hearts-trial-d95818a6.webp",
+      "present": true,
+      "name": "Shop page listing heart refills, unlimited hearts trial and a streak freeze power-up beside daily quests.",
+      "alt": "Shop page listing heart refills, unlimited hearts trial and a streak freeze power-up beside daily quests.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETAG",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppbs2sce717kvjv6jt-sm-905da3de.webp",
+      "sourceFile": "ppbs2sce717kvjv6jt-sm-905da3de.webp"
+    }
+  ]
+}

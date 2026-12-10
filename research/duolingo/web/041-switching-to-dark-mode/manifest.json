@@ -1,0 +1,61 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M90EFNW8FYVRWWZKWYCJQDKS",
+    "name": "Switching to dark mode",
+    "rank": 41,
+    "tier": 2,
+    "parent": null
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-preferences-settings-page-with-toggles-for-lesson-audio-cc21ad70.webp",
+      "present": true,
+      "name": "Preferences settings page with toggles for lesson audio effects, animations, and appearance mode.",
+      "alt": "Preferences settings page with toggles for lesson audio effects, animations, and appearance mode.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA67",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-st-account-sm-eba3edbe.webp",
+      "sourceFile": "pixlpin-2026-12-04-st-account-sm-eba3edbe.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-preferences-settings-page-in-dark-mode-with-toggles-for-0ef4da6d.webp",
+      "present": true,
+      "name": "Preferences settings page in dark mode with toggles for lesson experience and appearance.",
+      "alt": "Preferences settings page in dark mode with toggles for lesson experience and appearance.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA6H",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-dk-prefs-sm-c8886f6f.webp",
+      "sourceFile": "pixlpin-2026-12-04-dk-prefs-sm-c8886f6f.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-quests-dashboard-in-dark-mode-showing-daily-progress-an-03965908.webp",
+      "present": true,
+      "name": "Quests dashboard in dark mode showing daily progress and unlockable challenges.",
+      "alt": "Quests dashboard in dark mode showing daily progress and unlockable challenges.",
+      "screenId": "01M90EDTNXDZNA8C2A1CV3SKR1",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-dk-quests-sm-c10592aa.webp",
+      "sourceFile": "pixlpin-2026-12-04-dk-quests-sm-c10592aa.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-in-app-shop-displaying-subscription-trial-hearts-refill-6ef09a8e.webp",
+      "present": true,
+      "name": "In-app shop displaying subscription trial, hearts refills, and power-ups in dark mode.",
+      "alt": "In-app shop displaying subscription trial, hearts refills, and power-ups in dark mode.",
+      "screenId": "01M90EDTNXDZNA8C2A1CV3SKR2",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-dk-shop-sm-23ac1690.webp",
+      "sourceFile": "pixlpin-2026-12-04-dk-shop-sm-23ac1690.webp"
+    }
+  ]
+}

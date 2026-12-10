@@ -1,0 +1,37 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M8WTDG8QQ2AERJHKR63DM5QH",
+    "name": "Picking a course",
+    "rank": 2,
+    "tier": 1,
+    "parent": null
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-grid-of-language-course-options-displaying-course-flags-879d8399.webp",
+      "present": true,
+      "name": "Grid of language course options displaying course flags and learner counts.",
+      "alt": "Grid of language course options displaying course flags and learner counts.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VTC",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-02-course-picker-sm-1baf952e.webp",
+      "sourceFile": "pixlpin-2026-12-02-course-picker-sm-1baf952e.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-welcome-screen-with-duo-the-owl-waving-and-a-speech-bub-9df20eba.webp",
+      "present": true,
+      "name": "Welcome screen with Duo the owl waving and a speech bubble greeting.",
+      "alt": "Welcome screen with Duo the owl waving and a speech bubble greeting.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VTE",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-02-duo-hello-sm-cd9811e5.webp",
+      "sourceFile": "pixlpin-2026-12-02-duo-hello-sm-cd9811e5.webp"
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M6B63YSJEAPWJ5DW5JWCG6K0",
+    "name": "Updating lesson experience",
+    "rank": 47,
+    "tier": 2,
+    "parent": "Settings"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-preferences-settings-page-with-toggles-for-lesson-audio-cc21ad70.webp",
+      "present": true,
+      "name": "Preferences settings page with toggles for lesson audio effects, animations, and appearance mode.",
+      "alt": "Preferences settings page with toggles for lesson audio effects, animations, and appearance mode.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA67",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-st-account-sm-eba3edbe.webp",
+      "sourceFile": "pixlpin-2026-12-04-st-account-sm-eba3edbe.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-preferences-page-with-lesson-experience-toggles-a-dark-956ae26f.webp",
+      "present": true,
+      "name": "Preferences page with lesson experience toggles, a dark mode dropdown and an account settings menu.",
+      "alt": "Preferences page with lesson experience toggles, a dark mode dropdown and an account settings menu.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA6F",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppn8adx29zj18j1gd1-sm-6a613d05.webp",
+      "sourceFile": "ppn8adx29zj18j1gd1-sm-6a613d05.webp"
+    }
+  ]
+}

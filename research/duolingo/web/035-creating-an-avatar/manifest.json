@@ -1,0 +1,85 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M90EFNW8FYVRWWZKWYCJQDKN",
+    "name": "Creating an avatar",
+    "rank": 35,
+    "tier": 2,
+    "parent": null
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-user-profile-dashboard-showing-empty-avatar-outline-sta-73a73126.webp",
+      "present": true,
+      "name": "User profile dashboard showing empty avatar outline, stats, achievements, and friends panel.",
+      "alt": "User profile dashboard showing empty avatar outline, stats, achievements, and friends panel.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETAH",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-n-profile-sm-04776374.webp",
+      "sourceFile": "pixlpin-2026-12-04-n-profile-sm-04776374.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-avatar-creator-interface-showing-skin-tone-palette-and-afbf505b.webp",
+      "present": true,
+      "name": "Avatar creator interface showing skin tone palette and customization options.",
+      "alt": "Avatar creator interface showing skin tone palette and customization options.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETAQ",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-av-start-sm-42965dcf.webp",
+      "sourceFile": "pixlpin-2026-12-04-av-start-sm-42965dcf.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-avatar-builder-showing-body-type-options-in-a-grid-next-d7fb9703.webp",
+      "present": true,
+      "name": "Avatar builder showing body type options in a grid next to the character preview.",
+      "alt": "Avatar builder showing body type options in a grid next to the character preview.",
+      "screenId": "01M90EDSMS4KVTDB42GZBX1RNZ",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-av-tab1-sm-ca23a667.webp",
+      "sourceFile": "pixlpin-2026-12-04-av-tab1-sm-ca23a667.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-avatar-builder-with-eye-color-swatches-and-facial-expre-8a7c9b9b.webp",
+      "present": true,
+      "name": "Avatar builder with eye color swatches and facial expression options alongside character preview.",
+      "alt": "Avatar builder with eye color swatches and facial expression options alongside character preview.",
+      "screenId": "01M90EDSMS4KVTDB42GZBX1RP0",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-av-tab2-sm-1f4648ac.webp",
+      "sourceFile": "pixlpin-2026-12-04-av-tab2-sm-1f4648ac.webp"
+    },
+    {
+      "order": 5,
+      "file": "05-avatar-builder-displaying-hair-color-swatches-and-hairs-a2000b76.webp",
+      "present": true,
+      "name": "Avatar builder displaying hair color swatches and hairstyle options next to character preview.",
+      "alt": "Avatar builder displaying hair color swatches and hairstyle options next to character preview.",
+      "screenId": "01M90EDSMS4KVTDB42GZBX1RP1",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-av-tab3-sm-4450c497.webp",
+      "sourceFile": "pixlpin-2026-12-04-av-tab3-sm-4450c497.webp"
+    },
+    {
+      "order": 6,
+      "file": "06-avatar-builder-showing-a-selected-hairstyle-applied-to-a64e90b0.webp",
+      "present": true,
+      "name": "Avatar builder showing a selected hairstyle applied to the preview character and an active Done button.",
+      "alt": "Avatar builder showing a selected hairstyle applied to the preview character and an active Done button.",
+      "screenId": "01M90EDT4YFFMMR6C6Q5FDPHSM",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-av-hair-picked-sm-2ebf80c4.webp",
+      "sourceFile": "pixlpin-2026-12-04-av-hair-picked-sm-2ebf80c4.webp"
+    }
+  ]
+}

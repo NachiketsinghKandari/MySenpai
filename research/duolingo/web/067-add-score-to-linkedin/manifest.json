@@ -1,0 +1,37 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M6B63YSJEAPWJ5DW5JWCG6JP",
+    "name": "Add score to LinkedIn",
+    "rank": 67,
+    "tier": 3,
+    "parent": "Profile"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-profile-page-with-a-friends-badge-update-marked-high-fi-71d6aec7.webp",
+      "present": true,
+      "name": "Profile page with a friend's badge update marked High Fived in the sidebar activity feed.",
+      "alt": "Profile page with a friend's badge update marked High Fived in the sidebar activity feed.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETBG",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppj20kzc4gha66jjvc-sm-5d8e3f82.webp",
+      "sourceFile": "ppj20kzc4gha66jjvc-sm-5d8e3f82.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-intro-showing-a-phone-mockup-of-a-linkedin-profile-with-7ce26a28.webp",
+      "present": true,
+      "name": "Intro showing a phone mockup of a LinkedIn profile with a language score and a Continue button.",
+      "alt": "Intro showing a phone mockup of a LinkedIn profile with a language score and a Continue button.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETBJ",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppv1p4vx026gz8y0s0-sm-b7b56333.webp",
+      "sourceFile": "ppv1p4vx026gz8y0s0-sm-b7b56333.webp"
+    }
+  ]
+}

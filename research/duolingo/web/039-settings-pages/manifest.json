@@ -1,0 +1,133 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M90EFNW8FYVRWWZKWYCJQDKR",
+    "name": "Settings pages",
+    "rank": 39,
+    "tier": 2,
+    "parent": null
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-learning-path-screen-with-an-open-side-menu-popup-showi-770f5065.webp",
+      "present": true,
+      "name": "Learning path screen with an open side menu popup showing Settings, Help, and Log out.",
+      "alt": "Learning path screen with an open side menu popup showing Settings, Help, and Log out.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA5A",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-more-pop-sm-e6f7939d.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-more-pop-sm-e6f7939d.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-preferences-settings-page-with-toggles-for-lesson-audio-cc21ad70.webp",
+      "present": true,
+      "name": "Preferences settings page with toggles for lesson audio effects, animations, and appearance mode.",
+      "alt": "Preferences settings page with toggles for lesson audio effects, animations, and appearance mode.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA67",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-st-account-sm-eba3edbe.webp",
+      "sourceFile": "pixlpin-2026-12-04-st-account-sm-eba3edbe.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-profile-settings-form-with-editable-fields-for-name-use-38a52d42.webp",
+      "present": true,
+      "name": "Profile settings form with editable fields for name, username, email, and password.",
+      "alt": "Profile settings form with editable fields for name, username, email, and password.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA68",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-st-profile-sm-39690aeb.webp",
+      "sourceFile": "pixlpin-2026-12-04-st-profile-sm-39690aeb.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-notification-settings-page-with-checkboxes-for-product-2f170bba.webp",
+      "present": true,
+      "name": "Notification settings page with checkboxes for product updates, friend activity, and daily reminders.",
+      "alt": "Notification settings page with checkboxes for product updates, friend activity, and daily reminders.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA69",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-st-notifications-sm-c998d3bd.webp",
+      "sourceFile": "pixlpin-2026-12-04-st-notifications-sm-c998d3bd.webp"
+    },
+    {
+      "order": 5,
+      "file": "05-courses-settings-page-listing-active-language-courses-w-576a027a.webp",
+      "present": true,
+      "name": "Courses settings page listing active language courses with a reset option.",
+      "alt": "Courses settings page listing active language courses with a reset option.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA6A",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-st-courses-sm-34e0c706.webp",
+      "sourceFile": "pixlpin-2026-12-04-st-courses-sm-34e0c706.webp"
+    },
+    {
+      "order": 6,
+      "file": "06-courses-settings-page-with-a-confirmation-prompt-at-the-d128b360.webp",
+      "present": true,
+      "name": "Courses settings page with a confirmation prompt at the bottom to delete a language course.",
+      "alt": "Courses settings page with a confirmation prompt at the bottom to delete a language course.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA6Y",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-st-courses-reset-sm-f816696c.webp",
+      "sourceFile": "pixlpin-2026-12-04-st-courses-reset-sm-f816696c.webp"
+    },
+    {
+      "order": 7,
+      "file": "07-privacy-settings-page-with-toggle-switches-and-account-cd355e6c.webp",
+      "present": true,
+      "name": "Privacy settings page with toggle switches and account navigation options.",
+      "alt": "Privacy settings page with toggle switches and account navigation options.",
+      "screenId": "01M90EDT4YFFMMR6C6Q5FDPHSQ",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-st-privacy-sm-c69514ec.webp",
+      "sourceFile": "pixlpin-2026-12-04-st-privacy-sm-c69514ec.webp"
+    },
+    {
+      "order": 8,
+      "file": "08-social-accounts-settings-page-with-toggle-switches-to-c-bbf8eeb3.webp",
+      "present": true,
+      "name": "Social accounts settings page with toggle switches to connect Facebook and Google accounts.",
+      "alt": "Social accounts settings page with toggle switches to connect Facebook and Google accounts.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA6C",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-st-social-sm-2d3fa7e0.webp",
+      "sourceFile": "pixlpin-2026-12-04-st-social-sm-2d3fa7e0.webp"
+    },
+    {
+      "order": 9,
+      "file": "09-classroom-code-entry-form-within-settings-to-join-a-sch-07fdcdff.webp",
+      "present": true,
+      "name": "Classroom code entry form within settings to join a school group.",
+      "alt": "Classroom code entry form within settings to join a school group.",
+      "screenId": "01M90EDT4YFFMMR6C6Q5FDPHSR",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-st-schools-sm-ebedf3f9.webp",
+      "sourceFile": "pixlpin-2026-12-04-st-schools-sm-ebedf3f9.webp"
+    },
+    {
+      "order": 10,
+      "file": "10-subscription-plan-selection-page-detailing-super-duolin-51ee3833.webp",
+      "present": true,
+      "name": "Subscription plan selection page detailing Super Duolingo features.",
+      "alt": "Subscription plan selection page detailing Super Duolingo features.",
+      "screenId": "01M90EDT4YFFMMR6C6Q5FDPHSS",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-st-super-sm-617d6f4f.webp",
+      "sourceFile": "pixlpin-2026-12-04-st-super-sm-617d6f4f.webp"
+    }
+  ]
+}

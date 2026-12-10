@@ -1,0 +1,49 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M6B63YSJEAPWJ5DW5JWCG6JQ",
+    "name": "Removing a friend suggestion",
+    "rank": 64,
+    "tier": 3,
+    "parent": "Profile"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-profile-section-with-friend-suggestion-cards-to-follow-27c2cd92.webp",
+      "present": true,
+      "name": "Profile section with friend suggestion cards to follow and an achievements list with progress bars.",
+      "alt": "Profile section with friend suggestion cards to follow and an achievements list with progress bars.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETAN",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppgycrsrj8rg8q15j1-sm-125e2e74.webp",
+      "sourceFile": "ppgycrsrj8rg8q15j1-sm-125e2e74.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-friend-suggestions-dialog-listing-people-with-follow-an-97578f4b.webp",
+      "present": true,
+      "name": "Friend suggestions dialog listing people with follow and dismiss buttons over the profile page.",
+      "alt": "Friend suggestions dialog listing people with follow and dismiss buttons over the profile page.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETBK",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppq8xahg3yezmemtkk-sm-68c4cfd5.webp",
+      "sourceFile": "ppq8xahg3yezmemtkk-sm-68c4cfd5.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-friend-suggestions-dialog-after-one-suggested-person-wa-a720f0e2.webp",
+      "present": true,
+      "name": "Friend suggestions dialog after one suggested person was dismissed, with remaining follow options.",
+      "alt": "Friend suggestions dialog after one suggested person was dismissed, with remaining follow options.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETBM",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pp0zz7faczz76p7b7q-sm-5acbcd03.webp",
+      "sourceFile": "pp0zz7faczz76p7b7q-sm-5acbcd03.webp"
+    }
+  ]
+}

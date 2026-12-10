@@ -1,0 +1,145 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M6B63YSJEAPWJ5DW5JWCG6HZ",
+    "name": "Completing a chess lesson",
+    "rank": 81,
+    "tier": 3,
+    "parent": null
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-lesson-path-home-with-unit-header-start-node-mascot-dai-0efdfc79.webp",
+      "present": true,
+      "name": "Lesson path home with unit header, start node, mascot, daily quest progress and a leaderboard unlock card.",
+      "alt": "Lesson path home with unit header, start node, mascot, daily quest progress and a leaderboard unlock card.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VXE",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppf05n7ghmqvpyba9x-sm-5eaf584a.webp",
+      "sourceFile": "ppf05n7ghmqvpyba9x-sm-5eaf584a.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-chess-skill-level-question-with-a-mascot-speech-bubble-d2623a17.webp",
+      "present": true,
+      "name": "Chess skill level question with a mascot speech bubble and six options from beginner to Elo 1000+.",
+      "alt": "Chess skill level question with a mascot speech bubble and six options from beginner to Elo 1000+.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA5B",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppsadv59pp7vm84jvh-sm-8429766e.webp",
+      "sourceFile": "ppsadv59pp7vm84jvh-sm-8429766e.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-chess-skill-level-question-with-the-total-beginner-opti-643f12b0.webp",
+      "present": true,
+      "name": "Chess skill level question with the total beginner option selected and an enabled continue button.",
+      "alt": "Chess skill level question with the total beginner option selected and an enabled continue button.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA5C",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppzwyrayxs2gbf81za-sm-3070938d.webp",
+      "sourceFile": "ppzwyrayxs2gbf81za-sm-3070938d.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-starting-point-choice-between-the-first-chess-lesson-an-f10cbd1c.webp",
+      "present": true,
+      "name": "Starting point choice between the first chess lesson and a match against an adaptive bot.",
+      "alt": "Starting point choice between the first chess lesson and a match against an adaptive bot.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA5D",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppcdfqs8mgc2bacfpa-sm-c74369fe.webp",
+      "sourceFile": "ppcdfqs8mgc2bacfpa-sm-c74369fe.webp"
+    },
+    {
+      "order": 5,
+      "file": "05-starting-point-choice-with-the-play-a-chess-match-card-5b80f94f.webp",
+      "present": true,
+      "name": "Starting point choice with the play-a-chess-match card selected and continue button enabled.",
+      "alt": "Starting point choice with the play-a-chess-match card selected and continue button enabled.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA5E",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppm5e497qs3rhrnj3z-sm-b229492a.webp",
+      "sourceFile": "ppm5e497qs3rhrnj3z-sm-b229492a.webp"
+    },
+    {
+      "order": 6,
+      "file": "06-chess-board-at-the-starting-position-with-a-bot-charact-88bcd009.webp",
+      "present": true,
+      "name": "Chess board at the starting position with a bot character, points counter and 20-minute timer.",
+      "alt": "Chess board at the starting position with a bot character, points counter and 20-minute timer.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA5F",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppqa8g17nbf58aaj5p-sm-2795a24d.webp",
+      "sourceFile": "ppqa8g17nbf58aaj5p-sm-2795a24d.webp"
+    },
+    {
+      "order": 7,
+      "file": "07-chess-match-in-progress-with-a-highlighted-knight-move-dcc531cb.webp",
+      "present": true,
+      "name": "Chess match in progress with a highlighted knight move, timer, points and undo button.",
+      "alt": "Chess match in progress with a highlighted knight move, timer, points and undo button.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA5G",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppaj0g7ygj97ragjv4-sm-8e1b46c3.webp",
+      "sourceFile": "ppaj0g7ygj97ragjv4-sm-8e1b46c3.webp"
+    },
+    {
+      "order": 8,
+      "file": "08-first-match-complete-celebration-with-characters-and-st-c3457e0a.webp",
+      "present": true,
+      "name": "First match complete celebration with characters and stat cards for XP, matches and Elo.",
+      "alt": "First match complete celebration with characters and stat cards for XP, matches and Elo.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA5H",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppy4trpz2nybr9jtt4-sm-cab837b3.webp",
+      "sourceFile": "ppy4trpz2nybr9jtt4-sm-cab837b3.webp"
+    },
+    {
+      "order": 9,
+      "file": "09-streak-reminder-with-an-owl-by-a-campfire-a-weekly-day-2fc2289c.webp",
+      "present": true,
+      "name": "Streak reminder with an owl by a campfire, a weekly day tracker and a tip about keeping the streak.",
+      "alt": "Streak reminder with an owl by a campfire, a weekly day tracker and a tip about keeping the streak.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA5J",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pp8dww6f9brafegh77-sm-1f9f3044.webp",
+      "sourceFile": "pp8dww6f9brafegh77-sm-1f9f3044.webp"
+    },
+    {
+      "order": 10,
+      "file": "10-chess-match-hub-with-a-cartoon-opponent-match-win-and-e-6b3e6e3f.webp",
+      "present": true,
+      "name": "Chess match hub with a cartoon opponent, match, win and Elo stat tiles, and play buttons on a teal background.",
+      "alt": "Chess match hub with a cartoon opponent, match, win and Elo stat tiles, and play buttons on a teal background.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA5K",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pp20mc6yap0veha2nx-sm-2ed7f2a5.webp",
+      "sourceFile": "pp20mc6yap0veha2nx-sm-2ed7f2a5.webp"
+    },
+    {
+      "order": 11,
+      "file": "11-chess-course-learning-path-with-lesson-nodes-a-cartoon-121d191a.webp",
+      "present": true,
+      "name": "Chess course learning path with lesson nodes, a cartoon character, league rank card and daily quest progress.",
+      "alt": "Chess course learning path with lesson nodes, a cartoon character, league rank card and daily quest progress.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA5M",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppq7zbqa7x4ynk907q-sm-37d90e12.webp",
+      "sourceFile": "ppq7zbqa7x4ynk907q-sm-37d90e12.webp"
+    }
+  ]
+}

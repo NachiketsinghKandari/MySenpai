@@ -1,0 +1,85 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M6B63YSJEAPWJ5DW5JWCG6K8",
+    "name": "Canceling a plan",
+    "rank": 70,
+    "tier": 3,
+    "parent": "Settings"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-subscription-benefits-with-current-plan-next-payment-da-25422d28.webp",
+      "present": true,
+      "name": "Subscription benefits with current plan, next payment date, cancel plan and update payment method links.",
+      "alt": "Subscription benefits with current plan, next payment date, cancel plan and update payment method links.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA6E",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pp98jk9zm5bzv92xht-sm-57789fe0.webp",
+      "sourceFile": "pp98jk9zm5bzv92xht-sm-57789fe0.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-cancellation-survey-asking-why-the-user-is-canceling-su-d94e06c0.webp",
+      "present": true,
+      "name": "Cancellation survey asking why the user is canceling Super, with a list of reasons and a disabled continue button.",
+      "alt": "Cancellation survey asking why the user is canceling Super, with a list of reasons and a disabled continue button.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA72",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppjfgry9aehzqnvrq6-sm-206d12d2.webp",
+      "sourceFile": "ppjfgry9aehzqnvrq6-sm-206d12d2.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-cancellation-survey-with-the-price-range-reason-selecte-e3b00137.webp",
+      "present": true,
+      "name": "Cancellation survey with the price range reason selected and the continue button enabled.",
+      "alt": "Cancellation survey with the price range reason selected and the continue button enabled.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA73",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pph1rvt44wfrwst99e-sm-35732ebc.webp",
+      "sourceFile": "pph1rvt44wfrwst99e-sm-35732ebc.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-retention-prompt-with-an-owl-mascot-and-bell-offering-t-ae3e473e.webp",
+      "present": true,
+      "name": "Retention prompt with an owl mascot and bell, offering to keep the subscription or proceed to cancel.",
+      "alt": "Retention prompt with an owl mascot and bell, offering to keep the subscription or proceed to cancel.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA74",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppfgbqn6exy81aha07-sm-8db77e41.webp",
+      "sourceFile": "ppfgbqn6exy81aha07-sm-8db77e41.webp"
+    },
+    {
+      "order": 5,
+      "file": "05-confirmation-dialog-asking-whether-to-cancel-the-subscr-8473dd98.webp",
+      "present": true,
+      "name": "Confirmation dialog asking whether to cancel the subscription, with keep and cancel options.",
+      "alt": "Confirmation dialog asking whether to cancel the subscription, with keep and cancel options.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA75",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppezs19p8cjfbk2cnq-sm-41620274.webp",
+      "sourceFile": "ppezs19p8cjfbk2cnq-sm-41620274.webp"
+    },
+    {
+      "order": 6,
+      "file": "06-subscription-settings-listing-plan-benefits-current-pla-b787be50.webp",
+      "present": true,
+      "name": "Subscription settings listing plan benefits, current plan, expiry date and payment method with reactivate link.",
+      "alt": "Subscription settings listing plan benefits, current plan, expiry date and payment method with reactivate link.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA76",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppqtbpm0kyh9k9vfea-sm-18d733e6.webp",
+      "sourceFile": "ppqtbpm0kyh9k9vfea-sm-18d733e6.webp"
+    }
+  ]
+}

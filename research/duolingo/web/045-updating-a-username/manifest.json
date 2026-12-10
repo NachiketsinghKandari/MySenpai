@@ -1,0 +1,49 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M6B63YSJEAPWJ5DW5JWCG6K2",
+    "name": "Updating a username",
+    "rank": 45,
+    "tier": 2,
+    "parent": "Settings"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-profile-settings-form-with-editable-fields-for-name-use-38a52d42.webp",
+      "present": true,
+      "name": "Profile settings form with editable fields for name, username, email, and password.",
+      "alt": "Profile settings form with editable fields for name, username, email, and password.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA68",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-st-profile-sm-39690aeb.webp",
+      "sourceFile": "pixlpin-2026-12-04-st-profile-sm-39690aeb.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-profile-settings-form-with-avatar-name-username-email-a-2f40382b.webp",
+      "present": true,
+      "name": "Profile settings form with avatar, name, username, email and password fields beside an account settings menu.",
+      "alt": "Profile settings form with avatar, name, username, email and password fields beside an account settings menu.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA6P",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppmn9vvc84qa3cshef-sm-80b817c1.webp",
+      "sourceFile": "ppmn9vvc84qa3cshef-sm-80b817c1.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-profile-settings-form-after-saving-with-the-save-change-db9c74a6.webp",
+      "present": true,
+      "name": "Profile settings form after saving, with the save changes button greyed out and the account menu on the right.",
+      "alt": "Profile settings form after saving, with the save changes button greyed out and the account menu on the right.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA6Q",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppyyhxg8pahxm8wtjy-sm-3ce3d9b4.webp",
+      "sourceFile": "ppyyhxg8pahxm8wtjy-sm-3ce3d9b4.webp"
+    }
+  ]
+}

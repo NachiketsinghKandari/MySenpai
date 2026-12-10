@@ -1,0 +1,49 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M6B63YSJEAPWJ5DW5JWCG6JH",
+    "name": "Searching for friends",
+    "rank": 55,
+    "tier": 2,
+    "parent": "Profile"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-profile-page-with-user-avatar-displayed-above-statistic-5c036e58.webp",
+      "present": true,
+      "name": "Profile page with user avatar displayed above statistics, achievements, and social options.",
+      "alt": "Profile page with user avatar displayed above statistics, achievements, and social options.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETAK",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-p-profile-sm-79751bc5.webp",
+      "sourceFile": "pixlpin-2026-12-04-p-profile-sm-79751bc5.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-friend-search-screen-with-an-input-bar-invite-option-an-d6412c0a.webp",
+      "present": true,
+      "name": "Friend search screen with an input bar, invite option, and an empty state illustration.",
+      "alt": "Friend search screen with an input bar, invite option, and an empty state illustration.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETB1",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-p-find-sm-04f31900.webp",
+      "sourceFile": "pixlpin-2026-12-04-p-find-sm-04f31900.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-search-results-list-showing-matching-user-profiles-with-c554763f.webp",
+      "present": true,
+      "name": "Search results list showing matching user profiles with follow buttons.",
+      "alt": "Search results list showing matching user profiles with follow buttons.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETB2",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pp87m2jzc0189ny69w-sm-ed8b9b20.webp",
+      "sourceFile": "pp87m2jzc0189ny69w-sm-ed8b9b20.webp"
+    }
+  ]
+}

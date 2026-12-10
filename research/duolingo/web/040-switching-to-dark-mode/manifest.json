@@ -1,0 +1,85 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M6B63YSJEAPWJ5DW5JWCG6K1",
+    "name": "Switching to dark mode",
+    "rank": 40,
+    "tier": 2,
+    "parent": "Settings"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-light-preferences-page-with-sound-and-animation-toggles-bed0ddde.webp",
+      "present": true,
+      "name": "Light preferences page with sound and animation toggles and a dark mode dropdown set to system default.",
+      "alt": "Light preferences page with sound and animation toggles and a dark mode dropdown set to system default.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA6G",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppkmr86hx9hbx4ktyt-sm-0b211723.webp",
+      "sourceFile": "ppkmr86hx9hbx4ktyt-sm-0b211723.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-preferences-settings-page-in-dark-mode-with-toggles-for-0ef4da6d.webp",
+      "present": true,
+      "name": "Preferences settings page in dark mode with toggles for lesson experience and appearance.",
+      "alt": "Preferences settings page in dark mode with toggles for lesson experience and appearance.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA6H",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-dk-prefs-sm-c8886f6f.webp",
+      "sourceFile": "pixlpin-2026-12-04-dk-prefs-sm-c8886f6f.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-dark-learning-path-with-lesson-nodes-a-character-illust-9a08f526.webp",
+      "present": true,
+      "name": "Dark learning path with lesson nodes, a character illustration, league rank and daily quest progress bars.",
+      "alt": "Dark learning path with lesson nodes, a character illustration, league rank and daily quest progress bars.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA6J",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pptb9krsxxg91htyp6-sm-fc718233.webp",
+      "sourceFile": "pptb9krsxxg91htyp6-sm-fc718233.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-dark-translation-exercise-where-a-bear-character-asks-t-f92bb38b.webp",
+      "present": true,
+      "name": "Dark translation exercise where a bear character asks to build a Korean sentence from word chips.",
+      "alt": "Dark translation exercise where a bear character asks to build a Korean sentence from word chips.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA6K",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppnxgnt7gjx40eeby0-sm-de39b903.webp",
+      "sourceFile": "ppnxgnt7gjx40eeby0-sm-de39b903.webp"
+    },
+    {
+      "order": 5,
+      "file": "05-dark-league-leaderboard-ranking-learners-by-weekly-xp-w-c300adf3.webp",
+      "present": true,
+      "name": "Dark league leaderboard ranking learners by weekly XP, with a status emoji picker panel.",
+      "alt": "Dark league leaderboard ranking learners by weekly XP, with a status emoji picker panel.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA6M",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppzht7f0jkfkxj5sxc-sm-8c2d1e53.webp",
+      "sourceFile": "ppzht7f0jkfkxj5sxc-sm-8c2d1e53.webp"
+    },
+    {
+      "order": 6,
+      "file": "06-dark-profile-with-avatar-banner-statistics-tiles-linked-90513529.webp",
+      "present": true,
+      "name": "Dark profile with avatar banner, statistics tiles, LinkedIn promo, friend activity and following list.",
+      "alt": "Dark profile with avatar banner, statistics tiles, LinkedIn promo, friend activity and following list.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA6N",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppsyz6afrr2j00tepj-sm-7b14381a.webp",
+      "sourceFile": "ppsyz6afrr2j00tepj-sm-7b14381a.webp"
+    }
+  ]
+}

@@ -1,0 +1,145 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M6B63YSJEAPWJ5DW5JWCG6JG",
+    "name": "Editing an avatar",
+    "rank": 37,
+    "tier": 2,
+    "parent": "Profile"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-profile-page-with-an-empty-avatar-placeholder-follower-48c96602.webp",
+      "present": true,
+      "name": "Profile page with an empty avatar placeholder, follower counts, statistics cards and achievement progress.",
+      "alt": "Profile page with an empty avatar placeholder, follower counts, statistics cards and achievement progress.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETAP",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pp6a8m6bzj8gwywz1b-sm-f5258571.webp",
+      "sourceFile": "pp6a8m6bzj8gwywz1b-sm-f5258571.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-avatar-creator-interface-showing-skin-tone-palette-and-afbf505b.webp",
+      "present": true,
+      "name": "Avatar creator interface showing skin tone palette and customization options.",
+      "alt": "Avatar creator interface showing skin tone palette and customization options.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETAQ",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-av-start-sm-42965dcf.webp",
+      "sourceFile": "pixlpin-2026-12-04-av-start-sm-42965dcf.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-avatar-builder-with-a-lighter-skin-tone-selected-and-th-b241d0a7.webp",
+      "present": true,
+      "name": "Avatar builder with a lighter skin tone selected and the Done button now active.",
+      "alt": "Avatar builder with a lighter skin tone selected and the Done button now active.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETAR",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pptyfjcrmxexbz1sps-sm-68490076.webp",
+      "sourceFile": "pptyfjcrmxexbz1sps-sm-68490076.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-avatar-builder-body-tab-with-a-grid-of-body-shape-optio-3cc31b3b.webp",
+      "present": true,
+      "name": "Avatar builder Body tab with a grid of body shape options beside the character preview.",
+      "alt": "Avatar builder Body tab with a grid of body shape options beside the character preview.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETAS",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppqe6fy1zrbs6hqrba-sm-4f7076da.webp",
+      "sourceFile": "ppqe6fy1zrbs6hqrba-sm-4f7076da.webp"
+    },
+    {
+      "order": 5,
+      "file": "05-avatar-builder-body-tab-with-a-wider-body-option-chosen-8ae92b84.webp",
+      "present": true,
+      "name": "Avatar builder Body tab with a wider body option chosen and the preview updated.",
+      "alt": "Avatar builder Body tab with a wider body option chosen and the preview updated.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETAT",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pp92ev52cvsmvv2n09-sm-6856fd7f.webp",
+      "sourceFile": "pp92ev52cvsmvv2n09-sm-6856fd7f.webp"
+    },
+    {
+      "order": 6,
+      "file": "06-avatar-builder-face-tab-with-eye-color-swatches-and-a-g-69a7f27a.webp",
+      "present": true,
+      "name": "Avatar builder face tab with eye color swatches and a grid of facial expression options.",
+      "alt": "Avatar builder face tab with eye color swatches and a grid of facial expression options.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETAV",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppgbq2r5kefgwhaxt9-sm-5542bfa4.webp",
+      "sourceFile": "ppgbq2r5kefgwhaxt9-sm-5542bfa4.webp"
+    },
+    {
+      "order": 7,
+      "file": "07-avatar-builder-with-pink-eyes-and-an-open-mouth-express-0a66f847.webp",
+      "present": true,
+      "name": "Avatar builder with pink eyes and an open-mouth expression selected in the face options.",
+      "alt": "Avatar builder with pink eyes and an open-mouth expression selected in the face options.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETAW",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pp5a30brhffx0nxe9y-sm-7f69c6d1.webp",
+      "sourceFile": "pp5a30brhffx0nxe9y-sm-7f69c6d1.webp"
+    },
+    {
+      "order": 8,
+      "file": "08-avatar-builder-hair-tab-with-hair-color-swatches-and-a-95130311.webp",
+      "present": true,
+      "name": "Avatar builder hair tab with hair color swatches and a grid of hairstyle options.",
+      "alt": "Avatar builder hair tab with hair color swatches and a grid of hairstyle options.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETAX",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppmaaq1z4d5gcnng12-sm-d6a4b25f.webp",
+      "sourceFile": "ppmaaq1z4d5gcnng12-sm-d6a4b25f.webp"
+    },
+    {
+      "order": 9,
+      "file": "09-avatar-editor-with-a-hairstyle-selection-grid-and-chara-9bb74703.webp",
+      "present": true,
+      "name": "Avatar editor with a hairstyle selection grid and character preview.",
+      "alt": "Avatar editor with a hairstyle selection grid and character preview.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETAY",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppr2t7annf6hxjcka6-sm-69906dbf.webp",
+      "sourceFile": "ppr2t7annf6hxjcka6-sm-69906dbf.webp"
+    },
+    {
+      "order": 10,
+      "file": "10-avatar-editor-showing-a-color-swatch-palette-for-changi-f3bf597e.webp",
+      "present": true,
+      "name": "Avatar editor showing a color swatch palette for changing background color.",
+      "alt": "Avatar editor showing a color swatch palette for changing background color.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETAZ",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pphk11b6eya6qa42hf-sm-648ca5a7.webp",
+      "sourceFile": "pphk11b6eya6qa42hf-sm-648ca5a7.webp"
+    },
+    {
+      "order": 11,
+      "file": "11-profile-screen-displaying-updated-avatar-along-with-sta-acf1b7e4.webp",
+      "present": true,
+      "name": "Profile screen displaying updated avatar along with stats and friend suggestions.",
+      "alt": "Profile screen displaying updated avatar along with stats and friend suggestions.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETB0",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-av-done-sm-9dbdf928.webp",
+      "sourceFile": "pixlpin-2026-12-04-av-done-sm-9dbdf928.webp"
+    }
+  ]
+}

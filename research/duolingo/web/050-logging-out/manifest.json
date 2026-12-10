@@ -1,0 +1,49 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M6B63YSJEAPWJ5DW5JWCG6HY",
+    "name": "Logging out",
+    "rank": 50,
+    "tier": 2,
+    "parent": null
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-home-learning-dashboard-with-a-course-path-map-and-side-9c1c189c.webp",
+      "present": true,
+      "name": "Home learning dashboard with a course path map and sidebar widgets.",
+      "alt": "Home learning dashboard with a course path map and sidebar widgets.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VVQ",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-learn-sm-aaeb43d0.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-learn-sm-aaeb43d0.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-learning-path-screen-with-an-open-side-menu-popup-showi-770f5065.webp",
+      "present": true,
+      "name": "Learning path screen with an open side menu popup showing Settings, Help, and Log out.",
+      "alt": "Learning path screen with an open side menu popup showing Settings, Help, and Log out.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA5A",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-more-pop-sm-e6f7939d.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-more-pop-sm-e6f7939d.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-landing-page-with-brand-illustration-tagline-get-starte-bb94bb62.webp",
+      "present": true,
+      "name": "Landing page with brand illustration, tagline, get started button, and language quick links.",
+      "alt": "Landing page with brand illustration, tagline, get started button, and language quick links.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VTB",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-01-2-landing-sm-2618dc8c.webp",
+      "sourceFile": "pixlpin-2026-12-01-2-landing-sm-2618dc8c.webp"
+    }
+  ]
+}

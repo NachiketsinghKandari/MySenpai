@@ -1,0 +1,97 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M90EFNW8FYVRWWZKWYCJQDKJ",
+    "name": "Starting a Legendary challenge",
+    "rank": 24,
+    "tier": 1,
+    "parent": null
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-learning-path-view-displaying-completed-lesson-nodes-du-8dd79a85.webp",
+      "present": true,
+      "name": "Learning path view displaying completed lesson nodes, Duo mascot, unit header, and sidebar widgets.",
+      "alt": "Learning path view displaying completed lesson nodes, Duo mascot, unit header, and sidebar widgets.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VWJ",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-g-section1-sm-cc474f2c.webp",
+      "sourceFile": "pixlpin-2026-12-04-g-section1-sm-cc474f2c.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-course-map-showing-learning-path-nodes-and-a-selected-l-d102c632.webp",
+      "present": true,
+      "name": "Course map showing learning path nodes and a selected lesson card with practice and legendary options.",
+      "alt": "Course map showing learning path nodes and a selected lesson card with practice and legendary options.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VWM",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-g-legend-pop-sm-697548cf.webp",
+      "sourceFile": "pixlpin-2026-12-04-g-legend-pop-sm-697548cf.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-legendary-challenge-intro-screen-featuring-a-golden-owl-651ebe2c.webp",
+      "present": true,
+      "name": "Legendary challenge intro screen featuring a golden owl trophy illustration on a dark background.",
+      "alt": "Legendary challenge intro screen featuring a golden owl trophy illustration on a dark background.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VWN",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-g-legend-intro-sm-3855e85c.webp",
+      "sourceFile": "pixlpin-2026-12-04-g-legend-intro-sm-3855e85c.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-dialog-presenting-options-to-pay-with-gems-for-a-single-f3477d36.webp",
+      "present": true,
+      "name": "Dialog presenting options to pay with gems for a single challenge or start a free trial for unlimited tries.",
+      "alt": "Dialog presenting options to pay with gems for a single challenge or start a free trial for unlimited tries.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VWP",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-g-legend-gems-sm-8e9b90a9.webp",
+      "sourceFile": "pixlpin-2026-12-04-g-legend-gems-sm-8e9b90a9.webp"
+    },
+    {
+      "order": 5,
+      "file": "05-lesson-start-screen-with-an-owl-mascot-holding-a-trophy-27ff243b.webp",
+      "present": true,
+      "name": "Lesson start screen with an owl mascot holding a trophy encouraging the user to stay focused.",
+      "alt": "Lesson start screen with an owl mascot holding a trophy encouraging the user to stay focused.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VWQ",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-lg-focus-sm-a03aeda2.webp",
+      "sourceFile": "pixlpin-2026-12-04-lg-focus-sm-a03aeda2.webp"
+    },
+    {
+      "order": 6,
+      "file": "06-translation-exercise-interface-with-an-english-sentence-6addfeb8.webp",
+      "present": true,
+      "name": "Translation exercise interface with an English sentence, character illustration, and selectable Korean chips.",
+      "alt": "Translation exercise interface with an English sentence, character illustration, and selectable Korean chips.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VWR",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-lg-bank-sm-3eb4156f.webp",
+      "sourceFile": "pixlpin-2026-12-04-lg-bank-sm-3eb4156f.webp"
+    },
+    {
+      "order": 7,
+      "file": "07-translation-quiz-screen-with-placed-word-tiles-in-the-a-368f17ca.webp",
+      "present": true,
+      "name": "Translation quiz screen with placed word tiles in the answer field and an active check button.",
+      "alt": "Translation quiz screen with placed word tiles in the answer field and an active check button.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VWS",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-lg-bank-partial-sm-d01b5468.webp",
+      "sourceFile": "pixlpin-2026-12-04-lg-bank-partial-sm-d01b5468.webp"
+    }
+  ]
+}

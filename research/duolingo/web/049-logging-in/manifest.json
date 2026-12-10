@@ -1,0 +1,73 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M6B63YSJEAPWJ5DW5JWCG6J3",
+    "name": "Logging in",
+    "rank": 49,
+    "tier": 2,
+    "parent": null
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-landing-page-with-brand-illustration-tagline-get-starte-bb94bb62.webp",
+      "present": true,
+      "name": "Landing page with brand illustration, tagline, get started button, and language quick links.",
+      "alt": "Landing page with brand illustration, tagline, get started button, and language quick links.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VTB",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-01-2-landing-sm-2618dc8c.webp",
+      "sourceFile": "pixlpin-2026-12-01-2-landing-sm-2618dc8c.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-login-form-with-email-and-password-inputs-alongside-goo-328ae260.webp",
+      "present": true,
+      "name": "Login form with email and password inputs alongside Google, Facebook, and Apple sign-in buttons.",
+      "alt": "Login form with email and password inputs alongside Google, Facebook, and Apple sign-in buttons.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA7A",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-01-login-sm-aff13dda.webp",
+      "sourceFile": "pixlpin-2026-12-01-login-sm-aff13dda.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-login-form-filled-in-with-a-blurred-email-and-masked-pa-004abbe8.webp",
+      "present": true,
+      "name": "Login form filled in with a blurred email and masked password, ready to submit.",
+      "alt": "Login form filled in with a blurred email and masked password, ready to submit.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA7B",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppy304f8bz17bbv7z7-sm-ab7e8a78.webp",
+      "sourceFile": "ppy304f8bz17bbv7z7-sm-ab7e8a78.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-message-saying-the-account-was-created-with-google-with-35464acb.webp",
+      "present": true,
+      "name": "Message saying the account was created with Google, with an avatar and a continue with Google button.",
+      "alt": "Message saying the account was created with Google, with an avatar and a continue with Google button.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA7C",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pp83ra46q055nr1mzh-sm-68b7a3c4.webp",
+      "sourceFile": "pp83ra46q055nr1mzh-sm-68b7a3c4.webp"
+    },
+    {
+      "order": 5,
+      "file": "05-learning-path-screen-with-an-open-side-menu-popup-showi-770f5065.webp",
+      "present": true,
+      "name": "Learning path screen with an open side menu popup showing Settings, Help, and Log out.",
+      "alt": "Learning path screen with an open side menu popup showing Settings, Help, and Log out.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA5A",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-more-pop-sm-e6f7939d.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-more-pop-sm-e6f7939d.webp"
+    }
+  ]
+}

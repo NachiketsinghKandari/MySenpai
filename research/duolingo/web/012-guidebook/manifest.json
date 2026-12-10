@@ -1,0 +1,49 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M6B63YSJEAPWJ5DW5JWCG6J8",
+    "name": "Guidebook",
+    "rank": 12,
+    "tier": 1,
+    "parent": "Learn"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-learning-path-with-lesson-nodes-a-guidebook-button-side-beec4aa2.webp",
+      "present": true,
+      "name": "Learning path with lesson nodes, a Guidebook button, side navigation and quest cards in the right column.",
+      "alt": "Learning path with lesson nodes, a Guidebook button, side navigation and quest cards in the right column.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VWE",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pp635c2eysyefvrs3k-sm-01e6c835.webp",
+      "sourceFile": "pp635c2eysyefvrs3k-sm-01e6c835.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-unit-guidebook-page-displaying-key-phrases-with-audio-p-3031b3c0.webp",
+      "present": true,
+      "name": "Unit guidebook page displaying key phrases with audio playback buttons alongside sidebars for navigation.",
+      "alt": "Unit guidebook page displaying key phrases with audio playback buttons alongside sidebars for navigation.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VWF",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-g-guidebook-sm-f465dea8.webp",
+      "sourceFile": "pixlpin-2026-12-04-g-guidebook-sm-f465dea8.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-unit-guidebook-section-detailing-grammar-explanations-a-258c50c2.webp",
+      "present": true,
+      "name": "Unit guidebook section detailing grammar explanations, audio examples, and a location vocabulary table.",
+      "alt": "Unit guidebook section detailing grammar explanations, audio examples, and a location vocabulary table.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VWG",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-g-guidebook-tip-sm-5b93b2b8.webp",
+      "sourceFile": "pixlpin-2026-12-04-g-guidebook-tip-sm-5b93b2b8.webp"
+    }
+  ]
+}

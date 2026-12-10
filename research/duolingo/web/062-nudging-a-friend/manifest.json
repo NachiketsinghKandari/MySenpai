@@ -1,0 +1,49 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M6B63YSJEAPWJ5DW5JWCG6JZ",
+    "name": "Nudging a friend",
+    "rank": 62,
+    "tier": 3,
+    "parent": "Streak"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-streak-dialog-with-personal-and-friends-tabs-7-day-stre-97289fa1.webp",
+      "present": true,
+      "name": "Streak dialog with personal and friends tabs, 7 day streak banner and a monthly streak calendar.",
+      "alt": "Streak dialog with personal and friends tabs, 7 day streak banner and a monthly streak calendar.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA63",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pp4d3ad0r6gj5vvpqk-sm-48886c51.webp",
+      "sourceFile": "pp4d3ad0r6gj5vvpqk-sm-48886c51.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-friend-streaks-dialog-with-an-illustrated-header-a-frie-e7d4355b.webp",
+      "present": true,
+      "name": "Friend streaks dialog with an illustrated header, a friend row with a Nudge button and invite slots.",
+      "alt": "Friend streaks dialog with an illustrated header, a friend row with a Nudge button and invite slots.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA65",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppb41qrktjpzww49rr-sm-e7d383a9.webp",
+      "sourceFile": "ppb41qrktjpzww49rr-sm-e7d383a9.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-friend-streaks-dialog-showing-the-friend-row-marked-nud-60fcb1e1.webp",
+      "present": true,
+      "name": "Friend streaks dialog showing the friend row marked Nudged after a reminder was sent.",
+      "alt": "Friend streaks dialog showing the friend row marked Nudged after a reminder was sent.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA66",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pppztp4cd0ttt4brf2-sm-b2a93837.webp",
+      "sourceFile": "pppztp4cd0ttt4brf2-sm-b2a93837.webp"
+    }
+  ]
+}

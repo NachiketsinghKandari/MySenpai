@@ -1,0 +1,49 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M6B63YSJEAPWJ5DW5JWCG6JY",
+    "name": "Inviting a friend",
+    "rank": 61,
+    "tier": 3,
+    "parent": "Completing a chess lesson"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-chess-match-hub-with-a-cartoon-opponent-match-win-and-e-6b3e6e3f.webp",
+      "present": true,
+      "name": "Chess match hub with a cartoon opponent, match, win and Elo stat tiles, and play buttons on a teal background.",
+      "alt": "Chess match hub with a cartoon opponent, match, win and Elo stat tiles, and play buttons on a teal background.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA5K",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pp20mc6yap0veha2nx-sm-2ed7f2a5.webp",
+      "sourceFile": "pp20mc6yap0veha2nx-sm-2ed7f2a5.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-invite-a-friend-dialog-with-an-owl-illustration-shareab-d7072a52.webp",
+      "present": true,
+      "name": "Invite a friend dialog with an owl illustration, shareable chess match link, copy link and disabled start button.",
+      "alt": "Invite a friend dialog with an owl illustration, shareable chess match link, copy link and disabled start button.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA5N",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pp7vh363dh6rtd2dbx-sm-daae79e7.webp",
+      "sourceFile": "pp7vh363dh6rtd2dbx-sm-daae79e7.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-invite-a-friend-dialog-showing-the-match-link-copied-an-424218ab.webp",
+      "present": true,
+      "name": "Invite a friend dialog showing the match link copied and an enabled blue start playing button.",
+      "alt": "Invite a friend dialog showing the match link copied and an enabled blue start playing button.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA5P",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppggg1b2sjrqw2506h-sm-76b7730a.webp",
+      "sourceFile": "ppggg1b2sjrqw2506h-sm-76b7730a.webp"
+    }
+  ]
+}

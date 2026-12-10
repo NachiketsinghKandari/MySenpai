@@ -1,0 +1,37 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M6B63YSJEAPWJ5DW5JWCG6JN",
+    "name": "Friend updates",
+    "rank": 59,
+    "tier": 2,
+    "parent": "Profile"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-profile-page-with-a-friends-badge-update-marked-high-fi-71d6aec7.webp",
+      "present": true,
+      "name": "Profile page with a friend's badge update marked High Fived in the sidebar activity feed.",
+      "alt": "Profile page with a friend's badge update marked High Fived in the sidebar activity feed.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETBG",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppj20kzc4gha66jjvc-sm-5d8e3f82.webp",
+      "sourceFile": "ppj20kzc4gha66jjvc-sm-5d8e3f82.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-friend-updates-feed-with-cards-for-a-friends-badge-and-f988ecae.webp",
+      "present": true,
+      "name": "Friend updates feed with cards for a friend's badge and streak milestone plus reaction buttons.",
+      "alt": "Friend updates feed with cards for a friend's badge and streak milestone plus reaction buttons.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETBH",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pp5b25gkk600tx1v0x-sm-03b880e2.webp",
+      "sourceFile": "pp5b25gkk600tx1v0x-sm-03b880e2.webp"
+    }
+  ]
+}

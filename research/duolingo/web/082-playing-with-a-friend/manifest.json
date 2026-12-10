@@ -1,0 +1,97 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M6B63YSJEAPWJ5DW5JWCG6KE",
+    "name": "Playing with a friend",
+    "rank": 82,
+    "tier": 3,
+    "parent": "Inviting a friend"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-invite-a-friend-dialog-showing-the-match-link-copied-an-424218ab.webp",
+      "present": true,
+      "name": "Invite a friend dialog showing the match link copied and an enabled blue start playing button.",
+      "alt": "Invite a friend dialog showing the match link copied and an enabled blue start playing button.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA5P",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppggg1b2sjrqw2506h-sm-76b7730a.webp",
+      "sourceFile": "ppggg1b2sjrqw2506h-sm-76b7730a.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-waiting-room-with-an-illustrated-character-at-a-chessbo-0927e27f.webp",
+      "present": true,
+      "name": "Waiting room with an illustrated character at a chessboard, a countdown timer and a cancel button.",
+      "alt": "Waiting room with an illustrated character at a chessboard, a countdown timer and a cancel button.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA5Q",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppmdwphs8yecp5exh3-sm-91b52e17.webp",
+      "sourceFile": "ppmdwphs8yecp5exh3-sm-91b52e17.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-chess-board-at-the-start-of-a-match-with-player-timers-6be5915c.webp",
+      "present": true,
+      "name": "Chess board at the start of a match with player timers, points counter and cartoon opponents.",
+      "alt": "Chess board at the start of a match with player timers, points counter and cartoon opponents.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA5R",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppygq5cmby3yhrxb9s-sm-c3d40ec6.webp",
+      "sourceFile": "ppygq5cmby3yhrxb9s-sm-c3d40ec6.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-chess-match-in-progress-with-moved-pieces-a-highlighted-be5d97f0.webp",
+      "present": true,
+      "name": "Chess match in progress with moved pieces, a highlighted king, timers and points earned.",
+      "alt": "Chess match in progress with moved pieces, a highlighted king, timers and points earned.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA5S",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pp884exp72n6nn2dg5-sm-93e6b0a3.webp",
+      "sourceFile": "pp884exp72n6nn2dg5-sm-93e6b0a3.webp"
+    },
+    {
+      "order": 5,
+      "file": "05-chess-board-showing-a-captured-king-with-a-green-checkm-85503286.webp",
+      "present": true,
+      "name": "Chess board showing a captured king with a green checkmate banner and continue button.",
+      "alt": "Chess board showing a captured king with a green checkmate banner and continue button.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA5T",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppn4ah2r2gc67kry68-sm-011081ed.webp",
+      "sourceFile": "ppn4ah2r2gc67kry68-sm-011081ed.webp"
+    },
+    {
+      "order": 6,
+      "file": "06-rivalry-unlocked-celebration-with-an-illustrated-charac-22dba382.webp",
+      "present": true,
+      "name": "Rivalry unlocked celebration with an illustrated character and owl plus XP, wins and matches stats.",
+      "alt": "Rivalry unlocked celebration with an illustrated character and owl plus XP, wins and matches stats.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA5V",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pps4vnesw09gssfhp7-sm-e2a83c6a.webp",
+      "sourceFile": "pps4vnesw09gssfhp7-sm-e2a83c6a.webp"
+    },
+    {
+      "order": 7,
+      "file": "07-chess-matches-hub-with-an-illustrated-coach-match-win-a-15998af6.webp",
+      "present": true,
+      "name": "Chess matches hub with an illustrated coach, match, win and Elo stats, and buttons to play.",
+      "alt": "Chess matches hub with an illustrated coach, match, win and Elo stats, and buttons to play.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA5W",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppbz8q2zwazrt0memj-sm-cdfe63b9.webp",
+      "sourceFile": "ppbz8q2zwazrt0memj-sm-cdfe63b9.webp"
+    }
+  ]
+}

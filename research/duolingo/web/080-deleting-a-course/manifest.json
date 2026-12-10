@@ -1,0 +1,49 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M6B63YSJEAPWJ5DW5JWCG6K5",
+    "name": "Deleting a course",
+    "rank": 80,
+    "tier": 3,
+    "parent": "Settings"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-courses-settings-page-listing-active-language-courses-w-576a027a.webp",
+      "present": true,
+      "name": "Courses settings page listing active language courses with a reset option.",
+      "alt": "Courses settings page listing active language courses with a reset option.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA6A",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-st-courses-sm-34e0c706.webp",
+      "sourceFile": "pixlpin-2026-12-04-st-courses-sm-34e0c706.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-courses-settings-page-with-a-confirmation-prompt-at-the-d128b360.webp",
+      "present": true,
+      "name": "Courses settings page with a confirmation prompt at the bottom to delete a language course.",
+      "alt": "Courses settings page with a confirmation prompt at the bottom to delete a language course.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA6Y",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-st-courses-reset-sm-f816696c.webp",
+      "sourceFile": "pixlpin-2026-12-04-st-courses-reset-sm-f816696c.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-courses-settings-page-listing-one-remaining-korean-cour-02b29d39.webp",
+      "present": true,
+      "name": "Courses settings page listing one remaining Korean course with a reset option beside it.",
+      "alt": "Courses settings page listing one remaining Korean course with a reset option beside it.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA6Z",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pp5hx579dbjwysbbap-sm-4aa7c991.webp",
+      "sourceFile": "pp5hx579dbjwysbbap-sm-4aa7c991.webp"
+    }
+  ]
+}

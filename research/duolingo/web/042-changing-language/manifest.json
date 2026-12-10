@@ -1,0 +1,85 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M6B63YSJEAPWJ5DW5JWCG6JX",
+    "name": "Changing language",
+    "rank": 42,
+    "tier": 2,
+    "parent": "Starting Duoliongo English Test"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-english-test-home-with-a-purchase-test-prompt-illustrat-b19bdb1c.webp",
+      "present": true,
+      "name": "English test home with a purchase test prompt, illustration, practice and info cards, and side navigation.",
+      "alt": "English test home with a purchase test prompt, illustration, practice and info cards, and side navigation.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETBV",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pppdh28n2px081c9eh-sm-535a619e.webp",
+      "sourceFile": "pppdh28n2px081c9eh-sm-535a619e.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-english-test-dashboard-with-an-account-dropdown-open-sh-3aee45ff.webp",
+      "present": true,
+      "name": "English test dashboard with an account dropdown open showing settings, site language and log out options.",
+      "alt": "English test dashboard with an account dropdown open showing settings, site language and log out options.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETCR",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pp4png8rq563v39e4s-sm-fe13ce06.webp",
+      "sourceFile": "pp4png8rq563v39e4s-sm-fe13ce06.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-site-language-dialog-with-a-three-column-grid-of-langua-c6bfb3ac.webp",
+      "present": true,
+      "name": "Site language dialog with a three-column grid of languages and English highlighted.",
+      "alt": "Site language dialog with a three-column grid of languages and English highlighted.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETCS",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppgrb504gwh87hm3kt-sm-fd57ee34.webp",
+      "sourceFile": "ppgrb504gwh87hm3kt-sm-fd57ee34.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-english-test-dashboard-shown-in-chinese-with-a-purchase-46332020.webp",
+      "present": true,
+      "name": "English test dashboard shown in Chinese with a purchase test button, illustration and practice links.",
+      "alt": "English test dashboard shown in Chinese with a purchase test button, illustration and practice links.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETCT",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppdtb9j91pynt08g9h-sm-0121ce3a.webp",
+      "sourceFile": "ppdtb9j91pynt08g9h-sm-0121ce3a.webp"
+    },
+    {
+      "order": 5,
+      "file": "05-test-practice-page-in-chinese-with-a-mock-exam-button-s-4c2e489f.webp",
+      "present": true,
+      "name": "Test practice page in Chinese with a mock exam button, skill tabs and a grid of question type cards.",
+      "alt": "Test practice page in Chinese with a mock exam button, skill tabs and a grid of question type cards.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA58",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppnhay95phw6591x0h-sm-c7358702.webp",
+      "sourceFile": "ppnhay95phw6591x0h-sm-c7358702.webp"
+    },
+    {
+      "order": 6,
+      "file": "06-test-info-page-in-chinese-with-an-illustration-and-four-6ed1698a.webp",
+      "present": true,
+      "name": "Test info page in Chinese with an illustration and four cards on exam process, rules, setup and scoring.",
+      "alt": "Test info page in Chinese with an illustration and four cards on exam process, rules, setup and scoring.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA59",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pp587rbdbksjs004pp-sm-aae1795e.webp",
+      "sourceFile": "pp587rbdbksjs004pp-sm-aae1795e.webp"
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M6B63YSJEAPWJ5DW5JWCG6JV",
+    "name": "Searching institutions",
+    "rank": 76,
+    "tier": 3,
+    "parent": "Starting Duoliongo English Test"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-institutions-directory-with-university-search-program-a-9276ae34.webp",
+      "present": true,
+      "name": "Institutions directory with university search, program and location dropdowns, and expandable list.",
+      "alt": "Institutions directory with university search, program and location dropdowns, and expandable list.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETBY",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppz0xjyrwndbgpab3e-sm-b95e49d8.webp",
+      "sourceFile": "ppz0xjyrwndbgpab3e-sm-b95e49d8.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-institution-search-with-a-query-field-program-and-locat-aa72903c.webp",
+      "present": true,
+      "name": "Institution search with a query field, program and location dropdowns and a single university result.",
+      "alt": "Institution search with a query field, program and location dropdowns and a single university result.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETCN",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pp34bp80stcq0hyrqs-sm-6b995f7c.webp",
+      "sourceFile": "pp34bp80stcq0hyrqs-sm-6b995f7c.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-institution-search-result-expanded-to-show-the-universi-fabf19b7.webp",
+      "present": true,
+      "name": "Institution search result expanded to show the university's undergraduate admissions program link.",
+      "alt": "Institution search result expanded to show the university's undergraduate admissions program link.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETCP",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppsjvnhyw1n9s2ty9e-sm-f179e950.webp",
+      "sourceFile": "ppsjvnhyw1n9s2ty9e-sm-f179e950.webp"
+    }
+  ]
+}

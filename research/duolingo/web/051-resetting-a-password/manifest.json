@@ -1,0 +1,109 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M6B63YSJEAPWJ5DW5JWCG6KA",
+    "name": "Resetting a password",
+    "rank": 51,
+    "tier": 2,
+    "parent": "Logging in"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-login-form-filled-in-with-a-blurred-email-and-masked-pa-004abbe8.webp",
+      "present": true,
+      "name": "Login form filled in with a blurred email and masked password, ready to submit.",
+      "alt": "Login form filled in with a blurred email and masked password, ready to submit.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA7B",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppy304f8bz17bbv7z7-sm-ab7e8a78.webp",
+      "sourceFile": "ppy304f8bz17bbv7z7-sm-ab7e8a78.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-login-form-with-a-wrong-password-error-forgot-link-and-dd6579c3.webp",
+      "present": true,
+      "name": "Login form with a wrong password error, forgot link, and Google and Facebook sign-in buttons.",
+      "alt": "Login form with a wrong password error, forgot link, and Google and Facebook sign-in buttons.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA7D",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppkc4jqn7vtgjv37r5-sm-d0332a19.webp",
+      "sourceFile": "ppkc4jqn7vtgjv37r5-sm-d0332a19.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-forgot-password-screen-with-an-email-address-field-and-031f8a12.webp",
+      "present": true,
+      "name": "Forgot password screen with an email address field and a submit button.",
+      "alt": "Forgot password screen with an email address field and a submit button.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA7E",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-01-forgot-password-sm-d4110266.webp",
+      "sourceFile": "pixlpin-2026-12-01-forgot-password-sm-d4110266.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-forgot-password-form-with-a-filled-email-field-ready-to-e228de80.webp",
+      "present": true,
+      "name": "Forgot password form with a filled email field ready to submit for reset instructions.",
+      "alt": "Forgot password form with a filled email field ready to submit for reset instructions.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA7F",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppyammn9x317hqbbzg-sm-44d615a2.webp",
+      "sourceFile": "ppyammn9x317hqbbzg-sm-44d615a2.webp"
+    },
+    {
+      "order": 5,
+      "file": "05-thank-you-message-asking-to-check-email-with-an-owl-mas-84d859bb.webp",
+      "present": true,
+      "name": "Thank you message asking to check email, with an owl mascot holding an envelope.",
+      "alt": "Thank you message asking to check email, with an owl mascot holding an envelope.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA7G",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppthb1chz82gk9znzd-sm-4112dfba.webp",
+      "sourceFile": "ppthb1chz82gk9znzd-sm-4112dfba.webp"
+    },
+    {
+      "order": 6,
+      "file": "06-reset-password-form-with-empty-new-and-confirm-password-152ba7e1.webp",
+      "present": true,
+      "name": "Reset password form with empty new and confirm password fields with show-password eye icons.",
+      "alt": "Reset password form with empty new and confirm password fields with show-password eye icons.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA7H",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppparjrmvewp0jmwdv-sm-1b33a6d6.webp",
+      "sourceFile": "ppparjrmvewp0jmwdv-sm-1b33a6d6.webp"
+    },
+    {
+      "order": 7,
+      "file": "07-reset-password-form-with-masked-new-and-confirm-passwor-9fd5104f.webp",
+      "present": true,
+      "name": "Reset password form with masked new and confirm password entries ready to submit.",
+      "alt": "Reset password form with masked new and confirm password entries ready to submit.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA7J",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pp2da3a994c07khhw4-sm-5aeb2326.webp",
+      "sourceFile": "pp2da3a994c07khhw4-sm-5aeb2326.webp"
+    },
+    {
+      "order": 8,
+      "file": "08-password-changed-confirmation-message-with-a-link-to-co-662c2289.webp",
+      "present": true,
+      "name": "Password changed confirmation message with a link to continue to the site.",
+      "alt": "Password changed confirmation message with a link to continue to the site.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA7K",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppznqdgya167rae5mb-sm-b6f3996f.webp",
+      "sourceFile": "ppznqdgya167rae5mb-sm-b6f3996f.webp"
+    }
+  ]
+}

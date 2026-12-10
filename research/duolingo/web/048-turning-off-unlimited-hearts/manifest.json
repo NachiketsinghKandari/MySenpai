@@ -1,0 +1,37 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M6B63YSJEAPWJ5DW5JWCG6K7",
+    "name": "Turning off unlimited hearts",
+    "rank": 48,
+    "tier": 2,
+    "parent": "Settings"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-manage-subscription-page-with-a-premium-plan-banner-and-ea89847c.webp",
+      "present": true,
+      "name": "Manage subscription page with a premium plan banner and a list of benefits.",
+      "alt": "Manage subscription page with a premium plan banner and a list of benefits.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA6D",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppgfn3cm77dk9dmjj6-sm-fd581d01.webp",
+      "sourceFile": "ppgfn3cm77dk9dmjj6-sm-fd581d01.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-manage-subscription-page-with-a-premium-banner-and-bene-e387c709.webp",
+      "present": true,
+      "name": "Manage subscription page with a premium banner and benefits list including an Unlimited Hearts turn on button.",
+      "alt": "Manage subscription page with a premium banner and benefits list including an Unlimited Hearts turn on button.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA71",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pp0ywny9n87dmt2x24-sm-c89a828a.webp",
+      "sourceFile": "pp0ywny9n87dmt2x24-sm-c89a828a.webp"
+    }
+  ]
+}

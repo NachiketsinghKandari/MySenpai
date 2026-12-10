@@ -1,0 +1,61 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M6B63YSJEAPWJ5DW5JWCG6KD",
+    "name": "Submit a coupon code",
+    "rank": 74,
+    "tier": 3,
+    "parent": "Purchase a test"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-filled-card-payment-form-with-save-card-checked-and-an-d4ecbb5a.webp",
+      "present": true,
+      "name": "Filled card payment form with save card checked and an active buy now button.",
+      "alt": "Filled card payment form with save card checked and an active buy now button.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETC4",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pp4rwz5n00jmmq6b4v-sm-33b59ab1.webp",
+      "sourceFile": "pp4rwz5n00jmmq6b4v-sm-33b59ab1.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-checkout-form-with-email-country-card-details-and-an-or-b6d53614.webp",
+      "present": true,
+      "name": "Checkout form with email, country, card details, and an order summary with an empty coupon code field.",
+      "alt": "Checkout form with email, country, card details, and an order summary with an empty coupon code field.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETC6",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppbrhd62dk4ys89edy-sm-ebba2eba.webp",
+      "sourceFile": "ppbrhd62dk4ys89edy-sm-ebba2eba.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-checkout-form-with-card-details-and-the-word-free-typed-1b358921.webp",
+      "present": true,
+      "name": "Checkout form with card details and the word FREE typed into the coupon code field in the order summary.",
+      "alt": "Checkout form with card details and the word FREE typed into the coupon code field in the order summary.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETC7",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppybdf0njrhj4c053v-sm-85bcf0be.webp",
+      "sourceFile": "ppybdf0njrhj4c053v-sm-85bcf0be.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-checkout-form-with-an-invalid-coupon-code-field-outline-8f4d2e2e.webp",
+      "present": true,
+      "name": "Checkout form with an invalid coupon code field outlined in red and a \"Coupon does not exist\" error.",
+      "alt": "Checkout form with an invalid coupon code field outlined in red and a \"Coupon does not exist\" error.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETC8",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppr91s3j9vzcgvbeqr-sm-f9b768a6.webp",
+      "sourceFile": "ppr91s3j9vzcgvbeqr-sm-f9b768a6.webp"
+    }
+  ]
+}

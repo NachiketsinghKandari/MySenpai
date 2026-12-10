@@ -1,0 +1,61 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M6B63YSJEAPWJ5DW5JWCG6J9",
+    "name": "Section detail",
+    "rank": 14,
+    "tier": 1,
+    "parent": "Learn"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-home-learning-dashboard-with-a-course-path-map-and-side-9c1c189c.webp",
+      "present": true,
+      "name": "Home learning dashboard with a course path map and sidebar widgets.",
+      "alt": "Home learning dashboard with a course path map and sidebar widgets.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VVQ",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-learn-sm-aaeb43d0.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-learn-sm-aaeb43d0.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-course-sections-list-with-completed-in-progress-and-loc-c59e500f.webp",
+      "present": true,
+      "name": "Course sections list with completed, in-progress and locked sections, mascot speech bubbles and promo sidebar.",
+      "alt": "Course sections list with completed, in-progress and locked sections, mascot speech bubbles and promo sidebar.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VWH",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pp7t4c2zw237czyhdq-sm-0f1ea969.webp",
+      "sourceFile": "pp7t4c2zw237czyhdq-sm-0f1ea969.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-learning-path-view-displaying-completed-lesson-nodes-du-8dd79a85.webp",
+      "present": true,
+      "name": "Learning path view displaying completed lesson nodes, Duo mascot, unit header, and sidebar widgets.",
+      "alt": "Learning path view displaying completed lesson nodes, Duo mascot, unit header, and sidebar widgets.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VWJ",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-g-section1-sm-cc474f2c.webp",
+      "sourceFile": "pixlpin-2026-12-04-g-section1-sm-cc474f2c.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-learning-path-showing-current-starting-lesson-node-upco-889c0313.webp",
+      "present": true,
+      "name": "Learning path showing current starting lesson node, upcoming greyed milestones, and dashboard sidebars.",
+      "alt": "Learning path showing current starting lesson node, upcoming greyed milestones, and dashboard sidebars.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VWK",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-gems-pop-sm-f6782d5f.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-gems-pop-sm-f6782d5f.webp"
+    }
+  ]
+}

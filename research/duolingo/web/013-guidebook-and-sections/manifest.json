@@ -1,0 +1,49 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M90EFNN52YHH54BMSKF0W9B3",
+    "name": "Guidebook and sections",
+    "rank": 13,
+    "tier": 1,
+    "parent": null
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-unit-guidebook-page-displaying-key-phrases-with-audio-p-3031b3c0.webp",
+      "present": true,
+      "name": "Unit guidebook page displaying key phrases with audio playback buttons alongside sidebars for navigation.",
+      "alt": "Unit guidebook page displaying key phrases with audio playback buttons alongside sidebars for navigation.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VWF",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-g-guidebook-sm-f465dea8.webp",
+      "sourceFile": "pixlpin-2026-12-04-g-guidebook-sm-f465dea8.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-unit-guidebook-section-detailing-grammar-explanations-a-258c50c2.webp",
+      "present": true,
+      "name": "Unit guidebook section detailing grammar explanations, audio examples, and a location vocabulary table.",
+      "alt": "Unit guidebook section detailing grammar explanations, audio examples, and a location vocabulary table.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VWG",
+      "width": 480,
+      "height": 295,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-g-guidebook-tip-sm-5b93b2b8.webp",
+      "sourceFile": "pixlpin-2026-12-04-g-guidebook-tip-sm-5b93b2b8.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-learning-path-view-displaying-completed-lesson-nodes-du-8dd79a85.webp",
+      "present": true,
+      "name": "Learning path view displaying completed lesson nodes, Duo mascot, unit header, and sidebar widgets.",
+      "alt": "Learning path view displaying completed lesson nodes, Duo mascot, unit header, and sidebar widgets.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VWJ",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-g-section1-sm-cc474f2c.webp",
+      "sourceFile": "pixlpin-2026-12-04-g-section1-sm-cc474f2c.webp"
+    }
+  ]
+}
