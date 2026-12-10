@@ -1,0 +1,49 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DY1097AEBM6Q4D8TPQZM",
+    "name": "Claiming a reward",
+    "rank": 102,
+    "tier": 3,
+    "parent": "Shop"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-special-offers-list-and-timer-boost-packs-for-purchase-672caac3.webp",
+      "present": true,
+      "name": "Special offers list and timer boost packs for purchase with gems.",
+      "alt": "Special offers list and timer boost packs for purchase with gems.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP4T",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppfra2rn7y9dsz75y6-sm-c183fee5.webp",
+      "sourceFile": "ppfra2rn7y9dsz75y6-sm-c183fee5.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-celebration-screen-showing-an-activated-double-xp-boost-41ed339c.webp",
+      "present": true,
+      "name": "Celebration screen showing an activated double XP boost with a potion graphic.",
+      "alt": "Celebration screen showing an activated double XP boost with a potion graphic.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP50",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pps66jwksf01h5z24h-sm-4f003319.webp",
+      "sourceFile": "pps66jwksf01h5z24h-sm-4f003319.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-in-app-shop-listing-special-reward-offers-and-timer-boo-3233e1ff.webp",
+      "present": true,
+      "name": "In-app shop listing special reward offers and timer boost items for gems.",
+      "alt": "In-app shop listing special reward offers and timer boost items for gems.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP51",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppb6fc4yshv3qvyen0-sm-33bb8d0c.webp",
+      "sourceFile": "ppb6fc4yshv3qvyen0-sm-33bb8d0c.webp"
+    }
+  ]
+}

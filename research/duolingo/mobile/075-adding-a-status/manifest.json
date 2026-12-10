@@ -1,0 +1,49 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DARP520E2880KYW8451Z",
+    "name": "Adding a status",
+    "rank": 75,
+    "tier": 3,
+    "parent": "Leaderboard"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-sapphire-league-ranking-list-showing-promotion-zone-par-4f090e5f.webp",
+      "present": true,
+      "name": "Sapphire League ranking list showing promotion zone, participant scores, and user highlighted.",
+      "alt": "Sapphire League ranking list showing promotion zone, participant scores, and user highlighted.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP5N",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppwa32va1prd9jhnzt-sm-e6fc0fe8.webp",
+      "sourceFile": "ppwa32va1prd9jhnzt-sm-e6fc0fe8.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-status-emoji-picker-bottom-sheet-displayed-over-the-lea-54636bfa.webp",
+      "present": true,
+      "name": "Status emoji picker bottom sheet displayed over the leaderboard screen.",
+      "alt": "Status emoji picker bottom sheet displayed over the leaderboard screen.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP5Q",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppsg9trdf0qzm147nn-sm-68f0f1fe.webp",
+      "sourceFile": "ppsg9trdf0qzm147nn-sm-68f0f1fe.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-sapphire-league-standings-showing-updated-avatar-status-48d94de5.webp",
+      "present": true,
+      "name": "Sapphire League standings showing updated avatar status icon beside the username.",
+      "alt": "Sapphire League standings showing updated avatar status icon beside the username.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP5R",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppbtwstyx1czkbwd5g-sm-a5d013ed.webp",
+      "sourceFile": "ppbtwstyx1czkbwd5g-sm-a5d013ed.webp"
+    }
+  ]
+}

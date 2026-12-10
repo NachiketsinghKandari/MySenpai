@@ -1,0 +1,85 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DY1097AEBM6Q4D8TPR01",
+    "name": "Resetting password",
+    "rank": 73,
+    "tier": 3,
+    "parent": "Logging in (new account)"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-login-form-populated-with-an-email-address-and-masked-p-19c975e8.webp",
+      "present": true,
+      "name": "Login form populated with an email address and masked password, with social login options below.",
+      "alt": "Login form populated with an email address and masked password, with social login options below.",
+      "screenId": "01M4Z369W1FD0N5JXQ1E7GGZTT",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp8b8p3gajcvzy9556-sm-bd830443.webp",
+      "sourceFile": "pp8b8p3gajcvzy9556-sm-bd830443.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-forgot-password-input-screen-with-email-text-field-and-907fab59.webp",
+      "present": true,
+      "name": "Forgot password input screen with email text field and Next button.",
+      "alt": "Forgot password input screen with email text field and Next button.",
+      "screenId": "01M4Z369W1FD0N5JXQ1E7GGZTV",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppj66gfsazb506e7wa-sm-7a530dd0.webp",
+      "sourceFile": "ppj66gfsazb506e7wa-sm-7a530dd0.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-confirmation-bottom-sheet-prompting-to-check-email-afte-7854fff7.webp",
+      "present": true,
+      "name": "Confirmation bottom sheet prompting to check email after requesting a password reset.",
+      "alt": "Confirmation bottom sheet prompting to check email after requesting a password reset.",
+      "screenId": "01M4Z369W1FD0N5JXQ1E7GGZTW",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppsg509gpwx2e9exjp-sm-430c3206.webp",
+      "sourceFile": "ppsg509gpwx2e9exjp-sm-430c3206.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-password-reset-form-with-empty-new-password-and-confirm-af1cbbbc.webp",
+      "present": true,
+      "name": "Password reset form with empty new password and confirmation input fields.",
+      "alt": "Password reset form with empty new password and confirmation input fields.",
+      "screenId": "01M4Z369W1FD0N5JXQ1E7GGZTX",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp6e4brn3h0ngq7tce-sm-3804b666.webp",
+      "sourceFile": "pp6e4brn3h0ngq7tce-sm-3804b666.webp"
+    },
+    {
+      "order": 5,
+      "file": "05-password-reset-form-with-entered-masked-passwords-and-a-e7293dec.webp",
+      "present": true,
+      "name": "Password reset form with entered masked passwords and an active reset button.",
+      "alt": "Password reset form with entered masked passwords and an active reset button.",
+      "screenId": "01M4Z369W1FD0N5JXQ1E7GGZTY",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp8pp59zrk4jb7jzk8-sm-ba919783.webp",
+      "sourceFile": "pp8pp59zrk4jb7jzk8-sm-ba919783.webp"
+    },
+    {
+      "order": 6,
+      "file": "06-success-modal-sheet-showing-an-owl-mascot-celebrating-a-9f89d82b.webp",
+      "present": true,
+      "name": "Success modal sheet showing an owl mascot celebrating an updated password.",
+      "alt": "Success modal sheet showing an owl mascot celebrating an updated password.",
+      "screenId": "01M4Z369W1FD0N5JXQ1E7GGZTZ",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pprtj6vf5hccpx4t1x-sm-674457c6.webp",
+      "sourceFile": "pprtj6vf5hccpx4t1x-sm-674457c6.webp"
+    }
+  ]
+}

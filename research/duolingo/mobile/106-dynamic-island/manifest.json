@@ -1,0 +1,61 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DARP520E2880KYW84519",
+    "name": "Dynamic Island",
+    "rank": 106,
+    "tier": 3,
+    "parent": null
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-compact-dynamic-island-state-displaying-an-owl-icon-and-9d96c5fa.webp",
+      "present": true,
+      "name": "Compact Dynamic Island state displaying an owl icon and an arrow button.",
+      "alt": "Compact Dynamic Island state displaying an owl icon and an arrow button.",
+      "screenId": "01M4Z369W1FD0N5JXQ1E7GGZV4",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppaj5qxteytjef86hs-sm-0e065109.webp",
+      "sourceFile": "ppaj5qxteytjef86hs-sm-0e065109.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-compact-dynamic-island-state-displaying-a-streak-flame-1390e387.webp",
+      "present": true,
+      "name": "Compact Dynamic Island state displaying a streak flame warning alert icon.",
+      "alt": "Compact Dynamic Island state displaying a streak flame warning alert icon.",
+      "screenId": "01M4Z369W1FD0N5JXQ1E7GGZV5",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp6cr8s8m9ptd8d6b2-sm-8799e218.webp",
+      "sourceFile": "pp6cr8s8m9ptd8d6b2-sm-8799e218.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-expanded-dynamic-island-banner-prompting-to-resume-less-fa2acebb.webp",
+      "present": true,
+      "name": "Expanded Dynamic Island banner prompting to resume lesson with a progress indicator bar.",
+      "alt": "Expanded Dynamic Island banner prompting to resume lesson with a progress indicator bar.",
+      "screenId": "01M4Z369W1FD0N5JXQ1E7GGZV6",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppqsh9dafzn1s1yhqm-sm-8a1553d5.webp",
+      "sourceFile": "ppqsh9dafzn1s1yhqm-sm-8a1553d5.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-expanded-dynamic-island-banner-prompting-to-extend-stre-508f2280.webp",
+      "present": true,
+      "name": "Expanded Dynamic Island banner prompting to extend streak with remaining countdown timer.",
+      "alt": "Expanded Dynamic Island banner prompting to extend streak with remaining countdown timer.",
+      "screenId": "01M4Z369W1FD0N5JXQ1E7GGZV7",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp8ppvrf9v11xxg8cv-sm-23ecb8ba.webp",
+      "sourceFile": "pp8ppvrf9v11xxg8cv-sm-23ecb8ba.webp"
+    }
+  ]
+}

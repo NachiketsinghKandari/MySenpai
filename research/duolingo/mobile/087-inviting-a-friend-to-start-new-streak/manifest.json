@@ -1,0 +1,61 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DY1097AEBM6Q4D8TPR0C",
+    "name": "Inviting a friend to start new streak",
+    "rank": 87,
+    "tier": 3,
+    "parent": "Friend streaks"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-friend-streaks-list-showing-empty-invite-friend-placeho-e32ba262.webp",
+      "present": true,
+      "name": "Friend streaks list showing empty invite friend placeholder slots.",
+      "alt": "Friend streaks list showing empty invite friend placeholder slots.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP47",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pph6s880qeadgm2jjp-sm-b670c71f.webp",
+      "sourceFile": "pph6s880qeadgm2jjp-sm-b670c71f.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-invite-friends-list-to-start-new-friend-streaks-with-an-bf79f83d.webp",
+      "present": true,
+      "name": "Invite friends list to start new friend streaks with an invite button.",
+      "alt": "Invite friends list to start new friend streaks with an invite button.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP4J",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp369cnnj1eywr139k-sm-23022041.webp",
+      "sourceFile": "pp369cnnj1eywr139k-sm-23022041.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-friend-invite-list-confirming-the-invitation-has-been-s-ec50c178.webp",
+      "present": true,
+      "name": "Friend invite list confirming the invitation has been sent.",
+      "alt": "Friend invite list confirming the invitation has been sent.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP4K",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp5rx8bv20438xcrg8-sm-c713f1fd.webp",
+      "sourceFile": "pp5rx8bv20438xcrg8-sm-c713f1fd.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-friend-streaks-dashboard-showing-a-pending-request-and-0f21858a.webp",
+      "present": true,
+      "name": "Friend streaks dashboard showing a pending request and empty invite slots.",
+      "alt": "Friend streaks dashboard showing a pending request and empty invite slots.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP4M",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppe2tb5pzzrsmkpycb-sm-27542495.webp",
+      "sourceFile": "ppe2tb5pzzrsmkpycb-sm-27542495.webp"
+    }
+  ]
+}

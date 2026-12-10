@@ -1,0 +1,73 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DARP520E2880KYW8452Q",
+    "name": "Turning off notifications",
+    "rank": 64,
+    "tier": 3,
+    "parent": "Settings"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-settings-menu-displaying-active-subscription-details-an-39dd6b49.webp",
+      "present": true,
+      "name": "Settings menu displaying active subscription details and account links.",
+      "alt": "Settings menu displaying active subscription details and account links.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK76",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp2bs8v486awcqaj4p-sm-378479bd.webp",
+      "sourceFile": "pp2bs8v486awcqaj4p-sm-378479bd.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-list-of-notification-preference-categories-including-re-f901427c.webp",
+      "present": true,
+      "name": "List of notification preference categories including Reminders, Friends, and Leaderboards.",
+      "alt": "List of notification preference categories including Reminders, Friends, and Leaderboards.",
+      "screenId": "01M4Z369W1FD0N5JXQ1E7GGZTC",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppbp8q73psc2mhjf23-sm-c94704c9.webp",
+      "sourceFile": "ppbp8q73psc2mhjf23-sm-c94704c9.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-reminder-settings-menu-with-toggle-switches-and-communi-1519e032.webp",
+      "present": true,
+      "name": "Reminder settings menu with toggle switches and communication channel selectors.",
+      "alt": "Reminder settings menu with toggle switches and communication channel selectors.",
+      "screenId": "01M4Z369W1FD0N5JXQ1E7GGZTD",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp1kgjdvdxv01c22a8-sm-f849a653.webp",
+      "sourceFile": "pp1kgjdvdxv01c22a8-sm-f849a653.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-reminder-preferences-list-with-smart-scheduling-toggled-ee3146b3.webp",
+      "present": true,
+      "name": "Reminder preferences list with smart scheduling toggled off and time picker option enabled.",
+      "alt": "Reminder preferences list with smart scheduling toggled off and time picker option enabled.",
+      "screenId": "01M4Z369W1FD0N5JXQ1E7GGZTE",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppgtzyvt4c8zkp45bs-sm-28cdc4ea.webp",
+      "sourceFile": "ppgtzyvt4c8zkp45bs-sm-28cdc4ea.webp"
+    },
+    {
+      "order": 5,
+      "file": "05-reminder-settings-screen-displaying-modified-toggles-an-2ddc8f94.webp",
+      "present": true,
+      "name": "Reminder settings screen displaying modified toggles and a restore default button.",
+      "alt": "Reminder settings screen displaying modified toggles and a restore default button.",
+      "screenId": "01M4Z369W1FD0N5JXQ1E7GGZTF",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppt75ykrsky66jqbvy-sm-57fe94e5.webp",
+      "sourceFile": "ppt75ykrsky66jqbvy-sm-57fe94e5.webp"
+    }
+  ]
+}

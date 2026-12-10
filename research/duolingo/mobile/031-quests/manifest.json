@@ -1,0 +1,85 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DARP520E2880KYW8450Z",
+    "name": "Quests",
+    "rank": 31,
+    "tier": 1,
+    "parent": null
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-learning-path-screen-displaying-unit-progress-and-nodes-c50aab73.webp",
+      "present": true,
+      "name": "Learning path screen displaying unit progress and nodes along a journey path.",
+      "alt": "Learning path screen displaying unit progress and nodes along a journey path.",
+      "screenId": "01M4Z2PGFV4BN3DCV50BTS73D1",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppa2ej1r7gr6p19vc2-sm-74aa7b99.webp",
+      "sourceFile": "ppa2ej1r7gr6p19vc2-sm-74aa7b99.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-monthly-badge-announcement-with-an-illustration-and-con-149e1977.webp",
+      "present": true,
+      "name": "Monthly badge announcement with an illustration and continue button.",
+      "alt": "Monthly badge announcement with an illustration and continue button.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP5D",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppf8rrswgak501mng6-sm-2e850053.webp",
+      "sourceFile": "ppf8rrswgak501mng6-sm-2e850053.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-monthly-and-friends-quest-progress-dashboard-with-actio-18e83c66.webp",
+      "present": true,
+      "name": "Monthly and friends quest progress dashboard with action buttons.",
+      "alt": "Monthly and friends quest progress dashboard with action buttons.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP5E",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppmnetydeg6jkak01g-sm-18a9133b.webp",
+      "sourceFile": "ppmnetydeg6jkak01g-sm-18a9133b.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-completed-friends-quest-with-full-progress-bar-and-high-8bf672be.webp",
+      "present": true,
+      "name": "Completed friends quest with full progress bar and high five confirmation.",
+      "alt": "Completed friends quest with full progress bar and high five confirmation.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP5F",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pptayz669fhrgdh7v3-sm-8131583d.webp",
+      "sourceFile": "pptayz669fhrgdh7v3-sm-8131583d.webp"
+    },
+    {
+      "order": 5,
+      "file": "05-list-of-monthly-weekend-and-daily-quests-with-progress-1a467d71.webp",
+      "present": true,
+      "name": "List of monthly, weekend, and daily quests with progress indicators.",
+      "alt": "List of monthly, weekend, and daily quests with progress indicators.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP5G",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppfg9chgwgjmarjtv6-sm-e1182ce2.webp",
+      "sourceFile": "ppfg9chgwgjmarjtv6-sm-e1182ce2.webp"
+    },
+    {
+      "order": 6,
+      "file": "06-daily-quest-list-showing-completed-task-and-remaining-o-e6a70572.webp",
+      "present": true,
+      "name": "Daily quest list showing completed task and remaining objectives.",
+      "alt": "Daily quest list showing completed task and remaining objectives.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP5H",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pppxfq6sctpgv8gm4j-sm-8284c6c7.webp",
+      "sourceFile": "pppxfq6sctpgv8gm4j-sm-8284c6c7.webp"
+    }
+  ]
+}

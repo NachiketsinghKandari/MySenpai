@@ -1,0 +1,109 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DARP520E2880KYW8451S",
+    "name": "Skipping a unit",
+    "rank": 10,
+    "tier": 1,
+    "parent": "Home"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-course-map-path-with-locked-lesson-steps-and-a-shortcut-1a5ca864.webp",
+      "present": true,
+      "name": "Course map path with locked lesson steps and a shortcut button to jump ahead.",
+      "alt": "Course map path with locked lesson steps and a shortcut button to jump ahead.",
+      "screenId": "01M4Z2PGFV4BN3DCV50BTS73D4",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp3xmhypk51htmjd6b-sm-4589fa48.webp",
+      "sourceFile": "pp3xmhypk51htmjd6b-sm-4589fa48.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-intro-prompt-to-pass-a-test-and-jump-ahead-to-the-next-15c9ad53.webp",
+      "present": true,
+      "name": "Intro prompt to pass a test and jump ahead to the next unit.",
+      "alt": "Intro prompt to pass a test and jump ahead to the next unit.",
+      "screenId": "01M4Z2YEEPMNBVSG92Z8AJDM4G",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppkjjcray135nqdrz4-sm-4c852eba.webp",
+      "sourceFile": "ppkjjcray135nqdrz4-sm-4c852eba.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-sentence-translation-question-with-tap-to-assemble-word-b570a2b0.webp",
+      "present": true,
+      "name": "Sentence translation question with tap-to-assemble word chips.",
+      "alt": "Sentence translation question with tap-to-assemble word chips.",
+      "screenId": "01M4Z2YEEPMNBVSG92Z8AJDM4H",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp7gkzkdcxj9b3g6kp-sm-ec91967d.webp",
+      "sourceFile": "pp7gkzkdcxj9b3g6kp-sm-ec91967d.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-incorrect-answer-feedback-sheet-showing-the-correct-tra-e8ab4df8.webp",
+      "present": true,
+      "name": "Incorrect answer feedback sheet showing the correct translation.",
+      "alt": "Incorrect answer feedback sheet showing the correct translation.",
+      "screenId": "01M4Z2YEEPMNBVSG92Z8AJDM4J",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp2bza5fs1md8xj6np-sm-81b86169.webp",
+      "sourceFile": "pp2bza5fs1md8xj6np-sm-81b86169.webp"
+    },
+    {
+      "order": 5,
+      "file": "05-warning-speech-bubble-cautioning-that-only-one-mistake-3614982c.webp",
+      "present": true,
+      "name": "Warning speech bubble cautioning that only one mistake remains.",
+      "alt": "Warning speech bubble cautioning that only one mistake remains.",
+      "screenId": "01M4Z2YEEPMNBVSG92Z8AJDM4K",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp8nnb0rv9k5ze2c9n-sm-c066164e.webp",
+      "sourceFile": "pp8nnb0rv9k5ze2c9n-sm-c066164e.webp"
+    },
+    {
+      "order": 6,
+      "file": "06-failure-screen-indicating-the-unit-was-not-unlocked-67decd4e.webp",
+      "present": true,
+      "name": "Failure screen indicating the unit was not unlocked.",
+      "alt": "Failure screen indicating the unit was not unlocked.",
+      "screenId": "01M4Z2YEEPMNBVSG92Z8AJDM4M",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp2d9ket4awwqhp7df-sm-503c5370.webp",
+      "sourceFile": "pp2d9ket4awwqhp7df-sm-503c5370.webp"
+    },
+    {
+      "order": 7,
+      "file": "07-completion-results-with-speedrun-statistics-and-an-xp-c-2d8b7e3e.webp",
+      "present": true,
+      "name": "Completion results with speedrun statistics and an XP claim button.",
+      "alt": "Completion results with speedrun statistics and an XP claim button.",
+      "screenId": "01M4Z2YEEPMNBVSG92Z8AJDM4N",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp88byrqpk3za5jshx-sm-05da1113.webp",
+      "sourceFile": "pp88byrqpk3za5jshx-sm-05da1113.webp"
+    },
+    {
+      "order": 8,
+      "file": "08-learning-path-showing-lesson-nodes-and-current-unit-hea-5350376c.webp",
+      "present": true,
+      "name": "Learning path showing lesson nodes and current unit header.",
+      "alt": "Learning path showing lesson nodes and current unit header.",
+      "screenId": "01M4Z2YEEPMNBVSG92Z8AJDM4P",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp5a0mhz72x25h2qmn-sm-d8c0b81f.webp",
+      "sourceFile": "pp5a0mhz72x25h2qmn-sm-d8c0b81f.webp"
+    }
+  ]
+}

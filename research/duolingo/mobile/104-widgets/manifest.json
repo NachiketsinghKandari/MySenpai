@@ -1,0 +1,97 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DARP520E2880KYW8451A",
+    "name": "Widgets",
+    "rank": 104,
+    "tier": 3,
+    "parent": null
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-preview-of-small-and-medium-home-screen-widgets-invitin-14a4fb4e.webp",
+      "present": true,
+      "name": "Preview of small and medium home screen widgets inviting the user to start learning.",
+      "alt": "Preview of small and medium home screen widgets inviting the user to start learning.",
+      "screenId": "01M4Z369W1FD0N5JXQ1E7GGZV8",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp4habfpaspq93gjwd-sm-45509540.webp",
+      "sourceFile": "pp4habfpaspq93gjwd-sm-45509540.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-widgets-showing-a-six-day-learning-streak-with-daily-pr-2c708362.webp",
+      "present": true,
+      "name": "Widgets showing a six-day learning streak with daily progress indicators and mascot illustration.",
+      "alt": "Widgets showing a six-day learning streak with daily progress indicators and mascot illustration.",
+      "screenId": "01M4Z369W1FD0N5JXQ1E7GGZV9",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppnab3945bqq87x9x1-sm-1706bc3d.webp",
+      "sourceFile": "ppnab3945bqq87x9x1-sm-1706bc3d.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-widgets-urging-practice-with-an-845-day-streak-and-a-wo-e79116af.webp",
+      "present": true,
+      "name": "Widgets urging practice with an 845-day streak and a worried mascot illustration.",
+      "alt": "Widgets urging practice with an 845-day streak and a worried mascot illustration.",
+      "screenId": "01M4Z369W1FD0N5JXQ1E7GGZVA",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppbaxn8ndsqsx0zhpf-sm-93e760f2.webp",
+      "sourceFile": "ppbaxn8ndsqsx0zhpf-sm-93e760f2.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-urgent-widgets-warning-last-chance-to-save-an-845-day-s-b54abcf7.webp",
+      "present": true,
+      "name": "Urgent widgets warning last chance to save an 845-day streak with an exhausted mascot.",
+      "alt": "Urgent widgets warning last chance to save an 845-day streak with an exhausted mascot.",
+      "screenId": "01M4Z369W1FD0N5JXQ1E7GGZVB",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppzmww0dm2egh0cd0m-sm-755e6108.webp",
+      "sourceFile": "ppzmww0dm2egh0cd0m-sm-755e6108.webp"
+    },
+    {
+      "order": 5,
+      "file": "05-intense-dark-widgets-with-laser-eyed-mascot-warning-to-bbe29c9d.webp",
+      "present": true,
+      "name": "Intense dark widgets with laser-eyed mascot warning to save streak.",
+      "alt": "Intense dark widgets with laser-eyed mascot warning to save streak.",
+      "screenId": "01M4Z369W1FD0N5JXQ1E7GGZVC",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppx43qvk3sh6ha23p5-sm-37896a6e.webp",
+      "sourceFile": "ppx43qvk3sh6ha23p5-sm-37896a6e.webp"
+    },
+    {
+      "order": 6,
+      "file": "06-widgets-showing-an-846-day-streak-with-an-affectionate-63f46208.webp",
+      "present": true,
+      "name": "Widgets showing an 846-day streak with an affectionate mascot holding a flame.",
+      "alt": "Widgets showing an 846-day streak with an affectionate mascot holding a flame.",
+      "screenId": "01M4Z369W1FD0N5JXQ1E7GGZVD",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppbd6cmg1m7qh0a2xx-sm-b02a3e0e.webp",
+      "sourceFile": "ppbd6cmg1m7qh0a2xx-sm-b02a3e0e.webp"
+    },
+    {
+      "order": 7,
+      "file": "07-widgets-showing-abandoned-course-status-with-a-ghost-an-8019d157.webp",
+      "present": true,
+      "name": "Widgets showing abandoned course status with a ghost and grave illustration.",
+      "alt": "Widgets showing abandoned course status with a ghost and grave illustration.",
+      "screenId": "01M4Z369W1FD0N5JXQ1E7GGZVE",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pph8cw1e2k8r1v3jtb-sm-4d971b73.webp",
+      "sourceFile": "pph8cw1e2k8r1v3jtb-sm-4d971b73.webp"
+    }
+  ]
+}

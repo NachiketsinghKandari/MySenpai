@@ -1,0 +1,73 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DY1097AEBM6Q4D8TPQZK",
+    "name": "Purchasing a timer boost",
+    "rank": 30,
+    "tier": 2,
+    "parent": "Shop"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-items-carousel-scrolled-horizontally-showing-inventory-70ecc04e.webp",
+      "present": true,
+      "name": "Items carousel scrolled horizontally showing inventory counts.",
+      "alt": "Items carousel scrolled horizontally showing inventory counts.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP4S",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppeb4kw7rb96k36b5j-sm-30368e4a.webp",
+      "sourceFile": "ppeb4kw7rb96k36b5j-sm-30368e4a.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-bottom-sheet-modal-offering-timer-boost-package-options-b5b2e8ac.webp",
+      "present": true,
+      "name": "Bottom sheet modal offering timer boost package options with a 5-pack selected.",
+      "alt": "Bottom sheet modal offering timer boost package options with a 5-pack selected.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP4W",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppymj3259p81ctzk7x-sm-4de6261c.webp",
+      "sourceFile": "ppymj3259p81ctzk7x-sm-4de6261c.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-timer-boost-bottom-sheet-modal-with-the-single-item-opt-1e47bb1c.webp",
+      "present": true,
+      "name": "Timer boost bottom sheet modal with the single item option selected.",
+      "alt": "Timer boost bottom sheet modal with the single item option selected.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP4X",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppn17f0r0jz99yjd3q-sm-d3422360.webp",
+      "sourceFile": "ppn17f0r0jz99yjd3q-sm-d3422360.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-success-screen-showing-a-newly-acquired-timer-boost-ite-460173ad.webp",
+      "present": true,
+      "name": "Success screen showing a newly acquired timer boost item.",
+      "alt": "Success screen showing a newly acquired timer boost item.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP4Y",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp80mm5venms03ra0q-sm-178d2659.webp",
+      "sourceFile": "pp80mm5venms03ra0q-sm-178d2659.webp"
+    },
+    {
+      "order": 5,
+      "file": "05-shop-screen-showing-updated-inventory-count-and-gem-bal-d1ccc61a.webp",
+      "present": true,
+      "name": "Shop screen showing updated inventory count and gem balance after purchase.",
+      "alt": "Shop screen showing updated inventory count and gem balance after purchase.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP4Z",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp0sd8phpqysneq6gn-sm-87fd3205.webp",
+      "sourceFile": "pp0sd8phpqysneq6gn-sm-87fd3205.webp"
+    }
+  ]
+}

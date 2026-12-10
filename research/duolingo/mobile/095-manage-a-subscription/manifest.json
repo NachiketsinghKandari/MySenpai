@@ -1,0 +1,49 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DY1097AEBM6Q4D8TPQZR",
+    "name": "Manage a subscription",
+    "rank": 95,
+    "tier": 3,
+    "parent": "Super Duolingo"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-subscription-benefits-overview-with-an-upsell-card-to-u-d1f10dcb.webp",
+      "present": true,
+      "name": "Subscription benefits overview with an upsell card to upgrade to Max tier.",
+      "alt": "Subscription benefits overview with an upsell card to upgrade to Max tier.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK4B",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp2h2m87cbph4kppep-sm-ccde35fb.webp",
+      "sourceFile": "pp2h2m87cbph4kppep-sm-ccde35fb.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-subscription-management-screen-displaying-current-plan-2602dcfd.webp",
+      "present": true,
+      "name": "Subscription management screen displaying current plan status and available upgrade plans.",
+      "alt": "Subscription management screen displaying current plan status and available upgrade plans.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK4D",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp3ddj68abe7gajccs-sm-f94b1f39.webp",
+      "sourceFile": "pp3ddj68abe7gajccs-sm-f94b1f39.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-list-of-subscription-tiers-with-feature-lists-and-upgra-0dc9425b.webp",
+      "present": true,
+      "name": "List of subscription tiers with feature lists and upgrade buttons.",
+      "alt": "List of subscription tiers with feature lists and upgrade buttons.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK4E",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp9j1f7pwb7ndr8x7t-sm-9e3133d2.webp",
+      "sourceFile": "pp9j1f7pwb7ndr8x7t-sm-9e3133d2.webp"
+    }
+  ]
+}

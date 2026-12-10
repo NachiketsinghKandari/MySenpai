@@ -1,0 +1,49 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DARP520E2880KYW8452F",
+    "name": "Copying a profile link",
+    "rank": 81,
+    "tier": 3,
+    "parent": "Profile"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-profile-header-of-an-active-user-displaying-avatar-stat-1cc242f6.webp",
+      "present": true,
+      "name": "Profile header of an active user displaying avatar, stats overview, and active friend streaks.",
+      "alt": "Profile header of an active user displaying avatar, stats overview, and active friend streaks.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK5E",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppfndrya7hqw59fgmr-sm-229a1582.webp",
+      "sourceFile": "ppfndrya7hqw59fgmr-sm-229a1582.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-dialog-with-a-user-qr-code-avatar-and-buttons-to-share-78d43df8.webp",
+      "present": true,
+      "name": "Dialog with a user QR code, avatar, and buttons to share or copy link.",
+      "alt": "Dialog with a user QR code, avatar, and buttons to share or copy link.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK6F",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp6a1yva1d9fj9c8wc-sm-15b03801.webp",
+      "sourceFile": "pp6a1yva1d9fj9c8wc-sm-15b03801.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-qr-code-dialog-with-a-toast-notification-confirming-the-2d68e4d2.webp",
+      "present": true,
+      "name": "QR code dialog with a toast notification confirming the profile link was copied.",
+      "alt": "QR code dialog with a toast notification confirming the profile link was copied.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK6G",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppcmkj2m0b5rq63csf-sm-1ed65e1b.webp",
+      "sourceFile": "ppcmkj2m0b5rq63csf-sm-1ed65e1b.webp"
+    }
+  ]
+}

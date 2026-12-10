@@ -1,0 +1,61 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DY1097AEBM6Q4D8TPQZF",
+    "name": "Music",
+    "rank": 45,
+    "tier": 2,
+    "parent": "Courses"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-scrolled-horizontal-course-list-showing-additional-subj-5c819892.webp",
+      "present": true,
+      "name": "Scrolled horizontal course list showing additional subjects and an add course button.",
+      "alt": "Scrolled horizontal course list showing additional subjects and an add course button.",
+      "screenId": "01M4Z2YEEPMNBVSG92Z8AJDM4S",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp04se98x2h8q919m4-sm-1816ded8.webp",
+      "sourceFile": "pp04se98x2h8q919m4-sm-1816ded8.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-music-course-progression-path-with-unit-milestones-and-5d67c507.webp",
+      "present": true,
+      "name": "Music course progression path with unit milestones and floating character.",
+      "alt": "Music course progression path with unit milestones and floating character.",
+      "screenId": "01M4Z2YEEPMNBVSG92Z8AJDM6G",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppthqkfepexj4857kj-sm-c1e7ac31.webp",
+      "sourceFile": "ppthqkfepexj4857kj-sm-c1e7ac31.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-introduction-to-live-piano-mode-with-a-keyboard-illustr-ea096c02.webp",
+      "present": true,
+      "name": "Introduction to live piano mode with a keyboard illustration.",
+      "alt": "Introduction to live piano mode with a keyboard illustration.",
+      "screenId": "01M4Z2YEEPMNBVSG92Z8AJDM6H",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppq8nmkyy2qs0vr721-sm-d65858bf.webp",
+      "sourceFile": "ppq8nmkyy2qs0vr721-sm-d65858bf.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-list-of-piano-songs-available-for-practice-with-difficu-a0418095.webp",
+      "present": true,
+      "name": "List of piano songs available for practice with difficulty filters.",
+      "alt": "List of piano songs available for practice with difficulty filters.",
+      "screenId": "01M4Z2YEEPMNBVSG92Z8AJDM6J",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppn9a595s8efekbb75-sm-5bfd4c20.webp",
+      "sourceFile": "ppn9a595s8efekbb75-sm-5bfd4c20.webp"
+    }
+  ]
+}

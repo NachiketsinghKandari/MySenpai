@@ -1,0 +1,61 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DY1097AEBM6Q4D8TPQZ6",
+    "name": "Section detail",
+    "rank": 8,
+    "tier": 1,
+    "parent": "Sections"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-list-of-course-sections-with-progress-indicators-charac-98279e66.webp",
+      "present": true,
+      "name": "List of course sections with progress indicators, character illustrations, and speech bubbles.",
+      "alt": "List of course sections with progress indicators, character illustrations, and speech bubbles.",
+      "screenId": "01M4Z2PGFV4BN3DCV50BTS73D7",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppsnf6cs2amffhytg4-sm-de22938d.webp",
+      "sourceFile": "ppsnf6cs2amffhytg4-sm-de22938d.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-section-overview-details-screen-with-cefr-level-explana-f88bba87.webp",
+      "present": true,
+      "name": "Section overview details screen with CEFR level explanation and collapsible grammar concepts.",
+      "alt": "Section overview details screen with CEFR level explanation and collapsible grammar concepts.",
+      "screenId": "01M4Z2PGFV4BN3DCV50BTS73DA",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppj7wz6a76ncqqk9vv-sm-668f5208.webp",
+      "sourceFile": "ppj7wz6a76ncqqk9vv-sm-668f5208.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-section-guide-showing-expanded-cefr-levels-breakdown-wi-5261264b.webp",
+      "present": true,
+      "name": "Section guide showing expanded CEFR levels breakdown with sample phrases for each tier.",
+      "alt": "Section guide showing expanded CEFR levels breakdown with sample phrases for each tier.",
+      "screenId": "01M4Z2PGFV4BN3DCV50BTS73DB",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppf5dcta5cs7w73avd-sm-2248ab82.webp",
+      "sourceFile": "ppf5dcta5cs7w73avd-sm-2248ab82.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-section-details-with-expanded-grammar-concept-explainin-26679c0a.webp",
+      "present": true,
+      "name": "Section details with expanded grammar concept explaining French gender with a comparison table.",
+      "alt": "Section details with expanded grammar concept explaining French gender with a comparison table.",
+      "screenId": "01M4Z2PGFV4BN3DCV50BTS73DC",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp2syfmzz4ff73z721-sm-e8b96be3.webp",
+      "sourceFile": "pp2syfmzz4ff73z721-sm-e8b96be3.webp"
+    }
+  ]
+}

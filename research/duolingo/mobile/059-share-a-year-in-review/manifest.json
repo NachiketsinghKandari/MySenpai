@@ -1,0 +1,49 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DY1097AEBM6Q4D8TPQZN",
+    "name": "Share a year in review",
+    "rank": 59,
+    "tier": 2,
+    "parent": "Year in review"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-summary-card-display-with-overall-yearly-stats-and-a-sh-07ecf78e.webp",
+      "present": true,
+      "name": "Summary card display with overall yearly stats and a share for reward button.",
+      "alt": "Summary card display with overall yearly stats and a share for reward button.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP5A",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppmjray60t5qfhyfrp-sm-025ab9b9.webp",
+      "sourceFile": "ppmjray60t5qfhyfrp-sm-025ab9b9.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-year-in-review-stats-card-in-a-carousel-above-a-share-o-edccbcd0.webp",
+      "present": true,
+      "name": "Year in review stats card in a carousel above a share options sheet.",
+      "alt": "Year in review stats card in a carousel above a share options sheet.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP5B",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppvyj685tdd95em34c-sm-0f569688.webp",
+      "sourceFile": "ppvyj685tdd95em34c-sm-0f569688.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-year-in-review-summary-illustration-card-with-share-she-b302203a.webp",
+      "present": true,
+      "name": "Year in review summary illustration card with share sheet below.",
+      "alt": "Year in review summary illustration card with share sheet below.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP5C",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppehjn4mtm3k6gvrs6-sm-17adbc44.webp",
+      "sourceFile": "ppehjn4mtm3k6gvrs6-sm-17adbc44.webp"
+    }
+  ]
+}

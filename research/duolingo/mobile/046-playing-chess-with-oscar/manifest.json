@@ -1,0 +1,85 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DY1097AEBM6Q4D8TPR05",
+    "name": "Playing chess with Oscar",
+    "rank": 46,
+    "tier": 2,
+    "parent": "Chess"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-matchmaking-screen-for-chess-with-player-stats-bot-oppo-bbb6b406.webp",
+      "present": true,
+      "name": "Matchmaking screen for chess with player stats, bot opponent, and play action buttons.",
+      "alt": "Matchmaking screen for chess with player stats, bot opponent, and play action buttons.",
+      "screenId": "01M4Z2YEEPMNBVSG92Z8AJDM5N",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppbxdbdsh2jkm9eq9j-sm-bc7f05af.webp",
+      "sourceFile": "ppbxdbdsh2jkm9eq9j-sm-bc7f05af.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-interactive-chess-board-with-an-animated-opponent-chara-5f53320e.webp",
+      "present": true,
+      "name": "Interactive chess board with an animated opponent character speaking at the top.",
+      "alt": "Interactive chess board with an animated opponent character speaking at the top.",
+      "screenId": "01M4Z2YEEPMNBVSG92Z8AJDM65",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppdrry3drzkze0qrj3-sm-ad8e3984.webp",
+      "sourceFile": "ppdrry3drzkze0qrj3-sm-ad8e3984.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-chess-game-in-progress-highlighting-a-knight-move-on-th-a579ee22.webp",
+      "present": true,
+      "name": "Chess game in progress highlighting a knight move on the board.",
+      "alt": "Chess game in progress highlighting a knight move on the board.",
+      "screenId": "01M4Z2YEEPMNBVSG92Z8AJDM66",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppvq5sgzf5qwe2ffgy-sm-da829797.webp",
+      "sourceFile": "ppvq5sgzf5qwe2ffgy-sm-da829797.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-chess-game-in-progress-highlighting-a-captured-piece-wi-bcc959d3.webp",
+      "present": true,
+      "name": "Chess game in progress highlighting a captured piece with negative point feedback.",
+      "alt": "Chess game in progress highlighting a captured piece with negative point feedback.",
+      "screenId": "01M4Z2YEEPMNBVSG92Z8AJDM67",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pphqbxhvmyqf5bp1yn-sm-3bea58d0.webp",
+      "sourceFile": "pphqbxhvmyqf5bp1yn-sm-3bea58d0.webp"
+    },
+    {
+      "order": 5,
+      "file": "05-checkmate-announcement-banner-over-a-completed-chess-bo-31e0f9d0.webp",
+      "present": true,
+      "name": "Checkmate announcement banner over a completed chess board match.",
+      "alt": "Checkmate announcement banner over a completed chess board match.",
+      "screenId": "01M4Z2YEEPMNBVSG92Z8AJDM68",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppr2kxx56y0d5eahba-sm-3325f04b.webp",
+      "sourceFile": "ppr2kxx56y0d5eahba-sm-3325f04b.webp"
+    },
+    {
+      "order": 6,
+      "file": "06-match-complete-victory-screen-displaying-earned-xp-matc-5021f05e.webp",
+      "present": true,
+      "name": "Match complete victory screen displaying earned XP, matches played, and ELO rating.",
+      "alt": "Match complete victory screen displaying earned XP, matches played, and ELO rating.",
+      "screenId": "01M4Z2YEEPMNBVSG92Z8AJDM69",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppq0kwwmd8pwxvfb8n-sm-1acf2441.webp",
+      "sourceFile": "ppq0kwwmd8pwxvfb8n-sm-1acf2441.webp"
+    }
+  ]
+}

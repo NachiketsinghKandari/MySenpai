@@ -1,0 +1,49 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DARP520E2880KYW8452E",
+    "name": "Searching users",
+    "rank": 77,
+    "tier": 3,
+    "parent": "Profile"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-profile-header-of-an-active-user-displaying-avatar-stat-1cc242f6.webp",
+      "present": true,
+      "name": "Profile header of an active user displaying avatar, stats overview, and active friend streaks.",
+      "alt": "Profile header of an active user displaying avatar, stats overview, and active friend streaks.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK5E",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppfndrya7hqw59fgmr-sm-229a1582.webp",
+      "sourceFile": "ppfndrya7hqw59fgmr-sm-229a1582.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-empty-state-search-screen-for-friends-with-a-search-inp-e1ae8363.webp",
+      "present": true,
+      "name": "Empty state search screen for friends with a search input and detective owl illustration.",
+      "alt": "Empty state search screen for friends with a search input and detective owl illustration.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK67",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppnjqem9z4mdqfpchq-sm-7740df4b.webp",
+      "sourceFile": "ppnjqem9z4mdqfpchq-sm-7740df4b.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-list-of-searched-users-with-add-friend-buttons-and-a-li-2b1fd936.webp",
+      "present": true,
+      "name": "List of searched users with add friend buttons and a link invite prompt.",
+      "alt": "List of searched users with add friend buttons and a link invite prompt.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK68",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppasap38srcwnm18k6-sm-3a745c7e.webp",
+      "sourceFile": "ppasap38srcwnm18k6-sm-3a745c7e.webp"
+    }
+  ]
+}

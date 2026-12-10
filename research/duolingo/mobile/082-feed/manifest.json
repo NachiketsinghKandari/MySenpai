@@ -1,0 +1,73 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DARP520E2880KYW84511",
+    "name": "Feed",
+    "rank": 82,
+    "tier": 3,
+    "parent": null
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-learning-path-screen-displaying-unit-progress-and-nodes-c50aab73.webp",
+      "present": true,
+      "name": "Learning path screen displaying unit progress and nodes along a journey path.",
+      "alt": "Learning path screen displaying unit progress and nodes along a journey path.",
+      "screenId": "01M4Z2PGFV4BN3DCV50BTS73D1",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppa2ej1r7gr6p19vc2-sm-74aa7b99.webp",
+      "sourceFile": "ppa2ej1r7gr6p19vc2-sm-74aa7b99.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-suggested-friends-list-with-checkboxes-and-an-add-butto-24e1395c.webp",
+      "present": true,
+      "name": "Suggested friends list with checkboxes and an add button.",
+      "alt": "Suggested friends list with checkboxes and an add button.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP5S",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppxbk28gbvt7tkvemv-sm-4bd92666.webp",
+      "sourceFile": "ppxbk28gbvt7tkvemv-sm-4bd92666.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-social-feed-showing-friend-activity-updates-and-learnin-d4d63df5.webp",
+      "present": true,
+      "name": "Social feed showing friend activity updates and learning tips.",
+      "alt": "Social feed showing friend activity updates and learning tips.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP5T",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppf8getsdtvgmg1wsh-sm-8760a2fe.webp",
+      "sourceFile": "ppf8getsdtvgmg1wsh-sm-8760a2fe.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-community-feed-with-shared-language-sentences-and-like-2616a46c.webp",
+      "present": true,
+      "name": "Community feed with shared language sentences and like buttons.",
+      "alt": "Community feed with shared language sentences and like buttons.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP5V",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppwvape096ff7x6pcv-sm-f32e80bb.webp",
+      "sourceFile": "ppwvape096ff7x6pcv-sm-f32e80bb.webp"
+    },
+    {
+      "order": 5,
+      "file": "05-feed-view-displaying-friend-achievements-and-streak-enc-63ddef32.webp",
+      "present": true,
+      "name": "Feed view displaying friend achievements and streak encouragement banner.",
+      "alt": "Feed view displaying friend achievements and streak encouragement banner.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP5W",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppn3s0p29ksfh8bc0v-sm-237a78b5.webp",
+      "sourceFile": "ppn3s0p29ksfh8bc0v-sm-237a78b5.webp"
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DY1097AEBM6Q4D8TPR00",
+    "name": "Deleting a course",
+    "rank": 67,
+    "tier": 3,
+    "parent": "Courses (settings)"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-list-of-enrolled-language-courses-with-red-delete-butto-496205a9.webp",
+      "present": true,
+      "name": "List of enrolled language courses with red delete buttons next to each course item.",
+      "alt": "List of enrolled language courses with red delete buttons next to each course item.",
+      "screenId": "01M4Z369W1FD0N5JXQ1E7GGZTG",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppr393ge74hbycem46-sm-50317b73.webp",
+      "sourceFile": "ppr393ge74hbycem46-sm-50317b73.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-confirmation-bottom-sheet-warning-about-course-progress-c946d61e.webp",
+      "present": true,
+      "name": "Confirmation bottom sheet warning about course progress loss with a sad mascot illustration.",
+      "alt": "Confirmation bottom sheet warning about course progress loss with a sad mascot illustration.",
+      "screenId": "01M4Z369W1FD0N5JXQ1E7GGZTH",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp9eg4x1grtfhkr10g-sm-eb71792c.webp",
+      "sourceFile": "pp9eg4x1grtfhkr10g-sm-eb71792c.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-updated-course-list-reflecting-the-removal-of-the-hawai-5c6d8470.webp",
+      "present": true,
+      "name": "Updated course list reflecting the removal of the Hawaiian course option.",
+      "alt": "Updated course list reflecting the removal of the Hawaiian course option.",
+      "screenId": "01M4Z369W1FD0N5JXQ1E7GGZTJ",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppcjb69zwp704wv60w-sm-def89fbc.webp",
+      "sourceFile": "ppcjb69zwp704wv60w-sm-def89fbc.webp"
+    }
+  ]
+}

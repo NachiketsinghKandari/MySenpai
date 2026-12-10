@@ -1,0 +1,133 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DARP520E2880KYW8451N",
+    "name": "Completing a legendary level",
+    "rank": 20,
+    "tier": 1,
+    "parent": "Home"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-interactive-learning-path-with-stepped-lesson-nodes-pro-a579b79f.webp",
+      "present": true,
+      "name": "Interactive learning path with stepped lesson nodes, progress status, and mascot illustration.",
+      "alt": "Interactive learning path with stepped lesson nodes, progress status, and mascot illustration.",
+      "screenId": "01M4Z2PGFV4BN3DCV50BTS73D9",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp65xw0cdrr6h4yk96-sm-cdb4e272.webp",
+      "sourceFile": "pp65xw0cdrr6h4yk96-sm-cdb4e272.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-learning-path-with-a-modal-popup-showing-review-and-leg-a9b052bf.webp",
+      "present": true,
+      "name": "Learning path with a modal popup showing review and legendary challenge options.",
+      "alt": "Learning path with a modal popup showing review and legendary challenge options.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRPG",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppr6s54ak6vbbdn076-sm-b8610389.webp",
+      "sourceFile": "ppr6s54ak6vbbdn076-sm-b8610389.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-legendary-challenge-intro-screen-featuring-a-golden-tro-8ff1b0ec.webp",
+      "present": true,
+      "name": "Legendary challenge intro screen featuring a golden trophy mascot on a dark background.",
+      "alt": "Legendary challenge intro screen featuring a golden trophy mascot on a dark background.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRPH",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp5gn0veyncnpyadn8-sm-16a308f7.webp",
+      "sourceFile": "pp5gn0veyncnpyadn8-sm-16a308f7.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-lesson-intro-prompt-with-mascot-holding-a-golden-star-a-fcdc4763.webp",
+      "present": true,
+      "name": "Lesson intro prompt with mascot holding a golden star and a progress indicator.",
+      "alt": "Lesson intro prompt with mascot holding a golden star and a progress indicator.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRPJ",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppxtdz9rkxc2y4z1jv-sm-d914478d.webp",
+      "sourceFile": "ppxtdz9rkxc2y4z1jv-sm-d914478d.webp"
+    },
+    {
+      "order": 5,
+      "file": "05-sentence-translation-quiz-exercise-with-selectable-word-6d1b5671.webp",
+      "present": true,
+      "name": "Sentence translation quiz exercise with selectable word tiles and a progress bar.",
+      "alt": "Sentence translation quiz exercise with selectable word tiles and a progress bar.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRPK",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppq2h9b90h4td437yt-sm-39e3d724.webp",
+      "sourceFile": "ppq2h9b90h4td437yt-sm-39e3d724.webp"
+    },
+    {
+      "order": 6,
+      "file": "06-sentence-translation-exercise-showing-a-correct-answer-8ca3fd70.webp",
+      "present": true,
+      "name": "Sentence translation exercise showing a correct answer banner at the bottom.",
+      "alt": "Sentence translation exercise showing a correct answer banner at the bottom.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRPM",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp3bzg631qpx3f4d1q-sm-4e73aa06.webp",
+      "sourceFile": "pp3bzg631qpx3f4d1q-sm-4e73aa06.webp"
+    },
+    {
+      "order": 7,
+      "file": "07-mid-lesson-checkpoint-screen-rewarding-xp-with-mascot-h-8185c2c7.webp",
+      "present": true,
+      "name": "Mid-lesson checkpoint screen rewarding XP with mascot holding a golden star.",
+      "alt": "Mid-lesson checkpoint screen rewarding XP with mascot holding a golden star.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRPN",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pptvs2f437rmhp3scj-sm-c7c23d00.webp",
+      "sourceFile": "pptvs2f437rmhp3scj-sm-c7c23d00.webp"
+    },
+    {
+      "order": 8,
+      "file": "08-lesson-completion-summary-displaying-total-xp-accuracy-508b4faf.webp",
+      "present": true,
+      "name": "Lesson completion summary displaying total XP, accuracy percentage, and completion time.",
+      "alt": "Lesson completion summary displaying total XP, accuracy percentage, and completion time.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRPP",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp1qrczhycmvtn9dab-sm-ab5a6639.webp",
+      "sourceFile": "pp1qrczhycmvtn9dab-sm-ab5a6639.webp"
+    },
+    {
+      "order": 9,
+      "file": "09-legendary-level-completion-screen-with-golden-celebrato-8942a6b6.webp",
+      "present": true,
+      "name": "Legendary level completion screen with golden celebratory mascot and checkmark icon.",
+      "alt": "Legendary level completion screen with golden celebratory mascot and checkmark icon.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRPQ",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppq7n1hb62c7vr7e51-sm-c9720221.webp",
+      "sourceFile": "ppq7n1hb62c7vr7e51-sm-c9720221.webp"
+    },
+    {
+      "order": 10,
+      "file": "10-learning-path-map-showing-course-units-interactive-less-2da3307f.webp",
+      "present": true,
+      "name": "Learning path map showing course units, interactive lesson nodes, and top progress stats.",
+      "alt": "Learning path map showing course units, interactive lesson nodes, and top progress stats.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRPR",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pprybhwsa0f0m3f377-sm-80ecf781.webp",
+      "sourceFile": "pprybhwsa0f0m3f377-sm-80ecf781.webp"
+    }
+  ]
+}

@@ -1,0 +1,181 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DARP520E2880KYW8451K",
+    "name": "Completing a story lesson",
+    "rank": 15,
+    "tier": 1,
+    "parent": "Home"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-lesson-path-view-showing-completed-red-milestone-nodes-dfa3c3f0.webp",
+      "present": true,
+      "name": "Lesson path view showing completed red milestone nodes and section unit info.",
+      "alt": "Lesson path view showing completed red milestone nodes and section unit info.",
+      "screenId": "01M4Z2PGFV4BN3DCV50BTS73D2",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppnhm4kxpve2ddg8yp-sm-5b5893dc.webp",
+      "sourceFile": "ppnhm4kxpve2ddg8yp-sm-5b5893dc.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-learning-path-screen-with-a-story-node-popup-offering-r-bfb3846f.webp",
+      "present": true,
+      "name": "Learning path screen with a story node popup offering Review and Legendary practice options.",
+      "alt": "Learning path screen with a story node popup offering Review and Legendary practice options.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRNP",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp8dyygafjryr3p8wk-sm-662540f0.webp",
+      "sourceFile": "pp8dyygafjryr3p8wk-sm-662540f0.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-story-reading-screen-presenting-french-dialogue-bubbles-0359b4ba.webp",
+      "present": true,
+      "name": "Story reading screen presenting French dialogue bubbles and an illustration.",
+      "alt": "Story reading screen presenting French dialogue bubbles and an illustration.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRNQ",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppez13m8mdwhn0zzhe-sm-db2e4a63.webp",
+      "sourceFile": "ppez13m8mdwhn0zzhe-sm-db2e4a63.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-story-comprehension-question-with-true-or-false-check-a-99183cdb.webp",
+      "present": true,
+      "name": "Story comprehension question with true or false check and cross buttons.",
+      "alt": "Story comprehension question with true or false check and cross buttons.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRNR",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp7pkrnva1m7zt3dg5-sm-0ebaedef.webp",
+      "sourceFile": "pp7pkrnva1m7zt3dg5-sm-0ebaedef.webp"
+    },
+    {
+      "order": 5,
+      "file": "05-story-quiz-question-showing-correct-answer-validation-i-e7d08201.webp",
+      "present": true,
+      "name": "Story quiz question showing correct answer validation in a bottom banner.",
+      "alt": "Story quiz question showing correct answer validation in a bottom banner.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRNS",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppmn866ybcmkq2cg9w-sm-2e9ef634.webp",
+      "sourceFile": "ppmn866ybcmkq2cg9w-sm-2e9ef634.webp"
+    },
+    {
+      "order": 6,
+      "file": "06-interactive-vocabulary-question-asking-to-select-the-wo-5a7f268d.webp",
+      "present": true,
+      "name": "Interactive vocabulary question asking to select the word matching girlfriend.",
+      "alt": "Interactive vocabulary question asking to select the word matching girlfriend.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRNT",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp9300azx77nwgt8sv-sm-8ee53e41.webp",
+      "sourceFile": "pp9300azx77nwgt8sv-sm-8ee53e41.webp"
+    },
+    {
+      "order": 7,
+      "file": "07-vocabulary-selection-screen-displaying-correct-answer-f-1d462e35.webp",
+      "present": true,
+      "name": "Vocabulary selection screen displaying correct answer feedback banner with combo count.",
+      "alt": "Vocabulary selection screen displaying correct answer feedback banner with combo count.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRNV",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pph9fdgcwvvfm9g136-sm-70a3ff8d.webp",
+      "sourceFile": "pph9fdgcwvvfm9g136-sm-70a3ff8d.webp"
+    },
+    {
+      "order": 8,
+      "file": "08-fill-in-the-blank-dialogue-question-with-multiple-choic-e9a4dd97.webp",
+      "present": true,
+      "name": "Fill in the blank dialogue question with multiple choice response options.",
+      "alt": "Fill in the blank dialogue question with multiple choice response options.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRNW",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppxv43w654t9f1ggf3-sm-558a1342.webp",
+      "sourceFile": "ppxv43w654t9f1ggf3-sm-558a1342.webp"
+    },
+    {
+      "order": 9,
+      "file": "09-multiple-choice-phrase-question-with-an-incorrect-selec-a64153ef.webp",
+      "present": true,
+      "name": "Multiple choice phrase question with an incorrect selection highlighted in red.",
+      "alt": "Multiple choice phrase question with an incorrect selection highlighted in red.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRNX",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppzxtkz1dg1bhyf8c4-sm-c6c40961.webp",
+      "sourceFile": "ppzxtkz1dg1bhyf8c4-sm-c6c40961.webp"
+    },
+    {
+      "order": 10,
+      "file": "10-multiple-choice-phrase-selection-during-a-french-conver-83adad6f.webp",
+      "present": true,
+      "name": "Multiple choice phrase selection during a French conversation story lesson.",
+      "alt": "Multiple choice phrase selection during a French conversation story lesson.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRNY",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pptnafys75bss3tgps-sm-d5b88eee.webp",
+      "sourceFile": "pptnafys75bss3tgps-sm-d5b88eee.webp"
+    },
+    {
+      "order": 11,
+      "file": "11-sentence-builder-exercise-with-word-bank-chips-below-a-a7199fd6.webp",
+      "present": true,
+      "name": "Sentence builder exercise with word bank chips below a blank conversation line.",
+      "alt": "Sentence builder exercise with word bank chips below a blank conversation line.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRNZ",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppp8wsswxffk72w5sh-sm-4a0c50ba.webp",
+      "sourceFile": "ppp8wsswxffk72w5sh-sm-4a0c50ba.webp"
+    },
+    {
+      "order": 12,
+      "file": "12-sentence-builder-exercise-partially-filled-with-words-s-64b926c2.webp",
+      "present": true,
+      "name": "Sentence builder exercise partially filled with words selected from the bank.",
+      "alt": "Sentence builder exercise partially filled with words selected from the bank.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRP0",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppameah8ek9000wkw4-sm-411d43a2.webp",
+      "sourceFile": "ppameah8ek9000wkw4-sm-411d43a2.webp"
+    },
+    {
+      "order": 13,
+      "file": "13-sentence-builder-exercise-fully-assembled-with-all-word-20a27ae1.webp",
+      "present": true,
+      "name": "Sentence builder exercise fully assembled with all word bank items used.",
+      "alt": "Sentence builder exercise fully assembled with all word bank items used.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRP1",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppc0jn66gzj4gy2hvm-sm-07de2bc5.webp",
+      "sourceFile": "ppc0jn66gzj4gy2hvm-sm-07de2bc5.webp"
+    },
+    {
+      "order": 14,
+      "file": "14-story-completion-summary-showing-mascot-illustration-an-a7f40588.webp",
+      "present": true,
+      "name": "Story completion summary showing mascot illustration and stats for XP, accuracy, and time.",
+      "alt": "Story completion summary showing mascot illustration and stats for XP, accuracy, and time.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRP2",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp38n7r0fk3h2enrpr-sm-2b187f94.webp",
+      "sourceFile": "pp38n7r0fk3h2enrpr-sm-2b187f94.webp"
+    }
+  ]
+}

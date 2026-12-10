@@ -1,0 +1,49 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DARP520E2880KYW84517",
+    "name": "Logging in (saved account)",
+    "rank": 71,
+    "tier": 3,
+    "parent": null
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-account-selection-screen-prompting-to-sign-back-into-a-afcd5967.webp",
+      "present": true,
+      "name": "Account selection screen prompting to sign back into a saved account or add another account.",
+      "alt": "Account selection screen prompting to sign back into a saved account or add another account.",
+      "screenId": "01M4Z369W1FD0N5JXQ1E7GGZTP",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppswfnv24y9b44yqnr-sm-0343dbbf.webp",
+      "sourceFile": "ppswfnv24y9b44yqnr-sm-0343dbbf.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-loading-screen-showing-an-animated-mascot-reading-books-0d38f94f.webp",
+      "present": true,
+      "name": "Loading screen showing an animated mascot reading books with a \"Signing you in...\" message.",
+      "alt": "Loading screen showing an animated mascot reading books with a \"Signing you in...\" message.",
+      "screenId": "01M4Z369W1FD0N5JXQ1E7GGZTQ",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppy3s7smervvakgnae-sm-131c157c.webp",
+      "sourceFile": "ppy3s7smervvakgnae-sm-131c157c.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-learning-path-screen-displaying-unit-progress-and-nodes-c50aab73.webp",
+      "present": true,
+      "name": "Learning path screen displaying unit progress and nodes along a journey path.",
+      "alt": "Learning path screen displaying unit progress and nodes along a journey path.",
+      "screenId": "01M4Z2PGFV4BN3DCV50BTS73D1",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppa2ej1r7gr6p19vc2-sm-74aa7b99.webp",
+      "sourceFile": "ppa2ej1r7gr6p19vc2-sm-74aa7b99.webp"
+    }
+  ]
+}

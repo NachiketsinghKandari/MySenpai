@@ -1,0 +1,49 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DARP520E2880KYW84520",
+    "name": "Liking a post",
+    "rank": 83,
+    "tier": 3,
+    "parent": "Feed"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-community-feed-with-shared-language-sentences-and-like-2616a46c.webp",
+      "present": true,
+      "name": "Community feed with shared language sentences and like buttons.",
+      "alt": "Community feed with shared language sentences and like buttons.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP5V",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppwvape096ff7x6pcv-sm-f32e80bb.webp",
+      "sourceFile": "ppwvape096ff7x6pcv-sm-f32e80bb.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-community-feed-post-with-an-active-like-animation-18247460.webp",
+      "present": true,
+      "name": "Community feed post with an active like animation.",
+      "alt": "Community feed post with an active like animation.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP5X",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppqhz2an3zcg45dm95-sm-99cc84b3.webp",
+      "sourceFile": "ppqhz2an3zcg45dm95-sm-99cc84b3.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-social-feed-displaying-a-sentence-post-with-an-updated-35c1fcb0.webp",
+      "present": true,
+      "name": "Social feed displaying a sentence post with an updated like counter.",
+      "alt": "Social feed displaying a sentence post with an updated like counter.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP5Y",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppvz2y726xc0aer780-sm-c5d9eaf1.webp",
+      "sourceFile": "ppvz2y726xc0aer780-sm-c5d9eaf1.webp"
+    }
+  ]
+}

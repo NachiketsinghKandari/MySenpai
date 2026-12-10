@@ -1,0 +1,61 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DARP520E2880KYW84523",
+    "name": "Super Duolingo",
+    "rank": 94,
+    "tier": 3,
+    "parent": "Subscription"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-subscription-management-screen-showing-current-super-pl-a8e85894.webp",
+      "present": true,
+      "name": "Subscription management screen showing current Super plan and option to upgrade to Super Family.",
+      "alt": "Subscription management screen showing current Super plan and option to upgrade to Super Family.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP68",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pprxd2xgbwvf7pb5w8-sm-b468fe4f.webp",
+      "sourceFile": "pprxd2xgbwvf7pb5w8-sm-b468fe4f.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-subscription-benefits-overview-with-a-promotional-banne-e01cb473.webp",
+      "present": true,
+      "name": "Subscription benefits overview with a promotional banner to start a family plan.",
+      "alt": "Subscription benefits overview with a promotional banner to start a family plan.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK4A",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppncfbh1he8hbd2r81-sm-828b996b.webp",
+      "sourceFile": "ppncfbh1he8hbd2r81-sm-828b996b.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-subscription-benefits-overview-with-an-upsell-card-to-u-d1f10dcb.webp",
+      "present": true,
+      "name": "Subscription benefits overview with an upsell card to upgrade to Max tier.",
+      "alt": "Subscription benefits overview with an upsell card to upgrade to Max tier.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK4B",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp2h2m87cbph4kppep-sm-ccde35fb.webp",
+      "sourceFile": "pp2h2m87cbph4kppep-sm-ccde35fb.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-trial-ending-reminder-header-with-a-call-to-action-butt-15241af7.webp",
+      "present": true,
+      "name": "Trial ending reminder header with a call-to-action button and subscription benefits list.",
+      "alt": "Trial ending reminder header with a call-to-action button and subscription benefits list.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK4C",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppz9p32v9cgxnch1jz-sm-d899abc6.webp",
+      "sourceFile": "ppz9p32v9cgxnch1jz-sm-d899abc6.webp"
+    }
+  ]
+}

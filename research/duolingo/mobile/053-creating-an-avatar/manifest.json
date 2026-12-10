@@ -1,0 +1,193 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DARP520E2880KYW8452A",
+    "name": "Creating an avatar",
+    "rank": 53,
+    "tier": 2,
+    "parent": "Profile"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-incomplete-profile-view-showing-a-banner-prompt-to-fini-b72d73c8.webp",
+      "present": true,
+      "name": "Incomplete profile view showing a banner prompt to finish setup and initial learning statistics.",
+      "alt": "Incomplete profile view showing a banner prompt to finish setup and initial learning statistics.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK5C",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pptyyb68m86w4pmeav-sm-56e4e480.webp",
+      "sourceFile": "pptyyb68m86w4pmeav-sm-56e4e480.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-avatar-builder-interface-showing-skin-tone-and-body-opt-a3a0d991.webp",
+      "present": true,
+      "name": "Avatar builder interface showing skin tone and body options with live character preview.",
+      "alt": "Avatar builder interface showing skin tone and body options with live character preview.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK5H",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppkhnq40nmyv7sk7p1-sm-ae948585.webp",
+      "sourceFile": "ppkhnq40nmyv7sk7p1-sm-ae948585.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-horizontal-swiping-through-skin-tone-color-swatches-in-236f02ca.webp",
+      "present": true,
+      "name": "Horizontal swiping through skin tone color swatches in the avatar creator.",
+      "alt": "Horizontal swiping through skin tone color swatches in the avatar creator.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK5J",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp2v0jn0246wq1ab5h-sm-7022333c.webp",
+      "sourceFile": "pp2v0jn0246wq1ab5h-sm-7022333c.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-avatar-creator-with-a-selected-light-skin-tone-reflecte-c23a5a1c.webp",
+      "present": true,
+      "name": "Avatar creator with a selected light skin tone reflected on the character preview.",
+      "alt": "Avatar creator with a selected light skin tone reflected on the character preview.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK5K",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp3pssb16ns8n4105t-sm-c51f9641.webp",
+      "sourceFile": "pp3pssb16ns8n4105t-sm-c51f9641.webp"
+    },
+    {
+      "order": 5,
+      "file": "05-avatar-creator-eye-tab-displaying-eye-color-swatches-an-6201613e.webp",
+      "present": true,
+      "name": "Avatar creator eye tab displaying eye color swatches and facial expression options.",
+      "alt": "Avatar creator eye tab displaying eye color swatches and facial expression options.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK5M",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppqf96a61tz6wyzsqa-sm-d6bbe420.webp",
+      "sourceFile": "ppqf96a61tz6wyzsqa-sm-d6bbe420.webp"
+    },
+    {
+      "order": 6,
+      "file": "06-avatar-creator-showing-a-grid-of-different-facial-expre-c3d6230b.webp",
+      "present": true,
+      "name": "Avatar creator showing a grid of different facial expressions.",
+      "alt": "Avatar creator showing a grid of different facial expressions.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK5N",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp7w5pny9zbvctxsaw-sm-9c7dcf5a.webp",
+      "sourceFile": "pp7w5pny9zbvctxsaw-sm-9c7dcf5a.webp"
+    },
+    {
+      "order": 7,
+      "file": "07-avatar-creator-with-an-excited-facial-expression-select-dcbb4dc6.webp",
+      "present": true,
+      "name": "Avatar creator with an excited facial expression selected on the character preview.",
+      "alt": "Avatar creator with an excited facial expression selected on the character preview.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK5P",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp22hjz0d4t8sbqsef-sm-2385da53.webp",
+      "sourceFile": "pp22hjz0d4t8sbqsef-sm-2385da53.webp"
+    },
+    {
+      "order": 8,
+      "file": "08-avatar-hair-styling-section-with-hair-color-swatches-an-91221f23.webp",
+      "present": true,
+      "name": "Avatar hair styling section with hair color swatches and hairstyle tile choices.",
+      "alt": "Avatar hair styling section with hair color swatches and hairstyle tile choices.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK5Q",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp4ab5hwjaqrexet22-sm-b2d864e3.webp",
+      "sourceFile": "pp4ab5hwjaqrexet22-sm-b2d864e3.webp"
+    },
+    {
+      "order": 9,
+      "file": "09-avatar-hair-tab-with-a-selected-reddish-hair-color-swat-cc99f98f.webp",
+      "present": true,
+      "name": "Avatar hair tab with a selected reddish hair color swatch.",
+      "alt": "Avatar hair tab with a selected reddish hair color swatch.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK5R",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppa5t8z0gzdn4javyk-sm-e7a824ec.webp",
+      "sourceFile": "ppa5t8z0gzdn4javyk-sm-e7a824ec.webp"
+    },
+    {
+      "order": 10,
+      "file": "10-avatar-hairstyle-selection-screen-with-preview-and-hair-04134bca.webp",
+      "present": true,
+      "name": "Avatar hairstyle selection screen with preview and haircut options.",
+      "alt": "Avatar hairstyle selection screen with preview and haircut options.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK5S",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp6rt4sjwmsqcaktn4-sm-e5202d1d.webp",
+      "sourceFile": "pp6rt4sjwmsqcaktn4-sm-e5202d1d.webp"
+    },
+    {
+      "order": 11,
+      "file": "11-avatar-builder-screen-with-a-selected-long-hairstyle-sh-79609e13.webp",
+      "present": true,
+      "name": "Avatar builder screen with a selected long hairstyle shown on the preview.",
+      "alt": "Avatar builder screen with a selected long hairstyle shown on the preview.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK5T",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppeh8dx2fwy8vx824v-sm-0ba7edae.webp",
+      "sourceFile": "ppeh8dx2fwy8vx824v-sm-0ba7edae.webp"
+    },
+    {
+      "order": 12,
+      "file": "12-avatar-customization-screen-choosing-glasses-style-and-e2fdbda5.webp",
+      "present": true,
+      "name": "Avatar customization screen choosing glasses style and color palette.",
+      "alt": "Avatar customization screen choosing glasses style and color palette.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK5V",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppd4236def9gy45gn5-sm-8503ef86.webp",
+      "sourceFile": "ppd4236def9gy45gn5-sm-8503ef86.webp"
+    },
+    {
+      "order": 13,
+      "file": "13-background-color-selection-palette-in-avatar-creation-t-4764c816.webp",
+      "present": true,
+      "name": "Background color selection palette in avatar creation tool.",
+      "alt": "Background color selection palette in avatar creation tool.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK5W",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppmd9p6nrsp682mp05-sm-12490674.webp",
+      "sourceFile": "ppmd9p6nrsp682mp05-sm-12490674.webp"
+    },
+    {
+      "order": 14,
+      "file": "14-avatar-customizer-with-a-selected-pastel-pink-backgroun-3cbb8b18.webp",
+      "present": true,
+      "name": "Avatar customizer with a selected pastel pink background color.",
+      "alt": "Avatar customizer with a selected pastel pink background color.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK5X",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppbtepp47eabaenb89-sm-37c36e6d.webp",
+      "sourceFile": "ppbtepp47eabaenb89-sm-37c36e6d.webp"
+    },
+    {
+      "order": 15,
+      "file": "15-user-profile-overview-with-customized-avatar-stats-foll-e52197e1.webp",
+      "present": true,
+      "name": "User profile overview with customized avatar, stats, following count, and LinkedIn banner.",
+      "alt": "User profile overview with customized avatar, stats, following count, and LinkedIn banner.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK5Y",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppse476xcav4w41fc3-sm-33e020b3.webp",
+      "sourceFile": "ppse476xcav4w41fc3-sm-33e020b3.webp"
+    }
+  ]
+}

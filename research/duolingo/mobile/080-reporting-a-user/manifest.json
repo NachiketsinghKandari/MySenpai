@@ -1,0 +1,61 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DY1097AEBM6Q4D8TPR0H",
+    "name": "Reporting a user",
+    "rank": 80,
+    "tier": 3,
+    "parent": "User profile"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-user-profile-scrolled-down-displaying-progress-chart-ac-c7b8cdd8.webp",
+      "present": true,
+      "name": "User profile scrolled down displaying progress chart, achievements, and report options.",
+      "alt": "User profile scrolled down displaying progress chart, achievements, and report options.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK6A",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppban8dq8aw4h1fmn1-sm-611615e0.webp",
+      "sourceFile": "ppban8dq8aw4h1fmn1-sm-611615e0.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-user-profile-with-an-action-sheet-popup-to-choose-a-rep-8a902b06.webp",
+      "present": true,
+      "name": "User profile with an action sheet popup to choose a report reason.",
+      "alt": "User profile with an action sheet popup to choose a report reason.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK6C",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppee3wf8xvn7r9hewh-sm-368026ad.webp",
+      "sourceFile": "ppee3wf8xvn7r9hewh-sm-368026ad.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-user-profile-header-showing-blocked-status-button-f0a01638.webp",
+      "present": true,
+      "name": "User profile header showing blocked status button.",
+      "alt": "User profile header showing blocked status button.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK6D",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp9f84cj1hyved1tmb-sm-d8d0c72a.webp",
+      "sourceFile": "pp9f84cj1hyved1tmb-sm-d8d0c72a.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-scrolled-view-of-a-blocked-profile-with-an-unblock-user-37ac45f0.webp",
+      "present": true,
+      "name": "Scrolled view of a blocked profile with an unblock user button.",
+      "alt": "Scrolled view of a blocked profile with an unblock user button.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK6E",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppzywtnfh2gp7phzjs-sm-8737c974.webp",
+      "sourceFile": "ppzywtnfh2gp7phzjs-sm-8737c974.webp"
+    }
+  ]
+}

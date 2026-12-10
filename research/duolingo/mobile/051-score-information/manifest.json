@@ -1,0 +1,49 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DY1097AEBM6Q4D8TPQZG",
+    "name": "Score information",
+    "rank": 51,
+    "tier": 2,
+    "parent": "Courses"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-horizontal-list-of-enrolled-courses-with-current-langua-be967ad0.webp",
+      "present": true,
+      "name": "Horizontal list of enrolled courses with current language score bar.",
+      "alt": "Horizontal list of enrolled courses with current language score bar.",
+      "screenId": "01M4Z2YEEPMNBVSG92Z8AJDM4R",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppsmrsn4rv9x201t1s-sm-ea02cb63.webp",
+      "sourceFile": "ppsmrsn4rv9x201t1s-sm-ea02cb63.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-cefr-level-breakdown-for-language-score-showing-example-80cda7f9.webp",
+      "present": true,
+      "name": "CEFR level breakdown for language score showing example sentences with audio.",
+      "alt": "CEFR level breakdown for language score showing example sentences with audio.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP43",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppb89xg8h4xycnebbv-sm-d7452342.webp",
+      "sourceFile": "ppb89xg8h4xycnebbv-sm-d7452342.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-locked-score-range-explanation-showing-cefr-equivalenci-e7c3b1cb.webp",
+      "present": true,
+      "name": "Locked score range explanation showing CEFR equivalencies and expected learning outcomes.",
+      "alt": "Locked score range explanation showing CEFR equivalencies and expected learning outcomes.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP44",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pph1feh73hvezq7h3b-sm-549cd88b.webp",
+      "sourceFile": "pph1feh73hvezq7h3b-sm-549cd88b.webp"
+    }
+  ]
+}

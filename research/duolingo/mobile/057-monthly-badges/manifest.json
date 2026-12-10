@@ -1,0 +1,49 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DARP520E2880KYW8452G",
+    "name": "Monthly badges",
+    "rank": 57,
+    "tier": 2,
+    "parent": "Profile"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-profile-achievements-section-showing-friend-streaks-fam-c852193e.webp",
+      "present": true,
+      "name": "Profile achievements section showing friend streaks, family plan members, badges, and milestones.",
+      "alt": "Profile achievements section showing friend streaks, family plan members, badges, and milestones.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK5G",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp36yynec8e30bdcfb-sm-acbe5586.webp",
+      "sourceFile": "pp36yynec8e30bdcfb-sm-acbe5586.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-grid-of-monthly-achievement-badges-categorized-by-year-238ca78d.webp",
+      "present": true,
+      "name": "Grid of monthly achievement badges categorized by year.",
+      "alt": "Grid of monthly achievement badges categorized by year.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK6H",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppctb2b94xdp768jxy-sm-b2977ca4.webp",
+      "sourceFile": "ppctb2b94xdp768jxy-sm-b2977ca4.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-archive-of-monthly-badges-from-past-years-in-locked-and-00040c82.webp",
+      "present": true,
+      "name": "Archive of monthly badges from past years in locked and unlocked states.",
+      "alt": "Archive of monthly badges from past years in locked and unlocked states.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK6J",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppv15at0h5w2fv38kd-sm-227ce407.webp",
+      "sourceFile": "ppv15at0h5w2fv38kd-sm-227ce407.webp"
+    }
+  ]
+}

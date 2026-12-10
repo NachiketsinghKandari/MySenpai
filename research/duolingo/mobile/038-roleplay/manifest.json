@@ -1,0 +1,49 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DARP520E2880KYW8452J",
+    "name": "Roleplay",
+    "rank": 38,
+    "tier": 2,
+    "parent": "Practice"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-practice-section-featuring-daily-review-card-and-option-908454d6.webp",
+      "present": true,
+      "name": "Practice section featuring daily review card and options for conversation and skill practice.",
+      "alt": "Practice section featuring daily review card and options for conversation and skill practice.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK6W",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp3ksz2qpw82zmtm4y-sm-ed9d949c.webp",
+      "sourceFile": "pp3ksz2qpw82zmtm4y-sm-ed9d949c.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-roleplay-category-selection-screen-featuring-illustrate-d767caf3.webp",
+      "present": true,
+      "name": "Roleplay category selection screen featuring illustrated practice topics and a review prompt.",
+      "alt": "Roleplay category selection screen featuring illustrated practice topics and a review prompt.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK6Y",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp27hf2ewfyfntp9q5-sm-eeba23c1.webp",
+      "sourceFile": "pp27hf2ewfyfntp9q5-sm-eeba23c1.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-grid-of-roleplay-conversation-topics-with-cartoon-chara-42cafee5.webp",
+      "present": true,
+      "name": "Grid of roleplay conversation topics with cartoon character cards and a start button.",
+      "alt": "Grid of roleplay conversation topics with cartoon character cards and a start button.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK6Z",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppeb3v1pddyssjrn47-sm-46f5e976.webp",
+      "sourceFile": "ppeb3v1pddyssjrn47-sm-46f5e976.webp"
+    }
+  ]
+}

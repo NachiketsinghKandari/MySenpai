@@ -1,0 +1,49 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DY1097AEBM6Q4D8TPR09",
+    "name": "Searching practice songs",
+    "rank": 49,
+    "tier": 2,
+    "parent": "Music"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-list-of-piano-songs-available-for-practice-with-difficu-a0418095.webp",
+      "present": true,
+      "name": "List of piano songs available for practice with difficulty filters.",
+      "alt": "List of piano songs available for practice with difficulty filters.",
+      "screenId": "01M4Z2YEEPMNBVSG92Z8AJDM6J",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppn9a595s8efekbb75-sm-5bfd4c20.webp",
+      "sourceFile": "ppn9a595s8efekbb75-sm-5bfd4c20.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-song-search-screen-with-an-active-search-bar-and-a-list-6b886171.webp",
+      "present": true,
+      "name": "Song search screen with an active search bar and a list of practice tracks grouped by unit.",
+      "alt": "Song search screen with an active search bar and a list of practice tracks grouped by unit.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP40",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp8z8nvnhkmym1fc93-sm-7796ad31.webp",
+      "sourceFile": "pp8z8nvnhkmym1fc93-sm-7796ad31.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-search-results-displaying-matching-practice-songs-for-a-71b069f2.webp",
+      "present": true,
+      "name": "Search results displaying matching practice songs for a query.",
+      "alt": "Search results displaying matching practice songs for a query.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP41",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pphhz48h2vqhz6nw93-sm-f9e534ed.webp",
+      "sourceFile": "pphhz48h2vqhz6nw93-sm-f9e534ed.webp"
+    }
+  ]
+}

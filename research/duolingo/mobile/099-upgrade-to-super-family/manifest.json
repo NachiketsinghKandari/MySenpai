@@ -1,0 +1,37 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DARP520E2880KYW84526",
+    "name": "Upgrade to Super Family",
+    "rank": 99,
+    "tier": 3,
+    "parent": "Subscription"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-subscription-management-screen-showing-current-super-pl-a8e85894.webp",
+      "present": true,
+      "name": "Subscription management screen showing current Super plan and option to upgrade to Super Family.",
+      "alt": "Subscription management screen showing current Super plan and option to upgrade to Super Family.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP68",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pprxd2xgbwvf7pb5w8-sm-b468fe4f.webp",
+      "sourceFile": "pprxd2xgbwvf7pb5w8-sm-b468fe4f.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-family-plan-upgrade-paywall-showing-plan-pricing-card-a-d1143a1d.webp",
+      "present": true,
+      "name": "Family plan upgrade paywall showing plan pricing card and switch plan action button.",
+      "alt": "Family plan upgrade paywall showing plan pricing card and switch plan action button.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK53",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp7p67wnkgbqf1a176-sm-2734ccb2.webp",
+      "sourceFile": "pp7p67wnkgbqf1a176-sm-2734ccb2.webp"
+    }
+  ]
+}

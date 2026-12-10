@@ -1,0 +1,133 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DARP520E2880KYW84512",
+    "name": "Subscription",
+    "rank": 91,
+    "tier": 3,
+    "parent": null
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-learning-path-screen-displaying-unit-progress-and-nodes-c50aab73.webp",
+      "present": true,
+      "name": "Learning path screen displaying unit progress and nodes along a journey path.",
+      "alt": "Learning path screen displaying unit progress and nodes along a journey path.",
+      "screenId": "01M4Z2PGFV4BN3DCV50BTS73D1",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppa2ej1r7gr6p19vc2-sm-74aa7b99.webp",
+      "sourceFile": "ppa2ej1r7gr6p19vc2-sm-74aa7b99.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-subscription-plans-screen-displaying-super-and-super-fa-87d8154e.webp",
+      "present": true,
+      "name": "Subscription plans screen displaying Super and Super Family upgrade options with feature checklists.",
+      "alt": "Subscription plans screen displaying Super and Super Family upgrade options with feature checklists.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP64",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp4t9g1exnxxr8hmgw-sm-6ffbd8af.webp",
+      "sourceFile": "pp4t9g1exnxxr8hmgw-sm-6ffbd8af.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-subscription-plans-list-showing-max-and-max-family-opti-f8f2cad1.webp",
+      "present": true,
+      "name": "Subscription plans list showing Max and Max Family options with conversational features.",
+      "alt": "Subscription plans list showing Max and Max Family options with conversational features.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP65",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp01jy6gke5rv0nhcw-sm-881df816.webp",
+      "sourceFile": "pp01jy6gke5rv0nhcw-sm-881df816.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-subscription-screen-featuring-gift-options-and-expandab-3964447a.webp",
+      "present": true,
+      "name": "Subscription screen featuring gift options and expandable FAQ questions.",
+      "alt": "Subscription screen featuring gift options and expandable FAQ questions.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP66",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp3q1phnf6w5hzbpb4-sm-723d58d1.webp",
+      "sourceFile": "pp3q1phnf6w5hzbpb4-sm-723d58d1.webp"
+    },
+    {
+      "order": 5,
+      "file": "05-expanded-faq-section-explaining-the-differences-between-b3099be8.webp",
+      "present": true,
+      "name": "Expanded FAQ section explaining the differences between Super and Max subscription tiers.",
+      "alt": "Expanded FAQ section explaining the differences between Super and Max subscription tiers.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP67",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppgyd9p03aqec4ka2k-sm-0225fb8f.webp",
+      "sourceFile": "ppgyd9p03aqec4ka2k-sm-0225fb8f.webp"
+    },
+    {
+      "order": 6,
+      "file": "06-subscription-management-screen-showing-current-super-pl-a8e85894.webp",
+      "present": true,
+      "name": "Subscription management screen showing current Super plan and option to upgrade to Super Family.",
+      "alt": "Subscription management screen showing current Super plan and option to upgrade to Super Family.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP68",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pprxd2xgbwvf7pb5w8-sm-b468fe4f.webp",
+      "sourceFile": "pprxd2xgbwvf7pb5w8-sm-b468fe4f.webp"
+    },
+    {
+      "order": 7,
+      "file": "07-upgrade-options-list-showing-super-family-and-max-subsc-c38355be.webp",
+      "present": true,
+      "name": "Upgrade options list showing Super Family and Max subscription tier cards.",
+      "alt": "Upgrade options list showing Super Family and Max subscription tier cards.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP69",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pptez1k6dsjh1wm1y6-sm-bdc0bdda.webp",
+      "sourceFile": "pptez1k6dsjh1wm1y6-sm-bdc0bdda.webp"
+    },
+    {
+      "order": 8,
+      "file": "08-max-family-subscription-dashboard-showing-empty-member-90b6bbee.webp",
+      "present": true,
+      "name": "Max Family subscription dashboard showing empty member slots and available features.",
+      "alt": "Max Family subscription dashboard showing empty member slots and available features.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP6A",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp3m0qq4s6g6ts354n-sm-5210591e.webp",
+      "sourceFile": "pp3m0qq4s6g6ts354n-sm-5210591e.webp"
+    },
+    {
+      "order": 9,
+      "file": "09-max-family-dashboard-showing-joined-family-members-rema-379b2bc2.webp",
+      "present": true,
+      "name": "Max Family dashboard showing joined family members, remaining invite spots, and feature shortcuts.",
+      "alt": "Max Family dashboard showing joined family members, remaining invite spots, and feature shortcuts.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP6B",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp22dphkfp69w1297z-sm-680bbb8d.webp",
+      "sourceFile": "pp22dphkfp69w1297z-sm-680bbb8d.webp"
+    },
+    {
+      "order": 10,
+      "file": "10-subscription-details-screen-listing-included-plan-featu-0268afc0.webp",
+      "present": true,
+      "name": "Subscription details screen listing included plan features and quick start lesson actions.",
+      "alt": "Subscription details screen listing included plan features and quick start lesson actions.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP6C",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppfkm1t6jg9j79mm2k-sm-49b7727d.webp",
+      "sourceFile": "ppfkm1t6jg9j79mm2k-sm-49b7727d.webp"
+    }
+  ]
+}

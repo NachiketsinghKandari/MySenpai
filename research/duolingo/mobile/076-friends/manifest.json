@@ -1,0 +1,61 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DARP520E2880KYW8452D",
+    "name": "Friends",
+    "rank": 76,
+    "tier": 3,
+    "parent": "Profile"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-profile-header-of-an-active-user-displaying-avatar-stat-1cc242f6.webp",
+      "present": true,
+      "name": "Profile header of an active user displaying avatar, stats overview, and active friend streaks.",
+      "alt": "Profile header of an active user displaying avatar, stats overview, and active friend streaks.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK5E",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppfndrya7hqw59fgmr-sm-229a1582.webp",
+      "sourceFile": "ppfndrya7hqw59fgmr-sm-229a1582.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-friends-list-showing-followed-users-in-a-following-tab-5f32d0ff.webp",
+      "present": true,
+      "name": "Friends list showing followed users in a Following tab.",
+      "alt": "Friends list showing followed users in a Following tab.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK64",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp2hnptygkfr23g3q7-sm-44e68f0c.webp",
+      "sourceFile": "pp2hnptygkfr23g3q7-sm-44e68f0c.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-followers-tab-showing-an-empty-state-with-no-followers-5112ce96.webp",
+      "present": true,
+      "name": "Followers tab showing an empty state with no followers yet.",
+      "alt": "Followers tab showing an empty state with no followers yet.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK65",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppzbvd4kkqypjtezxp-sm-48fcc1e5.webp",
+      "sourceFile": "ppzbvd4kkqypjtezxp-sm-48fcc1e5.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-followers-list-displaying-users-following-the-account-w-583bdfcc.webp",
+      "present": true,
+      "name": "Followers list displaying users following the account with follow-back options.",
+      "alt": "Followers list displaying users following the account with follow-back options.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK66",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppwt1gzpbc0n5rr29a-sm-1405ab28.webp",
+      "sourceFile": "ppwt1gzpbc0n5rr29a-sm-1405ab28.webp"
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DY1097AEBM6Q4D8TPQZE",
+    "name": "Math",
+    "rank": 44,
+    "tier": 2,
+    "parent": "Courses"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-horizontal-list-of-enrolled-courses-with-current-langua-be967ad0.webp",
+      "present": true,
+      "name": "Horizontal list of enrolled courses with current language score bar.",
+      "alt": "Horizontal list of enrolled courses with current language score bar.",
+      "screenId": "01M4Z2YEEPMNBVSG92Z8AJDM4R",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppsmrsn4rv9x201t1s-sm-ea02cb63.webp",
+      "sourceFile": "ppsmrsn4rv9x201t1s-sm-ea02cb63.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-course-learning-path-showing-nodes-for-grade-6-multipli-9bc6d06f.webp",
+      "present": true,
+      "name": "Course learning path showing nodes for Grade 6 multiplication patterns with bottom navigation tabs.",
+      "alt": "Course learning path showing nodes for Grade 6 multiplication patterns with bottom navigation tabs.",
+      "screenId": "01M4Z2YEEPMNBVSG92Z8AJDM5K",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp4dev7gx31y4fntsw-sm-804be98b.webp",
+      "sourceFile": "pp4dev7gx31y4fntsw-sm-804be98b.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-grid-of-math-minigame-cards-with-titles-and-icons-under-6cc6bdcf.webp",
+      "present": true,
+      "name": "Grid of math minigame cards with titles and icons under a hero banner.",
+      "alt": "Grid of math minigame cards with titles and icons under a hero banner.",
+      "screenId": "01M4Z2YEEPMNBVSG92Z8AJDM6A",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppayw79m1je6jb72ab-sm-bc9dc1f6.webp",
+      "sourceFile": "ppayw79m1je6jb72ab-sm-bc9dc1f6.webp"
+    }
+  ]
+}

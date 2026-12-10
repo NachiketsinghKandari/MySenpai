@@ -1,0 +1,37 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DY1097AEBM6Q4D8TPQZV",
+    "name": "Topic detail",
+    "rank": 37,
+    "tier": 2,
+    "parent": "Roleplay"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-roleplay-category-selection-screen-featuring-illustrate-d767caf3.webp",
+      "present": true,
+      "name": "Roleplay category selection screen featuring illustrated practice topics and a review prompt.",
+      "alt": "Roleplay category selection screen featuring illustrated practice topics and a review prompt.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK6Y",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp27hf2ewfyfntp9q5-sm-eeba23c1.webp",
+      "sourceFile": "pp27hf2ewfyfntp9q5-sm-eeba23c1.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-list-of-scenario-lessons-under-the-food-and-shopping-to-a1866071.webp",
+      "present": true,
+      "name": "List of scenario lessons under the Food and Shopping topic with star ratings.",
+      "alt": "List of scenario lessons under the Food and Shopping topic with star ratings.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK70",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp4mapmntp648m8myh-sm-00e95f08.webp",
+      "sourceFile": "pp4mapmntp648m8myh-sm-00e95f08.webp"
+    }
+  ]
+}

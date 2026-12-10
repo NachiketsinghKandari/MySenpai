@@ -1,0 +1,157 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DARP520E2880KYW84524",
+    "name": "Subscribing to Duolingo Max Family",
+    "rank": 97,
+    "tier": 3,
+    "parent": "Subscription"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-subscription-plans-list-showing-max-and-max-family-opti-f8f2cad1.webp",
+      "present": true,
+      "name": "Subscription plans list showing Max and Max Family options with conversational features.",
+      "alt": "Subscription plans list showing Max and Max Family options with conversational features.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP65",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp01jy6gke5rv0nhcw-sm-881df816.webp",
+      "sourceFile": "pp01jy6gke5rv0nhcw-sm-881df816.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-subscription-promotion-presenting-features-of-the-max-t-b9c8a8e9.webp",
+      "present": true,
+      "name": "Subscription promotion presenting features of the Max tier with an illustration and free trial button.",
+      "alt": "Subscription promotion presenting features of the Max tier with an illustration and free trial button.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK4N",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp0n0jn1tgj96t503e-sm-d88f0d3f.webp",
+      "sourceFile": "pp0n0jn1tgj96t503e-sm-d88f0d3f.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-subscription-feature-list-highlighting-perks-like-unlim-4949bd45.webp",
+      "present": true,
+      "name": "Subscription feature list highlighting perks like unlimited energy and no ads with a character mascot.",
+      "alt": "Subscription feature list highlighting perks like unlimited energy and no ads with a character mascot.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK4P",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pparzza82nwkx38c48-sm-c4d18e27.webp",
+      "sourceFile": "pparzza82nwkx38c48-sm-c4d18e27.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-comparison-table-comparing-free-and-max-plan-features-s-4be5e1f0.webp",
+      "present": true,
+      "name": "Comparison table comparing Free and Max plan features side-by-side with checkmarks.",
+      "alt": "Comparison table comparing Free and Max plan features side-by-side with checkmarks.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK4Q",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppf669q56vsm1fw7aw-sm-0f55b285.webp",
+      "sourceFile": "ppf669q56vsm1fw7aw-sm-0f55b285.webp"
+    },
+    {
+      "order": 5,
+      "file": "05-trial-reminder-configuration-screen-offering-choices-fo-0699c3ae.webp",
+      "present": true,
+      "name": "Trial reminder configuration screen offering choices for when to be reminded before billing.",
+      "alt": "Trial reminder configuration screen offering choices for when to be reminded before billing.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK4R",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppj08w50y3ypwrx1ah-sm-266e860c.webp",
+      "sourceFile": "ppj08w50y3ypwrx1ah-sm-266e860c.webp"
+    },
+    {
+      "order": 6,
+      "file": "06-trial-reminder-confirmation-showing-selected-reminder-d-6410ccf0.webp",
+      "present": true,
+      "name": "Trial reminder confirmation showing selected reminder date before starting free trial.",
+      "alt": "Trial reminder confirmation showing selected reminder date before starting free trial.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK4S",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp945ntpa8vqphecnc-sm-99d58f6c.webp",
+      "sourceFile": "pp945ntpa8vqphecnc-sm-99d58f6c.webp"
+    },
+    {
+      "order": 7,
+      "file": "07-plan-selection-paywall-comparing-family-plan-and-indivi-39b79436.webp",
+      "present": true,
+      "name": "Plan selection paywall comparing Family Plan and Individual subscription tiers.",
+      "alt": "Plan selection paywall comparing Family Plan and Individual subscription tiers.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK4T",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppfw94hd2w9sntdfe3-sm-e51b6a64.webp",
+      "sourceFile": "ppfw94hd2w9sntdfe3-sm-e51b6a64.webp"
+    },
+    {
+      "order": 8,
+      "file": "08-congratulatory-activation-screen-welcoming-the-user-to-7d2fb0e7.webp",
+      "present": true,
+      "name": "Congratulatory activation screen welcoming the user to Duolingo Max Family.",
+      "alt": "Congratulatory activation screen welcoming the user to Duolingo Max Family.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK4V",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppm1s31k345sfdq2et-sm-95f721d5.webp",
+      "sourceFile": "ppm1s31k345sfdq2et-sm-95f721d5.webp"
+    },
+    {
+      "order": 9,
+      "file": "09-step-in-member-onboarding-prompting-to-invite-friends-a-05839481.webp",
+      "present": true,
+      "name": "Step in member onboarding prompting to invite friends and family to join the plan.",
+      "alt": "Step in member onboarding prompting to invite friends and family to join the plan.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK4W",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp7ebsw178p6wsjztr-sm-4c6cbda2.webp",
+      "sourceFile": "pp7ebsw178p6wsjztr-sm-4c6cbda2.webp"
+    },
+    {
+      "order": 10,
+      "file": "10-onboarding-feature-highlight-for-video-call-speaking-pr-71134b36.webp",
+      "present": true,
+      "name": "Onboarding feature highlight for video call speaking practice with a progress bar and next button.",
+      "alt": "Onboarding feature highlight for video call speaking practice with a progress bar and next button.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK4X",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppynb56ejqtesytg32-sm-2b0c4fc1.webp",
+      "sourceFile": "ppynb56ejqtesytg32-sm-2b0c4fc1.webp"
+    },
+    {
+      "order": 11,
+      "file": "11-subscription-trial-confirmation-message-with-a-mascot-i-19fb9294.webp",
+      "present": true,
+      "name": "Subscription trial confirmation message with a mascot illustration and next button.",
+      "alt": "Subscription trial confirmation message with a mascot illustration and next button.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK4Y",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppbk36t2262vtcqrjt-sm-a57372d1.webp",
+      "sourceFile": "ppbk36t2262vtcqrjt-sm-a57372d1.webp"
+    },
+    {
+      "order": 12,
+      "file": "12-lesson-path-home-screen-showing-learning-units-progress-a7a0e053.webp",
+      "present": true,
+      "name": "Lesson path home screen showing learning units, progress path nodes, and bottom navigation.",
+      "alt": "Lesson path home screen showing learning units, progress path nodes, and bottom navigation.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK4Z",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppndfvn42t2bpe8aw8-sm-2b9868a8.webp",
+      "sourceFile": "ppndfvn42t2bpe8aw8-sm-2b9868a8.webp"
+    }
+  ]
+}

@@ -1,0 +1,121 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DY1097AEBM6Q4D8TPR08",
+    "name": "Completing a song lesson",
+    "rank": 23,
+    "tier": 1,
+    "parent": "Music"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-music-course-progression-path-with-unit-milestones-and-5d67c507.webp",
+      "present": true,
+      "name": "Music course progression path with unit milestones and floating character.",
+      "alt": "Music course progression path with unit milestones and floating character.",
+      "screenId": "01M4Z2YEEPMNBVSG92Z8AJDM6G",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppthqkfepexj4857kj-sm-c1e7ac31.webp",
+      "sourceFile": "ppthqkfepexj4857kj-sm-c1e7ac31.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-learning-path-for-music-unit-with-a-pop-up-prompt-to-pl-8e8f55ec.webp",
+      "present": true,
+      "name": "Learning path for music unit with a pop-up prompt to play a song.",
+      "alt": "Learning path for music unit with a pop-up prompt to play a song.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP3R",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp4c5b9etgkvgvbqts-sm-5b139b5b.webp",
+      "sourceFile": "pp4c5b9etgkvgvbqts-sm-5b139b5b.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-landscape-intro-card-showing-high-score-stars-and-a-pla-72a0cfcc.webp",
+      "present": true,
+      "name": "Landscape intro card showing high score, stars, and a play button for a song performance.",
+      "alt": "Landscape intro card showing high score, stars, and a play button for a song performance.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP3S",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pps2qg4r6h21882c07-sm-5b26492b.webp",
+      "sourceFile": "pps2qg4r6h21882c07-sm-5b26492b.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-interactive-piano-keyboard-interface-instructing-the-us-54f6ba8a.webp",
+      "present": true,
+      "name": "Interactive piano keyboard interface instructing the user to play the note E on the staff.",
+      "alt": "Interactive piano keyboard interface instructing the user to play the note E on the staff.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP3T",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppt9fey66hnq8p91yd-sm-6238c512.webp",
+      "sourceFile": "ppt9fey66hnq8p91yd-sm-6238c512.webp"
+    },
+    {
+      "order": 5,
+      "file": "05-landscape-piano-practice-view-showing-positive-feedback-1e8c19d0.webp",
+      "present": true,
+      "name": "Landscape piano practice view showing positive feedback for hitting the note correctly.",
+      "alt": "Landscape piano practice view showing positive feedback for hitting the note correctly.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP3V",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppp6hnre2zpzwdrbc2-sm-f115fd66.webp",
+      "sourceFile": "ppp6hnre2zpzwdrbc2-sm-f115fd66.webp"
+    },
+    {
+      "order": 6,
+      "file": "06-piano-lesson-view-displaying-missed-note-feedback-durin-a54a456f.webp",
+      "present": true,
+      "name": "Piano lesson view displaying missed note feedback during song playback.",
+      "alt": "Piano lesson view displaying missed note feedback during song playback.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP3W",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp1t87hhkd0ymsqhv8-sm-27e049eb.webp",
+      "sourceFile": "pp1t87hhkd0ymsqhv8-sm-27e049eb.webp"
+    },
+    {
+      "order": 7,
+      "file": "07-piano-performance-view-with-streak-combo-counter-and-hi-dd354e0c.webp",
+      "present": true,
+      "name": "Piano performance view with streak combo counter and hit note animation.",
+      "alt": "Piano performance view with streak combo counter and hit note animation.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP3X",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppt02kh0v8t738m87m-sm-6ecacb0b.webp",
+      "sourceFile": "ppt02kh0v8t738m87m-sm-6ecacb0b.webp"
+    },
+    {
+      "order": 8,
+      "file": "08-song-completion-summary-screen-displaying-score-stars-p-99f8bd7a.webp",
+      "present": true,
+      "name": "Song completion summary screen displaying score, stars, pitch, and rhythm accuracy.",
+      "alt": "Song completion summary screen displaying score, stars, pitch, and rhythm accuracy.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP3Y",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pprcnz0gt59cwvc400-sm-c45689ec.webp",
+      "sourceFile": "pprcnz0gt59cwvc400-sm-c45689ec.webp"
+    },
+    {
+      "order": 9,
+      "file": "09-music-course-path-showing-updated-stars-earned-on-the-c-4afb3949.webp",
+      "present": true,
+      "name": "Music course path showing updated stars earned on the completed turntable song node.",
+      "alt": "Music course path showing updated stars earned on the completed turntable song node.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP3Z",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppmeqre4hg18d9rmjm-sm-3b1bb085.webp",
+      "sourceFile": "ppmeqre4hg18d9rmjm-sm-3b1bb085.webp"
+    }
+  ]
+}

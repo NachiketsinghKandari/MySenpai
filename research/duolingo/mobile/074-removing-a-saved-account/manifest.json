@@ -1,0 +1,61 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DY1097AEBM6Q4D8TPQZ4",
+    "name": "Removing a saved account",
+    "rank": 74,
+    "tier": 3,
+    "parent": "Logging in (saved account)"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-account-selection-screen-prompting-to-sign-back-into-a-afcd5967.webp",
+      "present": true,
+      "name": "Account selection screen prompting to sign back into a saved account or add another account.",
+      "alt": "Account selection screen prompting to sign back into a saved account or add another account.",
+      "screenId": "01M4Z369W1FD0N5JXQ1E7GGZTP",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppswfnv24y9b44yqnr-sm-0343dbbf.webp",
+      "sourceFile": "ppswfnv24y9b44yqnr-sm-0343dbbf.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-account-management-screen-displaying-a-saved-account-wi-015f7af2.webp",
+      "present": true,
+      "name": "Account management screen displaying a saved account with a delete indicator.",
+      "alt": "Account management screen displaying a saved account with a delete indicator.",
+      "screenId": "01M4Z369W1FD0N5JXQ1E7GGZV0",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp2v3nn65hj0gt8a5w-sm-bd3d6b72.webp",
+      "sourceFile": "pp2v3nn65hj0gt8a5w-sm-bd3d6b72.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-account-list-with-a-confirmation-popup-to-remove-a-save-06fc52f9.webp",
+      "present": true,
+      "name": "Account list with a confirmation popup to remove a saved user account.",
+      "alt": "Account list with a confirmation popup to remove a saved user account.",
+      "screenId": "01M4Z369W1FD0N5JXQ1E7GGZV1",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppwn0hf42hw3tvfqk0-sm-c4ffc21f.webp",
+      "sourceFile": "ppwn0hf42hw3tvfqk0-sm-c4ffc21f.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-welcome-screen-with-mascot-illustration-and-buttons-to-606b035f.webp",
+      "present": true,
+      "name": "Welcome screen with mascot illustration and buttons to get started or log in.",
+      "alt": "Welcome screen with mascot illustration and buttons to get started or log in.",
+      "screenId": "01M4Z2PGFV4BN3DCV50BTS73AR",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppj1zt4v5dr1k2rg97-sm-cbdbbcac.webp",
+      "sourceFile": "ppj1zt4v5dr1k2rg97-sm-cbdbbcac.webp"
+    }
+  ]
+}

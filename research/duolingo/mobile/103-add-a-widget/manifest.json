@@ -1,0 +1,49 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DARP520E2880KYW8451B",
+    "name": "Add a widget",
+    "rank": 103,
+    "tier": 3,
+    "parent": "Onboarding"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-home-screen-widget-prompt-featuring-an-illustration-of-d3bdfa18.webp",
+      "present": true,
+      "name": "Home screen widget prompt featuring an illustration of a phone previewing the widget.",
+      "alt": "Home screen widget prompt featuring an illustration of a phone previewing the widget.",
+      "screenId": "01M4Z2PGFV4BN3DCV50BTS73B5",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppfnmf1w4jxxjsgmbz-sm-996bd59e.webp",
+      "sourceFile": "ppfnmf1w4jxxjsgmbz-sm-996bd59e.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-tutorial-showing-step-one-of-adding-a-home-screen-widge-959fbd9c.webp",
+      "present": true,
+      "name": "Tutorial showing step one of adding a home screen widget.",
+      "alt": "Tutorial showing step one of adding a home screen widget.",
+      "screenId": "01M4Z2PGFV4BN3DCV50BTS73BB",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppw1n0wdt3rgax1n2r-sm-4834dfb7.webp",
+      "sourceFile": "ppw1n0wdt3rgax1n2r-sm-4834dfb7.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-tutorial-showing-step-two-to-add-the-duolingo-widget-fr-23162678.webp",
+      "present": true,
+      "name": "Tutorial showing step two to add the Duolingo widget from the menu.",
+      "alt": "Tutorial showing step two to add the Duolingo widget from the menu.",
+      "screenId": "01M4Z2PGFV4BN3DCV50BTS73BC",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp6anz3e6s82nasq44-sm-d368b861.webp",
+      "sourceFile": "pp6anz3e6s82nasq44-sm-d368b861.webp"
+    }
+  ]
+}

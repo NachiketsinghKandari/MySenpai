@@ -1,0 +1,49 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DY1097AEBM6Q4D8TPQZS",
+    "name": "User profile",
+    "rank": 78,
+    "tier": 3,
+    "parent": "Searching users"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-list-of-searched-users-with-add-friend-buttons-and-a-li-2b1fd936.webp",
+      "present": true,
+      "name": "List of searched users with add friend buttons and a link invite prompt.",
+      "alt": "List of searched users with add friend buttons and a link invite prompt.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK68",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppasap38srcwnm18k6-sm-3a745c7e.webp",
+      "sourceFile": "ppasap38srcwnm18k6-sm-3a745c7e.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-user-profile-showing-avatar-follow-button-stats-and-wee-c91aeb50.webp",
+      "present": true,
+      "name": "User profile showing avatar, follow button, stats, and weekly progress chart.",
+      "alt": "User profile showing avatar, follow button, stats, and weekly progress chart.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK69",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp16gtcnwt36v9q6kj-sm-f8a4594e.webp",
+      "sourceFile": "pp16gtcnwt36v9q6kj-sm-f8a4594e.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-user-profile-scrolled-down-displaying-progress-chart-ac-c7b8cdd8.webp",
+      "present": true,
+      "name": "User profile scrolled down displaying progress chart, achievements, and report options.",
+      "alt": "User profile scrolled down displaying progress chart, achievements, and report options.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK6A",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppban8dq8aw4h1fmn1-sm-611615e0.webp",
+      "sourceFile": "ppban8dq8aw4h1fmn1-sm-611615e0.webp"
+    }
+  ]
+}

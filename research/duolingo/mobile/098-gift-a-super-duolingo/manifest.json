@@ -1,0 +1,61 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DARP520E2880KYW84525",
+    "name": "Gift a Super Duolingo",
+    "rank": 98,
+    "tier": 3,
+    "parent": "Subscription"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-subscription-screen-featuring-gift-options-and-expandab-3964447a.webp",
+      "present": true,
+      "name": "Subscription screen featuring gift options and expandable FAQ questions.",
+      "alt": "Subscription screen featuring gift options and expandable FAQ questions.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP66",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp3q1phnf6w5hzbpb4-sm-723d58d1.webp",
+      "sourceFile": "pp3q1phnf6w5hzbpb4-sm-723d58d1.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-gift-subscription-feature-comparison-table-comparing-fr-ee5cb639.webp",
+      "present": true,
+      "name": "Gift subscription feature comparison table comparing free versus premium tiers.",
+      "alt": "Gift subscription feature comparison table comparing free versus premium tiers.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK50",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pperfssanzpyj7k3xh-sm-7c3c4137.webp",
+      "sourceFile": "pperfssanzpyj7k3xh-sm-7c3c4137.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-gift-note-entry-screen-with-an-empty-text-area-and-cont-29d71188.webp",
+      "present": true,
+      "name": "Gift note entry screen with an empty text area and continue to payment button.",
+      "alt": "Gift note entry screen with an empty text area and continue to payment button.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK51",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppqgvx8mhdxy92kb16-sm-dcb1077d.webp",
+      "sourceFile": "ppqgvx8mhdxy92kb16-sm-dcb1077d.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-gift-message-input-screen-with-a-customized-note-filled-0c1b492b.webp",
+      "present": true,
+      "name": "Gift message input screen with a customized note filled in and continue button.",
+      "alt": "Gift message input screen with a customized note filled in and continue button.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK52",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppp6tkftx77mckpjq3-sm-f59f1c4a.webp",
+      "sourceFile": "ppp6tkftx77mckpjq3-sm-f59f1c4a.webp"
+    }
+  ]
+}

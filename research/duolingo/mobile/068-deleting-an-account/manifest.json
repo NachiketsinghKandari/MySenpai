@@ -1,0 +1,85 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DY1097AEBM6Q4D8TPQZZ",
+    "name": "Deleting an account",
+    "rank": 68,
+    "tier": 3,
+    "parent": "Profile (settings)"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-profile-settings-screen-showing-masked-phone-number-and-82ddc875.webp",
+      "present": true,
+      "name": "Profile settings screen showing masked phone number and a delete account button.",
+      "alt": "Profile settings screen showing masked phone number and a delete account button.",
+      "screenId": "01M4Z369W1FD0N5JXQ1E7GGZT6",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp6dxe5jyfbqrc5e8a-sm-872ef8f7.webp",
+      "sourceFile": "pp6dxe5jyfbqrc5e8a-sm-872ef8f7.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-account-deletion-warning-information-screen-with-a-disa-6e5d255d.webp",
+      "present": true,
+      "name": "Account deletion warning information screen with a disabled button and countdown timer.",
+      "alt": "Account deletion warning information screen with a disabled button and countdown timer.",
+      "screenId": "01M4Z369W1FD0N5JXQ1E7GGZT7",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp5t1ccd7zk6xfprbx-sm-1a3920dd.webp",
+      "sourceFile": "pp5t1ccd7zk6xfprbx-sm-1a3920dd.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-account-deletion-notice-with-an-active-countdown-timer-409963fb.webp",
+      "present": true,
+      "name": "Account deletion notice with an active countdown timer on the action button.",
+      "alt": "Account deletion notice with an active countdown timer on the action button.",
+      "screenId": "01M4Z369W1FD0N5JXQ1E7GGZT8",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pprtpe7hw957mj1dc7-sm-92f4b213.webp",
+      "sourceFile": "pprtpe7hw957mj1dc7-sm-92f4b213.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-account-deletion-info-screen-with-an-enabled-delete-acc-572ff824.webp",
+      "present": true,
+      "name": "Account deletion info screen with an enabled delete account button.",
+      "alt": "Account deletion info screen with an enabled delete account button.",
+      "screenId": "01M4Z369W1FD0N5JXQ1E7GGZT9",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppkcg27yw2ccjz7ybd-sm-6d82ffd9.webp",
+      "sourceFile": "ppkcg27yw2ccjz7ybd-sm-6d82ffd9.webp"
+    },
+    {
+      "order": 5,
+      "file": "05-bottom-sheet-asking-for-final-confirmation-to-delete-th-c2ce7f32.webp",
+      "present": true,
+      "name": "Bottom sheet asking for final confirmation to delete the user account.",
+      "alt": "Bottom sheet asking for final confirmation to delete the user account.",
+      "screenId": "01M4Z369W1FD0N5JXQ1E7GGZTA",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pph81k266v6qr1p74q-sm-61c0fd50.webp",
+      "sourceFile": "pph81k266v6qr1p74q-sm-61c0fd50.webp"
+    },
+    {
+      "order": 6,
+      "file": "06-confirmation-screen-with-a-sad-owl-mascot-illustration-afcdd72b.webp",
+      "present": true,
+      "name": "Confirmation screen with a sad owl mascot illustration instructing the user to check their email.",
+      "alt": "Confirmation screen with a sad owl mascot illustration instructing the user to check their email.",
+      "screenId": "01M4Z369W1FD0N5JXQ1E7GGZTB",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppm04v2s1t9mygzyhr-sm-0dfe5143.webp",
+      "sourceFile": "ppm04v2s1t9mygzyhr-sm-0dfe5143.webp"
+    }
+  ]
+}

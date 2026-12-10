@@ -1,0 +1,73 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DARP520E2880KYW84514",
+    "name": "Video call",
+    "rank": 39,
+    "tier": 2,
+    "parent": null
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-learning-path-view-with-a-bottom-action-menu-showing-pr-2f791e23.webp",
+      "present": true,
+      "name": "Learning path view with a bottom action menu showing profile, video call, and practice options.",
+      "alt": "Learning path view with a bottom action menu showing profile, video call, and practice options.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK5A",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppydm626y9bjh5hz7s-sm-1925e442.webp",
+      "sourceFile": "ppydm626y9bjh5hz7s-sm-1925e442.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-video-call-feature-promo-screen-prompting-an-upgrade-to-fc91cd31.webp",
+      "present": true,
+      "name": "Video call feature promo screen prompting an upgrade to Duolingo Max.",
+      "alt": "Video call feature promo screen prompting an upgrade to Duolingo Max.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK6R",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pphnvxtcd292zxjgjp-sm-5fec131d.webp",
+      "sourceFile": "pphnvxtcd292zxjgjp-sm-5fec131d.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-video-call-hub-with-a-call-trigger-button-and-a-list-of-37b2dfa7.webp",
+      "present": true,
+      "name": "Video call hub with a call trigger button and a list of recent calls.",
+      "alt": "Video call hub with a call trigger button and a list of recent calls.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK6S",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppcpjaqkpbk888pwf2-sm-9558a32d.webp",
+      "sourceFile": "ppcpjaqkpbk888pwf2-sm-9558a32d.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-video-call-list-showing-a-call-prompt-and-previous-conv-0e93e0ee.webp",
+      "present": true,
+      "name": "Video call list showing a call prompt and previous conversation topics.",
+      "alt": "Video call list showing a call prompt and previous conversation topics.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK6T",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppeq6fgb3prn37yhzk-sm-458baba5.webp",
+      "sourceFile": "ppeq6fgb3prn37yhzk-sm-458baba5.webp"
+    },
+    {
+      "order": 5,
+      "file": "05-video-call-overview-page-listing-previous-calls-with-to-e3e9a493.webp",
+      "present": true,
+      "name": "Video call overview page listing previous calls with topics and times.",
+      "alt": "Video call overview page listing previous calls with topics and times.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK6V",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppqf0hdvjnemyz3k3c-sm-591bd519.webp",
+      "sourceFile": "ppqf0hdvjnemyz3k3c-sm-591bd519.webp"
+    }
+  ]
+}

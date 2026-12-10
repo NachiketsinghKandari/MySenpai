@@ -1,0 +1,181 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DARP520E2880KYW8451M",
+    "name": "Completing a radio lesson",
+    "rank": 16,
+    "tier": 1,
+    "parent": "Home"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-lesson-path-view-showing-completed-red-milestone-nodes-dfa3c3f0.webp",
+      "present": true,
+      "name": "Lesson path view showing completed red milestone nodes and section unit info.",
+      "alt": "Lesson path view showing completed red milestone nodes and section unit info.",
+      "screenId": "01M4Z2PGFV4BN3DCV50BTS73D2",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppnhm4kxpve2ddg8yp-sm-5b5893dc.webp",
+      "sourceFile": "ppnhm4kxpve2ddg8yp-sm-5b5893dc.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-learning-path-showing-unit-sections-progress-nodes-and-90a5fc75.webp",
+      "present": true,
+      "name": "Learning path showing unit sections, progress nodes, and a popup to start a radio lesson.",
+      "alt": "Learning path showing unit sections, progress nodes, and a popup to start a radio lesson.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRP3",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppvwk05vv49mvr87v9-sm-39408b10.webp",
+      "sourceFile": "ppvwk05vv49mvr87v9-sm-39408b10.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-intro-screen-for-a-podcast-style-radio-lesson-titled-li-449be8ed.webp",
+      "present": true,
+      "name": "Intro screen for a podcast-style radio lesson titled Lily and Strangers.",
+      "alt": "Intro screen for a podcast-style radio lesson titled Lily and Strangers.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRP4",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pptr1pbzrd4tyhhh3x-sm-878086d3.webp",
+      "sourceFile": "pptr1pbzrd4tyhhh3x-sm-878086d3.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-animated-radio-host-speaking-into-a-microphone-during-a-651b6493.webp",
+      "present": true,
+      "name": "Animated radio host speaking into a microphone during a listening exercise.",
+      "alt": "Animated radio host speaking into a microphone during a listening exercise.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRP5",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp1wxp8h9ssbtbmebf-sm-ea6abc19.webp",
+      "sourceFile": "pp1wxp8h9ssbtbmebf-sm-ea6abc19.webp"
+    },
+    {
+      "order": 5,
+      "file": "05-matching-pairs-exercise-pairing-audio-waveforms-with-en-1b9a712f.webp",
+      "present": true,
+      "name": "Matching pairs exercise pairing audio waveforms with English vocabulary words.",
+      "alt": "Matching pairs exercise pairing audio waveforms with English vocabulary words.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRP6",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp5e6jv7fsdpk87q9j-sm-940dbffa.webp",
+      "sourceFile": "pp5e6jv7fsdpk87q9j-sm-940dbffa.webp"
+    },
+    {
+      "order": 6,
+      "file": "06-matching-pairs-vocabulary-exercise-with-matched-words-h-20e13eb1.webp",
+      "present": true,
+      "name": "Matching pairs vocabulary exercise with matched words highlighted in green.",
+      "alt": "Matching pairs vocabulary exercise with matched words highlighted in green.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRP7",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pph7zhhw4ppwq9bewf-sm-4d7b44a3.webp",
+      "sourceFile": "pph7zhhw4ppwq9bewf-sm-4d7b44a3.webp"
+    },
+    {
+      "order": 7,
+      "file": "07-listening-dialogue-playback-with-audio-controls-and-spe-f48d1391.webp",
+      "present": true,
+      "name": "Listening dialogue playback with audio controls and speaking character icons.",
+      "alt": "Listening dialogue playback with audio controls and speaking character icons.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRP8",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppnjks5vf1sj6sapm4-sm-9f21fe8f.webp",
+      "sourceFile": "ppnjks5vf1sj6sapm4-sm-9f21fe8f.webp"
+    },
+    {
+      "order": 8,
+      "file": "08-true-or-false-listening-comprehension-question-with-che-b5919a49.webp",
+      "present": true,
+      "name": "True or false listening comprehension question with check and cross answer buttons.",
+      "alt": "True or false listening comprehension question with check and cross answer buttons.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRP9",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pppeedygpjjmnabw0t-sm-f1e1a19a.webp",
+      "sourceFile": "pppeedygpjjmnabw0t-sm-f1e1a19a.webp"
+    },
+    {
+      "order": 9,
+      "file": "09-comprehension-question-with-the-false-option-selected-a-a25873e0.webp",
+      "present": true,
+      "name": "Comprehension question with the false option selected and highlighted in green.",
+      "alt": "Comprehension question with the false option selected and highlighted in green.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRPA",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp20n5tt0qqff7z1zx-sm-7ef5b9e3.webp",
+      "sourceFile": "pp20n5tt0qqff7z1zx-sm-7ef5b9e3.webp"
+    },
+    {
+      "order": 10,
+      "file": "10-radio-listening-exercise-with-character-illustration-an-a743f6af.webp",
+      "present": true,
+      "name": "Radio listening exercise with character illustration and word choice buttons.",
+      "alt": "Radio listening exercise with character illustration and word choice buttons.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRPB",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppvtmv25m21wa8js9h-sm-073c500e.webp",
+      "sourceFile": "ppvtmv25m21wa8js9h-sm-073c500e.webp"
+    },
+    {
+      "order": 11,
+      "file": "11-radio-listening-exercise-showing-selected-answers-and-a-c8d70e0e.webp",
+      "present": true,
+      "name": "Radio listening exercise showing selected answers and a combo indicator.",
+      "alt": "Radio listening exercise showing selected answers and a combo indicator.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRPC",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppje80tmphn9r1746w-sm-80727da8.webp",
+      "sourceFile": "ppje80tmphn9r1746w-sm-80727da8.webp"
+    },
+    {
+      "order": 12,
+      "file": "12-multiple-choice-comprehension-question-during-an-audio-bdcb3ced.webp",
+      "present": true,
+      "name": "Multiple choice comprehension question during an audio lesson.",
+      "alt": "Multiple choice comprehension question during an audio lesson.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRPD",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pph4cdqt3s4qmzst7q-sm-9f40fc91.webp",
+      "sourceFile": "pph4cdqt3s4qmzst7q-sm-9f40fc91.webp"
+    },
+    {
+      "order": 13,
+      "file": "13-multiple-choice-question-with-an-answer-highlighted-dur-68733b7a.webp",
+      "present": true,
+      "name": "Multiple choice question with an answer highlighted during an audio lesson.",
+      "alt": "Multiple choice question with an answer highlighted during an audio lesson.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRPE",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppskrmr9dt9gr5xkxs-sm-366e4a9f.webp",
+      "sourceFile": "ppskrmr9dt9gr5xkxs-sm-366e4a9f.webp"
+    },
+    {
+      "order": 14,
+      "file": "14-lesson-completion-screen-with-owl-mascot-stats-cards-an-b089feb9.webp",
+      "present": true,
+      "name": "Lesson completion screen with owl mascot, stats cards, and claim XP button.",
+      "alt": "Lesson completion screen with owl mascot, stats cards, and claim XP button.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRPF",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppk3a9r7hzvs91asxv-sm-f8df98e3.webp",
+      "sourceFile": "ppk3a9r7hzvs91asxv-sm-f8df98e3.webp"
+    }
+  ]
+}

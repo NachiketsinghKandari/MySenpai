@@ -1,0 +1,73 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DARP520E2880KYW8452B",
+    "name": "Completing a profile",
+    "rank": 4,
+    "tier": 1,
+    "parent": "Profile"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-incomplete-profile-view-showing-a-banner-prompt-to-fini-b72d73c8.webp",
+      "present": true,
+      "name": "Incomplete profile view showing a banner prompt to finish setup and initial learning statistics.",
+      "alt": "Incomplete profile view showing a banner prompt to finish setup and initial learning statistics.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK5C",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pptyyb68m86w4pmeav-sm-56e4e480.webp",
+      "sourceFile": "pptyyb68m86w4pmeav-sm-56e4e480.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-username-customization-form-with-a-progress-bar-and-inp-51972859.webp",
+      "present": true,
+      "name": "Username customization form with a progress bar and input field.",
+      "alt": "Username customization form with a progress bar and input field.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK5Z",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppgf45ybfqntedpnrj-sm-f790e26d.webp",
+      "sourceFile": "ppgf45ybfqntedpnrj-sm-f790e26d.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-username-input-field-showing-an-error-tooltip-and-sugge-60e9291d.webp",
+      "present": true,
+      "name": "Username input field showing an error tooltip and suggested alternative usernames.",
+      "alt": "Username input field showing an error tooltip and suggested alternative usernames.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK60",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppd47ebsrjqxvnacq3-sm-bb99b98e.webp",
+      "sourceFile": "ppd47ebsrjqxvnacq3-sm-bb99b98e.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-username-input-form-with-a-valid-username-entered-and-a-13ac63cc.webp",
+      "present": true,
+      "name": "Username input form with a valid username entered and active continue button.",
+      "alt": "Username input form with a valid username entered and active continue button.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK61",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppy3x7rkx2gv2vmtcy-sm-e004ec1f.webp",
+      "sourceFile": "ppy3x7rkx2gv2vmtcy-sm-e004ec1f.webp"
+    },
+    {
+      "order": 5,
+      "file": "05-success-screen-celebrating-profile-completion-with-an-o-c2335238.webp",
+      "present": true,
+      "name": "Success screen celebrating profile completion with an owl mascot illustration.",
+      "alt": "Success screen celebrating profile completion with an owl mascot illustration.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK62",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppqrhfbb8ejh559ker-sm-0910bc5b.webp",
+      "sourceFile": "ppqrhfbb8ejh559ker-sm-0910bc5b.webp"
+    }
+  ]
+}

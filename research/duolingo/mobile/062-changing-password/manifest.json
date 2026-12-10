@@ -1,0 +1,61 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DY1097AEBM6Q4D8TPQZX",
+    "name": "Changing password",
+    "rank": 62,
+    "tier": 3,
+    "parent": "Profile (settings)"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-profile-settings-with-avatar-display-and-editable-user-942efb95.webp",
+      "present": true,
+      "name": "Profile settings with avatar display and editable user detail fields.",
+      "alt": "Profile settings with avatar display and editable user detail fields.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK78",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp7gvavw3smcr2ptfy-sm-90c45d1f.webp",
+      "sourceFile": "pp7gvavw3smcr2ptfy-sm-90c45d1f.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-password-change-form-with-empty-fields-for-old-password-f91cb453.webp",
+      "present": true,
+      "name": "Password change form with empty fields for old password, new password, and confirm password.",
+      "alt": "Password change form with empty fields for old password, new password, and confirm password.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK7C",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pph85sb5yhet98sm3f-sm-2dcf2ffe.webp",
+      "sourceFile": "pph85sb5yhet98sm3f-sm-2dcf2ffe.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-password-change-screen-with-filled-inputs-and-an-active-c3c5d898.webp",
+      "present": true,
+      "name": "Password change screen with filled inputs and an active blue save button.",
+      "alt": "Password change screen with filled inputs and an active blue save button.",
+      "screenId": "01M4Z369W1FD0N5JXQ1E7GGZT0",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppp7n60pp3w14rkdxf-sm-69e49704.webp",
+      "sourceFile": "ppp7n60pp3w14rkdxf-sm-69e49704.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-profile-settings-screen-displaying-user-information-fie-9543eecd.webp",
+      "present": true,
+      "name": "Profile settings screen displaying user information fields and avatar change option.",
+      "alt": "Profile settings screen displaying user information fields and avatar change option.",
+      "screenId": "01M4Z369W1FD0N5JXQ1E7GGZT1",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppa4sc9s9py4md7bke-sm-aad7a456.webp",
+      "sourceFile": "ppa4sc9s9py4md7bke-sm-aad7a456.webp"
+    }
+  ]
+}

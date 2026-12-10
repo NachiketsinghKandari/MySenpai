@@ -1,0 +1,49 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DY1097AEBM6Q4D8TPQZ8",
+    "name": "Downloading an image",
+    "rank": 108,
+    "tier": 3,
+    "parent": "Starting a lesson"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-correct-answer-sheet-displaying-the-meaning-and-an-opti-a89b2c80.webp",
+      "present": true,
+      "name": "Correct answer sheet displaying the meaning and an option to explain the answer.",
+      "alt": "Correct answer sheet displaying the meaning and an option to explain the answer.",
+      "screenId": "01M4Z2PGFV4BN3DCV50BTS73DP",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppdh3hhwk9cmk9nje0-sm-43b3857c.webp",
+      "sourceFile": "ppdh3hhwk9cmk9nje0-sm-43b3857c.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-sentence-share-card-overlay-with-a-share-menu-bottom-sh-4ce001d0.webp",
+      "present": true,
+      "name": "Sentence share card overlay with a share menu bottom sheet.",
+      "alt": "Sentence share card overlay with a share menu bottom sheet.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRN0",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppastta9smb1wzh1y2-sm-a5df2655.webp",
+      "sourceFile": "ppastta9smb1wzh1y2-sm-a5df2655.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-lesson-completed-question-view-with-an-image-saved-noti-e2a9e9b1.webp",
+      "present": true,
+      "name": "Lesson completed question view with an image saved notification toast.",
+      "alt": "Lesson completed question view with an image saved notification toast.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRN1",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppd4dp16p6q0rm88y5-sm-1399a019.webp",
+      "sourceFile": "ppd4dp16p6q0rm88y5-sm-1399a019.webp"
+    }
+  ]
+}

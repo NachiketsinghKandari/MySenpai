@@ -1,0 +1,49 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DY1097AEBM6Q4D8TPQZQ",
+    "name": "Choose a plan",
+    "rank": 93,
+    "tier": 3,
+    "parent": "Subscribing to Super Duolingo"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-super-duolingo-paywall-offering-a-7-day-free-trial-with-e05779a7.webp",
+      "present": true,
+      "name": "Super Duolingo paywall offering a 7-day free trial with Family and Individual plans.",
+      "alt": "Super Duolingo paywall offering a 7-day free trial with Family and Individual plans.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP6T",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp6zewrznf814fm0ag-sm-609f60ed.webp",
+      "sourceFile": "pp6zewrznf814fm0ag-sm-609f60ed.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-plan-selection-screen-showing-family-individual-and-mon-854cd08d.webp",
+      "present": true,
+      "name": "Plan selection screen showing family, individual, and monthly options with individual selected.",
+      "alt": "Plan selection screen showing family, individual, and monthly options with individual selected.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP6V",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppw49x304v2sask5rw-sm-72ce9c47.webp",
+      "sourceFile": "ppw49x304v2sask5rw-sm-72ce9c47.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-plan-selection-screen-showing-the-monthly-plan-selected-ad9625ec.webp",
+      "present": true,
+      "name": "Plan selection screen showing the Monthly plan selected with a Continue button.",
+      "alt": "Plan selection screen showing the Monthly plan selected with a Continue button.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK49",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppsjb2ec2k4hva0mxr-sm-b883fb26.webp",
+      "sourceFile": "ppsjb2ec2k4hva0mxr-sm-b883fb26.webp"
+    }
+  ]
+}

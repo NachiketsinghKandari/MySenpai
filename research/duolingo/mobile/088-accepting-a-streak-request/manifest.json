@@ -1,0 +1,37 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DY1097AEBM6Q4D8TPR0D",
+    "name": "Accepting a streak request",
+    "rank": 88,
+    "tier": 3,
+    "parent": "Friend streaks"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-friend-streaks-view-showing-a-pending-invite-request-an-2f7bba04.webp",
+      "present": true,
+      "name": "Friend streaks view showing a pending invite request and empty streak slots.",
+      "alt": "Friend streaks view showing a pending invite request and empty streak slots.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP4H",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppg3hhgpv9zqrraag6-sm-87dd38a3.webp",
+      "sourceFile": "ppg3hhgpv9zqrraag6-sm-87dd38a3.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-friend-streaks-tab-showing-an-active-friend-streak-with-ed93d73f.webp",
+      "present": true,
+      "name": "Friend streaks tab showing an active friend streak with zero days completed.",
+      "alt": "Friend streaks tab showing an active friend streak with zero days completed.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP4N",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppkjpd862hzav09bp3-sm-8c1d6073.webp",
+      "sourceFile": "ppkjpd862hzav09bp3-sm-8c1d6073.webp"
+    }
+  ]
+}

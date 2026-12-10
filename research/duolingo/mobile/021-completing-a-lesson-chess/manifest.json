@@ -1,0 +1,109 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DY1097AEBM6Q4D8TPR03",
+    "name": "Completing a lesson (chess)",
+    "rank": 21,
+    "tier": 1,
+    "parent": "Chess"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-learning-path-path-for-a-chess-course-showing-section-u-09c6b41f.webp",
+      "present": true,
+      "name": "Learning path path for a chess course showing section units, lesson nodes, and an illustration.",
+      "alt": "Learning path path for a chess course showing section units, lesson nodes, and an illustration.",
+      "screenId": "01M4Z2YEEPMNBVSG92Z8AJDM5M",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppwbnbavnedcsm8gmd-sm-07fc24f2.webp",
+      "sourceFile": "ppwbnbavnedcsm8gmd-sm-07fc24f2.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-learning-path-screen-showing-an-open-popup-card-to-star-3810d154.webp",
+      "present": true,
+      "name": "Learning path screen showing an open popup card to start a chess lesson.",
+      "alt": "Learning path screen showing an open popup card to start a chess lesson.",
+      "screenId": "01M4Z2YEEPMNBVSG92Z8AJDM5P",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppya1zkdtvdg58nyty-sm-4b7339ea.webp",
+      "sourceFile": "ppya1zkdtvdg58nyty-sm-4b7339ea.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-interactive-chess-puzzle-introducing-rook-capture-mecha-67372885.webp",
+      "present": true,
+      "name": "Interactive chess puzzle introducing rook capture mechanics with an animated instructor.",
+      "alt": "Interactive chess puzzle introducing rook capture mechanics with an animated instructor.",
+      "screenId": "01M4Z2YEEPMNBVSG92Z8AJDM5Q",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp45g6seqjt15ew61q-sm-7491d3ba.webp",
+      "sourceFile": "pp45g6seqjt15ew61q-sm-7491d3ba.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-chess-exercise-feedback-screen-displaying-a-success-ban-09b40112.webp",
+      "present": true,
+      "name": "Chess exercise feedback screen displaying a success banner at the bottom.",
+      "alt": "Chess exercise feedback screen displaying a success banner at the bottom.",
+      "screenId": "01M4Z2YEEPMNBVSG92Z8AJDM5R",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppp5redcjxafq4wqb5-sm-61c88f83.webp",
+      "sourceFile": "ppp5redcjxafq4wqb5-sm-61c88f83.webp"
+    },
+    {
+      "order": 5,
+      "file": "05-chess-puzzle-board-prompting-the-player-to-capture-a-pi-e890a258.webp",
+      "present": true,
+      "name": "Chess puzzle board prompting the player to capture a piece.",
+      "alt": "Chess puzzle board prompting the player to capture a piece.",
+      "screenId": "01M4Z2YEEPMNBVSG92Z8AJDM5S",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppder1dv2j69z65ppy-sm-1649e497.webp",
+      "sourceFile": "ppder1dv2j69z65ppy-sm-1649e497.webp"
+    },
+    {
+      "order": 6,
+      "file": "06-solved-chess-exercise-showing-a-combo-streak-counter-an-d48886e8.webp",
+      "present": true,
+      "name": "Solved chess exercise showing a combo streak counter and green success bar.",
+      "alt": "Solved chess exercise showing a combo streak counter and green success bar.",
+      "screenId": "01M4Z2YEEPMNBVSG92Z8AJDM5T",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppgs4ma08f59sw44rd-sm-866e593c.webp",
+      "sourceFile": "ppgs4ma08f59sw44rd-sm-866e593c.webp"
+    },
+    {
+      "order": 7,
+      "file": "07-lesson-summary-screen-showing-stats-cards-for-xp-accura-50d79885.webp",
+      "present": true,
+      "name": "Lesson summary screen showing stats cards for XP, accuracy, and completion time.",
+      "alt": "Lesson summary screen showing stats cards for XP, accuracy, and completion time.",
+      "screenId": "01M4Z2YEEPMNBVSG92Z8AJDM5V",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp12g151pbgbkd1hj0-sm-a743b7df.webp",
+      "sourceFile": "pp12g151pbgbkd1hj0-sm-a743b7df.webp"
+    },
+    {
+      "order": 8,
+      "file": "08-learning-path-home-screen-updating-with-progress-along-72671d34.webp",
+      "present": true,
+      "name": "Learning path home screen updating with progress along the lesson nodes.",
+      "alt": "Learning path home screen updating with progress along the lesson nodes.",
+      "screenId": "01M4Z2YEEPMNBVSG92Z8AJDM5W",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp2e63n4zck2g1yza3-sm-7db850e0.webp",
+      "sourceFile": "pp2e63n4zck2g1yza3-sm-7db850e0.webp"
+    }
+  ]
+}

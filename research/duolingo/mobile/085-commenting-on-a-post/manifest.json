@@ -1,0 +1,73 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DARP520E2880KYW84521",
+    "name": "Commenting on a post",
+    "rank": 85,
+    "tier": 3,
+    "parent": "Feed"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-feed-view-displaying-friend-achievements-and-streak-enc-63ddef32.webp",
+      "present": true,
+      "name": "Feed view displaying friend achievements and streak encouragement banner.",
+      "alt": "Feed view displaying friend achievements and streak encouragement banner.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP5W",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppn3s0p29ksfh8bc0v-sm-237a78b5.webp",
+      "sourceFile": "ppn3s0p29ksfh8bc0v-sm-237a78b5.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-empty-comments-bottom-sheet-over-a-social-feed-post-01f73b18.webp",
+      "present": true,
+      "name": "Empty comments bottom sheet over a social feed post.",
+      "alt": "Empty comments bottom sheet over a social feed post.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP60",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppm1s6skryz0s0ccvv-sm-45cebe1d.webp",
+      "sourceFile": "ppm1s6skryz0s0ccvv-sm-45cebe1d.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-typing-a-message-into-the-comment-field-inside-a-bottom-c4780004.webp",
+      "present": true,
+      "name": "Typing a message into the comment field inside a bottom sheet.",
+      "alt": "Typing a message into the comment field inside a bottom sheet.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP61",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppmnk28ee7hcgr7ch0-sm-1216385d.webp",
+      "sourceFile": "ppmnk28ee7hcgr7ch0-sm-1216385d.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-comments-sheet-displaying-a-newly-posted-comment-on-a-f-7ad87717.webp",
+      "present": true,
+      "name": "Comments sheet displaying a newly posted comment on a feed item.",
+      "alt": "Comments sheet displaying a newly posted comment on a feed item.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP62",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppcnd46jjyhw4809pe-sm-ebd8b58d.webp",
+      "sourceFile": "ppcnd46jjyhw4809pe-sm-ebd8b58d.webp"
+    },
+    {
+      "order": 5,
+      "file": "05-social-feed-showing-a-friend-update-with-the-posted-com-0909fd4c.webp",
+      "present": true,
+      "name": "Social feed showing a friend update with the posted comment beneath it.",
+      "alt": "Social feed showing a friend update with the posted comment beneath it.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP63",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp4cgzsb443x45bsgx-sm-f3629c7e.webp",
+      "sourceFile": "pp4cgzsb443x45bsgx-sm-f3629c7e.webp"
+    }
+  ]
+}

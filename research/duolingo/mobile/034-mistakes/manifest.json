@@ -1,0 +1,37 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DARP520E2880KYW8452K",
+    "name": "Mistakes",
+    "rank": 34,
+    "tier": 1,
+    "parent": "Practice"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-practice-menu-displaying-skill-practice-and-collections-c36ff1e3.webp",
+      "present": true,
+      "name": "Practice menu displaying skill practice and collections options in list format.",
+      "alt": "Practice menu displaying skill practice and collections options in list format.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK6X",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp7drp3z3ays89tjbe-sm-f02d2e87.webp",
+      "sourceFile": "pp7drp3z3ays89tjbe-sm-f02d2e87.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-mistakes-practice-list-displaying-recent-exercise-error-9d72d945.webp",
+      "present": true,
+      "name": "Mistakes practice list displaying recent exercise errors ready for review.",
+      "alt": "Mistakes practice list displaying recent exercise errors ready for review.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK71",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp11t8k9sbe5zg2ffz-sm-1e875ed4.webp",
+      "sourceFile": "pp11t8k9sbe5zg2ffz-sm-1e875ed4.webp"
+    }
+  ]
+}

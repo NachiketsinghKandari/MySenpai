@@ -1,0 +1,662 @@
+{
+  "platform": "mobile",
+  "downloaded": 219,
+  "skipped": 460,
+  "failed": [],
+  "flows": [
+    {
+      "rank": 1,
+      "name": "Onboarding",
+      "dir": "001-onboarding",
+      "screens": 20
+    },
+    {
+      "rank": 2,
+      "name": "Choosing a learning goal",
+      "dir": "002-choosing-a-learning-goal",
+      "screens": 9
+    },
+    {
+      "rank": 3,
+      "name": "Creating a profile",
+      "dir": "003-creating-a-profile",
+      "screens": 16
+    },
+    {
+      "rank": 4,
+      "name": "Completing a profile",
+      "dir": "004-completing-a-profile",
+      "screens": 5
+    },
+    {
+      "rank": 5,
+      "name": "Home",
+      "dir": "005-home",
+      "screens": 9
+    },
+    {
+      "rank": 6,
+      "name": "Sections",
+      "dir": "006-sections",
+      "screens": 3
+    },
+    {
+      "rank": 7,
+      "name": "Choosing a section",
+      "dir": "007-choosing-a-section",
+      "screens": 2
+    },
+    {
+      "rank": 8,
+      "name": "Section detail",
+      "dir": "008-section-detail",
+      "screens": 4
+    },
+    {
+      "rank": 9,
+      "name": "Unit guidebook",
+      "dir": "009-unit-guidebook",
+      "screens": 4
+    },
+    {
+      "rank": 10,
+      "name": "Skipping a unit",
+      "dir": "010-skipping-a-unit",
+      "screens": 8
+    },
+    {
+      "rank": 11,
+      "name": "Starting a lesson",
+      "dir": "011-starting-a-lesson",
+      "screens": 33
+    },
+    {
+      "rank": 12,
+      "name": "Completing the first lesson",
+      "dir": "012-completing-the-first-lesson",
+      "screens": 28
+    },
+    {
+      "rank": 13,
+      "name": "Completing a lesson",
+      "dir": "013-completing-a-lesson",
+      "screens": 13
+    },
+    {
+      "rank": 14,
+      "name": "Completing a rapid review lesson",
+      "dir": "014-completing-a-rapid-review-lesson",
+      "screens": 7
+    },
+    {
+      "rank": 15,
+      "name": "Completing a story lesson",
+      "dir": "015-completing-a-story-lesson",
+      "screens": 14
+    },
+    {
+      "rank": 16,
+      "name": "Completing a radio lesson",
+      "dir": "016-completing-a-radio-lesson",
+      "screens": 14
+    },
+    {
+      "rank": 17,
+      "name": "Completing a video call lesson",
+      "dir": "017-completing-a-video-call-lesson",
+      "screens": 13
+    },
+    {
+      "rank": 18,
+      "name": "Completing a roleplay lesson",
+      "dir": "018-completing-a-roleplay-lesson",
+      "screens": 19
+    },
+    {
+      "rank": 19,
+      "name": "Completing a game lesson",
+      "dir": "019-completing-a-game-lesson",
+      "screens": 12
+    },
+    {
+      "rank": 20,
+      "name": "Completing a legendary level",
+      "dir": "020-completing-a-legendary-level",
+      "screens": 10
+    },
+    {
+      "rank": 21,
+      "name": "Completing a lesson (chess)",
+      "dir": "021-completing-a-lesson-chess",
+      "screens": 8
+    },
+    {
+      "rank": 22,
+      "name": "Completing a lesson (music)",
+      "dir": "022-completing-a-lesson-music",
+      "screens": 10
+    },
+    {
+      "rank": 23,
+      "name": "Completing a song lesson",
+      "dir": "023-completing-a-song-lesson",
+      "screens": 9
+    },
+    {
+      "rank": 24,
+      "name": "Explain my answer",
+      "dir": "024-explain-my-answer",
+      "screens": 3
+    },
+    {
+      "rank": 25,
+      "name": "Giving feedback",
+      "dir": "025-giving-feedback",
+      "screens": 4
+    },
+    {
+      "rank": 26,
+      "name": "Streak",
+      "dir": "026-streak",
+      "screens": 5
+    },
+    {
+      "rank": 27,
+      "name": "Personal streak",
+      "dir": "027-personal-streak",
+      "screens": 7
+    },
+    {
+      "rank": 28,
+      "name": "Shop",
+      "dir": "028-shop",
+      "screens": 5
+    },
+    {
+      "rank": 29,
+      "name": "Energy",
+      "dir": "029-energy",
+      "screens": 3
+    },
+    {
+      "rank": 30,
+      "name": "Purchasing a timer boost",
+      "dir": "030-purchasing-a-timer-boost",
+      "screens": 5
+    },
+    {
+      "rank": 31,
+      "name": "Quests",
+      "dir": "031-quests",
+      "screens": 6
+    },
+    {
+      "rank": 32,
+      "name": "Leaderboard",
+      "dir": "032-leaderboard",
+      "screens": 6
+    },
+    {
+      "rank": 33,
+      "name": "Practice",
+      "dir": "033-practice",
+      "screens": 3
+    },
+    {
+      "rank": 34,
+      "name": "Mistakes",
+      "dir": "034-mistakes",
+      "screens": 2
+    },
+    {
+      "rank": 35,
+      "name": "Words",
+      "dir": "035-words",
+      "screens": 3
+    },
+    {
+      "rank": 36,
+      "name": "Stories",
+      "dir": "036-stories",
+      "screens": 2
+    },
+    {
+      "rank": 37,
+      "name": "Topic detail",
+      "dir": "037-topic-detail",
+      "screens": 2
+    },
+    {
+      "rank": 38,
+      "name": "Roleplay",
+      "dir": "038-roleplay",
+      "screens": 3
+    },
+    {
+      "rank": 39,
+      "name": "Video call",
+      "dir": "039-video-call",
+      "screens": 5
+    },
+    {
+      "rank": 40,
+      "name": "Courses",
+      "dir": "040-courses",
+      "screens": 4
+    },
+    {
+      "rank": 41,
+      "name": "Adding a course (language)",
+      "dir": "041-adding-a-course-language",
+      "screens": 12
+    },
+    {
+      "rank": 42,
+      "name": "Adding a course (math)",
+      "dir": "042-adding-a-course-math",
+      "screens": 16
+    },
+    {
+      "rank": 43,
+      "name": "Chess",
+      "dir": "043-chess",
+      "screens": 3
+    },
+    {
+      "rank": 44,
+      "name": "Math",
+      "dir": "044-math",
+      "screens": 3
+    },
+    {
+      "rank": 45,
+      "name": "Music",
+      "dir": "045-music",
+      "screens": 4
+    },
+    {
+      "rank": 46,
+      "name": "Playing chess with Oscar",
+      "dir": "046-playing-chess-with-oscar",
+      "screens": 6
+    },
+    {
+      "rank": 47,
+      "name": "Playing a game",
+      "dir": "047-playing-a-game",
+      "screens": 6
+    },
+    {
+      "rank": 48,
+      "name": "Playing chess with a person",
+      "dir": "048-playing-chess-with-a-person",
+      "screens": 9
+    },
+    {
+      "rank": 49,
+      "name": "Searching practice songs",
+      "dir": "049-searching-practice-songs",
+      "screens": 3
+    },
+    {
+      "rank": 50,
+      "name": "Filtering practice songs",
+      "dir": "050-filtering-practice-songs",
+      "screens": 2
+    },
+    {
+      "rank": 51,
+      "name": "Score information",
+      "dir": "051-score-information",
+      "screens": 3
+    },
+    {
+      "rank": 52,
+      "name": "Profile",
+      "dir": "052-profile",
+      "screens": 8
+    },
+    {
+      "rank": 53,
+      "name": "Creating an avatar",
+      "dir": "053-creating-an-avatar",
+      "screens": 15
+    },
+    {
+      "rank": 54,
+      "name": "Profile (settings)",
+      "dir": "054-profile-settings",
+      "screens": 3
+    },
+    {
+      "rank": 55,
+      "name": "Achievements",
+      "dir": "055-achievements",
+      "screens": 4
+    },
+    {
+      "rank": 56,
+      "name": "Achievement detail",
+      "dir": "056-achievement-detail",
+      "screens": 3
+    },
+    {
+      "rank": 57,
+      "name": "Monthly badges",
+      "dir": "057-monthly-badges",
+      "screens": 3
+    },
+    {
+      "rank": 58,
+      "name": "Year in review",
+      "dir": "058-year-in-review",
+      "screens": 8
+    },
+    {
+      "rank": 59,
+      "name": "Share a year in review",
+      "dir": "059-share-a-year-in-review",
+      "screens": 3
+    },
+    {
+      "rank": 60,
+      "name": "Settings",
+      "dir": "060-settings",
+      "screens": 4
+    },
+    {
+      "rank": 61,
+      "name": "Editing profile",
+      "dir": "061-editing-profile",
+      "screens": 3
+    },
+    {
+      "rank": 62,
+      "name": "Changing password",
+      "dir": "062-changing-password",
+      "screens": 4
+    },
+    {
+      "rank": 63,
+      "name": "Verifying a phone number",
+      "dir": "063-verifying-a-phone-number",
+      "screens": 6
+    },
+    {
+      "rank": 64,
+      "name": "Turning off notifications",
+      "dir": "064-turning-off-notifications",
+      "screens": 5
+    },
+    {
+      "rank": 65,
+      "name": "Courses (profile)",
+      "dir": "065-courses-profile",
+      "screens": 2
+    },
+    {
+      "rank": 66,
+      "name": "Courses (settings)",
+      "dir": "066-courses-settings",
+      "screens": 2
+    },
+    {
+      "rank": 67,
+      "name": "Deleting a course",
+      "dir": "067-deleting-a-course",
+      "screens": 3
+    },
+    {
+      "rank": 68,
+      "name": "Deleting an account",
+      "dir": "068-deleting-an-account",
+      "screens": 6
+    },
+    {
+      "rank": 69,
+      "name": "Join Duolingo for Schools",
+      "dir": "069-join-duolingo-for-schools",
+      "screens": 4
+    },
+    {
+      "rank": 70,
+      "name": "Logging out",
+      "dir": "070-logging-out",
+      "screens": 2
+    },
+    {
+      "rank": 71,
+      "name": "Logging in (saved account)",
+      "dir": "071-logging-in-saved-account",
+      "screens": 3
+    },
+    {
+      "rank": 72,
+      "name": "Logging in (new account)",
+      "dir": "072-logging-in-new-account",
+      "screens": 5
+    },
+    {
+      "rank": 73,
+      "name": "Resetting password",
+      "dir": "073-resetting-password",
+      "screens": 6
+    },
+    {
+      "rank": 74,
+      "name": "Removing a saved account",
+      "dir": "074-removing-a-saved-account",
+      "screens": 4
+    },
+    {
+      "rank": 75,
+      "name": "Adding a status",
+      "dir": "075-adding-a-status",
+      "screens": 3
+    },
+    {
+      "rank": 76,
+      "name": "Friends",
+      "dir": "076-friends",
+      "screens": 4
+    },
+    {
+      "rank": 77,
+      "name": "Searching users",
+      "dir": "077-searching-users",
+      "screens": 3
+    },
+    {
+      "rank": 78,
+      "name": "User profile",
+      "dir": "078-user-profile",
+      "screens": 3
+    },
+    {
+      "rank": 79,
+      "name": "Following a user",
+      "dir": "079-following-a-user",
+      "screens": 2
+    },
+    {
+      "rank": 80,
+      "name": "Reporting a user",
+      "dir": "080-reporting-a-user",
+      "screens": 4
+    },
+    {
+      "rank": 81,
+      "name": "Copying a profile link",
+      "dir": "081-copying-a-profile-link",
+      "screens": 3
+    },
+    {
+      "rank": 82,
+      "name": "Feed",
+      "dir": "082-feed",
+      "screens": 5
+    },
+    {
+      "rank": 83,
+      "name": "Liking a post",
+      "dir": "083-liking-a-post",
+      "screens": 3
+    },
+    {
+      "rank": 84,
+      "name": "Reactions",
+      "dir": "084-reactions",
+      "screens": 2
+    },
+    {
+      "rank": 85,
+      "name": "Commenting on a post",
+      "dir": "085-commenting-on-a-post",
+      "screens": 5
+    },
+    {
+      "rank": 86,
+      "name": "Friend streaks",
+      "dir": "086-friend-streaks",
+      "screens": 2
+    },
+    {
+      "rank": 87,
+      "name": "Inviting a friend to start new streak",
+      "dir": "087-inviting-a-friend-to-start-new-streak",
+      "screens": 4
+    },
+    {
+      "rank": 88,
+      "name": "Accepting a streak request",
+      "dir": "088-accepting-a-streak-request",
+      "screens": 2
+    },
+    {
+      "rank": 89,
+      "name": "Removing a friend streak",
+      "dir": "089-removing-a-friend-streak",
+      "screens": 4
+    },
+    {
+      "rank": 90,
+      "name": "Sending a nudge",
+      "dir": "090-sending-a-nudge",
+      "screens": 3
+    },
+    {
+      "rank": 91,
+      "name": "Subscription",
+      "dir": "091-subscription",
+      "screens": 10
+    },
+    {
+      "rank": 92,
+      "name": "Subscribing to Super Duolingo",
+      "dir": "092-subscribing-to-super-duolingo",
+      "screens": 14
+    },
+    {
+      "rank": 93,
+      "name": "Choose a plan",
+      "dir": "093-choose-a-plan",
+      "screens": 3
+    },
+    {
+      "rank": 94,
+      "name": "Super Duolingo",
+      "dir": "094-super-duolingo",
+      "screens": 4
+    },
+    {
+      "rank": 95,
+      "name": "Manage a subscription",
+      "dir": "095-manage-a-subscription",
+      "screens": 3
+    },
+    {
+      "rank": 96,
+      "name": "Canceling a subscription",
+      "dir": "096-canceling-a-subscription",
+      "screens": 7
+    },
+    {
+      "rank": 97,
+      "name": "Subscribing to Duolingo Max Family",
+      "dir": "097-subscribing-to-duolingo-max-family",
+      "screens": 12
+    },
+    {
+      "rank": 98,
+      "name": "Gift a Super Duolingo",
+      "dir": "098-gift-a-super-duolingo",
+      "screens": 4
+    },
+    {
+      "rank": 99,
+      "name": "Upgrade to Super Family",
+      "dir": "099-upgrade-to-super-family",
+      "screens": 2
+    },
+    {
+      "rank": 100,
+      "name": "Inviting a user to a family plan",
+      "dir": "100-inviting-a-user-to-a-family-plan",
+      "screens": 5
+    },
+    {
+      "rank": 101,
+      "name": "Manage a family plan",
+      "dir": "101-manage-a-family-plan",
+      "screens": 2
+    },
+    {
+      "rank": 102,
+      "name": "Claiming a reward",
+      "dir": "102-claiming-a-reward",
+      "screens": 3
+    },
+    {
+      "rank": 103,
+      "name": "Add a widget",
+      "dir": "103-add-a-widget",
+      "screens": 3
+    },
+    {
+      "rank": 104,
+      "name": "Widgets",
+      "dir": "104-widgets",
+      "screens": 7
+    },
+    {
+      "rank": 105,
+      "name": "Live Activities",
+      "dir": "105-live-activities",
+      "screens": 2
+    },
+    {
+      "rank": 106,
+      "name": "Dynamic Island",
+      "dir": "106-dynamic-island",
+      "screens": 4
+    },
+    {
+      "rank": 107,
+      "name": "Changing app icon",
+      "dir": "107-changing-app-icon",
+      "screens": 3
+    },
+    {
+      "rank": 108,
+      "name": "Downloading an image",
+      "dir": "108-downloading-an-image",
+      "screens": 3
+    },
+    {
+      "rank": 109,
+      "name": "Reporting an issue",
+      "dir": "109-reporting-an-issue",
+      "screens": 3
+    }
+  ]
+}

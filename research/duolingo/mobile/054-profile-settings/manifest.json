@@ -1,0 +1,49 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DARP520E2880KYW8452P",
+    "name": "Profile (settings)",
+    "rank": 54,
+    "tier": 2,
+    "parent": "Settings"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-settings-menu-displaying-active-subscription-details-an-39dd6b49.webp",
+      "present": true,
+      "name": "Settings menu displaying active subscription details and account links.",
+      "alt": "Settings menu displaying active subscription details and account links.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK76",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp2bs8v486awcqaj4p-sm-378479bd.webp",
+      "sourceFile": "pp2bs8v486awcqaj4p-sm-378479bd.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-profile-settings-with-avatar-display-and-editable-user-942efb95.webp",
+      "present": true,
+      "name": "Profile settings with avatar display and editable user detail fields.",
+      "alt": "Profile settings with avatar display and editable user detail fields.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK78",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp7gvavw3smcr2ptfy-sm-90c45d1f.webp",
+      "sourceFile": "pp7gvavw3smcr2ptfy-sm-90c45d1f.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-profile-details-form-showing-account-fields-and-a-delet-2fa6a4fb.webp",
+      "present": true,
+      "name": "Profile details form showing account fields and a delete account button.",
+      "alt": "Profile details form showing account fields and a delete account button.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK79",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppngc99cgnvqr0er1m-sm-445cc477.webp",
+      "sourceFile": "ppngc99cgnvqr0er1m-sm-445cc477.webp"
+    }
+  ]
+}

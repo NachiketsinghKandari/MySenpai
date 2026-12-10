@@ -1,0 +1,49 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DY1097AEBM6Q4D8TPQZD",
+    "name": "Chess",
+    "rank": 43,
+    "tier": 2,
+    "parent": "Courses"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-horizontal-list-of-enrolled-courses-with-current-langua-be967ad0.webp",
+      "present": true,
+      "name": "Horizontal list of enrolled courses with current language score bar.",
+      "alt": "Horizontal list of enrolled courses with current language score bar.",
+      "screenId": "01M4Z2YEEPMNBVSG92Z8AJDM4R",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppsmrsn4rv9x201t1s-sm-ea02cb63.webp",
+      "sourceFile": "ppsmrsn4rv9x201t1s-sm-ea02cb63.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-learning-path-path-for-a-chess-course-showing-section-u-09c6b41f.webp",
+      "present": true,
+      "name": "Learning path path for a chess course showing section units, lesson nodes, and an illustration.",
+      "alt": "Learning path path for a chess course showing section units, lesson nodes, and an illustration.",
+      "screenId": "01M4Z2YEEPMNBVSG92Z8AJDM5M",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppwbnbavnedcsm8gmd-sm-07fc24f2.webp",
+      "sourceFile": "ppwbnbavnedcsm8gmd-sm-07fc24f2.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-matchmaking-screen-for-chess-with-player-stats-bot-oppo-bbb6b406.webp",
+      "present": true,
+      "name": "Matchmaking screen for chess with player stats, bot opponent, and play action buttons.",
+      "alt": "Matchmaking screen for chess with player stats, bot opponent, and play action buttons.",
+      "screenId": "01M4Z2YEEPMNBVSG92Z8AJDM5N",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppbxdbdsh2jkm9eq9j-sm-bc7f05af.webp",
+      "sourceFile": "ppbxdbdsh2jkm9eq9j-sm-bc7f05af.webp"
+    }
+  ]
+}

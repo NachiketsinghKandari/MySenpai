@@ -1,0 +1,49 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DARP520E2880KYW84515",
+    "name": "Practice",
+    "rank": 33,
+    "tier": 1,
+    "parent": null
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-learning-path-view-with-a-bottom-action-menu-showing-pr-2f791e23.webp",
+      "present": true,
+      "name": "Learning path view with a bottom action menu showing profile, video call, and practice options.",
+      "alt": "Learning path view with a bottom action menu showing profile, video call, and practice options.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK5A",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppydm626y9bjh5hz7s-sm-1925e442.webp",
+      "sourceFile": "ppydm626y9bjh5hz7s-sm-1925e442.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-practice-section-featuring-daily-review-card-and-option-908454d6.webp",
+      "present": true,
+      "name": "Practice section featuring daily review card and options for conversation and skill practice.",
+      "alt": "Practice section featuring daily review card and options for conversation and skill practice.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK6W",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp3ksz2qpw82zmtm4y-sm-ed9d949c.webp",
+      "sourceFile": "pp3ksz2qpw82zmtm4y-sm-ed9d949c.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-practice-menu-displaying-skill-practice-and-collections-c36ff1e3.webp",
+      "present": true,
+      "name": "Practice menu displaying skill practice and collections options in list format.",
+      "alt": "Practice menu displaying skill practice and collections options in list format.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK6X",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp7drp3z3ays89tjbe-sm-f02d2e87.webp",
+      "sourceFile": "pp7drp3z3ays89tjbe-sm-f02d2e87.webp"
+    }
+  ]
+}

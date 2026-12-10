@@ -1,0 +1,37 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DARP520E2880KYW8452R",
+    "name": "Courses (settings)",
+    "rank": 66,
+    "tier": 3,
+    "parent": "Settings"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-settings-menu-displaying-active-subscription-details-an-39dd6b49.webp",
+      "present": true,
+      "name": "Settings menu displaying active subscription details and account links.",
+      "alt": "Settings menu displaying active subscription details and account links.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK76",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp2bs8v486awcqaj4p-sm-378479bd.webp",
+      "sourceFile": "pp2bs8v486awcqaj4p-sm-378479bd.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-list-of-enrolled-language-courses-with-red-delete-butto-496205a9.webp",
+      "present": true,
+      "name": "List of enrolled language courses with red delete buttons next to each course item.",
+      "alt": "List of enrolled language courses with red delete buttons next to each course item.",
+      "screenId": "01M4Z369W1FD0N5JXQ1E7GGZTG",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppr393ge74hbycem46-sm-50317b73.webp",
+      "sourceFile": "ppr393ge74hbycem46-sm-50317b73.webp"
+    }
+  ]
+}

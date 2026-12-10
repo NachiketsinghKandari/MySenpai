@@ -1,0 +1,73 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DARP520E2880KYW84527",
+    "name": "Inviting a user to a family plan",
+    "rank": 100,
+    "tier": 3,
+    "parent": "Subscription"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-max-family-subscription-dashboard-showing-empty-member-90b6bbee.webp",
+      "present": true,
+      "name": "Max Family subscription dashboard showing empty member slots and available features.",
+      "alt": "Max Family subscription dashboard showing empty member slots and available features.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP6A",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp3m0qq4s6g6ts354n-sm-5210591e.webp",
+      "sourceFile": "pp3m0qq4s6g6ts354n-sm-5210591e.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-invite-members-screen-showing-a-search-bar-sharing-opti-41490c8f.webp",
+      "present": true,
+      "name": "Invite members screen showing a search bar, sharing options, and lists of contacts and friends to add.",
+      "alt": "Invite members screen showing a search bar, sharing options, and lists of contacts and friends to add.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK54",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppnphyyqfd02sbnj37-sm-76d723b8.webp",
+      "sourceFile": "ppnphyyqfd02sbnj37-sm-76d723b8.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-confirmation-bottom-sheet-prompting-to-add-a-specific-c-a0594f29.webp",
+      "present": true,
+      "name": "Confirmation bottom sheet prompting to add a specific contact to the subscription plan.",
+      "alt": "Confirmation bottom sheet prompting to add a specific contact to the subscription plan.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK55",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppw1ab7x5mmjhv83cy-sm-b9fccfb6.webp",
+      "sourceFile": "ppw1ab7x5mmjhv83cy-sm-b9fccfb6.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-invite-screen-showing-one-member-successfully-added-wit-e12ec603.webp",
+      "present": true,
+      "name": "Invite screen showing one member successfully added with an updated list status.",
+      "alt": "Invite screen showing one member successfully added with an updated list status.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK56",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppg297rfessjg4sf0w-sm-a9320f31.webp",
+      "sourceFile": "ppg297rfessjg4sf0w-sm-a9320f31.webp"
+    },
+    {
+      "order": 5,
+      "file": "05-max-family-dashboard-showing-joined-family-members-rema-379b2bc2.webp",
+      "present": true,
+      "name": "Max Family dashboard showing joined family members, remaining invite spots, and feature shortcuts.",
+      "alt": "Max Family dashboard showing joined family members, remaining invite spots, and feature shortcuts.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP6B",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp22dphkfp69w1297z-sm-680bbb8d.webp",
+      "sourceFile": "pp22dphkfp69w1297z-sm-680bbb8d.webp"
+    }
+  ]
+}

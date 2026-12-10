@@ -1,0 +1,73 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DARP520E2880KYW8451W",
+    "name": "Shop",
+    "rank": 28,
+    "tier": 1,
+    "parent": "Home"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-learning-path-screen-displaying-unit-progress-and-nodes-c50aab73.webp",
+      "present": true,
+      "name": "Learning path screen displaying unit progress and nodes along a journey path.",
+      "alt": "Learning path screen displaying unit progress and nodes along a journey path.",
+      "screenId": "01M4Z2PGFV4BN3DCV50BTS73D1",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppa2ej1r7gr6p19vc2-sm-74aa7b99.webp",
+      "sourceFile": "ppa2ej1r7gr6p19vc2-sm-74aa7b99.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-in-app-shop-displaying-subscription-status-inventory-it-bc5982e6.webp",
+      "present": true,
+      "name": "In-app shop displaying subscription status, inventory items, and upgrade plans.",
+      "alt": "In-app shop displaying subscription status, inventory items, and upgrade plans.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP4R",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppywc3t49hcwheq8v3-sm-60f3fe90.webp",
+      "sourceFile": "ppywc3t49hcwheq8v3-sm-60f3fe90.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-items-carousel-scrolled-horizontally-showing-inventory-70ecc04e.webp",
+      "present": true,
+      "name": "Items carousel scrolled horizontally showing inventory counts.",
+      "alt": "Items carousel scrolled horizontally showing inventory counts.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP4S",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppeb4kw7rb96k36b5j-sm-30368e4a.webp",
+      "sourceFile": "ppeb4kw7rb96k36b5j-sm-30368e4a.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-special-offers-list-and-timer-boost-packs-for-purchase-672caac3.webp",
+      "present": true,
+      "name": "Special offers list and timer boost packs for purchase with gems.",
+      "alt": "Special offers list and timer boost packs for purchase with gems.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP4T",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppfra2rn7y9dsz75y6-sm-c183fee5.webp",
+      "sourceFile": "ppfra2rn7y9dsz75y6-sm-c183fee5.webp"
+    },
+    {
+      "order": 5,
+      "file": "05-list-of-special-offer-chests-to-claim-and-items-to-unlo-c4abbc59.webp",
+      "present": true,
+      "name": "List of special offer chests to claim and items to unlock.",
+      "alt": "List of special offer chests to claim and items to unlock.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP4V",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp774dsd3swmx3322b-sm-c138f6a2.webp",
+      "sourceFile": "pp774dsd3swmx3322b-sm-c138f6a2.webp"
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DARP520E2880KYW8452N",
+    "name": "Stories",
+    "rank": 36,
+    "tier": 1,
+    "parent": "Practice"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-practice-menu-displaying-skill-practice-and-collections-c36ff1e3.webp",
+      "present": true,
+      "name": "Practice menu displaying skill practice and collections options in list format.",
+      "alt": "Practice menu displaying skill practice and collections options in list format.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK6X",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp7drp3z3ays89tjbe-sm-f02d2e87.webp",
+      "sourceFile": "pp7drp3z3ays89tjbe-sm-f02d2e87.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-story-library-screen-showing-illustrated-story-cards-an-72c0daba.webp",
+      "present": true,
+      "name": "Story library screen showing illustrated story cards and a recommended review option.",
+      "alt": "Story library screen showing illustrated story cards and a recommended review option.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK74",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppkz5eskmss1gwhj8m-sm-ece068e3.webp",
+      "sourceFile": "ppkz5eskmss1gwhj8m-sm-ece068e3.webp"
+    }
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DY1097AEBM6Q4D8TPQZY",
+    "name": "Verifying a phone number",
+    "rank": 63,
+    "tier": 3,
+    "parent": "Profile (settings)"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-profile-details-form-showing-account-fields-and-a-delet-2fa6a4fb.webp",
+      "present": true,
+      "name": "Profile details form showing account fields and a delete account button.",
+      "alt": "Profile details form showing account fields and a delete account button.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK79",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppngc99cgnvqr0er1m-sm-445cc477.webp",
+      "sourceFile": "ppngc99cgnvqr0er1m-sm-445cc477.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-phone-number-entry-form-with-country-code-selector-and-f35b29f4.webp",
+      "present": true,
+      "name": "Phone number entry form with country code selector and inactive continue button.",
+      "alt": "Phone number entry form with country code selector and inactive continue button.",
+      "screenId": "01M4Z369W1FD0N5JXQ1E7GGZT2",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppvtpgbq10x1fe9xsc-sm-5f5acdab.webp",
+      "sourceFile": "ppvtpgbq10x1fe9xsc-sm-5f5acdab.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-phone-number-input-screen-filled-with-digits-and-an-act-07d851f1.webp",
+      "present": true,
+      "name": "Phone number input screen filled with digits and an active continue button.",
+      "alt": "Phone number input screen filled with digits and an active continue button.",
+      "screenId": "01M4Z369W1FD0N5JXQ1E7GGZT3",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppwv1cn5gajyjpmt6w-sm-fe7fad0b.webp",
+      "sourceFile": "ppwv1cn5gajyjpmt6w-sm-fe7fad0b.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-six-digit-verification-code-entry-screen-with-an-inacti-6e8b66ae.webp",
+      "present": true,
+      "name": "Six-digit verification code entry screen with an inactive next button.",
+      "alt": "Six-digit verification code entry screen with an inactive next button.",
+      "screenId": "01M4Z369W1FD0N5JXQ1E7GGZT4",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp8kepk5f0qqtf9e4b-sm-7e4b279d.webp",
+      "sourceFile": "pp8kepk5f0qqtf9e4b-sm-7e4b279d.webp"
+    },
+    {
+      "order": 5,
+      "file": "05-verification-code-entry-screen-with-code-filled-in-and-21cb391e.webp",
+      "present": true,
+      "name": "Verification code entry screen with code filled in and active next button.",
+      "alt": "Verification code entry screen with code filled in and active next button.",
+      "screenId": "01M4Z369W1FD0N5JXQ1E7GGZT5",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppxy4xsap74fzx161z-sm-722d4192.webp",
+      "sourceFile": "ppxy4xsap74fzx161z-sm-722d4192.webp"
+    },
+    {
+      "order": 6,
+      "file": "06-profile-settings-screen-showing-masked-phone-number-and-82ddc875.webp",
+      "present": true,
+      "name": "Profile settings screen showing masked phone number and a delete account button.",
+      "alt": "Profile settings screen showing masked phone number and a delete account button.",
+      "screenId": "01M4Z369W1FD0N5JXQ1E7GGZT6",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp6dxe5jyfbqrc5e8a-sm-872ef8f7.webp",
+      "sourceFile": "pp6dxe5jyfbqrc5e8a-sm-872ef8f7.webp"
+    }
+  ]
+}

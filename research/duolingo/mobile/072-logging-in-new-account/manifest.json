@@ -1,0 +1,73 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DY1097AEBM6Q4D8TPQZ3",
+    "name": "Logging in (new account)",
+    "rank": 72,
+    "tier": 3,
+    "parent": "Logging in (saved account)"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-account-selection-screen-prompting-to-sign-back-into-a-afcd5967.webp",
+      "present": true,
+      "name": "Account selection screen prompting to sign back into a saved account or add another account.",
+      "alt": "Account selection screen prompting to sign back into a saved account or add another account.",
+      "screenId": "01M4Z369W1FD0N5JXQ1E7GGZTP",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppswfnv24y9b44yqnr-sm-0343dbbf.webp",
+      "sourceFile": "ppswfnv24y9b44yqnr-sm-0343dbbf.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-sign-in-or-get-started-choice-screen-with-options-for-e-53c65fe8.webp",
+      "present": true,
+      "name": "Sign in or get started choice screen with options for existing and new users.",
+      "alt": "Sign in or get started choice screen with options for existing and new users.",
+      "screenId": "01M4Z369W1FD0N5JXQ1E7GGZTR",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppw5hcnxqkt26qr2h6-sm-72df01c1.webp",
+      "sourceFile": "ppw5hcnxqkt26qr2h6-sm-72df01c1.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-login-form-with-empty-username-and-password-fields-alon-1ab694df.webp",
+      "present": true,
+      "name": "Login form with empty username and password fields along with third-party social login options.",
+      "alt": "Login form with empty username and password fields along with third-party social login options.",
+      "screenId": "01M4Z369W1FD0N5JXQ1E7GGZTS",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pptev5raz85d04k44m-sm-30f32955.webp",
+      "sourceFile": "pptev5raz85d04k44m-sm-30f32955.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-login-form-populated-with-an-email-address-and-masked-p-19c975e8.webp",
+      "present": true,
+      "name": "Login form populated with an email address and masked password, with social login options below.",
+      "alt": "Login form populated with an email address and masked password, with social login options below.",
+      "screenId": "01M4Z369W1FD0N5JXQ1E7GGZTT",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp8b8p3gajcvzy9556-sm-bd830443.webp",
+      "sourceFile": "pp8b8p3gajcvzy9556-sm-bd830443.webp"
+    },
+    {
+      "order": 5,
+      "file": "05-learning-path-screen-displaying-unit-progress-and-nodes-c50aab73.webp",
+      "present": true,
+      "name": "Learning path screen displaying unit progress and nodes along a journey path.",
+      "alt": "Learning path screen displaying unit progress and nodes along a journey path.",
+      "screenId": "01M4Z2PGFV4BN3DCV50BTS73D1",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppa2ej1r7gr6p19vc2-sm-74aa7b99.webp",
+      "sourceFile": "ppa2ej1r7gr6p19vc2-sm-74aa7b99.webp"
+    }
+  ]
+}
