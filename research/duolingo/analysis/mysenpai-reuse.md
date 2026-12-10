@@ -1,0 +1,92 @@
+# MySenpai reuse map
+
+Duolingo's transferable value is interaction structure, not surface. The palette, type, mascot,
+and game economy do not survive the move to Lamp & Leaf; the sequencing, feedback anatomy, state
+language, and copy discipline do. Voice replaces the input model, so every screen that assumed
+tap-to-answer needs a listening state and a typed fallback.
+
+Priorities: **now** = next UI pass on the core loop; **later** = after the loop is stable;
+**skip** = do not build.
+
+## Mapping
+
+| MySenpai surface | Duolingo reference | What to reuse | What to change for voice | Priority |
+|---|---|---|---|---|
+| First-run onboarding | `web/001-onboarding`, `web/003-answering-the-welcome-questions` | One question per screen; top progress bar; reaction in place; disabled-to-enabled commit; reason before permission | Tutor speaks the question, caption below; 3-4 large answers, no mascot; mic permission with "I'll listen while you recite" and a Type option; account is "Later" | now |
+| Language / course pick | `web/002-picking-a-course` | Card grid with one anchor, name, one fact | Limit to 3 cards: continue current text, choose a text, join a class. Drop learner counts and flags | later |
+| Placement / level check | `web/004-finding-your-level`, `web/005`, `web/006` | Two doors; provisional-result framing ("we'll adjust later"); per-item too easy / too hard; correction sheet | Three read-aloud lines and one recall, not twenty multiple-choice; self-report after each line; typed fallback; no score number | now |
+| Home / streak (diya) | `web/007`, `web/010`, `web/027`, `web/028` | Diya-count-week row order; month calendar; 7/14/30/50 milestone rail; goal picker rows | Flame becomes diya; no loss framing, no "reset to 0"; a missed day is a hollow diya, count stays true; one action: begin today's leaf | now |
+| Lesson / recitation session | `web/015`, `web/016`, `web/019` | Fixed shell (exit, progress, one primary); pre-flight card; read/say split; surface stays still | Progress is "Line 2 of 6"; no hearts; Skip becomes "Hear it again"; explicit listening, grading, paused states; one line at a time, full passage optional | now |
+| Grading feedback | `web/005/06`, `web/015/04`, `web/016/07`, `web/020/04` | Bottom band keeps the question visible; restate the expected line; one-word verdict; report taxonomy | Four verdicts: clean, close, not yet, nothing heard. Partial credit is first-class; never auto-advance on silence; correction names one word, not the whole line | now |
+| Session completion | `web/016/11`, `web/018/01`, `web/019/04`, `web/025/09` | Two stat chips; review before continue; one ceremony | Chips become "lines clean" and "to revisit"; one vermilion stamp, no XP, no confetti; collapse the post-lesson stack (completion, streak, league, promo) to one screen | now |
+| Daily goal | `web/001/10`, `web/007/07` | Four-row picker with a plain label on the right | Minutes become lines or minutes; state the number plainly; no "2x more likely" claim | later |
+| Progress / guidebook | `web/012`, `web/013`, `web/014`, `web/021/17` | Chapter header plus one secondary; phrase row (audio, target, meaning); tip panels; accordion sections; chart-as-progress | "Chapter 2, Verse 4" plus "Text"; review grouped by lines, words, chapters; no right rail | later |
+| Profile | `web/033`, `web/034`, `web/035` | Dashed empty avatar; 2x2 stat tiles; achievement rows with a countable rule | Tiles: days practised, lines recited, chapters, stamps. No followers, cover photo, or social feed | later |
+| Settings incl. night mode | `web/038`-`web/041` | Task-grouped rows; comfort toggles first; system-default control; persisted index | Toggles: Spoken prompts, Chimes, Motion, Encouragement, Listening exercises. Night mode is dimmed paper, not black | now |
+| Errors / empty states | `web/054/02`, `web/031/02`, `web/009/08`, `web/001/03` | Ghost structure when locked; one-line reason plus one action; inline field error; loading with a reason | Ghost a chapter's line list when empty; "No practice yesterday" as fact, not warning; mic-denied state needs its own copy and recovery | now |
+| Microphone / listening states | none in the library | Nothing | Build from scratch: idle, listening with level, processing, nothing heard, too quiet, unclear, cut off, mic denied, browser unsupported. Each has one line of copy and one recovery action | now |
+
+## Decisions
+
+1. **Adopt the fixed session shell, drop the economy.** Exit, progress, one primary, one bottom
+   feedback band. No hearts, XP, gems, leagues, chests, or streak freeze anywhere.
+2. **Grade after the utterance, but keep the commit explicit in placement.** A lesson can grade
+   automatically because the learner pressed "Say it". Placement must wait for "Done" so a
+   cough is not a data point.
+3. **Four verdicts, not two.** Duolingo is right or wrong. Voice grading needs clean, close
+   (meaning right, sound off), not yet, and nothing heard. "Nothing heard" is neutral grey, not
+   vermilion; it is a technical fact, not a mistake.
+4. **Never auto-advance after silence.** Show "I didn't hear anything" with Retry, Hear it again,
+   and Type. This is the largest gap in the reference library.
+5. **One primary per view.** Duolingo's post-lesson stack (complete, streak, league, Super) is a
+   counter-example. MySenpai: one completion screen, one primary, review as the quiet option.
+6. **The correction sheet is the core component.** Expected line, what was heard, meaning, one
+   word to fix, Try again. Keep the line visible behind it.
+7. **Review before continue.** Put "Review the lines you missed" on the left, "Continue" on the
+   right, as `016/11` does. It makes the loop repair-then-move.
+8. **Diya, not flame; fact, not threat.** Weekly row and month calendar; no "you lost it", no
+   "watch out", no reset button. The count never goes backwards.
+9. **The session is the ceremony.** One stamp at completion, one tutor line, two numbers. No
+   confetti, no mascot dance, no full-bleed celebration.
+10. **Night mode keeps the paper.** Dim the ground, keep warm ink and the same accent roles. Do
+    not create a second brand the way `040/03` creates a black-blue product.
+11. **Comfort settings are part of the core, not settings trivia.** Spoken prompts, chimes,
+    motion, and encouragement toggles should exist before any account features.
+12. **Report taxonomy: four reasons.** "It cut me off", "It heard the wrong word", "The prompt
+    audio is wrong", "The expected answer is wrong". No free text in the session; free text in
+    the report page if needed.
+
+## Components to build from these patterns
+
+- `TutorLine`: spoken line plus caption, with a small replay control. Replaces the mascot bubble.
+- `AnswerRow`: 56px row, selected state as gold hairline plus pale gold, not blue.
+- `StatChip`: tinted header strip plus value; used twice per completion.
+- `FeedbackBand`: bottom sheet, verdict, expected line, meaning, one-word fix, Try again.
+- `SessionHeader`: exit, "Line 2 of 6", one pause control. No hearts.
+- `NodeRow`: chapter/verse state with one meaning per state (done, current, locked, review).
+- `EmptyState`: ghost structure, one-line reason, one action.
+- `ToggleRow`: label, one-line consequence, switch; grouped by task.
+
+## Do not port
+
+- Owl and cast as the voice of the product; speech-bubble personality.
+- XP, gems, hearts, energy, leagues, quests-as-currency, streak freeze, monthly badges.
+- Super upsells, free-trial interstitials, "more likely to finish" claims, trial countdowns.
+- Full-bleed cartoon scenes, 3D clay icons, gradient promo cards, purple challenge modals.
+- Loss framing and "Watch out!" copy.
+- Three-column desktop chrome on a learning surface.
+- Color as an unexplained mode signal (the gold progress bar in `006/04`).
+- Estimated outcomes ("15 words in your first week") and any number the product cannot verify.
+
+## What MySenpai must add that the library never shows
+
+- Listening and processing states with a visible level or pulse, and a way to stop.
+- Interruption handling: barge-in, pause, resume, and "go back one line".
+- Voice commands surfaced as visible buttons: again, slower, stop, skip word.
+- Partial credit and a correction ladder: model line, your turn, one-word fix, retry, accept.
+- Memory mode: recite without text, with a reveal that does not shame the learner.
+- Mic permission rationale, denied recovery, unsupported-browser fallback, and a typed path.
+- A recording indicator in vermilion that is always visible while the mic is live.
+- Latency design: a placeholder for the next line while grading, and no spinner that outlasts
+  the learner's patience.
+- Per-line audio in the session report, for the learner and for the teacher.

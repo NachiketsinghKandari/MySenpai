@@ -5,7 +5,7 @@ directly each flow maps to MySenpai (voice tutor / recitation device).
 
 - Source, web: <https://pixlpin.com/apps/duolingo> — 82 flows, 322 unique screens
 - Source, mobile: <https://pixlpin.com/apps/duolingo-sk95> — 109 flows, 547 unique screens
-- Captured: 2026-12-09
+- Captured: 2026-12-09/10
 
 ## Layout
 
@@ -17,6 +17,7 @@ research/duolingo/
   _hires/           the 20 full-resolution images Pixlpin exposes in page metadata
   web/              web app, one folder per flow, ranked
   mobile/           iOS app, one folder per flow, ranked
+  analysis/         flow-by-flow design notes and MySenpai reuse mapping
 ```
 
 Every flow folder holds the screens in flow order plus `manifest.json` with: order, file,
