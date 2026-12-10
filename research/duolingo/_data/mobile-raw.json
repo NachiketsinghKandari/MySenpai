@@ -1,0 +1,5528 @@
+{
+  "screens": [
+    {
+      "id": "01M4Z2PGFV4BN3DCV50BTS73AQ",
+      "src": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppandavxdnx3q607za-sm-20c054c7.webp",
+      "width": 480,
+      "height": 1034,
+      "alt": "Green splash screen displaying the owl mascot face and brand name.",
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSDT",
+        "01M4YAQY86RV15AGB8FWMYRSDY"
+      ]
+    },
+    {
+      "id": "01M4Z2PGFV4BN3DCV50BTS73AR",
+      "src": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppj1zt4v5dr1k2rg97-sm-cbdbbcac.webp",
+      "width": 480,
+      "height": 1034,
+      "alt": "Welcome screen with mascot illustration and buttons to get started or log in.",
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSDS",
+        "01M4YAQY86RV15AGB8FWMYRSE1"
+      ]
+    },
+    {
+      "id": "01M4Z2PGFV4BN3DCV50BTS73AS",
+      "src": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppssbm6bv9ywmtp36x-sm-798768e9.webp",
+      "width": 480,
+      "height": 1034,
+      "alt": "Introductory onboarding screen featuring mascot greeting the user.",
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSDS",
+        "01M4YAQY86RV15AGB8FWMYRSDX",
+        "01M4YAQY86RV15AGB8FWMYRSE1"
+      ]
+    },
+    {
+      "id": "01M4Z2PGFV4BN3DCV50BTS73AT",
+      "src": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppefrn6d5hx8sf3t60-sm-99ed1cfd.webp",
+      "width": 480,
+      "height": 1034,
+      "alt": "Information screen explaining upcoming questions with mascot illustration.",
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSDS",
+        "01M4YAQY86RV15AGB8FWMYRSDX",
+        "01M4YAQY86RV15AGB8FWMYRSEB"
+      ]
+    },
+    {
+      "id": "01M4Z2PGFV4BN3DCV50BTS73AV",
+      "src": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp0b35xccsezsy09ky-sm-d2011774.webp",
+      "width": 480,
+      "height": 1034,
+      "alt": "Language selection list with country flags and a progress indicator.",
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSDB",
+        "01M4YAQY86RV15AGB8FWMYRSDW",
+        "01M4YAQY86RV15AGB8FWMYRSFK"
+      ]
+    },
+    {
+      "id": "01M4Z2PGFV4BN3DCV50BTS73AW",
+      "src": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppwmjz90m2a4rvy3mq-sm-5320e6f9.webp",
+      "width": 480,
+      "height": 1034,
+      "alt": "Language selection list with French highlighted and active continue button.",
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSDB",
+        "01M4YAQY86RV15AGB8FWMYRSDW",
+        "01M4YAQY86RV15AGB8FWMYRSFK"
+      ]
+    },
+    {
+      "id": "01M4Z2PGFV4BN3DCV50BTS73AX",
+      "src": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pppe407jc26vh4891x-sm-4bbc9254.webp",
+      "width": 480,
+      "height": 1034,
+      "alt": "Course building loading state screen with mascot reading a book.",
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSDS",
+        "01M4YAQY86RV15AGB8FWMYRSEE"
+      ]
+    },
+    {
+      "id": "01M4Z2PGFV4BN3DCV50BTS73AY",
+      "src": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp4ap6156rcy9e9m76-sm-ef3e6032.webp",
+      "width": 480,
+      "height": 1034,
+      "alt": "Language proficiency level selection with radio-style list options.",
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSDB",
+        "01M4YAQY86RV15AGB8FWMYRSDW",
+        "01M4YAQY86RV15AGB8FWMYRSFK"
+      ]
+    },
+    {
+      "id": "01M4Z2PGFV4BN3DCV50BTS73AZ",
+      "src": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp8jywkym764cx4gc0-sm-dcb475ec.webp",
+      "width": 480,
+      "height": 1034,
+      "alt": "Multi-choice list asking reasons for learning a language with an owl character at the top.",
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSCP",
+        "01M4YAQY86RV15AGB8FWMYRSDW",
+        "01M4YAQY86RV15AGB8FWMYRSFK"
+      ]
+    },
+    {
+      "id": "01M4Z2PGFV4BN3DCV50BTS73B0",
+      "src": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppvcwfsbwq5dsarem2-sm-7baac0de.webp",
+      "width": 480,
+      "height": 1034,
+      "alt": "Multiple selected motivation options with green continue button active.",
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSCN",
+        "01M4YAQY86RV15AGB8FWMYRSCP",
+        "01M4YAQY86RV15AGB8FWMYRSD2",
+        "01M4YAQY86RV15AGB8FWMYRSDW",
+        "01M4YAQY86RV15AGB8FWMYRSFK"
+      ]
+    },
+    {
+      "id": "01M4Z2PGFV4BN3DCV50BTS73B1",
+      "src": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp38v5ede0ggv811rf-sm-f449d5f6.webp",
+      "width": 480,
+      "height": 1034,
+      "alt": "Mascot speaking via speech bubble introducing learning routine setup.",
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSDX",
+        "01M4YAQY86RV15AGB8FWMYRSEB"
+      ]
+    },
+    {
+      "id": "01M4Z2PGFV4BN3DCV50BTS73B2",
+      "src": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppkdpgy5gxfh7hmqrh-sm-68662136.webp",
+      "width": 480,
+      "height": 1034,
+      "alt": "Selection list for choosing daily learning goal commitment in minutes per day.",
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSCT",
+        "01M4YAQY86RV15AGB8FWMYRSDW",
+        "01M4YAQY86RV15AGB8FWMYRSFM"
+      ]
+    },
+    {
+      "id": "01M4Z2PGFV4BN3DCV50BTS73B3",
+      "src": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pprqenpf22t4zwp276-sm-e8ba8c52.webp",
+      "width": 480,
+      "height": 1034,
+      "alt": "Motivational screen showing estimated weekly vocabulary words learned.",
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSEB",
+        "01M4YAQY86RV15AGB8FWMYRSFS"
+      ]
+    },
+    {
+      "id": "01M4Z2PGFV4BN3DCV50BTS73B4",
+      "src": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp2wa80mt0tgq9eryk-sm-27f57fdc.webp",
+      "width": 480,
+      "height": 1034,
+      "alt": "System dialog prompting for notification permissions with a prompt to remind practice.",
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSDK",
+        "01M4YAQY86RV15AGB8FWMYRSEF",
+        "01M4YAQY86RV15AGB8FWMYRSJA"
+      ]
+    },
+    {
+      "id": "01M4Z2PGFV4BN3DCV50BTS73B5",
+      "src": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppfnmf1w4jxxjsgmbz-sm-996bd59e.webp",
+      "width": 480,
+      "height": 1034,
+      "alt": "Home screen widget prompt featuring an illustration of a phone previewing the widget.",
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSDS",
+        "01M4YAQY86RV15AGB8FWMYRSEB",
+        "01M4YAQY86RV15AGB8FWMYRSJC"
+      ]
+    },
+    {
+      "id": "01M4Z2PGFV4BN3DCV50BTS73B6",
+      "src": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp6fttqzbd8dr956vh-sm-0aa6fcea.webp",
+      "width": 480,
+      "height": 1034,
+      "alt": "List of expected three-month learning milestones and outcomes with icons.",
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSEB",
+        "01M4YAQY86RV15AGB8FWMYRSFS"
+      ]
+    },
+    {
+      "id": "01M4Z2PGFV4BN3DCV50BTS73B7",
+      "src": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp9v8wddgeb4rfvdhp-sm-06744cf0.webp",
+      "width": 480,
+      "height": 1034,
+      "alt": "Plan selection screen with Super Duolingo and free options.",
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSEM",
+        "01M4YAQY86RV15AGB8FWMYRSEQ"
+      ]
+    },
+    {
+      "id": "01M4Z2PGFV4BN3DCV50BTS73B8",
+      "src": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pps56afps74kpnshw5-sm-193f43b2.webp",
+      "width": 480,
+      "height": 1034,
+      "alt": "Plan selection screen with the free tier chosen and an upgrade note.",
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSEM",
+        "01M4YAQY86RV15AGB8FWMYRSEQ"
+      ]
+    },
+    {
+      "id": "01M4Z2PGFV4BN3DCV50BTS73B9",
+      "src": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppvt4p78wzzvf4znrz-sm-d0312010.webp",
+      "width": 480,
+      "height": 1034,
+      "alt": "Choice between starting from scratch or finding proficiency level.",
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSD3",
+        "01M4YAQY86RV15AGB8FWMYRSDW",
+        "01M4YAQY86RV15AGB8FWMYRSFK"
+      ]
+    },
+    {
+      "id": "01M4Z2PGFV4BN3DCV50BTS73BA",
+      "src": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppt7m380mm56e4v7qa-sm-c28f0664.webp",
+      "width": 480,
+      "height": 1034,
+      "alt": "Mascot announcing the recommended starting score with a Continue button.",
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSDS",
+        "01M4YAQY86RV15AGB8FWMYRSDW",
+        "01M4YAQY86RV15AGB8FWMYRSEB"
+      ]
+    },
+    {
+      "id": "01M4Z2PGFV4BN3DCV50BTS73BB",
+      "src": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppw1n0wdt3rgax1n2r-sm-4834dfb7.webp",
+      "width": 480,
+      "height": 1034,
+      "alt": "Tutorial showing step one of adding a home screen widget.",
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSDS",
+        "01M4YAQY86RV15AGB8FWMYRSDX",
+        "01M4YAQY86RV15AGB8FWMYRSEB"
+      ]
+    },
+    {
+      "id": "01M4Z2PGFV4BN3DCV50BTS73BC",
+      "src": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp6anz3e6s82nasq44-sm-d368b861.webp",
+      "width": 480,
+      "height": 1034,
+      "alt": "Tutorial showing step two to add the Duolingo widget from the menu.",
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSDS",
+        "01M4YAQY86RV15AGB8FWMYRSDX",
+        "01M4YAQY86RV15AGB8FWMYRSEB"
+      ]
+    },
+    {
+      "id": "01M4Z2PGFV4BN3DCV50BTS73BD",
+      "src": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp8qkh0nn3qsbqckfr-sm-ddf8d2ff.webp",
+      "width": 480,
+      "height": 1034,
+      "alt": "Speaking practice exercise showing a bear character and a microphone recording button.",
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSDS",
+        "01M4YAQY86RV15AGB8FWMYRSEZ",
+        "01M4YAQY86RV15AGB8FWMYRSF6"
+      ]
+    },
+    {
+      "id": "01M4Z2PGFV4BN3DCV50BTS73BE",
+      "src": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppgrskfh66mfpqkz5p-sm-ca30f60a.webp",
+      "width": 480,
+      "height": 1034,
+      "alt": "Voice recording active state during a language pronunciation exercise.",
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSDS",
+        "01M4YAQY86RV15AGB8FWMYRSEZ",
+        "01M4YAQY86RV15AGB8FWMYRSF6",
+        "01M4YAQY86RV15AGB8FWMYRSJ4"
+      ]
+    },
+    {
+      "id": "01M4Z2PGFV4BN3DCV50BTS73BF",
+      "src": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppj8cmkfa2skf4ez3a-sm-db621bde.webp",
+      "width": 480,
+      "height": 1034,
+      "alt": "Success feedback banner after correctly repeating a phrase in a language lesson.",
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSDJ",
+        "01M4YAQY86RV15AGB8FWMYRSE6",
+        "01M4YAQY86RV15AGB8FWMYRSF6"
+      ]
+    }
+  ],
+  "flows": [
+    {
+      "id": "01M4Z3DARP520E2880KYW8450X",
+      "name": "Onboarding",
+      "parent": null,
+      "screenIds": [
+        "01M4Z2PGFV4BN3DCV50BTS73AQ",
+        "01M4Z2PGFV4BN3DCV50BTS73AR",
+        "01M4Z2PGFV4BN3DCV50BTS73AS",
+        "01M4Z2PGFV4BN3DCV50BTS73AT",
+        "01M4Z2PGFV4BN3DCV50BTS73AV",
+        "01M4Z2PGFV4BN3DCV50BTS73AW",
+        "01M4Z2PGFV4BN3DCV50BTS73AX",
+        "01M4Z2PGFV4BN3DCV50BTS73AY",
+        "01M4Z2PGFV4BN3DCV50BTS73AZ",
+        "01M4Z2PGFV4BN3DCV50BTS73B0",
+        "01M4Z2PGFV4BN3DCV50BTS73B1",
+        "01M4Z2PGFV4BN3DCV50BTS73B2",
+        "01M4Z2PGFV4BN3DCV50BTS73B3",
+        "01M4Z2PGFV4BN3DCV50BTS73B4",
+        "01M4Z2PGFV4BN3DCV50BTS73B5",
+        "01M4Z2PGFV4BN3DCV50BTS73B6",
+        "01M4Z2PGFV4BN3DCV50BTS73B7",
+        "01M4Z2PGFV4BN3DCV50BTS73B8",
+        "01M4Z2PGFV4BN3DCV50BTS73B9",
+        "01M4Z2PGFV4BN3DCV50BTS73BA"
+      ],
+      "areas": [
+        null,
+        {
+          "x": 0,
+          "y": 0.789,
+          "width": 1,
+          "height": 0.096,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.861,
+          "width": 1,
+          "height": 0.105,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.861,
+          "width": 1,
+          "height": 0.105,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.43,
+          "width": 1,
+          "height": 0.095,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.866,
+          "width": 1,
+          "height": 0.094,
+          "gesture": null
+        },
+        null,
+        {
+          "x": 0,
+          "y": 0.866,
+          "width": 1,
+          "height": 0.094,
+          "gesture": null
+        },
+        {
+          "x": 0.788,
+          "y": 0.292,
+          "width": 0.174,
+          "height": 0.494,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.866,
+          "width": 1,
+          "height": 0.094,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.866,
+          "width": 1,
+          "height": 0.094,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.866,
+          "width": 1,
+          "height": 0.094,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.866,
+          "width": 1,
+          "height": 0.094,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.866,
+          "width": 1,
+          "height": 0.094,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.876,
+          "width": 1,
+          "height": 0.074,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.866,
+          "width": 1,
+          "height": 0.094,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.445,
+          "width": 1,
+          "height": 0.157,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.866,
+          "width": 1,
+          "height": 0.094,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.866,
+          "width": 1,
+          "height": 0.094,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSJS",
+        "01M4YAQY86RV15AGB8FWMYRSMQ"
+      ]
+    },
+    {
+      "id": "01M4Z3DARP520E2880KYW8451B",
+      "name": "Add a widget",
+      "parent": "Onboarding",
+      "screenIds": [
+        "01M4Z2PGFV4BN3DCV50BTS73B5",
+        "01M4Z2PGFV4BN3DCV50BTS73BB",
+        "01M4Z2PGFV4BN3DCV50BTS73BC"
+      ],
+      "areas": [
+        {
+          "x": 0,
+          "y": 0.801,
+          "width": 1,
+          "height": 0.093,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.868,
+          "width": 1,
+          "height": 0.091,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSJQ",
+        "01M4YAQY86RV15AGB8FWMYRSMQ"
+      ]
+    },
+    {
+      "id": "01M4Z3DARP520E2880KYW8451C",
+      "name": "Completing the first lesson",
+      "parent": "Onboarding",
+      "screenIds": [
+        "01M4Z2PGFV4BN3DCV50BTS73BA",
+        "01M4Z2PGFV4BN3DCV50BTS73BD",
+        "01M4Z2PGFV4BN3DCV50BTS73BE",
+        "01M4Z2PGFV4BN3DCV50BTS73BF",
+        "01M4Z2PGFV4BN3DCV50BTS73BG",
+        "01M4Z2PGFV4BN3DCV50BTS73BH",
+        "01M4Z2PGFV4BN3DCV50BTS73BJ",
+        "01M4Z2PGFV4BN3DCV50BTS73BK",
+        "01M4Z2PGFV4BN3DCV50BTS73BM",
+        "01M4Z2PGFV4BN3DCV50BTS73BN",
+        "01M4Z2PGFV4BN3DCV50BTS73BP",
+        "01M4Z2PGFV4BN3DCV50BTS73BQ",
+        "01M4Z2PGFV4BN3DCV50BTS73BR",
+        "01M4Z2PGFV4BN3DCV50BTS73BS",
+        "01M4Z2PGFV4BN3DCV50BTS73BT",
+        "01M4Z2PGFV4BN3DCV50BTS73BV",
+        "01M4Z2PGFV4BN3DCV50BTS73BW",
+        "01M4Z2PGFV4BN3DCV50BTS73BX",
+        "01M4Z2PGFV4BN3DCV50BTS73BY",
+        "01M4Z2PGFV4BN3DCV50BTS73BZ",
+        "01M4Z2PGFV4BN3DCV50BTS73C0",
+        "01M4Z2PGFV4BN3DCV50BTS73C1",
+        "01M4Z2PGFV4BN3DCV50BTS73C2",
+        "01M4Z2PGFV4BN3DCV50BTS73C3",
+        "01M4Z2PGFV4BN3DCV50BTS73C4",
+        "01M4Z2PGFV4BN3DCV50BTS73C5",
+        "01M4Z2PGFV4BN3DCV50BTS73C6",
+        "01M4Z2PGFV4BN3DCV50BTS73C7"
+      ],
+      "areas": [
+        {
+          "x": 0,
+          "y": 0.868,
+          "width": 1,
+          "height": 0.089,
+          "gesture": null
+        },
+        {
+          "x": 0.338,
+          "y": 0.747,
+          "width": 0.311,
+          "height": 0.144,
+          "gesture": null
+        },
+        null,
+        {
+          "x": 0,
+          "y": 0.868,
+          "width": 1,
+          "height": 0.089,
+          "gesture": null
+        },
+        {
+          "x": 0.123,
+          "y": 0.269,
+          "width": 0.139,
+          "height": 0.064,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.868,
+          "width": 1,
+          "height": 0.089,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.868,
+          "width": 1,
+          "height": 0.089,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.868,
+          "width": 1,
+          "height": 0.089,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.868,
+          "width": 1,
+          "height": 0.089,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.661,
+          "width": 1,
+          "height": 0.088,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.868,
+          "width": 1,
+          "height": 0.089,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.868,
+          "width": 1,
+          "height": 0.089,
+          "gesture": null
+        },
+        {
+          "x": 0.754,
+          "y": 0.687,
+          "width": 0.186,
+          "height": 0.079,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.868,
+          "width": 1,
+          "height": 0.089,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.868,
+          "width": 1,
+          "height": 0.089,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.622,
+          "width": 1,
+          "height": 0.226,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.868,
+          "width": 1,
+          "height": 0.089,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.868,
+          "width": 1,
+          "height": 0.089,
+          "gesture": null
+        },
+        null,
+        {
+          "x": 0,
+          "y": 0.579,
+          "width": 1,
+          "height": 0.153,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.868,
+          "width": 1,
+          "height": 0.089,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.868,
+          "width": 1,
+          "height": 0.089,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.868,
+          "width": 1,
+          "height": 0.089,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.868,
+          "width": 1,
+          "height": 0.089,
+          "gesture": null
+        },
+        {
+          "x": 0.258,
+          "y": 0.806,
+          "width": 0.472,
+          "height": 0.082,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.869,
+          "width": 1,
+          "height": 0.089,
+          "gesture": null
+        },
+        null,
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSJS",
+        "01M4YAQY86RV15AGB8FWMYRSM5",
+        "01M4YAQY86RV15AGB8FWMYRSMA",
+        "01M4YAQY86RV15AGB8FWMYRSMG"
+      ]
+    },
+    {
+      "id": "01M4Z3DARP520E2880KYW8451D",
+      "name": "Choosing a learning goal",
+      "parent": "Onboarding",
+      "screenIds": [
+        "01M4Z2PGFV4BN3DCV50BTS73C7",
+        "01M4Z2PGFV4BN3DCV50BTS73C8",
+        "01M4Z2PGFV4BN3DCV50BTS73C9",
+        "01M4Z2PGFV4BN3DCV50BTS73CA",
+        "01M4Z2PGFV4BN3DCV50BTS73CB",
+        "01M4Z2PGFV4BN3DCV50BTS73CC",
+        "01M4Z2PGFV4BN3DCV50BTS73CD",
+        "01M4Z2PGFV4BN3DCV50BTS73CE",
+        "01M4Z2PGFV4BN3DCV50BTS73CF"
+      ],
+      "areas": [
+        {
+          "x": 0,
+          "y": 0.868,
+          "width": 1,
+          "height": 0.089,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.868,
+          "width": 1,
+          "height": 0.089,
+          "gesture": null
+        },
+        null,
+        {
+          "x": 0,
+          "y": 0.868,
+          "width": 1,
+          "height": 0.089,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.607,
+          "width": 1,
+          "height": 0.097,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.849,
+          "width": 1,
+          "height": 0.089,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.88,
+          "width": 1,
+          "height": 0.068,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.791,
+          "width": 1,
+          "height": 0.092,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSJS",
+        "01M4YAQY86RV15AGB8FWMYRSMF",
+        "01M4YAQY86RV15AGB8FWMYRSMQ"
+      ]
+    },
+    {
+      "id": "01M4Z3DARP520E2880KYW8451E",
+      "name": "Creating a profile",
+      "parent": "Onboarding",
+      "screenIds": [
+        "01M4Z2PGFV4BN3DCV50BTS73CF",
+        "01M4Z2PGFV4BN3DCV50BTS73CG",
+        "01M4Z2PGFV4BN3DCV50BTS73CH",
+        "01M4Z2PGFV4BN3DCV50BTS73CJ",
+        "01M4Z2PGFV4BN3DCV50BTS73CK",
+        "01M4Z2PGFV4BN3DCV50BTS73CM",
+        "01M4Z2PGFV4BN3DCV50BTS73CN",
+        "01M4Z2PGFV4BN3DCV50BTS73CP",
+        "01M4Z2PGFV4BN3DCV50BTS73CQ",
+        "01M4Z2PGFV4BN3DCV50BTS73CR",
+        "01M4Z2PGFV4BN3DCV50BTS73CS",
+        "01M4Z2PGFV4BN3DCV50BTS73CT",
+        "01M4Z2PGFV4BN3DCV50BTS73CV",
+        "01M4Z2PGFV4BN3DCV50BTS73CW",
+        "01M4Z2PGFV4BN3DCV50BTS73CX",
+        "01M4Z2PGFV4BN3DCV50BTS73CY"
+      ],
+      "areas": [
+        {
+          "x": 0,
+          "y": 0.801,
+          "width": 1,
+          "height": 0.094,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.197,
+          "width": 1,
+          "height": 0.117,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.796,
+          "width": 1,
+          "height": 0.094,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.201,
+          "width": 1,
+          "height": 0.177,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.356,
+          "width": 1,
+          "height": 0.107,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.232,
+          "width": 1,
+          "height": 0.118,
+          "gesture": null
+        },
+        {
+          "x": 0.126,
+          "y": 0.406,
+          "width": 0.74,
+          "height": 0.059,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.861,
+          "width": 1,
+          "height": 0.106,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.207,
+          "width": 1,
+          "height": 0.101,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.8,
+          "width": 1,
+          "height": 0.086,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.822,
+          "width": 1,
+          "height": 0.09,
+          "gesture": null
+        },
+        {
+          "x": 0.814,
+          "y": 0.233,
+          "width": 0.163,
+          "height": 0.395,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.873,
+          "width": 1,
+          "height": 0.1,
+          "gesture": null
+        },
+        null,
+        {
+          "x": 0,
+          "y": 0.863,
+          "width": 1,
+          "height": 0.1,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSJR",
+        "01M4YAQY86RV15AGB8FWMYRSJS",
+        "01M4YAQY86RV15AGB8FWMYRSKD"
+      ]
+    },
+    {
+      "id": "01M4Z3DARP520E2880KYW8450Y",
+      "name": "Home",
+      "parent": null,
+      "screenIds": [
+        "01M4Z2PGFV4BN3DCV50BTS73CY",
+        "01M4Z2PGFV4BN3DCV50BTS73CZ",
+        "01M4Z2PGFV4BN3DCV50BTS73D0",
+        "01M4Z2PGFV4BN3DCV50BTS73D1",
+        "01M4Z2PGFV4BN3DCV50BTS73D2",
+        "01M4Z2PGFV4BN3DCV50BTS73D3",
+        "01M4Z2PGFV4BN3DCV50BTS73D4",
+        "01M4Z2PGFV4BN3DCV50BTS73D5",
+        "01M4Z2PGFV4BN3DCV50BTS73D6"
+      ],
+      "areas": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        {
+          "x": 0,
+          "y": 0,
+          "width": 1,
+          "height": 1,
+          "gesture": "scroll-vertically"
+        },
+        null,
+        null,
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSJQ",
+        "01M4YAQY86RV15AGB8FWMYRSMG"
+      ]
+    },
+    {
+      "id": "01M4Z3DARP520E2880KYW8451F",
+      "name": "Sections",
+      "parent": "Home",
+      "screenIds": [
+        "01M4Z2PGFV4BN3DCV50BTS73D1",
+        "01M4Z2PGFV4BN3DCV50BTS73D7",
+        "01M4Z2PGFV4BN3DCV50BTS73D8"
+      ],
+      "areas": [
+        {
+          "x": 0.029,
+          "y": 0.115,
+          "width": 0.812,
+          "height": 0.148,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "width": 1,
+          "height": 1,
+          "gesture": "scroll-vertically"
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSM3",
+        "01M4YAQY86RV15AGB8FWMYRSMF"
+      ]
+    },
+    {
+      "id": "01M4Z3DY1097AEBM6Q4D8TPQZ5",
+      "name": "Choosing a section",
+      "parent": "Sections",
+      "screenIds": [
+        "01M4Z2PGFV4BN3DCV50BTS73D7",
+        "01M4Z2PGFV4BN3DCV50BTS73D9"
+      ],
+      "areas": [
+        {
+          "x": 0,
+          "y": 0.128,
+          "width": 1,
+          "height": 0.156,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSMF"
+      ]
+    },
+    {
+      "id": "01M4Z3DY1097AEBM6Q4D8TPQZ6",
+      "name": "Section detail",
+      "parent": "Sections",
+      "screenIds": [
+        "01M4Z2PGFV4BN3DCV50BTS73D7",
+        "01M4Z2PGFV4BN3DCV50BTS73DA",
+        "01M4Z2PGFV4BN3DCV50BTS73DB",
+        "01M4Z2PGFV4BN3DCV50BTS73DC"
+      ],
+      "areas": [
+        {
+          "x": 0.677,
+          "y": 0.154,
+          "width": 0.282,
+          "height": 0.059,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.54,
+          "width": 1,
+          "height": 0.085,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "width": 1,
+          "height": 1,
+          "gesture": "scroll-vertically"
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSMF"
+      ]
+    },
+    {
+      "id": "01M4Z3DARP520E2880KYW8451G",
+      "name": "Unit guidebook",
+      "parent": "Home",
+      "screenIds": [
+        "01M4Z2PGFV4BN3DCV50BTS73D1",
+        "01M4Z2PGFV4BN3DCV50BTS73DD",
+        "01M4Z2PGFV4BN3DCV50BTS73DE",
+        "01M4Z2PGFV4BN3DCV50BTS73DF"
+      ],
+      "areas": [
+        {
+          "x": 0.767,
+          "y": 0.119,
+          "width": 0.197,
+          "height": 0.139,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "width": 1,
+          "height": 1,
+          "gesture": "scroll-vertically"
+        },
+        null,
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSJQ"
+      ]
+    },
+    {
+      "id": "01M4Z3DARP520E2880KYW8451H",
+      "name": "Starting a lesson",
+      "parent": "Home",
+      "screenIds": [
+        "01M4Z2PGFV4BN3DCV50BTS73CY",
+        "01M4Z2PGFV4BN3DCV50BTS73DG",
+        "01M4Z2PGFV4BN3DCV50BTS73DH",
+        "01M4Z2PGFV4BN3DCV50BTS73DJ",
+        "01M4Z2PGFV4BN3DCV50BTS73DK",
+        "01M4Z2PGFV4BN3DCV50BTS73DM",
+        "01M4Z2PGFV4BN3DCV50BTS73DN",
+        "01M4Z2PGFV4BN3DCV50BTS73DP",
+        "01M4Z2PGFV4BN3DCV50BTS73DQ",
+        "01M4Z2PGFV4BN3DCV50BTS73DR",
+        "01M4Z2PGFV4BN3DCV50BTS73DS",
+        "01M4Z2PGFV4BN3DCV50BTS73DT",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRM6",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRM7",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRM8",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRM9",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRMA",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRMB",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRMC",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRMD",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRME",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRMF",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRMG",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRMH",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRMJ",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRMK",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRMM",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRMN",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRMP",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRMQ",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRMR",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRMS",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRMT"
+      ],
+      "areas": [
+        {
+          "x": 0.374,
+          "y": 0.242,
+          "width": 0.273,
+          "height": 0.136,
+          "gesture": null
+        },
+        {
+          "x": 0.069,
+          "y": 0.482,
+          "width": 0.854,
+          "height": 0.077,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.58,
+          "width": 0.535,
+          "height": 0.313,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.866,
+          "width": 1,
+          "height": 0.097,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.866,
+          "width": 1,
+          "height": 0.097,
+          "gesture": null
+        },
+        {
+          "x": 0.269,
+          "y": 0.724,
+          "width": 0.194,
+          "height": 0.073,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.868,
+          "width": 1,
+          "height": 0.095,
+          "gesture": null
+        },
+        null,
+        {
+          "x": 0,
+          "y": 0.874,
+          "width": 1,
+          "height": 0.081,
+          "gesture": null
+        },
+        {
+          "x": 0.477,
+          "y": 0.434,
+          "width": 0.523,
+          "height": 0.192,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.867,
+          "width": 1,
+          "height": 0.092,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.867,
+          "width": 1,
+          "height": 0.092,
+          "gesture": null
+        },
+        {
+          "x": 0.741,
+          "y": 0.321,
+          "width": 0.178,
+          "height": 0.07,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.654,
+          "width": 1,
+          "height": 0.16,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.86,
+          "width": 1,
+          "height": 0.109,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.86,
+          "width": 1,
+          "height": 0.109,
+          "gesture": null
+        },
+        null,
+        {
+          "x": 0,
+          "y": 0.789,
+          "width": 1,
+          "height": 0.091,
+          "gesture": null
+        },
+        null,
+        {
+          "x": 0,
+          "y": 0.868,
+          "width": 1,
+          "height": 0.091,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.262,
+          "width": 1,
+          "height": 0.54,
+          "gesture": null
+        },
+        null,
+        {
+          "x": 0,
+          "y": 0.262,
+          "width": 1,
+          "height": 0.54,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.86,
+          "width": 1,
+          "height": 0.109,
+          "gesture": null
+        },
+        {
+          "x": 0.306,
+          "y": 0.614,
+          "width": 0.39,
+          "height": 0.18,
+          "gesture": null
+        },
+        null,
+        null,
+        null,
+        null,
+        {
+          "x": 0,
+          "y": 0.871,
+          "width": 1,
+          "height": 0.084,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.871,
+          "width": 1,
+          "height": 0.084,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.871,
+          "width": 1,
+          "height": 0.084,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSM5",
+        "01M4YAQY86RV15AGB8FWMYRSMA",
+        "01M4YAQY86RV15AGB8FWMYRSMF",
+        "01M4YAQY86RV15AGB8FWMYRSMG"
+      ]
+    },
+    {
+      "id": "01M4Z3DY1097AEBM6Q4D8TPQZ7",
+      "name": "Explain my answer",
+      "parent": "Starting a lesson",
+      "screenIds": [
+        "01M4Z2PGFV4BN3DCV50BTS73DP",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRMV",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRMW"
+      ],
+      "areas": [
+        {
+          "x": 0,
+          "y": 0.805,
+          "width": 1,
+          "height": 0.083,
+          "gesture": null
+        },
+        null,
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSK7"
+      ]
+    },
+    {
+      "id": "01M4Z3DY1097AEBM6Q4D8TPR02",
+      "name": "Giving feedback",
+      "parent": "Explain my answer",
+      "screenIds": [
+        "01M4Z2VMJBX4Z9BDZZTF6WWRMW",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRMX",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRMY",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRMZ"
+      ],
+      "areas": [
+        {
+          "x": 0.712,
+          "y": 0.786,
+          "width": 0.138,
+          "height": 0.067,
+          "gesture": null
+        },
+        {
+          "x": 0.04,
+          "y": 0.485,
+          "width": 0.908,
+          "height": 0.078,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.8,
+          "width": 1,
+          "height": 0.094,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSKF"
+      ]
+    },
+    {
+      "id": "01M4Z3DY1097AEBM6Q4D8TPQZ8",
+      "name": "Downloading an image",
+      "parent": "Starting a lesson",
+      "screenIds": [
+        "01M4Z2PGFV4BN3DCV50BTS73DP",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRN0",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRN1"
+      ],
+      "areas": [
+        {
+          "x": 0.76,
+          "y": 0.679,
+          "width": 0.135,
+          "height": 0.06,
+          "gesture": null
+        },
+        {
+          "x": 0.245,
+          "y": 0.825,
+          "width": 0.243,
+          "height": 0.119,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSKV",
+        "01M4YAQY86RV15AGB8FWMYRSMJ"
+      ]
+    },
+    {
+      "id": "01M4Z3DY1097AEBM6Q4D8TPQZ9",
+      "name": "Reporting an issue",
+      "parent": "Starting a lesson",
+      "screenIds": [
+        "01M4Z2PGFV4BN3DCV50BTS73DP",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRN2",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRN3"
+      ],
+      "areas": [
+        {
+          "x": 0.865,
+          "y": 0.677,
+          "width": 0.135,
+          "height": 0.061,
+          "gesture": null
+        },
+        {
+          "x": 0.033,
+          "y": 0.599,
+          "width": 0.86,
+          "height": 0.079,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSKF",
+        "01M4YAQY86RV15AGB8FWMYRSKQ"
+      ]
+    },
+    {
+      "id": "01M4Z3DY1097AEBM6Q4D8TPQZA",
+      "name": "Completing a lesson",
+      "parent": "Starting a lesson",
+      "screenIds": [
+        "01M4Z2VMJBX4Z9BDZZTF6WWRMT",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRN4",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRN5",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRN6",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRN7",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRN8",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRN9",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRNA",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRNB",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRNC",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRND",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRNE",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRNF"
+      ],
+      "areas": [
+        {
+          "x": 0,
+          "y": 0.866,
+          "width": 1,
+          "height": 0.092,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.866,
+          "width": 1,
+          "height": 0.092,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.8,
+          "width": 1,
+          "height": 0.094,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.867,
+          "width": 1,
+          "height": 0.094,
+          "gesture": null
+        },
+        null,
+        {
+          "x": 0,
+          "y": 0.867,
+          "width": 1,
+          "height": 0.091,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.865,
+          "width": 1,
+          "height": 0.094,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.865,
+          "width": 1,
+          "height": 0.094,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.865,
+          "width": 1,
+          "height": 0.094,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.876,
+          "width": 1,
+          "height": 0.082,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.865,
+          "width": 1,
+          "height": 0.094,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.858,
+          "width": 1,
+          "height": 0.091,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSM6",
+        "01M4YAQY86RV15AGB8FWMYRSMG"
+      ]
+    },
+    {
+      "id": "01M4Z3DARP520E2880KYW8451J",
+      "name": "Completing a rapid review lesson",
+      "parent": "Home",
+      "screenIds": [
+        "01M4Z2PGFV4BN3DCV50BTS73D1",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRNG",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRNH",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRNJ",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRNK",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRNM",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRNN"
+      ],
+      "areas": [
+        {
+          "x": 0.553,
+          "y": 0.401,
+          "width": 0.399,
+          "height": 0.275,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.866,
+          "width": 1,
+          "height": 0.095,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.866,
+          "width": 1,
+          "height": 0.095,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.866,
+          "width": 1,
+          "height": 0.095,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.866,
+          "width": 1,
+          "height": 0.095,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.866,
+          "width": 1,
+          "height": 0.095,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSMG"
+      ]
+    },
+    {
+      "id": "01M4Z3DARP520E2880KYW8451K",
+      "name": "Completing a story lesson",
+      "parent": "Home",
+      "screenIds": [
+        "01M4Z2PGFV4BN3DCV50BTS73D2",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRNP",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRNQ",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRNR",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRNS",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRNT",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRNV",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRNW",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRNX",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRNY",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRNZ",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRP0",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRP1",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRP2"
+      ],
+      "areas": [
+        {
+          "x": 0.19,
+          "y": 0.411,
+          "width": 0.261,
+          "height": 0.12,
+          "gesture": null
+        },
+        {
+          "x": 0.067,
+          "y": 0.614,
+          "width": 0.863,
+          "height": 0.076,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.866,
+          "width": 1,
+          "height": 0.095,
+          "gesture": null
+        },
+        {
+          "x": 0.48,
+          "y": 0.479,
+          "width": 0.391,
+          "height": 0.167,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.874,
+          "width": 1,
+          "height": 0.079,
+          "gesture": null
+        },
+        {
+          "x": 0.489,
+          "y": 0.477,
+          "width": 0.274,
+          "height": 0.08,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.874,
+          "width": 1,
+          "height": 0.079,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.483,
+          "width": 1,
+          "height": 0.09,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.555,
+          "width": 1,
+          "height": 0.086,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.874,
+          "width": 1,
+          "height": 0.079,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.516,
+          "width": 1,
+          "height": 0.153,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.516,
+          "width": 1,
+          "height": 0.153,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.874,
+          "width": 1,
+          "height": 0.079,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSMF",
+        "01M4YAQY86RV15AGB8FWMYRSMG"
+      ]
+    },
+    {
+      "id": "01M4Z3DARP520E2880KYW8451M",
+      "name": "Completing a radio lesson",
+      "parent": "Home",
+      "screenIds": [
+        "01M4Z2PGFV4BN3DCV50BTS73D2",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRP3",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRP4",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRP5",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRP6",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRP7",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRP8",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRP9",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRPA",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRPB",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRPC",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRPD",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRPE",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRPF"
+      ],
+      "areas": [
+        {
+          "x": 0.251,
+          "y": 0.515,
+          "width": 0.247,
+          "height": 0.114,
+          "gesture": null
+        },
+        {
+          "x": 0.067,
+          "y": 0.675,
+          "width": 0.867,
+          "height": 0.089,
+          "gesture": null
+        },
+        null,
+        null,
+        {
+          "x": 0,
+          "y": 0.653,
+          "width": 1,
+          "height": 0.292,
+          "gesture": null
+        },
+        null,
+        null,
+        {
+          "x": 0.493,
+          "y": 0.787,
+          "width": 0.363,
+          "height": 0.158,
+          "gesture": null
+        },
+        null,
+        {
+          "x": 0,
+          "y": 0.738,
+          "width": 1,
+          "height": 0.16,
+          "gesture": null
+        },
+        null,
+        {
+          "x": 0,
+          "y": 0.772,
+          "width": 1,
+          "height": 0.086,
+          "gesture": null
+        },
+        null,
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSM5",
+        "01M4YAQY86RV15AGB8FWMYRSMF",
+        "01M4YAQY86RV15AGB8FWMYRSMG"
+      ]
+    },
+    {
+      "id": "01M4Z3DARP520E2880KYW8451N",
+      "name": "Completing a legendary level",
+      "parent": "Home",
+      "screenIds": [
+        "01M4Z2PGFV4BN3DCV50BTS73D9",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRPG",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRPH",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRPJ",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRPK",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRPM",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRPN",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRPP",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRPQ",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRPR"
+      ],
+      "areas": [
+        {
+          "x": 0.361,
+          "y": 0.233,
+          "width": 0.282,
+          "height": 0.104,
+          "gesture": null
+        },
+        {
+          "x": 0.071,
+          "y": 0.494,
+          "width": 0.857,
+          "height": 0.077,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.802,
+          "width": 1,
+          "height": 0.088,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.867,
+          "width": 1,
+          "height": 0.092,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.867,
+          "width": 1,
+          "height": 0.092,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.873,
+          "width": 1,
+          "height": 0.08,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.867,
+          "width": 1,
+          "height": 0.092,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.867,
+          "width": 1,
+          "height": 0.092,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.867,
+          "width": 1,
+          "height": 0.092,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSMF",
+        "01M4YAQY86RV15AGB8FWMYRSMG"
+      ]
+    },
+    {
+      "id": "01M4Z3DARP520E2880KYW8451P",
+      "name": "Completing a video call lesson",
+      "parent": "Home",
+      "screenIds": [
+        "01M4Z2PGFV4BN3DCV50BTS73D3",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRPS",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRPT",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRPV",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRPW",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRPX",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRPY",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRPZ",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRQ0",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRQ1",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRQ2",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRQ3",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRQ4"
+      ],
+      "areas": [
+        {
+          "x": 0.481,
+          "y": 0.286,
+          "width": 0.274,
+          "height": 0.126,
+          "gesture": null
+        },
+        {
+          "x": 0.068,
+          "y": 0.446,
+          "width": 0.865,
+          "height": 0.089,
+          "gesture": null
+        },
+        null,
+        {
+          "x": 0.192,
+          "y": 0.828,
+          "width": 0.612,
+          "height": 0.124,
+          "gesture": null
+        },
+        {
+          "x": 0.192,
+          "y": 0.828,
+          "width": 0.612,
+          "height": 0.124,
+          "gesture": null
+        },
+        null,
+        {
+          "x": 0,
+          "y": 0.451,
+          "width": 1,
+          "height": 0.097,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.862,
+          "width": 1,
+          "height": 0.101,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.862,
+          "width": 1,
+          "height": 0.101,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "width": 1,
+          "height": 1,
+          "gesture": "scroll-vertically"
+        },
+        null,
+        {
+          "x": 0,
+          "y": 0.88,
+          "width": 1,
+          "height": 0.084,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSKA",
+        "01M4YAQY86RV15AGB8FWMYRSKF",
+        "01M4YAQY86RV15AGB8FWMYRSMG"
+      ]
+    },
+    {
+      "id": "01M4Z3DARP520E2880KYW8451Q",
+      "name": "Completing a game lesson",
+      "parent": "Home",
+      "screenIds": [
+        "01M4Z2PGFV4BN3DCV50BTS73D3",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRQ5",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRQ6",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRQ7",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRQ8",
+        "01M4Z2VMJBX4Z9BDZZTF6WWRQ9",
+        "01M4Z2YEEPMNBVSG92Z8AJDM3R",
+        "01M4Z2YEEPMNBVSG92Z8AJDM3S",
+        "01M4Z2YEEPMNBVSG92Z8AJDM3T",
+        "01M4Z2YEEPMNBVSG92Z8AJDM3V",
+        "01M4Z2YEEPMNBVSG92Z8AJDM3W",
+        "01M4Z2YEEPMNBVSG92Z8AJDM3X"
+      ],
+      "areas": [
+        {
+          "x": 0.498,
+          "y": 0.495,
+          "width": 0.236,
+          "height": 0.109,
+          "gesture": null
+        },
+        {
+          "x": 0.07,
+          "y": 0.659,
+          "width": 0.856,
+          "height": 0.084,
+          "gesture": null
+        },
+        {
+          "x": 0.04,
+          "y": 0.862,
+          "width": 0.915,
+          "height": 0.096,
+          "gesture": null
+        },
+        {
+          "x": 0.557,
+          "y": 0.673,
+          "width": 0.316,
+          "height": 0.259,
+          "gesture": null
+        },
+        {
+          "x": 0.649,
+          "y": 0.319,
+          "width": 0.153,
+          "height": 0.07,
+          "gesture": null
+        },
+        {
+          "x": 0.488,
+          "y": 0.246,
+          "width": 0.326,
+          "height": 0.15,
+          "gesture": null
+        },
+        {
+          "x": 0.199,
+          "y": 0.828,
+          "width": 0.606,
+          "height": 0.12,
+          "gesture": null
+        },
+        {
+          "x": 0.199,
+          "y": 0.828,
+          "width": 0.606,
+          "height": 0.12,
+          "gesture": null
+        },
+        null,
+        {
+          "x": 0.572,
+          "y": 0.673,
+          "width": 0.301,
+          "height": 0.259,
+          "gesture": null
+        },
+        null,
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSMA",
+        "01M4YAQY86RV15AGB8FWMYRSMG"
+      ]
+    },
+    {
+      "id": "01M4Z3DARP520E2880KYW8451R",
+      "name": "Completing a roleplay lesson",
+      "parent": "Home",
+      "screenIds": [
+        "01M4Z2PGFV4BN3DCV50BTS73D3",
+        "01M4Z2YEEPMNBVSG92Z8AJDM3Y",
+        "01M4Z2YEEPMNBVSG92Z8AJDM3Z",
+        "01M4Z2YEEPMNBVSG92Z8AJDM40",
+        "01M4Z2YEEPMNBVSG92Z8AJDM41",
+        "01M4Z2YEEPMNBVSG92Z8AJDM42",
+        "01M4Z2YEEPMNBVSG92Z8AJDM43",
+        "01M4Z2YEEPMNBVSG92Z8AJDM44",
+        "01M4Z2YEEPMNBVSG92Z8AJDM45",
+        "01M4Z2YEEPMNBVSG92Z8AJDM46",
+        "01M4Z2YEEPMNBVSG92Z8AJDM47",
+        "01M4Z2YEEPMNBVSG92Z8AJDM48",
+        "01M4Z2YEEPMNBVSG92Z8AJDM49",
+        "01M4Z2YEEPMNBVSG92Z8AJDM4A",
+        "01M4Z2YEEPMNBVSG92Z8AJDM4B",
+        "01M4Z2YEEPMNBVSG92Z8AJDM4C",
+        "01M4Z2YEEPMNBVSG92Z8AJDM4D",
+        "01M4Z2YEEPMNBVSG92Z8AJDM4E",
+        "01M4Z2YEEPMNBVSG92Z8AJDM4F"
+      ],
+      "areas": [
+        {
+          "x": 0.359,
+          "y": 0.588,
+          "width": 0.289,
+          "height": 0.133,
+          "gesture": null
+        },
+        {
+          "x": 0.075,
+          "y": 0.745,
+          "width": 0.861,
+          "height": 0.094,
+          "gesture": null
+        },
+        null,
+        {
+          "x": 0,
+          "y": 0.856,
+          "width": 1,
+          "height": 0.114,
+          "gesture": null
+        },
+        {
+          "x": 0.041,
+          "y": 0.862,
+          "width": 0.914,
+          "height": 0.098,
+          "gesture": null
+        },
+        {
+          "x": 0.765,
+          "y": 0.87,
+          "width": 0.207,
+          "height": 0.075,
+          "gesture": null
+        },
+        {
+          "x": 0.765,
+          "y": 0.87,
+          "width": 0.207,
+          "height": 0.075,
+          "gesture": null
+        },
+        {
+          "x": 0.765,
+          "y": 0.87,
+          "width": 0.207,
+          "height": 0.075,
+          "gesture": null
+        },
+        null,
+        {
+          "x": 0.082,
+          "y": 0.313,
+          "width": 0.379,
+          "height": 0.061,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.852,
+          "width": 1,
+          "height": 0.107,
+          "gesture": null
+        },
+        {
+          "x": 0.148,
+          "y": 0.568,
+          "width": 0.595,
+          "height": 0.071,
+          "gesture": null
+        },
+        {
+          "x": 0.771,
+          "y": 0.498,
+          "width": 0.195,
+          "height": 0.067,
+          "gesture": null
+        },
+        null,
+        {
+          "x": 0.039,
+          "y": 0.871,
+          "width": 0.915,
+          "height": 0.086,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "width": 1,
+          "height": 1,
+          "gesture": "scroll-vertically"
+        },
+        {
+          "x": 0,
+          "y": 0.868,
+          "width": 1,
+          "height": 0.091,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.868,
+          "width": 1,
+          "height": 0.091,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSKB",
+        "01M4YAQY86RV15AGB8FWMYRSMA",
+        "01M4YAQY86RV15AGB8FWMYRSMG"
+      ]
+    },
+    {
+      "id": "01M4Z3DARP520E2880KYW8451S",
+      "name": "Skipping a unit",
+      "parent": "Home",
+      "screenIds": [
+        "01M4Z2PGFV4BN3DCV50BTS73D4",
+        "01M4Z2YEEPMNBVSG92Z8AJDM4G",
+        "01M4Z2YEEPMNBVSG92Z8AJDM4H",
+        "01M4Z2YEEPMNBVSG92Z8AJDM4J",
+        "01M4Z2YEEPMNBVSG92Z8AJDM4K",
+        "01M4Z2YEEPMNBVSG92Z8AJDM4M",
+        "01M4Z2YEEPMNBVSG92Z8AJDM4N",
+        "01M4Z2YEEPMNBVSG92Z8AJDM4P"
+      ],
+      "areas": [
+        {
+          "x": 0.356,
+          "y": 0.418,
+          "width": 0.291,
+          "height": 0.096,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.802,
+          "width": 1,
+          "height": 0.09,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.866,
+          "width": 1,
+          "height": 0.095,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.866,
+          "width": 1,
+          "height": 0.095,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.866,
+          "width": 1,
+          "height": 0.095,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.866,
+          "width": 1,
+          "height": 0.095,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.866,
+          "width": 1,
+          "height": 0.095,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSMG",
+        "01M4YAQY86RV15AGB8FWMYRSMX"
+      ]
+    },
+    {
+      "id": "01M4Z3DARP520E2880KYW8451T",
+      "name": "Courses",
+      "parent": "Home",
+      "screenIds": [
+        "01M4Z2PGFV4BN3DCV50BTS73D1",
+        "01M4Z2YEEPMNBVSG92Z8AJDM4Q",
+        "01M4Z2YEEPMNBVSG92Z8AJDM4R",
+        "01M4Z2YEEPMNBVSG92Z8AJDM4S"
+      ],
+      "areas": [
+        {
+          "x": 0.027,
+          "y": 0.071,
+          "width": 0.228,
+          "height": 0.054,
+          "gesture": null
+        },
+        null,
+        {
+          "x": 0,
+          "y": 0.127,
+          "width": 1,
+          "height": 0.145,
+          "gesture": "scroll-horizontally"
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSMF",
+        "01M4YAQY86RV15AGB8FWMYRSMT"
+      ]
+    },
+    {
+      "id": "01M4Z3DY1097AEBM6Q4D8TPQZB",
+      "name": "Adding a course (language)",
+      "parent": "Courses",
+      "screenIds": [
+        "01M4Z2YEEPMNBVSG92Z8AJDM4Q",
+        "01M4Z2YEEPMNBVSG92Z8AJDM4T",
+        "01M4Z2YEEPMNBVSG92Z8AJDM4V",
+        "01M4Z2YEEPMNBVSG92Z8AJDM4W",
+        "01M4Z2YEEPMNBVSG92Z8AJDM4X",
+        "01M4Z2YEEPMNBVSG92Z8AJDM4Y",
+        "01M4Z2YEEPMNBVSG92Z8AJDM4Z",
+        "01M4Z2YEEPMNBVSG92Z8AJDM50",
+        "01M4Z2YEEPMNBVSG92Z8AJDM51",
+        "01M4Z2YEEPMNBVSG92Z8AJDM52",
+        "01M4Z2YEEPMNBVSG92Z8AJDM53",
+        "01M4Z2YEEPMNBVSG92Z8AJDM54"
+      ],
+      "areas": [
+        {
+          "x": 0.307,
+          "y": 0.134,
+          "width": 0.259,
+          "height": 0.137,
+          "gesture": null
+        },
+        {
+          "x": 0.879,
+          "y": 0.15,
+          "width": 0.118,
+          "height": 0.064,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.531,
+          "width": 1,
+          "height": 0.094,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.866,
+          "width": 1,
+          "height": 0.093,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.866,
+          "width": 1,
+          "height": 0.093,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.866,
+          "width": 1,
+          "height": 0.093,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.866,
+          "width": 1,
+          "height": 0.093,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.866,
+          "width": 1,
+          "height": 0.093,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.866,
+          "width": 1,
+          "height": 0.093,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.866,
+          "width": 1,
+          "height": 0.093,
+          "gesture": null
+        },
+        {
+          "x": 0.005,
+          "y": 0.068,
+          "width": 0.198,
+          "height": 0.061,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSKW",
+        "01M4YAQY86RV15AGB8FWMYRSMF",
+        "01M4YAQY86RV15AGB8FWMYRSMG"
+      ]
+    },
+    {
+      "id": "01M4Z3DY1097AEBM6Q4D8TPQZC",
+      "name": "Adding a course (math)",
+      "parent": "Courses",
+      "screenIds": [
+        "01M4Z2YEEPMNBVSG92Z8AJDM4T",
+        "01M4Z2YEEPMNBVSG92Z8AJDM55",
+        "01M4Z2YEEPMNBVSG92Z8AJDM56",
+        "01M4Z2YEEPMNBVSG92Z8AJDM57",
+        "01M4Z2YEEPMNBVSG92Z8AJDM58",
+        "01M4Z2YEEPMNBVSG92Z8AJDM59",
+        "01M4Z2YEEPMNBVSG92Z8AJDM5A",
+        "01M4Z2YEEPMNBVSG92Z8AJDM5B",
+        "01M4Z2YEEPMNBVSG92Z8AJDM5C",
+        "01M4Z2YEEPMNBVSG92Z8AJDM5D",
+        "01M4Z2YEEPMNBVSG92Z8AJDM5E",
+        "01M4Z2YEEPMNBVSG92Z8AJDM5F",
+        "01M4Z2YEEPMNBVSG92Z8AJDM5G",
+        "01M4Z2YEEPMNBVSG92Z8AJDM5H",
+        "01M4Z2YEEPMNBVSG92Z8AJDM5J",
+        "01M4Z2YEEPMNBVSG92Z8AJDM5K"
+      ],
+      "areas": [
+        {
+          "x": 0,
+          "y": 0.278,
+          "width": 1,
+          "height": 0.103,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.865,
+          "width": 1,
+          "height": 0.096,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.865,
+          "width": 1,
+          "height": 0.096,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.865,
+          "width": 1,
+          "height": 0.096,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.654,
+          "width": 0.529,
+          "height": 0.24,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.881,
+          "width": 1,
+          "height": 0.1,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.881,
+          "width": 1,
+          "height": 0.1,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.5,
+          "width": 1,
+          "height": 0.114,
+          "gesture": null
+        },
+        {
+          "x": 0.165,
+          "y": 0.593,
+          "width": 0.816,
+          "height": 0.092,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.881,
+          "width": 1,
+          "height": 0.1,
+          "gesture": null
+        },
+        {
+          "x": 0.221,
+          "y": 0.746,
+          "width": 0.27,
+          "height": 0.14,
+          "gesture": null
+        },
+        null,
+        {
+          "x": 0,
+          "y": 0.881,
+          "width": 1,
+          "height": 0.1,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.881,
+          "width": 1,
+          "height": 0.1,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.864,
+          "width": 1,
+          "height": 0.1,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSKW",
+        "01M4YAQY86RV15AGB8FWMYRSMF",
+        "01M4YAQY86RV15AGB8FWMYRSMG"
+      ]
+    },
+    {
+      "id": "01M4Z3DY1097AEBM6Q4D8TPQZD",
+      "name": "Chess",
+      "parent": "Courses",
+      "screenIds": [
+        "01M4Z2YEEPMNBVSG92Z8AJDM4R",
+        "01M4Z2YEEPMNBVSG92Z8AJDM5M",
+        "01M4Z2YEEPMNBVSG92Z8AJDM5N"
+      ],
+      "areas": [
+        {
+          "x": 0.296,
+          "y": 0.138,
+          "width": 0.26,
+          "height": 0.132,
+          "gesture": null
+        },
+        {
+          "x": 0.16,
+          "y": 0.892,
+          "width": 0.191,
+          "height": 0.077,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSMF",
+        "01M4YAQY86RV15AGB8FWMYRSMT"
+      ]
+    },
+    {
+      "id": "01M4Z3DY1097AEBM6Q4D8TPR03",
+      "name": "Completing a lesson (chess)",
+      "parent": "Chess",
+      "screenIds": [
+        "01M4Z2YEEPMNBVSG92Z8AJDM5M",
+        "01M4Z2YEEPMNBVSG92Z8AJDM5P",
+        "01M4Z2YEEPMNBVSG92Z8AJDM5Q",
+        "01M4Z2YEEPMNBVSG92Z8AJDM5R",
+        "01M4Z2YEEPMNBVSG92Z8AJDM5S",
+        "01M4Z2YEEPMNBVSG92Z8AJDM5T",
+        "01M4Z2YEEPMNBVSG92Z8AJDM5V",
+        "01M4Z2YEEPMNBVSG92Z8AJDM5W"
+      ],
+      "areas": [
+        {
+          "x": 0.351,
+          "y": 0.22,
+          "width": 0.298,
+          "height": 0.137,
+          "gesture": null
+        },
+        {
+          "x": 0.071,
+          "y": 0.396,
+          "width": 0.863,
+          "height": 0.082,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.38,
+          "width": 1,
+          "height": 0.478,
+          "gesture": null
+        },
+        {
+          "x": 0.159,
+          "y": 0.858,
+          "width": 0.841,
+          "height": 0.09,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.34,
+          "width": 1,
+          "height": 0.468,
+          "gesture": null
+        },
+        {
+          "x": 0.157,
+          "y": 0.862,
+          "width": 0.827,
+          "height": 0.085,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.871,
+          "width": 1,
+          "height": 0.085,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSMG"
+      ]
+    },
+    {
+      "id": "01M4Z3DY1097AEBM6Q4D8TPR04",
+      "name": "Playing chess with a person",
+      "parent": "Chess",
+      "screenIds": [
+        "01M4Z2YEEPMNBVSG92Z8AJDM5N",
+        "01M4Z2YEEPMNBVSG92Z8AJDM5X",
+        "01M4Z2YEEPMNBVSG92Z8AJDM5Y",
+        "01M4Z2YEEPMNBVSG92Z8AJDM5Z",
+        "01M4Z2YEEPMNBVSG92Z8AJDM60",
+        "01M4Z2YEEPMNBVSG92Z8AJDM61",
+        "01M4Z2YEEPMNBVSG92Z8AJDM62",
+        "01M4Z2YEEPMNBVSG92Z8AJDM63",
+        "01M4Z2YEEPMNBVSG92Z8AJDM64"
+      ],
+      "areas": [
+        {
+          "x": 0.041,
+          "y": 0.695,
+          "width": 0.921,
+          "height": 0.083,
+          "gesture": null
+        },
+        null,
+        null,
+        null,
+        null,
+        null,
+        {
+          "x": 0.165,
+          "y": 0.87,
+          "width": 0.823,
+          "height": 0.089,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.871,
+          "width": 1,
+          "height": 0.084,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSMG",
+        "01M4YAQY86RV15AGB8FWMYRSMX"
+      ]
+    },
+    {
+      "id": "01M4Z3DY1097AEBM6Q4D8TPR05",
+      "name": "Playing chess with Oscar",
+      "parent": "Chess",
+      "screenIds": [
+        "01M4Z2YEEPMNBVSG92Z8AJDM5N",
+        "01M4Z2YEEPMNBVSG92Z8AJDM65",
+        "01M4Z2YEEPMNBVSG92Z8AJDM66",
+        "01M4Z2YEEPMNBVSG92Z8AJDM67",
+        "01M4Z2YEEPMNBVSG92Z8AJDM68",
+        "01M4Z2YEEPMNBVSG92Z8AJDM69"
+      ],
+      "areas": [
+        {
+          "x": 0.037,
+          "y": 0.762,
+          "width": 0.921,
+          "height": 0.083,
+          "gesture": null
+        },
+        null,
+        null,
+        null,
+        {
+          "x": 0,
+          "y": 0.873,
+          "width": 1,
+          "height": 0.082,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSMG",
+        "01M4YAQY86RV15AGB8FWMYRSMX"
+      ]
+    },
+    {
+      "id": "01M4Z3DY1097AEBM6Q4D8TPQZE",
+      "name": "Math",
+      "parent": "Courses",
+      "screenIds": [
+        "01M4Z2YEEPMNBVSG92Z8AJDM4R",
+        "01M4Z2YEEPMNBVSG92Z8AJDM5K",
+        "01M4Z2YEEPMNBVSG92Z8AJDM6A"
+      ],
+      "areas": [
+        {
+          "x": 0.579,
+          "y": 0.137,
+          "width": 0.26,
+          "height": 0.132,
+          "gesture": null
+        },
+        {
+          "x": 0.338,
+          "y": 0.895,
+          "width": 0.149,
+          "height": 0.079,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSMF"
+      ]
+    },
+    {
+      "id": "01M4Z3DY1097AEBM6Q4D8TPR06",
+      "name": "Playing a game",
+      "parent": "Math",
+      "screenIds": [
+        "01M4Z2YEEPMNBVSG92Z8AJDM6A",
+        "01M4Z2YEEPMNBVSG92Z8AJDM6B",
+        "01M4Z2YEEPMNBVSG92Z8AJDM6C",
+        "01M4Z2YEEPMNBVSG92Z8AJDM6D",
+        "01M4Z2YEEPMNBVSG92Z8AJDM6E",
+        "01M4Z2YEEPMNBVSG92Z8AJDM6F"
+      ],
+      "areas": [
+        {
+          "x": 0.501,
+          "y": 0.284,
+          "width": 0.477,
+          "height": 0.267,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.864,
+          "width": 1,
+          "height": 0.097,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.44,
+          "width": 1,
+          "height": 0.413,
+          "gesture": null
+        },
+        null,
+        null,
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSMG",
+        "01M4YAQY86RV15AGB8FWMYRSMX"
+      ]
+    },
+    {
+      "id": "01M4Z3DY1097AEBM6Q4D8TPQZF",
+      "name": "Music",
+      "parent": "Courses",
+      "screenIds": [
+        "01M4Z2YEEPMNBVSG92Z8AJDM4S",
+        "01M4Z2YEEPMNBVSG92Z8AJDM6G",
+        "01M4Z2YEEPMNBVSG92Z8AJDM6H",
+        "01M4Z2YEEPMNBVSG92Z8AJDM6J"
+      ],
+      "areas": [
+        {
+          "x": 0.167,
+          "y": 0.134,
+          "width": 0.259,
+          "height": 0.137,
+          "gesture": null
+        },
+        {
+          "x": 0.326,
+          "y": 0.891,
+          "width": 0.176,
+          "height": 0.08,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.792,
+          "width": 1,
+          "height": 0.096,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSJQ",
+        "01M4YAQY86RV15AGB8FWMYRSMF"
+      ]
+    },
+    {
+      "id": "01M4Z3DY1097AEBM6Q4D8TPR07",
+      "name": "Completing a lesson (music)",
+      "parent": "Music",
+      "screenIds": [
+        "01M4Z2YEEPMNBVSG92Z8AJDM6G",
+        "01M4Z2YEEPMNBVSG92Z8AJDM6K",
+        "01M4Z2YEEPMNBVSG92Z8AJDM6M",
+        "01M4Z2YEEPMNBVSG92Z8AJDM6N",
+        "01M4Z2YEEPMNBVSG92Z8AJDM6P",
+        "01M4Z2YEEPMNBVSG92Z8AJDM6Q",
+        "01M4Z2YEEPMNBVSG92Z8AJDM6R",
+        "01M4Z2YEEPMNBVSG92Z8AJDM6S",
+        "01M4Z2YEEPMNBVSG92Z8AJDM6T",
+        "01M4Z2YEEPMNBVSG92Z8AJDM6V"
+      ],
+      "areas": [
+        {
+          "x": 0.254,
+          "y": 0.221,
+          "width": 0.259,
+          "height": 0.095,
+          "gesture": null
+        },
+        {
+          "x": 0.066,
+          "y": 0.376,
+          "width": 0.863,
+          "height": 0.084,
+          "gesture": null
+        },
+        {
+          "x": 0.397,
+          "y": 0.555,
+          "width": 0.392,
+          "height": 0.185,
+          "gesture": null
+        },
+        null,
+        {
+          "x": 0.066,
+          "y": 0.317,
+          "width": 0.233,
+          "height": 0.122,
+          "gesture": null
+        },
+        null,
+        {
+          "x": 0.06,
+          "y": 0.438,
+          "width": 0.245,
+          "height": 0.247,
+          "gesture": null
+        },
+        {
+          "x": 0.079,
+          "y": 0.24,
+          "width": 0.376,
+          "height": 0.523,
+          "gesture": null
+        },
+        null,
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSMG"
+      ]
+    },
+    {
+      "id": "01M4Z3DY1097AEBM6Q4D8TPR08",
+      "name": "Completing a song lesson",
+      "parent": "Music",
+      "screenIds": [
+        "01M4Z2YEEPMNBVSG92Z8AJDM6G",
+        "01M4Z32GRD1KTDWWFB23SGSP3R",
+        "01M4Z32GRD1KTDWWFB23SGSP3S",
+        "01M4Z32GRD1KTDWWFB23SGSP3T",
+        "01M4Z32GRD1KTDWWFB23SGSP3V",
+        "01M4Z32GRD1KTDWWFB23SGSP3W",
+        "01M4Z32GRD1KTDWWFB23SGSP3X",
+        "01M4Z32GRD1KTDWWFB23SGSP3Y",
+        "01M4Z32GRD1KTDWWFB23SGSP3Z"
+      ],
+      "areas": [
+        {
+          "x": 0.302,
+          "y": 0.717,
+          "width": 0.379,
+          "height": 0.172,
+          "gesture": null
+        },
+        {
+          "x": 0.068,
+          "y": 0.749,
+          "width": 0.867,
+          "height": 0.095,
+          "gesture": null
+        },
+        {
+          "x": 0.16,
+          "y": 0.408,
+          "width": 0.218,
+          "height": 0.551,
+          "gesture": null
+        },
+        {
+          "x": 0.041,
+          "y": 0.242,
+          "width": 0.384,
+          "height": 0.515,
+          "gesture": null
+        },
+        null,
+        null,
+        null,
+        {
+          "x": 0,
+          "y": 0.865,
+          "width": 1,
+          "height": 0.095,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSMG"
+      ]
+    },
+    {
+      "id": "01M4Z3DY1097AEBM6Q4D8TPR09",
+      "name": "Searching practice songs",
+      "parent": "Music",
+      "screenIds": [
+        "01M4Z2YEEPMNBVSG92Z8AJDM6J",
+        "01M4Z32GRD1KTDWWFB23SGSP40",
+        "01M4Z32GRD1KTDWWFB23SGSP41"
+      ],
+      "areas": [
+        {
+          "x": 0.027,
+          "y": 0.329,
+          "width": 0.157,
+          "height": 0.072,
+          "gesture": null
+        },
+        {
+          "x": 0.119,
+          "y": 0.069,
+          "width": 0.853,
+          "height": 0.086,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSME"
+      ]
+    },
+    {
+      "id": "01M4Z3DY1097AEBM6Q4D8TPR0A",
+      "name": "Filtering practice songs",
+      "parent": "Music",
+      "screenIds": [
+        "01M4Z2YEEPMNBVSG92Z8AJDM6J",
+        "01M4Z32GRD1KTDWWFB23SGSP42"
+      ],
+      "areas": [
+        {
+          "x": 0.546,
+          "y": 0.329,
+          "width": 0.247,
+          "height": 0.069,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSM3"
+      ]
+    },
+    {
+      "id": "01M4Z3DY1097AEBM6Q4D8TPQZG",
+      "name": "Score information",
+      "parent": "Courses",
+      "screenIds": [
+        "01M4Z2YEEPMNBVSG92Z8AJDM4R",
+        "01M4Z32GRD1KTDWWFB23SGSP43",
+        "01M4Z32GRD1KTDWWFB23SGSP44"
+      ],
+      "areas": [
+        {
+          "x": 0.252,
+          "y": 0.369,
+          "width": 0.488,
+          "height": 0.045,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.238,
+          "width": 1,
+          "height": 0.057,
+          "gesture": "scroll-horizontally"
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSM6"
+      ]
+    },
+    {
+      "id": "01M4Z3DARP520E2880KYW8451V",
+      "name": "Streak",
+      "parent": "Home",
+      "screenIds": [
+        "01M4Z2PGFV4BN3DCV50BTS73D1",
+        "01M4Z32GRD1KTDWWFB23SGSP45",
+        "01M4Z32GRD1KTDWWFB23SGSP46",
+        "01M4Z32GRD1KTDWWFB23SGSP47",
+        "01M4Z32GRD1KTDWWFB23SGSP48"
+      ],
+      "areas": [
+        {
+          "x": 0.248,
+          "y": 0.065,
+          "width": 0.245,
+          "height": 0.066,
+          "gesture": null
+        },
+        {
+          "x": 0.499,
+          "y": 0.128,
+          "width": 0.501,
+          "height": 0.06,
+          "gesture": null
+        },
+        null,
+        null,
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSM6"
+      ]
+    },
+    {
+      "id": "01M4Z3DY1097AEBM6Q4D8TPQZH",
+      "name": "Personal streak",
+      "parent": "Streak",
+      "screenIds": [
+        "01M4Z32GRD1KTDWWFB23SGSP45",
+        "01M4Z32GRD1KTDWWFB23SGSP49",
+        "01M4Z32GRD1KTDWWFB23SGSP4A",
+        "01M4Z32GRD1KTDWWFB23SGSP4B",
+        "01M4Z32GRD1KTDWWFB23SGSP4C",
+        "01M4Z32GRD1KTDWWFB23SGSP4D",
+        "01M4Z32GRD1KTDWWFB23SGSP4E"
+      ],
+      "areas": [
+        null,
+        null,
+        {
+          "x": 0,
+          "y": 0,
+          "width": 1,
+          "height": 1,
+          "gesture": "scroll-vertically"
+        },
+        {
+          "x": 0.781,
+          "y": 0.474,
+          "width": 0.135,
+          "height": 0.069,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "width": 1,
+          "height": 1,
+          "gesture": "scroll-vertically"
+        },
+        null,
+        null
+      ],
+      "terms": []
+    },
+    {
+      "id": "01M4Z3DY1097AEBM6Q4D8TPR0B",
+      "name": "Changing app icon",
+      "parent": "Personal streak",
+      "screenIds": [
+        "01M4Z32GRD1KTDWWFB23SGSP4E",
+        "01M4Z32GRD1KTDWWFB23SGSP4F",
+        "01M4Z32GRD1KTDWWFB23SGSP4G"
+      ],
+      "areas": [
+        {
+          "x": 0.298,
+          "y": 0.641,
+          "width": 0.42,
+          "height": 0.042,
+          "gesture": null
+        },
+        {
+          "x": 0.478,
+          "y": 0.588,
+          "width": 0.522,
+          "height": 0.277,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSM1",
+        "01M4YAQY86RV15AGB8FWMYRSMF"
+      ]
+    },
+    {
+      "id": "01M4Z3DY1097AEBM6Q4D8TPQZJ",
+      "name": "Friend streaks",
+      "parent": "Streak",
+      "screenIds": [
+        "01M4Z32GRD1KTDWWFB23SGSP48",
+        "01M4Z32GRD1KTDWWFB23SGSP4H"
+      ],
+      "areas": [
+        {
+          "x": 0,
+          "y": 0,
+          "width": 1,
+          "height": 1,
+          "gesture": "scroll-vertically"
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSKG",
+        "01M4YAQY86RV15AGB8FWMYRSKH"
+      ]
+    },
+    {
+      "id": "01M4Z3DY1097AEBM6Q4D8TPR0C",
+      "name": "Inviting a friend to start new streak",
+      "parent": "Friend streaks",
+      "screenIds": [
+        "01M4Z32GRD1KTDWWFB23SGSP47",
+        "01M4Z32GRD1KTDWWFB23SGSP4J",
+        "01M4Z32GRD1KTDWWFB23SGSP4K",
+        "01M4Z32GRD1KTDWWFB23SGSP4M"
+      ],
+      "areas": [
+        {
+          "x": 0.039,
+          "y": 0.458,
+          "width": 0.918,
+          "height": 0.088,
+          "gesture": null
+        },
+        {
+          "x": 0.716,
+          "y": 0.266,
+          "width": 0.244,
+          "height": 0.079,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.065,
+          "width": 0.145,
+          "height": 0.072,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSKG"
+      ]
+    },
+    {
+      "id": "01M4Z3DY1097AEBM6Q4D8TPR0D",
+      "name": "Accepting a streak request",
+      "parent": "Friend streaks",
+      "screenIds": [
+        "01M4Z32GRD1KTDWWFB23SGSP4H",
+        "01M4Z32GRD1KTDWWFB23SGSP4N"
+      ],
+      "areas": [
+        {
+          "x": 0.614,
+          "y": 0.469,
+          "width": 0.231,
+          "height": 0.062,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSKH",
+        "01M4YAQY86RV15AGB8FWMYRSMX"
+      ]
+    },
+    {
+      "id": "01M4Z3DY1097AEBM6Q4D8TPR0E",
+      "name": "Removing a friend streak",
+      "parent": "Friend streaks",
+      "screenIds": [
+        "01M4Z32GRD1KTDWWFB23SGSP4N",
+        "01M4Z32GRD1KTDWWFB23SGSP4P",
+        "01M4Z32GRD1KTDWWFB23SGSP4Q",
+        "01M4Z32GRD1KTDWWFB23SGSP47"
+      ],
+      "areas": [
+        {
+          "x": 0.788,
+          "y": 0.386,
+          "width": 0.185,
+          "height": 0.065,
+          "gesture": null
+        },
+        {
+          "x": 0.796,
+          "y": 0.47,
+          "width": 0.141,
+          "height": 0.065,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.802,
+          "width": 1,
+          "height": 0.089,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSKZ"
+      ]
+    },
+    {
+      "id": "01M4Z3DARP520E2880KYW8451W",
+      "name": "Shop",
+      "parent": "Home",
+      "screenIds": [
+        "01M4Z2PGFV4BN3DCV50BTS73D1",
+        "01M4Z32GRD1KTDWWFB23SGSP4R",
+        "01M4Z32GRD1KTDWWFB23SGSP4S",
+        "01M4Z32GRD1KTDWWFB23SGSP4T",
+        "01M4Z32GRD1KTDWWFB23SGSP4V"
+      ],
+      "areas": [
+        {
+          "x": 0.498,
+          "y": 0.071,
+          "width": 0.228,
+          "height": 0.054,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.45,
+          "width": 1,
+          "height": 0.243,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "width": 1,
+          "height": 1,
+          "gesture": "scroll-vertically"
+        },
+        null,
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSME"
+      ]
+    },
+    {
+      "id": "01M4Z3DY1097AEBM6Q4D8TPQZK",
+      "name": "Purchasing a timer boost",
+      "parent": "Shop",
+      "screenIds": [
+        "01M4Z32GRD1KTDWWFB23SGSP4S",
+        "01M4Z32GRD1KTDWWFB23SGSP4W",
+        "01M4Z32GRD1KTDWWFB23SGSP4X",
+        "01M4Z32GRD1KTDWWFB23SGSP4Y",
+        "01M4Z32GRD1KTDWWFB23SGSP4Z"
+      ],
+      "areas": [
+        {
+          "x": 0.143,
+          "y": 0.447,
+          "width": 0.44,
+          "height": 0.245,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.442,
+          "width": 1,
+          "height": 0.126,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.805,
+          "width": 1,
+          "height": 0.085,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.863,
+          "width": 1,
+          "height": 0.098,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSK5"
+      ]
+    },
+    {
+      "id": "01M4Z3DY1097AEBM6Q4D8TPQZM",
+      "name": "Claiming a reward",
+      "parent": "Shop",
+      "screenIds": [
+        "01M4Z32GRD1KTDWWFB23SGSP4T",
+        "01M4Z32GRD1KTDWWFB23SGSP50",
+        "01M4Z32GRD1KTDWWFB23SGSP51"
+      ],
+      "areas": [
+        {
+          "x": 0.738,
+          "y": 0.233,
+          "width": 0.219,
+          "height": 0.07,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.864,
+          "width": 1,
+          "height": 0.097,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSK6"
+      ]
+    },
+    {
+      "id": "01M4Z3DARP520E2880KYW8451X",
+      "name": "Energy",
+      "parent": "Home",
+      "screenIds": [
+        "01M4Z2PGFV4BN3DCV50BTS73D1",
+        "01M4Z32GRD1KTDWWFB23SGSP52",
+        "01M4Z32GRD1KTDWWFB23SGSP53"
+      ],
+      "areas": [
+        {
+          "x": 0.729,
+          "y": 0.071,
+          "width": 0.228,
+          "height": 0.054,
+          "gesture": null
+        },
+        null,
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSK6"
+      ]
+    },
+    {
+      "id": "01M4Z3DARP520E2880KYW8451Y",
+      "name": "Year in review",
+      "parent": "Home",
+      "screenIds": [
+        "01M4Z2PGFV4BN3DCV50BTS73D1",
+        "01M4Z32GRD1KTDWWFB23SGSP54",
+        "01M4Z32GRD1KTDWWFB23SGSP55",
+        "01M4Z32GRD1KTDWWFB23SGSP56",
+        "01M4Z32GRD1KTDWWFB23SGSP57",
+        "01M4Z32GRD1KTDWWFB23SGSP58",
+        "01M4Z32GRD1KTDWWFB23SGSP59",
+        "01M4Z32GRD1KTDWWFB23SGSP5A"
+      ],
+      "areas": [
+        {
+          "x": 0,
+          "y": 0.753,
+          "width": 0.24,
+          "height": 0.127,
+          "gesture": null
+        },
+        {
+          "x": 0.369,
+          "y": 0.792,
+          "width": 0.264,
+          "height": 0.13,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "width": 1,
+          "height": 1,
+          "gesture": "scroll-vertically"
+        },
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "terms": []
+    },
+    {
+      "id": "01M4Z3DY1097AEBM6Q4D8TPQZN",
+      "name": "Share a year in review",
+      "parent": "Year in review",
+      "screenIds": [
+        "01M4Z32GRD1KTDWWFB23SGSP5A",
+        "01M4Z32GRD1KTDWWFB23SGSP5B",
+        "01M4Z32GRD1KTDWWFB23SGSP5C"
+      ],
+      "areas": [
+        {
+          "x": 0,
+          "y": 0.879,
+          "width": 1,
+          "height": 0.093,
+          "gesture": null
+        },
+        {
+          "x": 0.4,
+          "y": 0.648,
+          "width": 0.202,
+          "height": 0.05,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSKV"
+      ]
+    },
+    {
+      "id": "01M4Z3DARP520E2880KYW8450Z",
+      "name": "Quests",
+      "parent": null,
+      "screenIds": [
+        "01M4Z2PGFV4BN3DCV50BTS73D1",
+        "01M4Z32GRD1KTDWWFB23SGSP5D",
+        "01M4Z32GRD1KTDWWFB23SGSP5E",
+        "01M4Z32GRD1KTDWWFB23SGSP5F",
+        "01M4Z32GRD1KTDWWFB23SGSP5G",
+        "01M4Z32GRD1KTDWWFB23SGSP5H"
+      ],
+      "areas": [
+        {
+          "x": 0.164,
+          "y": 0.901,
+          "width": 0.169,
+          "height": 0.063,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.858,
+          "width": 1,
+          "height": 0.112,
+          "gesture": null
+        },
+        null,
+        null,
+        null,
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSM6"
+      ]
+    },
+    {
+      "id": "01M4Z3DARP520E2880KYW84510",
+      "name": "Leaderboard",
+      "parent": null,
+      "screenIds": [
+        "01M4Z2PGFV4BN3DCV50BTS73D1",
+        "01M4Z32GRD1KTDWWFB23SGSP5J",
+        "01M4Z32GRD1KTDWWFB23SGSP5K",
+        "01M4Z32GRD1KTDWWFB23SGSP5M",
+        "01M4Z32GRD1KTDWWFB23SGSP5N",
+        "01M4Z32GRD1KTDWWFB23SGSP5P"
+      ],
+      "areas": [
+        {
+          "x": 0.339,
+          "y": 0.897,
+          "width": 0.158,
+          "height": 0.071,
+          "gesture": null
+        },
+        null,
+        {
+          "x": 0,
+          "y": 0.794,
+          "width": 1,
+          "height": 0.093,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.794,
+          "width": 0.999,
+          "height": 0.093,
+          "gesture": null
+        },
+        null,
+        null
+      ],
+      "terms": []
+    },
+    {
+      "id": "01M4Z3DARP520E2880KYW8451Z",
+      "name": "Adding a status",
+      "parent": "Leaderboard",
+      "screenIds": [
+        "01M4Z32GRD1KTDWWFB23SGSP5N",
+        "01M4Z32GRD1KTDWWFB23SGSP5Q",
+        "01M4Z32GRD1KTDWWFB23SGSP5R"
+      ],
+      "areas": [
+        {
+          "x": 0.156,
+          "y": 0.708,
+          "width": 0.119,
+          "height": 0.055,
+          "gesture": null
+        },
+        {
+          "x": 0.015,
+          "y": 0.704,
+          "width": 0.188,
+          "height": 0.09,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSKW",
+        "01M4YAQY86RV15AGB8FWMYRSM1",
+        "01M4YAQY86RV15AGB8FWMYRSMF"
+      ]
+    },
+    {
+      "id": "01M4Z3DARP520E2880KYW84511",
+      "name": "Feed",
+      "parent": null,
+      "screenIds": [
+        "01M4Z2PGFV4BN3DCV50BTS73D1",
+        "01M4Z32GRD1KTDWWFB23SGSP5S",
+        "01M4Z32GRD1KTDWWFB23SGSP5T",
+        "01M4Z32GRD1KTDWWFB23SGSP5V",
+        "01M4Z32GRD1KTDWWFB23SGSP5W"
+      ],
+      "areas": [
+        {
+          "x": 0.504,
+          "y": 0.898,
+          "width": 0.158,
+          "height": 0.071,
+          "gesture": null
+        },
+        null,
+        null,
+        null,
+        null
+      ],
+      "terms": []
+    },
+    {
+      "id": "01M4Z3DARP520E2880KYW84520",
+      "name": "Liking a post",
+      "parent": "Feed",
+      "screenIds": [
+        "01M4Z32GRD1KTDWWFB23SGSP5V",
+        "01M4Z32GRD1KTDWWFB23SGSP5X",
+        "01M4Z32GRD1KTDWWFB23SGSP5Y"
+      ],
+      "areas": [
+        {
+          "x": 0.034,
+          "y": 0.387,
+          "width": 0.226,
+          "height": 0.083,
+          "gesture": null
+        },
+        null,
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSKK"
+      ]
+    },
+    {
+      "id": "01M4Z3DY1097AEBM6Q4D8TPQZP",
+      "name": "Reactions",
+      "parent": "Liking a post",
+      "screenIds": [
+        "01M4Z32GRD1KTDWWFB23SGSP5Y",
+        "01M4Z32GRD1KTDWWFB23SGSP5Z"
+      ],
+      "areas": [
+        {
+          "x": 0.014,
+          "y": 0.473,
+          "width": 0.682,
+          "height": 0.058,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": []
+    },
+    {
+      "id": "01M4Z3DARP520E2880KYW84521",
+      "name": "Commenting on a post",
+      "parent": "Feed",
+      "screenIds": [
+        "01M4Z32GRD1KTDWWFB23SGSP5W",
+        "01M4Z32GRD1KTDWWFB23SGSP60",
+        "01M4Z32GRD1KTDWWFB23SGSP61",
+        "01M4Z32GRD1KTDWWFB23SGSP62",
+        "01M4Z32GRD1KTDWWFB23SGSP63"
+      ],
+      "areas": [
+        {
+          "x": 0.191,
+          "y": 0.258,
+          "width": 0.176,
+          "height": 0.08,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.869,
+          "width": 0.897,
+          "height": 0.086,
+          "gesture": null
+        },
+        {
+          "x": 0.857,
+          "y": 0.879,
+          "width": 0.134,
+          "height": 0.066,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.498,
+          "width": 1,
+          "height": 0.041,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSKC"
+      ]
+    },
+    {
+      "id": "01M4Z3DARP520E2880KYW84512",
+      "name": "Subscription",
+      "parent": null,
+      "screenIds": [
+        "01M4Z2PGFV4BN3DCV50BTS73D1",
+        "01M4Z32GRD1KTDWWFB23SGSP64",
+        "01M4Z32GRD1KTDWWFB23SGSP65",
+        "01M4Z32GRD1KTDWWFB23SGSP66",
+        "01M4Z32GRD1KTDWWFB23SGSP67",
+        "01M4Z32GRD1KTDWWFB23SGSP68",
+        "01M4Z32GRD1KTDWWFB23SGSP69",
+        "01M4Z32GRD1KTDWWFB23SGSP6A",
+        "01M4Z32GRD1KTDWWFB23SGSP6B",
+        "01M4Z32GRD1KTDWWFB23SGSP6C"
+      ],
+      "areas": [
+        {
+          "x": 0.677,
+          "y": 0.9,
+          "width": 0.143,
+          "height": 0.066,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "width": 1,
+          "height": 1,
+          "gesture": "scroll-vertically"
+        },
+        null,
+        {
+          "x": 0.063,
+          "y": 0.559,
+          "width": 0.875,
+          "height": 0.106,
+          "gesture": null
+        },
+        null,
+        {
+          "x": 0,
+          "y": 0,
+          "width": 1,
+          "height": 1,
+          "gesture": "scroll-vertically"
+        },
+        null,
+        null,
+        {
+          "x": 0,
+          "y": 0,
+          "width": 1,
+          "height": 1,
+          "gesture": "scroll-vertically"
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSK7"
+      ]
+    },
+    {
+      "id": "01M4Z3DARP520E2880KYW84522",
+      "name": "Subscribing to Super Duolingo",
+      "parent": "Subscription",
+      "screenIds": [
+        "01M4Z32GRD1KTDWWFB23SGSP64",
+        "01M4Z32GRD1KTDWWFB23SGSP6D",
+        "01M4Z32GRD1KTDWWFB23SGSP6E",
+        "01M4Z32GRD1KTDWWFB23SGSP6F",
+        "01M4Z32GRD1KTDWWFB23SGSP6G",
+        "01M4Z32GRD1KTDWWFB23SGSP6H",
+        "01M4Z32GRD1KTDWWFB23SGSP6J",
+        "01M4Z32GRD1KTDWWFB23SGSP6K",
+        "01M4Z32GRD1KTDWWFB23SGSP6M",
+        "01M4Z32GRD1KTDWWFB23SGSP6N",
+        "01M4Z32GRD1KTDWWFB23SGSP6P",
+        "01M4Z32GRD1KTDWWFB23SGSP6Q",
+        "01M4Z32GRD1KTDWWFB23SGSP6R",
+        "01M4Z32GRD1KTDWWFB23SGSP6S"
+      ],
+      "areas": [
+        {
+          "x": 0.061,
+          "y": 0.52,
+          "width": 0.873,
+          "height": 0.092,
+          "gesture": null
+        },
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSK7"
+      ]
+    },
+    {
+      "id": "01M4Z3DY1097AEBM6Q4D8TPQZQ",
+      "name": "Choose a plan",
+      "parent": "Subscribing to Super Duolingo",
+      "screenIds": [
+        "01M4Z32GRD1KTDWWFB23SGSP6T",
+        "01M4Z32GRD1KTDWWFB23SGSP6V",
+        "01M4Z35AASFHDNXD3HNVS3XK49"
+      ],
+      "areas": [
+        {
+          "x": 0,
+          "y": 0.759,
+          "width": 1,
+          "height": 0.078,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.548,
+          "width": 1,
+          "height": 0.127,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSK7",
+        "01M4YAQY86RV15AGB8FWMYRSMF"
+      ]
+    },
+    {
+      "id": "01M4Z3DARP520E2880KYW84523",
+      "name": "Super Duolingo",
+      "parent": "Subscription",
+      "screenIds": [
+        "01M4Z32GRD1KTDWWFB23SGSP68",
+        "01M4Z35AASFHDNXD3HNVS3XK4A",
+        "01M4Z35AASFHDNXD3HNVS3XK4B",
+        "01M4Z35AASFHDNXD3HNVS3XK4C"
+      ],
+      "areas": [
+        {
+          "x": 0.696,
+          "y": 0.31,
+          "width": 0.304,
+          "height": 0.062,
+          "gesture": null
+        },
+        null,
+        null,
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSK7"
+      ]
+    },
+    {
+      "id": "01M4Z3DY1097AEBM6Q4D8TPQZR",
+      "name": "Manage a subscription",
+      "parent": "Super Duolingo",
+      "screenIds": [
+        "01M4Z35AASFHDNXD3HNVS3XK4B",
+        "01M4Z35AASFHDNXD3HNVS3XK4D",
+        "01M4Z35AASFHDNXD3HNVS3XK4E"
+      ],
+      "areas": [
+        {
+          "x": 0.857,
+          "y": 0.068,
+          "width": 0.143,
+          "height": 0.07,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "width": 1,
+          "height": 1,
+          "gesture": "scroll-vertically"
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSK7"
+      ]
+    },
+    {
+      "id": "01M4Z3DY1097AEBM6Q4D8TPR0F",
+      "name": "Canceling a subscription",
+      "parent": "Manage a subscription",
+      "screenIds": [
+        "01M4Z35AASFHDNXD3HNVS3XK4E",
+        "01M4Z35AASFHDNXD3HNVS3XK4F",
+        "01M4Z35AASFHDNXD3HNVS3XK4G",
+        "01M4Z35AASFHDNXD3HNVS3XK4H",
+        "01M4Z35AASFHDNXD3HNVS3XK4J",
+        "01M4Z35AASFHDNXD3HNVS3XK4K",
+        "01M4Z35AASFHDNXD3HNVS3XK4M"
+      ],
+      "areas": [
+        {
+          "x": 0,
+          "y": 0.852,
+          "width": 1,
+          "height": 0.114,
+          "gesture": null
+        },
+        {
+          "x": 0.222,
+          "y": 0.891,
+          "width": 0.554,
+          "height": 0.054,
+          "gesture": null
+        },
+        {
+          "x": 0.039,
+          "y": 0.479,
+          "width": 0.922,
+          "height": 0.097,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.87,
+          "width": 1,
+          "height": 0.087,
+          "gesture": null
+        },
+        {
+          "x": 0.243,
+          "y": 0.885,
+          "width": 0.504,
+          "height": 0.057,
+          "gesture": null
+        },
+        {
+          "x": 0.294,
+          "y": 0.882,
+          "width": 0.411,
+          "height": 0.062,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSK3",
+        "01M4YAQY86RV15AGB8FWMYRSKF"
+      ]
+    },
+    {
+      "id": "01M4Z3DARP520E2880KYW84524",
+      "name": "Subscribing to Duolingo Max Family",
+      "parent": "Subscription",
+      "screenIds": [
+        "01M4Z32GRD1KTDWWFB23SGSP65",
+        "01M4Z35AASFHDNXD3HNVS3XK4N",
+        "01M4Z35AASFHDNXD3HNVS3XK4P",
+        "01M4Z35AASFHDNXD3HNVS3XK4Q",
+        "01M4Z35AASFHDNXD3HNVS3XK4R",
+        "01M4Z35AASFHDNXD3HNVS3XK4S",
+        "01M4Z35AASFHDNXD3HNVS3XK4T",
+        "01M4Z35AASFHDNXD3HNVS3XK4V",
+        "01M4Z35AASFHDNXD3HNVS3XK4W",
+        "01M4Z35AASFHDNXD3HNVS3XK4X",
+        "01M4Z35AASFHDNXD3HNVS3XK4Y",
+        "01M4Z35AASFHDNXD3HNVS3XK4Z"
+      ],
+      "areas": [
+        {
+          "x": 0.068,
+          "y": 0.676,
+          "width": 0.869,
+          "height": 0.083,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "width": 1,
+          "height": 1,
+          "gesture": "scroll-vertically"
+        },
+        {
+          "x": 0,
+          "y": 0.799,
+          "width": 1,
+          "height": 0.098,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.865,
+          "width": 1,
+          "height": 0.093,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.552,
+          "width": 1,
+          "height": 0.105,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.873,
+          "width": 1,
+          "height": 0.081,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.754,
+          "width": 1,
+          "height": 0.087,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.866,
+          "width": 1,
+          "height": 0.093,
+          "gesture": null
+        },
+        {
+          "x": 0.376,
+          "y": 0.882,
+          "width": 0.236,
+          "height": 0.063,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.869,
+          "width": 1,
+          "height": 0.086,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.869,
+          "width": 1,
+          "height": 0.086,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSK7",
+        "01M4YAQY86RV15AGB8FWMYRSKG"
+      ]
+    },
+    {
+      "id": "01M4Z3DARP520E2880KYW84525",
+      "name": "Gift a Super Duolingo",
+      "parent": "Subscription",
+      "screenIds": [
+        "01M4Z32GRD1KTDWWFB23SGSP66",
+        "01M4Z35AASFHDNXD3HNVS3XK50",
+        "01M4Z35AASFHDNXD3HNVS3XK51",
+        "01M4Z35AASFHDNXD3HNVS3XK52"
+      ],
+      "areas": [
+        {
+          "x": 0.064,
+          "y": 0.398,
+          "width": 0.875,
+          "height": 0.095,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.889,
+          "width": 1,
+          "height": 0.089,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.565,
+          "width": 1,
+          "height": 0.184,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSK5",
+        "01M4YAQY86RV15AGB8FWMYRSKE"
+      ]
+    },
+    {
+      "id": "01M4Z3DARP520E2880KYW84526",
+      "name": "Upgrade to Super Family",
+      "parent": "Subscription",
+      "screenIds": [
+        "01M4Z32GRD1KTDWWFB23SGSP68",
+        "01M4Z35AASFHDNXD3HNVS3XK53"
+      ],
+      "areas": [
+        {
+          "x": 0.066,
+          "y": 0.785,
+          "width": 0.869,
+          "height": 0.083,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSK7"
+      ]
+    },
+    {
+      "id": "01M4Z3DARP520E2880KYW84527",
+      "name": "Inviting a user to a family plan",
+      "parent": "Subscription",
+      "screenIds": [
+        "01M4Z32GRD1KTDWWFB23SGSP6A",
+        "01M4Z35AASFHDNXD3HNVS3XK54",
+        "01M4Z35AASFHDNXD3HNVS3XK55",
+        "01M4Z35AASFHDNXD3HNVS3XK56",
+        "01M4Z32GRD1KTDWWFB23SGSP6B"
+      ],
+      "areas": [
+        {
+          "x": 0.068,
+          "y": 0.512,
+          "width": 0.869,
+          "height": 0.088,
+          "gesture": null
+        },
+        {
+          "x": 0.736,
+          "y": 0.518,
+          "width": 0.226,
+          "height": 0.081,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.834,
+          "width": 1,
+          "height": 0.086,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.069,
+          "width": 0.169,
+          "height": 0.066,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSK7",
+        "01M4YAQY86RV15AGB8FWMYRSKG"
+      ]
+    },
+    {
+      "id": "01M4Z3DARP520E2880KYW84528",
+      "name": "Sending a nudge",
+      "parent": "Subscription",
+      "screenIds": [
+        "01M4Z32GRD1KTDWWFB23SGSP6B",
+        "01M4Z35AASFHDNXD3HNVS3XK57",
+        "01M4Z35AASFHDNXD3HNVS3XK58"
+      ],
+      "areas": [
+        {
+          "x": 0.733,
+          "y": 0.438,
+          "width": 0.25,
+          "height": 0.075,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.865,
+          "width": 1,
+          "height": 0.094,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSKB",
+        "01M4YAQY86RV15AGB8FWMYRSMX"
+      ]
+    },
+    {
+      "id": "01M4Z3DARP520E2880KYW84529",
+      "name": "Manage a family plan",
+      "parent": "Subscription",
+      "screenIds": [
+        "01M4Z32GRD1KTDWWFB23SGSP6B",
+        "01M4Z35AASFHDNXD3HNVS3XK59"
+      ],
+      "areas": [
+        {
+          "x": 0.698,
+          "y": 0.301,
+          "width": 0.302,
+          "height": 0.074,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSK7",
+        "01M4YAQY86RV15AGB8FWMYRSM1"
+      ]
+    },
+    {
+      "id": "01M4Z3DARP520E2880KYW84513",
+      "name": "Profile",
+      "parent": null,
+      "screenIds": [
+        "01M4Z2PGFV4BN3DCV50BTS73D1",
+        "01M4Z35AASFHDNXD3HNVS3XK5A",
+        "01M4Z35AASFHDNXD3HNVS3XK5B",
+        "01M4Z35AASFHDNXD3HNVS3XK5C",
+        "01M4Z35AASFHDNXD3HNVS3XK5D",
+        "01M4Z35AASFHDNXD3HNVS3XK5E",
+        "01M4Z35AASFHDNXD3HNVS3XK5F",
+        "01M4Z35AASFHDNXD3HNVS3XK5G"
+      ],
+      "areas": [
+        {
+          "x": 0.844,
+          "y": 0.899,
+          "width": 0.143,
+          "height": 0.066,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.629,
+          "width": 1,
+          "height": 0.089,
+          "gesture": null
+        },
+        {
+          "x": 0.302,
+          "y": 0.875,
+          "width": 0.396,
+          "height": 0.076,
+          "gesture": null
+        },
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "terms": []
+    },
+    {
+      "id": "01M4Z3DARP520E2880KYW8452A",
+      "name": "Creating an avatar",
+      "parent": "Profile",
+      "screenIds": [
+        "01M4Z35AASFHDNXD3HNVS3XK5C",
+        "01M4Z35AASFHDNXD3HNVS3XK5H",
+        "01M4Z35AASFHDNXD3HNVS3XK5J",
+        "01M4Z35AASFHDNXD3HNVS3XK5K",
+        "01M4Z35AASFHDNXD3HNVS3XK5M",
+        "01M4Z35AASFHDNXD3HNVS3XK5N",
+        "01M4Z35AASFHDNXD3HNVS3XK5P",
+        "01M4Z35AASFHDNXD3HNVS3XK5Q",
+        "01M4Z35AASFHDNXD3HNVS3XK5R",
+        "01M4Z35AASFHDNXD3HNVS3XK5S",
+        "01M4Z35AASFHDNXD3HNVS3XK5T",
+        "01M4Z35AASFHDNXD3HNVS3XK5V",
+        "01M4Z35AASFHDNXD3HNVS3XK5W",
+        "01M4Z35AASFHDNXD3HNVS3XK5X",
+        "01M4Z35AASFHDNXD3HNVS3XK5Y"
+      ],
+      "areas": [
+        {
+          "x": 0.323,
+          "y": 0.14,
+          "width": 0.35,
+          "height": 0.161,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.583,
+          "width": 1,
+          "height": 0.095,
+          "gesture": null
+        },
+        {
+          "x": 0.29,
+          "y": 0.577,
+          "width": 0.218,
+          "height": 0.111,
+          "gesture": null
+        },
+        {
+          "x": 0.197,
+          "y": 0.477,
+          "width": 0.205,
+          "height": 0.064,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.541,
+          "width": 1,
+          "height": 0.459,
+          "gesture": "scroll-vertically"
+        },
+        {
+          "x": 0.642,
+          "y": 0.736,
+          "width": 0.358,
+          "height": 0.179,
+          "gesture": null
+        },
+        {
+          "x": 0.396,
+          "y": 0.477,
+          "width": 0.208,
+          "height": 0.064,
+          "gesture": null
+        },
+        {
+          "x": 0.718,
+          "y": 0.583,
+          "width": 0.211,
+          "height": 0.098,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.54,
+          "width": 1,
+          "height": 0.46,
+          "gesture": "scroll-vertically"
+        },
+        {
+          "x": 0.008,
+          "y": 0.817,
+          "width": 0.348,
+          "height": 0.178,
+          "gesture": null
+        },
+        {
+          "x": 0.597,
+          "y": 0.476,
+          "width": 0.202,
+          "height": 0.065,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.477,
+          "width": 1,
+          "height": 0.063,
+          "gesture": "scroll-horizontally"
+        },
+        {
+          "x": 0.575,
+          "y": 0.85,
+          "width": 0.236,
+          "height": 0.109,
+          "gesture": null
+        },
+        {
+          "x": 0.797,
+          "y": 0.069,
+          "width": 0.203,
+          "height": 0.057,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSJT",
+        "01M4YAQY86RV15AGB8FWMYRSKW",
+        "01M4YAQY86RV15AGB8FWMYRSMF",
+        "01M4YAQY86RV15AGB8FWMYRSMQ"
+      ]
+    },
+    {
+      "id": "01M4Z3DARP520E2880KYW8452B",
+      "name": "Completing a profile",
+      "parent": "Profile",
+      "screenIds": [
+        "01M4Z35AASFHDNXD3HNVS3XK5C",
+        "01M4Z35AASFHDNXD3HNVS3XK5Z",
+        "01M4Z35AASFHDNXD3HNVS3XK60",
+        "01M4Z35AASFHDNXD3HNVS3XK61",
+        "01M4Z35AASFHDNXD3HNVS3XK62"
+      ],
+      "areas": [
+        {
+          "x": 0.062,
+          "y": 0.613,
+          "width": 0.872,
+          "height": 0.09,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.277,
+          "width": 1,
+          "height": 0.084,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.277,
+          "width": 1,
+          "height": 0.084,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.794,
+          "width": 1,
+          "height": 0.089,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSJS",
+        "01M4YAQY86RV15AGB8FWMYRSJT",
+        "01M4YAQY86RV15AGB8FWMYRSMG"
+      ]
+    },
+    {
+      "id": "01M4Z3DARP520E2880KYW8452C",
+      "name": "Courses (profile)",
+      "parent": "Profile",
+      "screenIds": [
+        "01M4Z35AASFHDNXD3HNVS3XK5E",
+        "01M4Z35AASFHDNXD3HNVS3XK63"
+      ],
+      "areas": [
+        {
+          "x": 0.021,
+          "y": 0.351,
+          "width": 0.238,
+          "height": 0.087,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSM6"
+      ]
+    },
+    {
+      "id": "01M4Z3DARP520E2880KYW8452D",
+      "name": "Friends",
+      "parent": "Profile",
+      "screenIds": [
+        "01M4Z35AASFHDNXD3HNVS3XK5E",
+        "01M4Z35AASFHDNXD3HNVS3XK64",
+        "01M4Z35AASFHDNXD3HNVS3XK65",
+        "01M4Z35AASFHDNXD3HNVS3XK66"
+      ],
+      "areas": [
+        {
+          "x": 0.327,
+          "y": 0.351,
+          "width": 0.582,
+          "height": 0.087,
+          "gesture": null
+        },
+        {
+          "x": 0.508,
+          "y": 0.148,
+          "width": 0.449,
+          "height": 0.055,
+          "gesture": null
+        },
+        null,
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSKD"
+      ]
+    },
+    {
+      "id": "01M4Z3DARP520E2880KYW8452E",
+      "name": "Searching users",
+      "parent": "Profile",
+      "screenIds": [
+        "01M4Z35AASFHDNXD3HNVS3XK5E",
+        "01M4Z35AASFHDNXD3HNVS3XK67",
+        "01M4Z35AASFHDNXD3HNVS3XK68"
+      ],
+      "areas": [
+        {
+          "x": 0.027,
+          "y": 0.425,
+          "width": 0.788,
+          "height": 0.087,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.127,
+          "width": 1,
+          "height": 0.097,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSME"
+      ]
+    },
+    {
+      "id": "01M4Z3DY1097AEBM6Q4D8TPQZS",
+      "name": "User profile",
+      "parent": "Searching users",
+      "screenIds": [
+        "01M4Z35AASFHDNXD3HNVS3XK68",
+        "01M4Z35AASFHDNXD3HNVS3XK69",
+        "01M4Z35AASFHDNXD3HNVS3XK6A"
+      ],
+      "areas": [
+        {
+          "x": 0,
+          "y": 0.573,
+          "width": 1,
+          "height": 0.091,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "width": 1,
+          "height": 1,
+          "gesture": "scroll-vertically"
+        },
+        null
+      ],
+      "terms": []
+    },
+    {
+      "id": "01M4Z3DY1097AEBM6Q4D8TPR0G",
+      "name": "Following a user",
+      "parent": "User profile",
+      "screenIds": [
+        "01M4Z35AASFHDNXD3HNVS3XK69",
+        "01M4Z35AASFHDNXD3HNVS3XK6B"
+      ],
+      "areas": [
+        {
+          "x": 0,
+          "y": 0.422,
+          "width": 0.813,
+          "height": 0.093,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSKD"
+      ]
+    },
+    {
+      "id": "01M4Z3DY1097AEBM6Q4D8TPR0H",
+      "name": "Reporting a user",
+      "parent": "User profile",
+      "screenIds": [
+        "01M4Z35AASFHDNXD3HNVS3XK6A",
+        "01M4Z35AASFHDNXD3HNVS3XK6C",
+        "01M4Z35AASFHDNXD3HNVS3XK6D",
+        "01M4Z35AASFHDNXD3HNVS3XK6E"
+      ],
+      "areas": [
+        {
+          "x": 0.283,
+          "y": 0.84,
+          "width": 0.433,
+          "height": 0.056,
+          "gesture": null
+        },
+        {
+          "x": 0.198,
+          "y": 0.736,
+          "width": 0.608,
+          "height": 0.08,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "width": 1,
+          "height": 1,
+          "gesture": "scroll-vertically"
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSK9",
+        "01M4YAQY86RV15AGB8FWMYRSKQ"
+      ]
+    },
+    {
+      "id": "01M4Z3DARP520E2880KYW8452F",
+      "name": "Copying a profile link",
+      "parent": "Profile",
+      "screenIds": [
+        "01M4Z35AASFHDNXD3HNVS3XK5E",
+        "01M4Z35AASFHDNXD3HNVS3XK6F",
+        "01M4Z35AASFHDNXD3HNVS3XK6G"
+      ],
+      "areas": [
+        {
+          "x": 0.776,
+          "y": 0.425,
+          "width": 0.203,
+          "height": 0.09,
+          "gesture": null
+        },
+        {
+          "x": 0.501,
+          "y": 0.656,
+          "width": 0.242,
+          "height": 0.1,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSKV",
+        "01M4YAQY86RV15AGB8FWMYRSKY"
+      ]
+    },
+    {
+      "id": "01M4Z3DARP520E2880KYW8452G",
+      "name": "Monthly badges",
+      "parent": "Profile",
+      "screenIds": [
+        "01M4Z35AASFHDNXD3HNVS3XK5G",
+        "01M4Z35AASFHDNXD3HNVS3XK6H",
+        "01M4Z35AASFHDNXD3HNVS3XK6J"
+      ],
+      "areas": [
+        {
+          "x": 0,
+          "y": 0.529,
+          "width": 1,
+          "height": 0.045,
+          "gesture": null
+        },
+        null,
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSM6"
+      ]
+    },
+    {
+      "id": "01M4Z3DARP520E2880KYW8452H",
+      "name": "Achievements",
+      "parent": "Profile",
+      "screenIds": [
+        "01M4Z35AASFHDNXD3HNVS3XK5G",
+        "01M4Z35AASFHDNXD3HNVS3XK6K",
+        "01M4Z35AASFHDNXD3HNVS3XK6M",
+        "01M4Z35AASFHDNXD3HNVS3XK6N"
+      ],
+      "areas": [
+        {
+          "x": 0,
+          "y": 0.525,
+          "width": 1,
+          "height": 0.049,
+          "gesture": null
+        },
+        null,
+        {
+          "x": 0,
+          "y": 0,
+          "width": 1,
+          "height": 1,
+          "gesture": "scroll-vertically"
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSM6"
+      ]
+    },
+    {
+      "id": "01M4Z3DY1097AEBM6Q4D8TPQZT",
+      "name": "Achievement detail",
+      "parent": "Achievements",
+      "screenIds": [
+        "01M4Z35AASFHDNXD3HNVS3XK6M",
+        "01M4Z35AASFHDNXD3HNVS3XK6P",
+        "01M4Z35AASFHDNXD3HNVS3XK6Q"
+      ],
+      "areas": [
+        {
+          "x": 0,
+          "y": 0.479,
+          "width": 0.375,
+          "height": 0.229,
+          "gesture": null
+        },
+        null,
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSK6"
+      ]
+    },
+    {
+      "id": "01M4Z3DARP520E2880KYW84514",
+      "name": "Video call",
+      "parent": null,
+      "screenIds": [
+        "01M4Z35AASFHDNXD3HNVS3XK5A",
+        "01M4Z35AASFHDNXD3HNVS3XK6R",
+        "01M4Z35AASFHDNXD3HNVS3XK6S",
+        "01M4Z35AASFHDNXD3HNVS3XK6T",
+        "01M4Z35AASFHDNXD3HNVS3XK6V"
+      ],
+      "areas": [
+        {
+          "x": 0,
+          "y": 0.718,
+          "width": 1,
+          "height": 0.086,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.736,
+          "width": 1,
+          "height": 0.081,
+          "gesture": null
+        },
+        null,
+        null,
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSKA"
+      ]
+    },
+    {
+      "id": "01M4Z3DARP520E2880KYW84515",
+      "name": "Practice",
+      "parent": null,
+      "screenIds": [
+        "01M4Z35AASFHDNXD3HNVS3XK5A",
+        "01M4Z35AASFHDNXD3HNVS3XK6W",
+        "01M4Z35AASFHDNXD3HNVS3XK6X"
+      ],
+      "areas": [
+        {
+          "x": 0,
+          "y": 0.803,
+          "width": 1,
+          "height": 0.086,
+          "gesture": null
+        },
+        null,
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSMF"
+      ]
+    },
+    {
+      "id": "01M4Z3DARP520E2880KYW8452J",
+      "name": "Roleplay",
+      "parent": "Practice",
+      "screenIds": [
+        "01M4Z35AASFHDNXD3HNVS3XK6W",
+        "01M4Z35AASFHDNXD3HNVS3XK6Y",
+        "01M4Z35AASFHDNXD3HNVS3XK6Z"
+      ],
+      "areas": [
+        {
+          "x": 0,
+          "y": 0.605,
+          "width": 1,
+          "height": 0.105,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "width": 1,
+          "height": 1,
+          "gesture": "scroll-vertically"
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSMF"
+      ]
+    },
+    {
+      "id": "01M4Z3DY1097AEBM6Q4D8TPQZV",
+      "name": "Topic detail",
+      "parent": "Roleplay",
+      "screenIds": [
+        "01M4Z35AASFHDNXD3HNVS3XK6Y",
+        "01M4Z35AASFHDNXD3HNVS3XK70"
+      ],
+      "areas": [
+        {
+          "x": 0.049,
+          "y": 0.636,
+          "width": 0.432,
+          "height": 0.216,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSMF"
+      ]
+    },
+    {
+      "id": "01M4Z3DARP520E2880KYW8452K",
+      "name": "Mistakes",
+      "parent": "Practice",
+      "screenIds": [
+        "01M4Z35AASFHDNXD3HNVS3XK6X",
+        "01M4Z35AASFHDNXD3HNVS3XK71"
+      ],
+      "areas": [
+        {
+          "x": 0,
+          "y": 0.248,
+          "width": 1,
+          "height": 0.104,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSMG"
+      ]
+    },
+    {
+      "id": "01M4Z3DARP520E2880KYW8452M",
+      "name": "Words",
+      "parent": "Practice",
+      "screenIds": [
+        "01M4Z35AASFHDNXD3HNVS3XK6X",
+        "01M4Z35AASFHDNXD3HNVS3XK72",
+        "01M4Z35AASFHDNXD3HNVS3XK73"
+      ],
+      "areas": [
+        {
+          "x": 0,
+          "y": 0.337,
+          "width": 1,
+          "height": 0.104,
+          "gesture": null
+        },
+        null,
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSMG"
+      ]
+    },
+    {
+      "id": "01M4Z3DARP520E2880KYW8452N",
+      "name": "Stories",
+      "parent": "Practice",
+      "screenIds": [
+        "01M4Z35AASFHDNXD3HNVS3XK6X",
+        "01M4Z35AASFHDNXD3HNVS3XK74"
+      ],
+      "areas": [
+        {
+          "x": 0,
+          "y": 0.677,
+          "width": 1,
+          "height": 0.102,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSMF"
+      ]
+    },
+    {
+      "id": "01M4Z3DARP520E2880KYW84516",
+      "name": "Settings",
+      "parent": null,
+      "screenIds": [
+        "01M4Z35AASFHDNXD3HNVS3XK5E",
+        "01M4Z35AASFHDNXD3HNVS3XK75",
+        "01M4Z35AASFHDNXD3HNVS3XK76",
+        "01M4Z35AASFHDNXD3HNVS3XK77"
+      ],
+      "areas": [
+        {
+          "x": 0.824,
+          "y": 0.061,
+          "width": 0.176,
+          "height": 0.066,
+          "gesture": null
+        },
+        null,
+        {
+          "x": 0,
+          "y": 0,
+          "width": 1,
+          "height": 1,
+          "gesture": "scroll-vertically"
+        },
+        null
+      ],
+      "terms": []
+    },
+    {
+      "id": "01M4Z3DARP520E2880KYW8452P",
+      "name": "Profile (settings)",
+      "parent": "Settings",
+      "screenIds": [
+        "01M4Z35AASFHDNXD3HNVS3XK76",
+        "01M4Z35AASFHDNXD3HNVS3XK78",
+        "01M4Z35AASFHDNXD3HNVS3XK79"
+      ],
+      "areas": [
+        {
+          "x": 0,
+          "y": 0.274,
+          "width": 1,
+          "height": 0.075,
+          "gesture": null
+        },
+        null,
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSJT"
+      ]
+    },
+    {
+      "id": "01M4Z3DY1097AEBM6Q4D8TPQZW",
+      "name": "Editing profile",
+      "parent": "Profile (settings)",
+      "screenIds": [
+        "01M4Z35AASFHDNXD3HNVS3XK78",
+        "01M4Z35AASFHDNXD3HNVS3XK7A",
+        "01M4Z35AASFHDNXD3HNVS3XK7B"
+      ],
+      "areas": [
+        {
+          "x": 0,
+          "y": 0.373,
+          "width": 1,
+          "height": 0.088,
+          "gesture": null
+        },
+        null,
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSJT"
+      ]
+    },
+    {
+      "id": "01M4Z3DY1097AEBM6Q4D8TPQZX",
+      "name": "Changing password",
+      "parent": "Profile (settings)",
+      "screenIds": [
+        "01M4Z35AASFHDNXD3HNVS3XK78",
+        "01M4Z35AASFHDNXD3HNVS3XK7C",
+        "01M4Z369W1FD0N5JXQ1E7GGZT0",
+        "01M4Z369W1FD0N5JXQ1E7GGZT1"
+      ],
+      "areas": [
+        {
+          "x": 0,
+          "y": 0.713,
+          "width": 1,
+          "height": 0.083,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.141,
+          "width": 1,
+          "height": 0.369,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.868,
+          "width": 1,
+          "height": 0.09,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSJT",
+        "01M4YAQY86RV15AGB8FWMYRSJY"
+      ]
+    },
+    {
+      "id": "01M4Z3DY1097AEBM6Q4D8TPQZY",
+      "name": "Verifying a phone number",
+      "parent": "Profile (settings)",
+      "screenIds": [
+        "01M4Z35AASFHDNXD3HNVS3XK79",
+        "01M4Z369W1FD0N5JXQ1E7GGZT2",
+        "01M4Z369W1FD0N5JXQ1E7GGZT3",
+        "01M4Z369W1FD0N5JXQ1E7GGZT4",
+        "01M4Z369W1FD0N5JXQ1E7GGZT5",
+        "01M4Z369W1FD0N5JXQ1E7GGZT6"
+      ],
+      "areas": [
+        {
+          "x": 0,
+          "y": 0.76,
+          "width": 1,
+          "height": 0.082,
+          "gesture": null
+        },
+        {
+          "x": 0.235,
+          "y": 0.201,
+          "width": 0.726,
+          "height": 0.067,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.882,
+          "width": 1,
+          "height": 0.099,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.236,
+          "width": 1,
+          "height": 0.1,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.882,
+          "width": 1,
+          "height": 0.099,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSJT",
+        "01M4YAQY86RV15AGB8FWMYRSMW"
+      ]
+    },
+    {
+      "id": "01M4Z3DY1097AEBM6Q4D8TPQZZ",
+      "name": "Deleting an account",
+      "parent": "Profile (settings)",
+      "screenIds": [
+        "01M4Z369W1FD0N5JXQ1E7GGZT6",
+        "01M4Z369W1FD0N5JXQ1E7GGZT7",
+        "01M4Z369W1FD0N5JXQ1E7GGZT8",
+        "01M4Z369W1FD0N5JXQ1E7GGZT9",
+        "01M4Z369W1FD0N5JXQ1E7GGZTA",
+        "01M4Z369W1FD0N5JXQ1E7GGZTB"
+      ],
+      "areas": [
+        {
+          "x": 0,
+          "y": 0.87,
+          "width": 1,
+          "height": 0.086,
+          "gesture": null
+        },
+        null,
+        null,
+        {
+          "x": 0.263,
+          "y": 0.879,
+          "width": 0.469,
+          "height": 0.064,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.805,
+          "width": 1,
+          "height": 0.084,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSJV"
+      ]
+    },
+    {
+      "id": "01M4Z3DARP520E2880KYW8452Q",
+      "name": "Turning off notifications",
+      "parent": "Settings",
+      "screenIds": [
+        "01M4Z35AASFHDNXD3HNVS3XK76",
+        "01M4Z369W1FD0N5JXQ1E7GGZTC",
+        "01M4Z369W1FD0N5JXQ1E7GGZTD",
+        "01M4Z369W1FD0N5JXQ1E7GGZTE",
+        "01M4Z369W1FD0N5JXQ1E7GGZTF"
+      ],
+      "areas": [
+        {
+          "x": 0,
+          "y": 0.344,
+          "width": 1,
+          "height": 0.068,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.138,
+          "width": 1,
+          "height": 0.1,
+          "gesture": null
+        },
+        {
+          "x": 0.773,
+          "y": 0.223,
+          "width": 0.227,
+          "height": 0.062,
+          "gesture": null
+        },
+        {
+          "x": 0.834,
+          "y": 0.448,
+          "width": 0.166,
+          "height": 0.072,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSMP",
+        "01M4YAQY86RV15AGB8FWMYRSMV"
+      ]
+    },
+    {
+      "id": "01M4Z3DARP520E2880KYW8452R",
+      "name": "Courses (settings)",
+      "parent": "Settings",
+      "screenIds": [
+        "01M4Z35AASFHDNXD3HNVS3XK76",
+        "01M4Z369W1FD0N5JXQ1E7GGZTG"
+      ],
+      "areas": [
+        {
+          "x": 0,
+          "y": 0.404,
+          "width": 1,
+          "height": 0.08,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSMF"
+      ]
+    },
+    {
+      "id": "01M4Z3DY1097AEBM6Q4D8TPR00",
+      "name": "Deleting a course",
+      "parent": "Courses (settings)",
+      "screenIds": [
+        "01M4Z369W1FD0N5JXQ1E7GGZTG",
+        "01M4Z369W1FD0N5JXQ1E7GGZTH",
+        "01M4Z369W1FD0N5JXQ1E7GGZTJ"
+      ],
+      "areas": [
+        {
+          "x": 0.858,
+          "y": 0.621,
+          "width": 0.142,
+          "height": 0.065,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.803,
+          "width": 1,
+          "height": 0.089,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSKZ"
+      ]
+    },
+    {
+      "id": "01M4Z3DY1097AEBM6Q4D8TPQZ1",
+      "name": "Join Duolingo for Schools",
+      "parent": "Settings",
+      "screenIds": [
+        "01M4Z35AASFHDNXD3HNVS3XK76",
+        "01M4Z369W1FD0N5JXQ1E7GGZTK",
+        "01M4Z369W1FD0N5JXQ1E7GGZTM",
+        "01M4Z369W1FD0N5JXQ1E7GGZTN"
+      ],
+      "areas": [
+        {
+          "x": 0,
+          "y": 0.473,
+          "width": 1,
+          "height": 0.071,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.528,
+          "width": 1,
+          "height": 0.098,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.612,
+          "width": 1,
+          "height": 0.09,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSMN",
+        "01M4YAQY86RV15AGB8FWMYRSMQ"
+      ]
+    },
+    {
+      "id": "01M4Z3DY1097AEBM6Q4D8TPQZ2",
+      "name": "Logging out",
+      "parent": "Settings",
+      "screenIds": [
+        "01M4Z35AASFHDNXD3HNVS3XK77",
+        "01M4Z369W1FD0N5JXQ1E7GGZTP"
+      ],
+      "areas": [
+        {
+          "x": 0,
+          "y": 0.736,
+          "width": 1,
+          "height": 0.084,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSJX"
+      ]
+    },
+    {
+      "id": "01M4Z3DARP520E2880KYW84517",
+      "name": "Logging in (saved account)",
+      "parent": null,
+      "screenIds": [
+        "01M4Z369W1FD0N5JXQ1E7GGZTP",
+        "01M4Z369W1FD0N5JXQ1E7GGZTQ",
+        "01M4Z2PGFV4BN3DCV50BTS73D1"
+      ],
+      "areas": [
+        {
+          "x": 0.038,
+          "y": 0.371,
+          "width": 0.925,
+          "height": 0.096,
+          "gesture": null
+        },
+        null,
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSJW",
+        "01M4YAQY86RV15AGB8FWMYRSJZ"
+      ]
+    },
+    {
+      "id": "01M4Z3DY1097AEBM6Q4D8TPQZ3",
+      "name": "Logging in (new account)",
+      "parent": "Logging in (saved account)",
+      "screenIds": [
+        "01M4Z369W1FD0N5JXQ1E7GGZTP",
+        "01M4Z369W1FD0N5JXQ1E7GGZTR",
+        "01M4Z369W1FD0N5JXQ1E7GGZTS",
+        "01M4Z369W1FD0N5JXQ1E7GGZTT",
+        "01M4Z2PGFV4BN3DCV50BTS73D1"
+      ],
+      "areas": [
+        {
+          "x": 0.039,
+          "y": 0.463,
+          "width": 0.925,
+          "height": 0.096,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.408,
+          "width": 1,
+          "height": 0.092,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.123,
+          "width": 1,
+          "height": 0.157,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.255,
+          "width": 1,
+          "height": 0.093,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSJW"
+      ]
+    },
+    {
+      "id": "01M4Z3DY1097AEBM6Q4D8TPR01",
+      "name": "Resetting password",
+      "parent": "Logging in (new account)",
+      "screenIds": [
+        "01M4Z369W1FD0N5JXQ1E7GGZTT",
+        "01M4Z369W1FD0N5JXQ1E7GGZTV",
+        "01M4Z369W1FD0N5JXQ1E7GGZTW",
+        "01M4Z369W1FD0N5JXQ1E7GGZTX",
+        "01M4Z369W1FD0N5JXQ1E7GGZTY",
+        "01M4Z369W1FD0N5JXQ1E7GGZTZ"
+      ],
+      "areas": [
+        {
+          "x": 0,
+          "y": 0.33,
+          "width": 1,
+          "height": 0.093,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.887,
+          "width": 1,
+          "height": 0.09,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.868,
+          "width": 1,
+          "height": 0.089,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.238,
+          "width": 1,
+          "height": 0.148,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.869,
+          "width": 1,
+          "height": 0.089,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSJY"
+      ]
+    },
+    {
+      "id": "01M4Z3DY1097AEBM6Q4D8TPQZ4",
+      "name": "Removing a saved account",
+      "parent": "Logging in (saved account)",
+      "screenIds": [
+        "01M4Z369W1FD0N5JXQ1E7GGZTP",
+        "01M4Z369W1FD0N5JXQ1E7GGZV0",
+        "01M4Z369W1FD0N5JXQ1E7GGZV1",
+        "01M4Z2PGFV4BN3DCV50BTS73AR"
+      ],
+      "areas": [
+        {
+          "x": 0.263,
+          "y": 0.589,
+          "width": 0.464,
+          "height": 0.071,
+          "gesture": null
+        },
+        {
+          "x": 0.044,
+          "y": 0.212,
+          "width": 0.138,
+          "height": 0.063,
+          "gesture": null
+        },
+        {
+          "x": 0.021,
+          "y": 0.135,
+          "width": 0.612,
+          "height": 0.093,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSKZ"
+      ]
+    },
+    {
+      "id": "01M4Z3DARP520E2880KYW84518",
+      "name": "Live Activities",
+      "parent": null,
+      "screenIds": [
+        "01M4Z369W1FD0N5JXQ1E7GGZV2",
+        "01M4Z369W1FD0N5JXQ1E7GGZV3"
+      ],
+      "areas": [
+        {
+          "x": 0,
+          "y": 0,
+          "width": 0.999,
+          "height": 1,
+          "gesture": "scroll-vertically"
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSM6"
+      ]
+    },
+    {
+      "id": "01M4Z3DARP520E2880KYW84519",
+      "name": "Dynamic Island",
+      "parent": null,
+      "screenIds": [
+        "01M4Z369W1FD0N5JXQ1E7GGZV4",
+        "01M4Z369W1FD0N5JXQ1E7GGZV5",
+        "01M4Z369W1FD0N5JXQ1E7GGZV6",
+        "01M4Z369W1FD0N5JXQ1E7GGZV7"
+      ],
+      "areas": [
+        null,
+        {
+          "x": 0.256,
+          "y": 0.003,
+          "width": 0.503,
+          "height": 0.065,
+          "gesture": null
+        },
+        null,
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSM6"
+      ]
+    },
+    {
+      "id": "01M4Z3DARP520E2880KYW8451A",
+      "name": "Widgets",
+      "parent": null,
+      "screenIds": [
+        "01M4Z369W1FD0N5JXQ1E7GGZV8",
+        "01M4Z369W1FD0N5JXQ1E7GGZV9",
+        "01M4Z369W1FD0N5JXQ1E7GGZVA",
+        "01M4Z369W1FD0N5JXQ1E7GGZVB",
+        "01M4Z369W1FD0N5JXQ1E7GGZVC",
+        "01M4Z369W1FD0N5JXQ1E7GGZVD",
+        "01M4Z369W1FD0N5JXQ1E7GGZVE"
+      ],
+      "areas": [
+        {
+          "x": 0,
+          "y": 0,
+          "width": 1,
+          "height": 1,
+          "gesture": "scroll-vertically"
+        },
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "terms": []
+    }
+  ]
+}

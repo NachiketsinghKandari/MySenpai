@@ -1,0 +1,1534 @@
+{
+  "web": [
+    {
+      "rank": 1,
+      "tier": 1,
+      "flow": "Onboarding",
+      "flowId": "01M6B63YSJEAPWJ5DW5JWCG6HP",
+      "folder": "001-onboarding",
+      "screens": 13
+    },
+    {
+      "rank": 2,
+      "tier": 1,
+      "flow": "Picking a course",
+      "flowId": "01M8WTDG8QQ2AERJHKR63DM5QH",
+      "folder": "002-picking-a-course",
+      "screens": 2
+    },
+    {
+      "rank": 3,
+      "tier": 1,
+      "flow": "Answering the welcome questions",
+      "flowId": "01M90EFNN52YHH54BMSKF0W9AT",
+      "folder": "003-answering-the-welcome-questions",
+      "screens": 10
+    },
+    {
+      "rank": 4,
+      "tier": 1,
+      "flow": "Finding your level",
+      "flowId": "01M90EFNN52YHH54BMSKF0W9AV",
+      "folder": "004-finding-your-level",
+      "screens": 3
+    },
+    {
+      "rank": 5,
+      "tier": 1,
+      "flow": "Placement quiz questions",
+      "flowId": "01M90EFNN52YHH54BMSKF0W9AW",
+      "folder": "005-placement-quiz-questions",
+      "screens": 10
+    },
+    {
+      "rank": 6,
+      "tier": 1,
+      "flow": "Placement quiz pairs and typing",
+      "flowId": "01M90EFNN52YHH54BMSKF0W9AX",
+      "folder": "006-placement-quiz-pairs-and-typing",
+      "screens": 10
+    },
+    {
+      "rank": 7,
+      "tier": 1,
+      "flow": "After the placement quiz",
+      "flowId": "01M90EFNN52YHH54BMSKF0W9AY",
+      "folder": "007-after-the-placement-quiz",
+      "screens": 10
+    },
+    {
+      "rank": 8,
+      "tier": 1,
+      "flow": "Creating a profile",
+      "flowId": "01M6B63YSJEAPWJ5DW5JWCG6J6",
+      "folder": "008-creating-a-profile",
+      "screens": 8
+    },
+    {
+      "rank": 9,
+      "tier": 1,
+      "flow": "Creating a profile",
+      "flowId": "01M90EFNN52YHH54BMSKF0W9AZ",
+      "folder": "009-creating-a-profile",
+      "screens": 8
+    },
+    {
+      "rank": 10,
+      "tier": 1,
+      "flow": "Learn",
+      "flowId": "01M6B63YSJEAPWJ5DW5JWCG6HQ",
+      "folder": "010-learn",
+      "screens": 3
+    },
+    {
+      "rank": 11,
+      "tier": 1,
+      "flow": "Learn page menus",
+      "flowId": "01M90EFNN52YHH54BMSKF0W9B0",
+      "folder": "011-learn-page-menus",
+      "screens": 6
+    },
+    {
+      "rank": 12,
+      "tier": 1,
+      "flow": "Guidebook",
+      "flowId": "01M6B63YSJEAPWJ5DW5JWCG6J8",
+      "folder": "012-guidebook",
+      "screens": 3
+    },
+    {
+      "rank": 13,
+      "tier": 1,
+      "flow": "Guidebook and sections",
+      "flowId": "01M90EFNN52YHH54BMSKF0W9B3",
+      "folder": "013-guidebook-and-sections",
+      "screens": 3
+    },
+    {
+      "rank": 14,
+      "tier": 1,
+      "flow": "Section detail",
+      "flowId": "01M6B63YSJEAPWJ5DW5JWCG6J9",
+      "folder": "014-section-detail",
+      "screens": 4
+    },
+    {
+      "rank": 15,
+      "tier": 1,
+      "flow": "Starting a lesson and reporting a question",
+      "flowId": "01M90EFNN52YHH54BMSKF0W9B1",
+      "folder": "015-starting-a-lesson-and-reporting-a-question",
+      "screens": 9
+    },
+    {
+      "rank": 16,
+      "tier": 1,
+      "flow": "Completing a lesson",
+      "flowId": "01M6B63YSJEAPWJ5DW5JWCG6J7",
+      "folder": "016-completing-a-lesson",
+      "screens": 19
+    },
+    {
+      "rank": 17,
+      "tier": 1,
+      "flow": "Completing a quiz",
+      "flowId": "01M6B63YSJEAPWJ5DW5JWCG6J4",
+      "folder": "017-completing-a-quiz",
+      "screens": 25
+    },
+    {
+      "rank": 18,
+      "tier": 1,
+      "flow": "Review a lesson",
+      "flowId": "01M6B63YSJEAPWJ5DW5JWCG6J5",
+      "folder": "018-review-a-lesson",
+      "screens": 2
+    },
+    {
+      "rank": 19,
+      "tier": 1,
+      "flow": "Finishing a lesson",
+      "flowId": "01M90EFNN52YHH54BMSKF0W9B2",
+      "folder": "019-finishing-a-lesson",
+      "screens": 6
+    },
+    {
+      "rank": 20,
+      "tier": 1,
+      "flow": "Reporting a question",
+      "flowId": "01M6B63YSJEAPWJ5DW5JWCG6KB",
+      "folder": "020-reporting-a-question",
+      "screens": 4
+    },
+    {
+      "rank": 21,
+      "tier": 1,
+      "flow": "Completing a lesson (letters)",
+      "flowId": "01M6B63YSJEAPWJ5DW5JWCG6JD",
+      "folder": "021-completing-a-lesson-letters",
+      "screens": 17
+    },
+    {
+      "rank": 22,
+      "tier": 2,
+      "flow": "Letters",
+      "flowId": "01M6B63YSJEAPWJ5DW5JWCG6HR",
+      "folder": "022-letters",
+      "screens": 2
+    },
+    {
+      "rank": 23,
+      "tier": 2,
+      "flow": "Letters, practice, quests and shop",
+      "flowId": "01M90EFNW8FYVRWWZKWYCJQDKV",
+      "folder": "023-letters-practice-quests-and-shop",
+      "screens": 5
+    },
+    {
+      "rank": 24,
+      "tier": 1,
+      "flow": "Starting a Legendary challenge",
+      "flowId": "01M90EFNW8FYVRWWZKWYCJQDKJ",
+      "folder": "024-starting-a-legendary-challenge",
+      "screens": 7
+    },
+    {
+      "rank": 25,
+      "tier": 1,
+      "flow": "Completing a legend challenge",
+      "flowId": "01M6B63YSJEAPWJ5DW5JWCG6JA",
+      "folder": "025-completing-a-legend-challenge",
+      "screens": 13
+    },
+    {
+      "rank": 26,
+      "tier": 1,
+      "flow": "Finishing a Legendary challenge",
+      "flowId": "01M90EFNW8FYVRWWZKWYCJQDKK",
+      "folder": "026-finishing-a-legendary-challenge",
+      "screens": 6
+    },
+    {
+      "rank": 27,
+      "tier": 1,
+      "flow": "Maintaining streak",
+      "flowId": "01M6B63YSJEAPWJ5DW5JWCG6JB",
+      "folder": "027-maintaining-streak",
+      "screens": 6
+    },
+    {
+      "rank": 28,
+      "tier": 1,
+      "flow": "Streak",
+      "flowId": "01M6B63YSJEAPWJ5DW5JWCG6J1",
+      "folder": "028-streak",
+      "screens": 4
+    },
+    {
+      "rank": 29,
+      "tier": 1,
+      "flow": "Refilling hearts",
+      "flowId": "01M6B63YSJEAPWJ5DW5JWCG6JF",
+      "folder": "029-refilling-hearts",
+      "screens": 2
+    },
+    {
+      "rank": 30,
+      "tier": 1,
+      "flow": "Shop",
+      "flowId": "01M6B63YSJEAPWJ5DW5JWCG6HV",
+      "folder": "030-shop",
+      "screens": 3
+    },
+    {
+      "rank": 31,
+      "tier": 1,
+      "flow": "Quests",
+      "flowId": "01M6B63YSJEAPWJ5DW5JWCG6HT",
+      "folder": "031-quests",
+      "screens": 4
+    },
+    {
+      "rank": 32,
+      "tier": 1,
+      "flow": "Completing a practice test",
+      "flowId": "01M6B63YSJEAPWJ5DW5JWCG6JS",
+      "folder": "032-completing-a-practice-test",
+      "screens": 12
+    },
+    {
+      "rank": 33,
+      "tier": 2,
+      "flow": "Profile",
+      "flowId": "01M6B63YSJEAPWJ5DW5JWCG6HW",
+      "folder": "033-profile",
+      "screens": 6
+    },
+    {
+      "rank": 34,
+      "tier": 2,
+      "flow": "Profile, achievements and friends",
+      "flowId": "01M90EFNW8FYVRWWZKWYCJQDKQ",
+      "folder": "034-profile-achievements-and-friends",
+      "screens": 5
+    },
+    {
+      "rank": 35,
+      "tier": 2,
+      "flow": "Creating an avatar",
+      "flowId": "01M90EFNW8FYVRWWZKWYCJQDKN",
+      "folder": "035-creating-an-avatar",
+      "screens": 6
+    },
+    {
+      "rank": 36,
+      "tier": 2,
+      "flow": "Avatar options and saving",
+      "flowId": "01M90EFNW8FYVRWWZKWYCJQDKP",
+      "folder": "036-avatar-options-and-saving",
+      "screens": 6
+    },
+    {
+      "rank": 37,
+      "tier": 2,
+      "flow": "Editing an avatar",
+      "flowId": "01M6B63YSJEAPWJ5DW5JWCG6JG",
+      "folder": "037-editing-an-avatar",
+      "screens": 11
+    },
+    {
+      "rank": 38,
+      "tier": 2,
+      "flow": "Settings",
+      "flowId": "01M6B63YSJEAPWJ5DW5JWCG6J2",
+      "folder": "038-settings",
+      "screens": 9
+    },
+    {
+      "rank": 39,
+      "tier": 2,
+      "flow": "Settings pages",
+      "flowId": "01M90EFNW8FYVRWWZKWYCJQDKR",
+      "folder": "039-settings-pages",
+      "screens": 10
+    },
+    {
+      "rank": 40,
+      "tier": 2,
+      "flow": "Switching to dark mode",
+      "flowId": "01M6B63YSJEAPWJ5DW5JWCG6K1",
+      "folder": "040-switching-to-dark-mode",
+      "screens": 6
+    },
+    {
+      "rank": 41,
+      "tier": 2,
+      "flow": "Switching to dark mode",
+      "flowId": "01M90EFNW8FYVRWWZKWYCJQDKS",
+      "folder": "041-switching-to-dark-mode",
+      "screens": 4
+    },
+    {
+      "rank": 42,
+      "tier": 2,
+      "flow": "Changing language",
+      "flowId": "01M6B63YSJEAPWJ5DW5JWCG6JX",
+      "folder": "042-changing-language",
+      "screens": 6
+    },
+    {
+      "rank": 43,
+      "tier": 2,
+      "flow": "Adding a course",
+      "flowId": "01M6B63YSJEAPWJ5DW5JWCG6J0",
+      "folder": "043-adding-a-course",
+      "screens": 6
+    },
+    {
+      "rank": 44,
+      "tier": 2,
+      "flow": "Adding a course",
+      "flowId": "01M90EFNW8FYVRWWZKWYCJQDKT",
+      "folder": "044-adding-a-course",
+      "screens": 4
+    },
+    {
+      "rank": 45,
+      "tier": 2,
+      "flow": "Updating a username",
+      "flowId": "01M6B63YSJEAPWJ5DW5JWCG6K2",
+      "folder": "045-updating-a-username",
+      "screens": 3
+    },
+    {
+      "rank": 46,
+      "tier": 2,
+      "flow": "Updating notification settings",
+      "flowId": "01M6B63YSJEAPWJ5DW5JWCG6K4",
+      "folder": "046-updating-notification-settings",
+      "screens": 2
+    },
+    {
+      "rank": 47,
+      "tier": 2,
+      "flow": "Updating lesson experience",
+      "flowId": "01M6B63YSJEAPWJ5DW5JWCG6K0",
+      "folder": "047-updating-lesson-experience",
+      "screens": 2
+    },
+    {
+      "rank": 48,
+      "tier": 2,
+      "flow": "Turning off unlimited hearts",
+      "flowId": "01M6B63YSJEAPWJ5DW5JWCG6K7",
+      "folder": "048-turning-off-unlimited-hearts",
+      "screens": 2
+    },
+    {
+      "rank": 49,
+      "tier": 2,
+      "flow": "Logging in",
+      "flowId": "01M6B63YSJEAPWJ5DW5JWCG6J3",
+      "folder": "049-logging-in",
+      "screens": 5
+    },
+    {
+      "rank": 50,
+      "tier": 2,
+      "flow": "Logging out",
+      "flowId": "01M6B63YSJEAPWJ5DW5JWCG6HY",
+      "folder": "050-logging-out",
+      "screens": 3
+    },
+    {
+      "rank": 51,
+      "tier": 2,
+      "flow": "Resetting a password",
+      "flowId": "01M6B63YSJEAPWJ5DW5JWCG6KA",
+      "folder": "051-resetting-a-password",
+      "screens": 8
+    },
+    {
+      "rank": 52,
+      "tier": 2,
+      "flow": "Connecting to Google account",
+      "flowId": "01M6B63YSJEAPWJ5DW5JWCG6K6",
+      "folder": "052-connecting-to-google-account",
+      "screens": 2
+    },
+    {
+      "rank": 53,
+      "tier": 2,
+      "flow": "Setting a status",
+      "flowId": "01M6B63YSJEAPWJ5DW5JWCG6JE",
+      "folder": "053-setting-a-status",
+      "screens": 2
+    },
+    {
+      "rank": 54,
+      "tier": 2,
+      "flow": "Leaderboards",
+      "flowId": "01M6B63YSJEAPWJ5DW5JWCG6HS",
+      "folder": "054-leaderboards",
+      "screens": 3
+    },
+    {
+      "rank": 55,
+      "tier": 2,
+      "flow": "Searching for friends",
+      "flowId": "01M6B63YSJEAPWJ5DW5JWCG6JH",
+      "folder": "055-searching-for-friends",
+      "screens": 3
+    },
+    {
+      "rank": 56,
+      "tier": 2,
+      "flow": "User profile",
+      "flowId": "01M6B63YSJEAPWJ5DW5JWCG6KC",
+      "folder": "056-user-profile",
+      "screens": 3
+    },
+    {
+      "rank": 57,
+      "tier": 2,
+      "flow": "Following a user",
+      "flowId": "01M6B63YSJEAPWJ5DW5JWCG6KG",
+      "folder": "057-following-a-user",
+      "screens": 2
+    },
+    {
+      "rank": 58,
+      "tier": 2,
+      "flow": "Following list",
+      "flowId": "01M6B63YSJEAPWJ5DW5JWCG6JK",
+      "folder": "058-following-list",
+      "screens": 2
+    },
+    {
+      "rank": 59,
+      "tier": 2,
+      "flow": "Friend updates",
+      "flowId": "01M6B63YSJEAPWJ5DW5JWCG6JN",
+      "folder": "059-friend-updates",
+      "screens": 2
+    },
+    {
+      "rank": 60,
+      "tier": 2,
+      "flow": "Copying an invitation link",
+      "flowId": "01M6B63YSJEAPWJ5DW5JWCG6JJ",
+      "folder": "060-copying-an-invitation-link",
+      "screens": 3
+    },
+    {
+      "rank": 61,
+      "tier": 3,
+      "flow": "Inviting a friend",
+      "flowId": "01M6B63YSJEAPWJ5DW5JWCG6JY",
+      "folder": "061-inviting-a-friend",
+      "screens": 3
+    },
+    {
+      "rank": 62,
+      "tier": 3,
+      "flow": "Nudging a friend",
+      "flowId": "01M6B63YSJEAPWJ5DW5JWCG6JZ",
+      "folder": "062-nudging-a-friend",
+      "screens": 3
+    },
+    {
+      "rank": 63,
+      "tier": 3,
+      "flow": "Reacting to a post",
+      "flowId": "01M6B63YSJEAPWJ5DW5JWCG6JM",
+      "folder": "063-reacting-to-a-post",
+      "screens": 3
+    },
+    {
+      "rank": 64,
+      "tier": 3,
+      "flow": "Removing a friend suggestion",
+      "flowId": "01M6B63YSJEAPWJ5DW5JWCG6JQ",
+      "folder": "064-removing-a-friend-suggestion",
+      "screens": 3
+    },
+    {
+      "rank": 65,
+      "tier": 3,
+      "flow": "Reporting a user",
+      "flowId": "01M6B63YSJEAPWJ5DW5JWCG6KH",
+      "folder": "065-reporting-a-user",
+      "screens": 5
+    },
+    {
+      "rank": 66,
+      "tier": 3,
+      "flow": "Blocking a user",
+      "flowId": "01M6B63Z4F6Y20A6ZJF3KAK784",
+      "folder": "066-blocking-a-user",
+      "screens": 3
+    },
+    {
+      "rank": 67,
+      "tier": 3,
+      "flow": "Add score to LinkedIn",
+      "flowId": "01M6B63YSJEAPWJ5DW5JWCG6JP",
+      "folder": "067-add-score-to-linkedin",
+      "screens": 2
+    },
+    {
+      "rank": 68,
+      "tier": 3,
+      "flow": "Starting a free trial",
+      "flowId": "01M6B63YSJEAPWJ5DW5JWCG6JC",
+      "folder": "068-starting-a-free-trial",
+      "screens": 11
+    },
+    {
+      "rank": 69,
+      "tier": 3,
+      "flow": "Free trial plan steps",
+      "flowId": "01M90EFNW8FYVRWWZKWYCJQDKM",
+      "folder": "069-free-trial-plan-steps",
+      "screens": 5
+    },
+    {
+      "rank": 70,
+      "tier": 3,
+      "flow": "Canceling a plan",
+      "flowId": "01M6B63YSJEAPWJ5DW5JWCG6K8",
+      "folder": "070-canceling-a-plan",
+      "screens": 6
+    },
+    {
+      "rank": 71,
+      "tier": 3,
+      "flow": "Updating payment method",
+      "flowId": "01M6B63YSJEAPWJ5DW5JWCG6K9",
+      "folder": "071-updating-payment-method",
+      "screens": 4
+    },
+    {
+      "rank": 72,
+      "tier": 3,
+      "flow": "Starting Duoliongo English Test",
+      "flowId": "01M6B63YSJEAPWJ5DW5JWCG6HX",
+      "folder": "072-starting-duoliongo-english-test",
+      "screens": 11
+    },
+    {
+      "rank": 73,
+      "tier": 3,
+      "flow": "Purchase a test",
+      "flowId": "01M6B63YSJEAPWJ5DW5JWCG6JR",
+      "folder": "073-purchase-a-test",
+      "screens": 8
+    },
+    {
+      "rank": 74,
+      "tier": 3,
+      "flow": "Submit a coupon code",
+      "flowId": "01M6B63YSJEAPWJ5DW5JWCG6KD",
+      "folder": "074-submit-a-coupon-code",
+      "screens": 4
+    },
+    {
+      "rank": 75,
+      "tier": 3,
+      "flow": "View the format",
+      "flowId": "01M6B63YSJEAPWJ5DW5JWCG6JT",
+      "folder": "075-view-the-format",
+      "screens": 2
+    },
+    {
+      "rank": 76,
+      "tier": 3,
+      "flow": "Searching institutions",
+      "flowId": "01M6B63YSJEAPWJ5DW5JWCG6JV",
+      "folder": "076-searching-institutions",
+      "screens": 3
+    },
+    {
+      "rank": 77,
+      "tier": 3,
+      "flow": "Cart",
+      "flowId": "01M6B63YSJEAPWJ5DW5JWCG6JW",
+      "folder": "077-cart",
+      "screens": 2
+    },
+    {
+      "rank": 78,
+      "tier": 3,
+      "flow": "Exporting personal data",
+      "flowId": "01M6B63YSJEAPWJ5DW5JWCG6K3",
+      "folder": "078-exporting-personal-data",
+      "screens": 4
+    },
+    {
+      "rank": 79,
+      "tier": 3,
+      "flow": "Erasing personal data",
+      "flowId": "01M6B63YSJEAPWJ5DW5JWCG6KF",
+      "folder": "079-erasing-personal-data",
+      "screens": 3
+    },
+    {
+      "rank": 80,
+      "tier": 3,
+      "flow": "Deleting a course",
+      "flowId": "01M6B63YSJEAPWJ5DW5JWCG6K5",
+      "folder": "080-deleting-a-course",
+      "screens": 3
+    },
+    {
+      "rank": 81,
+      "tier": 3,
+      "flow": "Completing a chess lesson",
+      "flowId": "01M6B63YSJEAPWJ5DW5JWCG6HZ",
+      "folder": "081-completing-a-chess-lesson",
+      "screens": 11
+    },
+    {
+      "rank": 82,
+      "tier": 3,
+      "flow": "Playing with a friend",
+      "flowId": "01M6B63YSJEAPWJ5DW5JWCG6KE",
+      "folder": "082-playing-with-a-friend",
+      "screens": 7
+    }
+  ],
+  "mobile": [
+    {
+      "rank": 1,
+      "tier": 1,
+      "flow": "Onboarding",
+      "flowId": "01M4Z3DARP520E2880KYW8450X",
+      "folder": "001-onboarding",
+      "screens": 20
+    },
+    {
+      "rank": 2,
+      "tier": 1,
+      "flow": "Choosing a learning goal",
+      "flowId": "01M4Z3DARP520E2880KYW8451D",
+      "folder": "002-choosing-a-learning-goal",
+      "screens": 9
+    },
+    {
+      "rank": 3,
+      "tier": 1,
+      "flow": "Creating a profile",
+      "flowId": "01M4Z3DARP520E2880KYW8451E",
+      "folder": "003-creating-a-profile",
+      "screens": 16
+    },
+    {
+      "rank": 4,
+      "tier": 1,
+      "flow": "Completing a profile",
+      "flowId": "01M4Z3DARP520E2880KYW8452B",
+      "folder": "004-completing-a-profile",
+      "screens": 5
+    },
+    {
+      "rank": 5,
+      "tier": 1,
+      "flow": "Home",
+      "flowId": "01M4Z3DARP520E2880KYW8450Y",
+      "folder": "005-home",
+      "screens": 9
+    },
+    {
+      "rank": 6,
+      "tier": 1,
+      "flow": "Sections",
+      "flowId": "01M4Z3DARP520E2880KYW8451F",
+      "folder": "006-sections",
+      "screens": 3
+    },
+    {
+      "rank": 7,
+      "tier": 1,
+      "flow": "Choosing a section",
+      "flowId": "01M4Z3DY1097AEBM6Q4D8TPQZ5",
+      "folder": "007-choosing-a-section",
+      "screens": 2
+    },
+    {
+      "rank": 8,
+      "tier": 1,
+      "flow": "Section detail",
+      "flowId": "01M4Z3DY1097AEBM6Q4D8TPQZ6",
+      "folder": "008-section-detail",
+      "screens": 4
+    },
+    {
+      "rank": 9,
+      "tier": 1,
+      "flow": "Unit guidebook",
+      "flowId": "01M4Z3DARP520E2880KYW8451G",
+      "folder": "009-unit-guidebook",
+      "screens": 4
+    },
+    {
+      "rank": 10,
+      "tier": 1,
+      "flow": "Skipping a unit",
+      "flowId": "01M4Z3DARP520E2880KYW8451S",
+      "folder": "010-skipping-a-unit",
+      "screens": 8
+    },
+    {
+      "rank": 11,
+      "tier": 1,
+      "flow": "Starting a lesson",
+      "flowId": "01M4Z3DARP520E2880KYW8451H",
+      "folder": "011-starting-a-lesson",
+      "screens": 33
+    },
+    {
+      "rank": 12,
+      "tier": 1,
+      "flow": "Completing the first lesson",
+      "flowId": "01M4Z3DARP520E2880KYW8451C",
+      "folder": "012-completing-the-first-lesson",
+      "screens": 28
+    },
+    {
+      "rank": 13,
+      "tier": 1,
+      "flow": "Completing a lesson",
+      "flowId": "01M4Z3DY1097AEBM6Q4D8TPQZA",
+      "folder": "013-completing-a-lesson",
+      "screens": 13
+    },
+    {
+      "rank": 14,
+      "tier": 1,
+      "flow": "Completing a rapid review lesson",
+      "flowId": "01M4Z3DARP520E2880KYW8451J",
+      "folder": "014-completing-a-rapid-review-lesson",
+      "screens": 7
+    },
+    {
+      "rank": 15,
+      "tier": 1,
+      "flow": "Completing a story lesson",
+      "flowId": "01M4Z3DARP520E2880KYW8451K",
+      "folder": "015-completing-a-story-lesson",
+      "screens": 14
+    },
+    {
+      "rank": 16,
+      "tier": 1,
+      "flow": "Completing a radio lesson",
+      "flowId": "01M4Z3DARP520E2880KYW8451M",
+      "folder": "016-completing-a-radio-lesson",
+      "screens": 14
+    },
+    {
+      "rank": 17,
+      "tier": 1,
+      "flow": "Completing a video call lesson",
+      "flowId": "01M4Z3DARP520E2880KYW8451P",
+      "folder": "017-completing-a-video-call-lesson",
+      "screens": 13
+    },
+    {
+      "rank": 18,
+      "tier": 1,
+      "flow": "Completing a roleplay lesson",
+      "flowId": "01M4Z3DARP520E2880KYW8451R",
+      "folder": "018-completing-a-roleplay-lesson",
+      "screens": 19
+    },
+    {
+      "rank": 19,
+      "tier": 1,
+      "flow": "Completing a game lesson",
+      "flowId": "01M4Z3DARP520E2880KYW8451Q",
+      "folder": "019-completing-a-game-lesson",
+      "screens": 12
+    },
+    {
+      "rank": 20,
+      "tier": 1,
+      "flow": "Completing a legendary level",
+      "flowId": "01M4Z3DARP520E2880KYW8451N",
+      "folder": "020-completing-a-legendary-level",
+      "screens": 10
+    },
+    {
+      "rank": 21,
+      "tier": 1,
+      "flow": "Completing a lesson (chess)",
+      "flowId": "01M4Z3DY1097AEBM6Q4D8TPR03",
+      "folder": "021-completing-a-lesson-chess",
+      "screens": 8
+    },
+    {
+      "rank": 22,
+      "tier": 1,
+      "flow": "Completing a lesson (music)",
+      "flowId": "01M4Z3DY1097AEBM6Q4D8TPR07",
+      "folder": "022-completing-a-lesson-music",
+      "screens": 10
+    },
+    {
+      "rank": 23,
+      "tier": 1,
+      "flow": "Completing a song lesson",
+      "flowId": "01M4Z3DY1097AEBM6Q4D8TPR08",
+      "folder": "023-completing-a-song-lesson",
+      "screens": 9
+    },
+    {
+      "rank": 24,
+      "tier": 1,
+      "flow": "Explain my answer",
+      "flowId": "01M4Z3DY1097AEBM6Q4D8TPQZ7",
+      "folder": "024-explain-my-answer",
+      "screens": 3
+    },
+    {
+      "rank": 25,
+      "tier": 1,
+      "flow": "Giving feedback",
+      "flowId": "01M4Z3DY1097AEBM6Q4D8TPR02",
+      "folder": "025-giving-feedback",
+      "screens": 4
+    },
+    {
+      "rank": 26,
+      "tier": 1,
+      "flow": "Streak",
+      "flowId": "01M4Z3DARP520E2880KYW8451V",
+      "folder": "026-streak",
+      "screens": 5
+    },
+    {
+      "rank": 27,
+      "tier": 1,
+      "flow": "Personal streak",
+      "flowId": "01M4Z3DY1097AEBM6Q4D8TPQZH",
+      "folder": "027-personal-streak",
+      "screens": 7
+    },
+    {
+      "rank": 28,
+      "tier": 1,
+      "flow": "Shop",
+      "flowId": "01M4Z3DARP520E2880KYW8451W",
+      "folder": "028-shop",
+      "screens": 5
+    },
+    {
+      "rank": 29,
+      "tier": 1,
+      "flow": "Energy",
+      "flowId": "01M4Z3DARP520E2880KYW8451X",
+      "folder": "029-energy",
+      "screens": 3
+    },
+    {
+      "rank": 30,
+      "tier": 2,
+      "flow": "Purchasing a timer boost",
+      "flowId": "01M4Z3DY1097AEBM6Q4D8TPQZK",
+      "folder": "030-purchasing-a-timer-boost",
+      "screens": 5
+    },
+    {
+      "rank": 31,
+      "tier": 1,
+      "flow": "Quests",
+      "flowId": "01M4Z3DARP520E2880KYW8450Z",
+      "folder": "031-quests",
+      "screens": 6
+    },
+    {
+      "rank": 32,
+      "tier": 2,
+      "flow": "Leaderboard",
+      "flowId": "01M4Z3DARP520E2880KYW84510",
+      "folder": "032-leaderboard",
+      "screens": 6
+    },
+    {
+      "rank": 33,
+      "tier": 1,
+      "flow": "Practice",
+      "flowId": "01M4Z3DARP520E2880KYW84515",
+      "folder": "033-practice",
+      "screens": 3
+    },
+    {
+      "rank": 34,
+      "tier": 1,
+      "flow": "Mistakes",
+      "flowId": "01M4Z3DARP520E2880KYW8452K",
+      "folder": "034-mistakes",
+      "screens": 2
+    },
+    {
+      "rank": 35,
+      "tier": 1,
+      "flow": "Words",
+      "flowId": "01M4Z3DARP520E2880KYW8452M",
+      "folder": "035-words",
+      "screens": 3
+    },
+    {
+      "rank": 36,
+      "tier": 1,
+      "flow": "Stories",
+      "flowId": "01M4Z3DARP520E2880KYW8452N",
+      "folder": "036-stories",
+      "screens": 2
+    },
+    {
+      "rank": 37,
+      "tier": 2,
+      "flow": "Topic detail",
+      "flowId": "01M4Z3DY1097AEBM6Q4D8TPQZV",
+      "folder": "037-topic-detail",
+      "screens": 2
+    },
+    {
+      "rank": 38,
+      "tier": 2,
+      "flow": "Roleplay",
+      "flowId": "01M4Z3DARP520E2880KYW8452J",
+      "folder": "038-roleplay",
+      "screens": 3
+    },
+    {
+      "rank": 39,
+      "tier": 2,
+      "flow": "Video call",
+      "flowId": "01M4Z3DARP520E2880KYW84514",
+      "folder": "039-video-call",
+      "screens": 5
+    },
+    {
+      "rank": 40,
+      "tier": 2,
+      "flow": "Courses",
+      "flowId": "01M4Z3DARP520E2880KYW8451T",
+      "folder": "040-courses",
+      "screens": 4
+    },
+    {
+      "rank": 41,
+      "tier": 2,
+      "flow": "Adding a course (language)",
+      "flowId": "01M4Z3DY1097AEBM6Q4D8TPQZB",
+      "folder": "041-adding-a-course-language",
+      "screens": 12
+    },
+    {
+      "rank": 42,
+      "tier": 2,
+      "flow": "Adding a course (math)",
+      "flowId": "01M4Z3DY1097AEBM6Q4D8TPQZC",
+      "folder": "042-adding-a-course-math",
+      "screens": 16
+    },
+    {
+      "rank": 43,
+      "tier": 2,
+      "flow": "Chess",
+      "flowId": "01M4Z3DY1097AEBM6Q4D8TPQZD",
+      "folder": "043-chess",
+      "screens": 3
+    },
+    {
+      "rank": 44,
+      "tier": 2,
+      "flow": "Math",
+      "flowId": "01M4Z3DY1097AEBM6Q4D8TPQZE",
+      "folder": "044-math",
+      "screens": 3
+    },
+    {
+      "rank": 45,
+      "tier": 2,
+      "flow": "Music",
+      "flowId": "01M4Z3DY1097AEBM6Q4D8TPQZF",
+      "folder": "045-music",
+      "screens": 4
+    },
+    {
+      "rank": 46,
+      "tier": 2,
+      "flow": "Playing chess with Oscar",
+      "flowId": "01M4Z3DY1097AEBM6Q4D8TPR05",
+      "folder": "046-playing-chess-with-oscar",
+      "screens": 6
+    },
+    {
+      "rank": 47,
+      "tier": 2,
+      "flow": "Playing a game",
+      "flowId": "01M4Z3DY1097AEBM6Q4D8TPR06",
+      "folder": "047-playing-a-game",
+      "screens": 6
+    },
+    {
+      "rank": 48,
+      "tier": 2,
+      "flow": "Playing chess with a person",
+      "flowId": "01M4Z3DY1097AEBM6Q4D8TPR04",
+      "folder": "048-playing-chess-with-a-person",
+      "screens": 9
+    },
+    {
+      "rank": 49,
+      "tier": 2,
+      "flow": "Searching practice songs",
+      "flowId": "01M4Z3DY1097AEBM6Q4D8TPR09",
+      "folder": "049-searching-practice-songs",
+      "screens": 3
+    },
+    {
+      "rank": 50,
+      "tier": 2,
+      "flow": "Filtering practice songs",
+      "flowId": "01M4Z3DY1097AEBM6Q4D8TPR0A",
+      "folder": "050-filtering-practice-songs",
+      "screens": 2
+    },
+    {
+      "rank": 51,
+      "tier": 2,
+      "flow": "Score information",
+      "flowId": "01M4Z3DY1097AEBM6Q4D8TPQZG",
+      "folder": "051-score-information",
+      "screens": 3
+    },
+    {
+      "rank": 52,
+      "tier": 2,
+      "flow": "Profile",
+      "flowId": "01M4Z3DARP520E2880KYW84513",
+      "folder": "052-profile",
+      "screens": 8
+    },
+    {
+      "rank": 53,
+      "tier": 2,
+      "flow": "Creating an avatar",
+      "flowId": "01M4Z3DARP520E2880KYW8452A",
+      "folder": "053-creating-an-avatar",
+      "screens": 15
+    },
+    {
+      "rank": 54,
+      "tier": 2,
+      "flow": "Profile (settings)",
+      "flowId": "01M4Z3DARP520E2880KYW8452P",
+      "folder": "054-profile-settings",
+      "screens": 3
+    },
+    {
+      "rank": 55,
+      "tier": 2,
+      "flow": "Achievements",
+      "flowId": "01M4Z3DARP520E2880KYW8452H",
+      "folder": "055-achievements",
+      "screens": 4
+    },
+    {
+      "rank": 56,
+      "tier": 2,
+      "flow": "Achievement detail",
+      "flowId": "01M4Z3DY1097AEBM6Q4D8TPQZT",
+      "folder": "056-achievement-detail",
+      "screens": 3
+    },
+    {
+      "rank": 57,
+      "tier": 2,
+      "flow": "Monthly badges",
+      "flowId": "01M4Z3DARP520E2880KYW8452G",
+      "folder": "057-monthly-badges",
+      "screens": 3
+    },
+    {
+      "rank": 58,
+      "tier": 2,
+      "flow": "Year in review",
+      "flowId": "01M4Z3DARP520E2880KYW8451Y",
+      "folder": "058-year-in-review",
+      "screens": 8
+    },
+    {
+      "rank": 59,
+      "tier": 2,
+      "flow": "Share a year in review",
+      "flowId": "01M4Z3DY1097AEBM6Q4D8TPQZN",
+      "folder": "059-share-a-year-in-review",
+      "screens": 3
+    },
+    {
+      "rank": 60,
+      "tier": 2,
+      "flow": "Settings",
+      "flowId": "01M4Z3DARP520E2880KYW84516",
+      "folder": "060-settings",
+      "screens": 4
+    },
+    {
+      "rank": 61,
+      "tier": 3,
+      "flow": "Editing profile",
+      "flowId": "01M4Z3DY1097AEBM6Q4D8TPQZW",
+      "folder": "061-editing-profile",
+      "screens": 3
+    },
+    {
+      "rank": 62,
+      "tier": 3,
+      "flow": "Changing password",
+      "flowId": "01M4Z3DY1097AEBM6Q4D8TPQZX",
+      "folder": "062-changing-password",
+      "screens": 4
+    },
+    {
+      "rank": 63,
+      "tier": 3,
+      "flow": "Verifying a phone number",
+      "flowId": "01M4Z3DY1097AEBM6Q4D8TPQZY",
+      "folder": "063-verifying-a-phone-number",
+      "screens": 6
+    },
+    {
+      "rank": 64,
+      "tier": 3,
+      "flow": "Turning off notifications",
+      "flowId": "01M4Z3DARP520E2880KYW8452Q",
+      "folder": "064-turning-off-notifications",
+      "screens": 5
+    },
+    {
+      "rank": 65,
+      "tier": 3,
+      "flow": "Courses (profile)",
+      "flowId": "01M4Z3DARP520E2880KYW8452C",
+      "folder": "065-courses-profile",
+      "screens": 2
+    },
+    {
+      "rank": 66,
+      "tier": 3,
+      "flow": "Courses (settings)",
+      "flowId": "01M4Z3DARP520E2880KYW8452R",
+      "folder": "066-courses-settings",
+      "screens": 2
+    },
+    {
+      "rank": 67,
+      "tier": 3,
+      "flow": "Deleting a course",
+      "flowId": "01M4Z3DY1097AEBM6Q4D8TPR00",
+      "folder": "067-deleting-a-course",
+      "screens": 3
+    },
+    {
+      "rank": 68,
+      "tier": 3,
+      "flow": "Deleting an account",
+      "flowId": "01M4Z3DY1097AEBM6Q4D8TPQZZ",
+      "folder": "068-deleting-an-account",
+      "screens": 6
+    },
+    {
+      "rank": 69,
+      "tier": 3,
+      "flow": "Join Duolingo for Schools",
+      "flowId": "01M4Z3DY1097AEBM6Q4D8TPQZ1",
+      "folder": "069-join-duolingo-for-schools",
+      "screens": 4
+    },
+    {
+      "rank": 70,
+      "tier": 3,
+      "flow": "Logging out",
+      "flowId": "01M4Z3DY1097AEBM6Q4D8TPQZ2",
+      "folder": "070-logging-out",
+      "screens": 2
+    },
+    {
+      "rank": 71,
+      "tier": 3,
+      "flow": "Logging in (saved account)",
+      "flowId": "01M4Z3DARP520E2880KYW84517",
+      "folder": "071-logging-in-saved-account",
+      "screens": 3
+    },
+    {
+      "rank": 72,
+      "tier": 3,
+      "flow": "Logging in (new account)",
+      "flowId": "01M4Z3DY1097AEBM6Q4D8TPQZ3",
+      "folder": "072-logging-in-new-account",
+      "screens": 5
+    },
+    {
+      "rank": 73,
+      "tier": 3,
+      "flow": "Resetting password",
+      "flowId": "01M4Z3DY1097AEBM6Q4D8TPR01",
+      "folder": "073-resetting-password",
+      "screens": 6
+    },
+    {
+      "rank": 74,
+      "tier": 3,
+      "flow": "Removing a saved account",
+      "flowId": "01M4Z3DY1097AEBM6Q4D8TPQZ4",
+      "folder": "074-removing-a-saved-account",
+      "screens": 4
+    },
+    {
+      "rank": 75,
+      "tier": 3,
+      "flow": "Adding a status",
+      "flowId": "01M4Z3DARP520E2880KYW8451Z",
+      "folder": "075-adding-a-status",
+      "screens": 3
+    },
+    {
+      "rank": 76,
+      "tier": 3,
+      "flow": "Friends",
+      "flowId": "01M4Z3DARP520E2880KYW8452D",
+      "folder": "076-friends",
+      "screens": 4
+    },
+    {
+      "rank": 77,
+      "tier": 3,
+      "flow": "Searching users",
+      "flowId": "01M4Z3DARP520E2880KYW8452E",
+      "folder": "077-searching-users",
+      "screens": 3
+    },
+    {
+      "rank": 78,
+      "tier": 3,
+      "flow": "User profile",
+      "flowId": "01M4Z3DY1097AEBM6Q4D8TPQZS",
+      "folder": "078-user-profile",
+      "screens": 3
+    },
+    {
+      "rank": 79,
+      "tier": 3,
+      "flow": "Following a user",
+      "flowId": "01M4Z3DY1097AEBM6Q4D8TPR0G",
+      "folder": "079-following-a-user",
+      "screens": 2
+    },
+    {
+      "rank": 80,
+      "tier": 3,
+      "flow": "Reporting a user",
+      "flowId": "01M4Z3DY1097AEBM6Q4D8TPR0H",
+      "folder": "080-reporting-a-user",
+      "screens": 4
+    },
+    {
+      "rank": 81,
+      "tier": 3,
+      "flow": "Copying a profile link",
+      "flowId": "01M4Z3DARP520E2880KYW8452F",
+      "folder": "081-copying-a-profile-link",
+      "screens": 3
+    },
+    {
+      "rank": 82,
+      "tier": 3,
+      "flow": "Feed",
+      "flowId": "01M4Z3DARP520E2880KYW84511",
+      "folder": "082-feed",
+      "screens": 5
+    },
+    {
+      "rank": 83,
+      "tier": 3,
+      "flow": "Liking a post",
+      "flowId": "01M4Z3DARP520E2880KYW84520",
+      "folder": "083-liking-a-post",
+      "screens": 3
+    },
+    {
+      "rank": 84,
+      "tier": 3,
+      "flow": "Reactions",
+      "flowId": "01M4Z3DY1097AEBM6Q4D8TPQZP",
+      "folder": "084-reactions",
+      "screens": 2
+    },
+    {
+      "rank": 85,
+      "tier": 3,
+      "flow": "Commenting on a post",
+      "flowId": "01M4Z3DARP520E2880KYW84521",
+      "folder": "085-commenting-on-a-post",
+      "screens": 5
+    },
+    {
+      "rank": 86,
+      "tier": 3,
+      "flow": "Friend streaks",
+      "flowId": "01M4Z3DY1097AEBM6Q4D8TPQZJ",
+      "folder": "086-friend-streaks",
+      "screens": 2
+    },
+    {
+      "rank": 87,
+      "tier": 3,
+      "flow": "Inviting a friend to start new streak",
+      "flowId": "01M4Z3DY1097AEBM6Q4D8TPR0C",
+      "folder": "087-inviting-a-friend-to-start-new-streak",
+      "screens": 4
+    },
+    {
+      "rank": 88,
+      "tier": 3,
+      "flow": "Accepting a streak request",
+      "flowId": "01M4Z3DY1097AEBM6Q4D8TPR0D",
+      "folder": "088-accepting-a-streak-request",
+      "screens": 2
+    },
+    {
+      "rank": 89,
+      "tier": 3,
+      "flow": "Removing a friend streak",
+      "flowId": "01M4Z3DY1097AEBM6Q4D8TPR0E",
+      "folder": "089-removing-a-friend-streak",
+      "screens": 4
+    },
+    {
+      "rank": 90,
+      "tier": 3,
+      "flow": "Sending a nudge",
+      "flowId": "01M4Z3DARP520E2880KYW84528",
+      "folder": "090-sending-a-nudge",
+      "screens": 3
+    },
+    {
+      "rank": 91,
+      "tier": 3,
+      "flow": "Subscription",
+      "flowId": "01M4Z3DARP520E2880KYW84512",
+      "folder": "091-subscription",
+      "screens": 10
+    },
+    {
+      "rank": 92,
+      "tier": 3,
+      "flow": "Subscribing to Super Duolingo",
+      "flowId": "01M4Z3DARP520E2880KYW84522",
+      "folder": "092-subscribing-to-super-duolingo",
+      "screens": 14
+    },
+    {
+      "rank": 93,
+      "tier": 3,
+      "flow": "Choose a plan",
+      "flowId": "01M4Z3DY1097AEBM6Q4D8TPQZQ",
+      "folder": "093-choose-a-plan",
+      "screens": 3
+    },
+    {
+      "rank": 94,
+      "tier": 3,
+      "flow": "Super Duolingo",
+      "flowId": "01M4Z3DARP520E2880KYW84523",
+      "folder": "094-super-duolingo",
+      "screens": 4
+    },
+    {
+      "rank": 95,
+      "tier": 3,
+      "flow": "Manage a subscription",
+      "flowId": "01M4Z3DY1097AEBM6Q4D8TPQZR",
+      "folder": "095-manage-a-subscription",
+      "screens": 3
+    },
+    {
+      "rank": 96,
+      "tier": 3,
+      "flow": "Canceling a subscription",
+      "flowId": "01M4Z3DY1097AEBM6Q4D8TPR0F",
+      "folder": "096-canceling-a-subscription",
+      "screens": 7
+    },
+    {
+      "rank": 97,
+      "tier": 3,
+      "flow": "Subscribing to Duolingo Max Family",
+      "flowId": "01M4Z3DARP520E2880KYW84524",
+      "folder": "097-subscribing-to-duolingo-max-family",
+      "screens": 12
+    },
+    {
+      "rank": 98,
+      "tier": 3,
+      "flow": "Gift a Super Duolingo",
+      "flowId": "01M4Z3DARP520E2880KYW84525",
+      "folder": "098-gift-a-super-duolingo",
+      "screens": 4
+    },
+    {
+      "rank": 99,
+      "tier": 3,
+      "flow": "Upgrade to Super Family",
+      "flowId": "01M4Z3DARP520E2880KYW84526",
+      "folder": "099-upgrade-to-super-family",
+      "screens": 2
+    },
+    {
+      "rank": 100,
+      "tier": 3,
+      "flow": "Inviting a user to a family plan",
+      "flowId": "01M4Z3DARP520E2880KYW84527",
+      "folder": "100-inviting-a-user-to-a-family-plan",
+      "screens": 5
+    },
+    {
+      "rank": 101,
+      "tier": 3,
+      "flow": "Manage a family plan",
+      "flowId": "01M4Z3DARP520E2880KYW84529",
+      "folder": "101-manage-a-family-plan",
+      "screens": 2
+    },
+    {
+      "rank": 102,
+      "tier": 3,
+      "flow": "Claiming a reward",
+      "flowId": "01M4Z3DY1097AEBM6Q4D8TPQZM",
+      "folder": "102-claiming-a-reward",
+      "screens": 3
+    },
+    {
+      "rank": 103,
+      "tier": 3,
+      "flow": "Add a widget",
+      "flowId": "01M4Z3DARP520E2880KYW8451B",
+      "folder": "103-add-a-widget",
+      "screens": 3
+    },
+    {
+      "rank": 104,
+      "tier": 3,
+      "flow": "Widgets",
+      "flowId": "01M4Z3DARP520E2880KYW8451A",
+      "folder": "104-widgets",
+      "screens": 7
+    },
+    {
+      "rank": 105,
+      "tier": 3,
+      "flow": "Live Activities",
+      "flowId": "01M4Z3DARP520E2880KYW84518",
+      "folder": "105-live-activities",
+      "screens": 2
+    },
+    {
+      "rank": 106,
+      "tier": 3,
+      "flow": "Dynamic Island",
+      "flowId": "01M4Z3DARP520E2880KYW84519",
+      "folder": "106-dynamic-island",
+      "screens": 4
+    },
+    {
+      "rank": 107,
+      "tier": 3,
+      "flow": "Changing app icon",
+      "flowId": "01M4Z3DY1097AEBM6Q4D8TPR0B",
+      "folder": "107-changing-app-icon",
+      "screens": 3
+    },
+    {
+      "rank": 108,
+      "tier": 3,
+      "flow": "Downloading an image",
+      "flowId": "01M4Z3DY1097AEBM6Q4D8TPQZ8",
+      "folder": "108-downloading-an-image",
+      "screens": 3
+    },
+    {
+      "rank": 109,
+      "tier": 1,
+      "flow": "Reporting an issue",
+      "flowId": "01M4Z3DY1097AEBM6Q4D8TPQZ9",
+      "folder": "109-reporting-an-issue",
+      "screens": 3
+    }
+  ]
+}

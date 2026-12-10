@@ -1,0 +1,3542 @@
+{
+  "screens": [
+    {
+      "id": "01M6B5Q142QHDFZM11RF155VTB",
+      "src": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-01-2-landing-sm-2618dc8c.webp",
+      "width": 480,
+      "height": 294,
+      "alt": "Landing page with brand illustration, tagline, get started button, and language quick links.",
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSDS",
+        "01M4YAQY86RV15AGB8FWMYRSDZ",
+        "01M4YAQY86RV15AGB8FWMYRSF2"
+      ]
+    },
+    {
+      "id": "01M6B5Q142QHDFZM11RF155VTC",
+      "src": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-02-course-picker-sm-1baf952e.webp",
+      "width": 480,
+      "height": 294,
+      "alt": "Grid of language course options displaying course flags and learner counts.",
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSD2",
+        "01M4YAQY86RV15AGB8FWMYRSD5",
+        "01M4YAQY86RV15AGB8FWMYRSDT",
+        "01M4YAQY86RV15AGB8FWMYRSDW",
+        "01M4YAQY86RV15AGB8FWMYRSFK",
+        "01M6B04309G4BRAMZKSNX27AGM"
+      ]
+    },
+    {
+      "id": "01M6B5Q142QHDFZM11RF155VTD",
+      "src": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppxzyvj4hyx7ceygbz-sm-5d0a90da.webp",
+      "width": 480,
+      "height": 294,
+      "alt": "Blank page titled \"I want to learn...\" with three loading dots in the center.",
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSDA",
+        "01M4YAQY86RV15AGB8FWMYRSEE"
+      ]
+    },
+    {
+      "id": "01M6B5Q142QHDFZM11RF155VTE",
+      "src": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-02-duo-hello-sm-cd9811e5.webp",
+      "width": 480,
+      "height": 294,
+      "alt": "Welcome screen with Duo the owl waving and a speech bubble greeting.",
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSDS",
+        "01M4YAQY86RV15AGB8FWMYRSDW",
+        "01M4YAQY86RV15AGB8FWMYRSEB"
+      ]
+    },
+    {
+      "id": "01M6B5Q142QHDFZM11RF155VTF",
+      "src": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-why-sm-6a8122b9.webp",
+      "width": 480,
+      "height": 294,
+      "alt": "Questionnaire asking the user's motivation for learning with selectable reason cards.",
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSDB",
+        "01M4YAQY86RV15AGB8FWMYRSDW",
+        "01M4YAQY86RV15AGB8FWMYRSFK"
+      ]
+    },
+    {
+      "id": "01M6B5Q142QHDFZM11RF155VTG",
+      "src": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-why-picked-sm-1daf3be6.webp",
+      "width": 480,
+      "height": 294,
+      "alt": "Questionnaire with the 'Just for fun' option selected and Duo reacting in a speech bubble.",
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSDB",
+        "01M4YAQY86RV15AGB8FWMYRSDW",
+        "01M4YAQY86RV15AGB8FWMYRSFK",
+        "01M4YAQY86RV15AGB8FWMYRSFS"
+      ]
+    },
+    {
+      "id": "01M6B5Q142QHDFZM11RF155VTH",
+      "src": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-level-sm-6a12ed1f.webp",
+      "width": 480,
+      "height": 294,
+      "alt": "Proficiency survey asking the user's current knowledge level with selectable options.",
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSDB",
+        "01M4YAQY86RV15AGB8FWMYRSDW",
+        "01M4YAQY86RV15AGB8FWMYRSFK"
+      ]
+    },
+    {
+      "id": "01M6B5Q142QHDFZM11RF155VTJ",
+      "src": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-level-picked-sm-d673db9d.webp",
+      "width": 480,
+      "height": 294,
+      "alt": "Proficiency screen with 'I know some common words' selected and an encouraging message.",
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSDB",
+        "01M4YAQY86RV15AGB8FWMYRSDW",
+        "01M4YAQY86RV15AGB8FWMYRSFK"
+      ]
+    },
+    {
+      "id": "01M6B5Q142QHDFZM11RF155VTK",
+      "src": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-achieve-sm-fc9556db.webp",
+      "width": 480,
+      "height": 294,
+      "alt": "Summary list of learning benefits and goals achievable in the course.",
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSD8",
+        "01M4YAQY86RV15AGB8FWMYRSDB",
+        "01M4YAQY86RV15AGB8FWMYRSDW",
+        "01M4YAQY86RV15AGB8FWMYRSEB"
+      ]
+    },
+    {
+      "id": "01M6B5Q142QHDFZM11RF155VTM",
+      "src": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-goal-sm-4fb326b4.webp",
+      "width": 480,
+      "height": 294,
+      "alt": "Daily learning goal options with study time commitments and a progress bar.",
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSDB",
+        "01M4YAQY86RV15AGB8FWMYRSDW",
+        "01M4YAQY86RV15AGB8FWMYRSF1"
+      ]
+    },
+    {
+      "id": "01M6B5Q142QHDFZM11RF155VTN",
+      "src": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-goal-picked-sm-8204043f.webp",
+      "width": 480,
+      "height": 294,
+      "alt": "Selected daily learning goal showing estimated words learned and an active continue button.",
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSDB",
+        "01M4YAQY86RV15AGB8FWMYRSDW",
+        "01M4YAQY86RV15AGB8FWMYRSF1"
+      ]
+    },
+    {
+      "id": "01M6B5Q142QHDFZM11RF155VTP",
+      "src": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pptq86gtw3xb3kb3je-sm-e3f958a4.webp",
+      "width": 480,
+      "height": 294,
+      "alt": "Browser notification permission prompt with Block and Allow buttons below a mascot reminder message.",
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSDK",
+        "01M4YAQY86RV15AGB8FWMYRSEF"
+      ]
+    },
+    {
+      "id": "01M6B5Q142QHDFZM11RF155VTQ",
+      "src": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-start-sm-82072716.webp",
+      "width": 480,
+      "height": 294,
+      "alt": "Starting level choice between beginning from scratch and finding placement level.",
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSDB",
+        "01M4YAQY86RV15AGB8FWMYRSDW",
+        "01M4YAQY86RV15AGB8FWMYRSFK"
+      ]
+    },
+    {
+      "id": "01M6B5Q142QHDFZM11RF155VTR",
+      "src": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-start-picked-sm-db8b9347.webp",
+      "width": 480,
+      "height": 294,
+      "alt": "Language placement level selection with two selectable options and an owl mascot speaking.",
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSDB",
+        "01M4YAQY86RV15AGB8FWMYRSDW",
+        "01M4YAQY86RV15AGB8FWMYRSFK"
+      ]
+    },
+    {
+      "id": "01M6B5Q142QHDFZM11RF155VTS",
+      "src": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-section2-sm-b1ba3904.webp",
+      "width": 480,
+      "height": 294,
+      "alt": "Level recommendation screen with an owl mascot message suggesting Section 2.",
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSDS",
+        "01M4YAQY86RV15AGB8FWMYRSDW",
+        "01M4YAQY86RV15AGB8FWMYRSEB"
+      ]
+    },
+    {
+      "id": "01M6B5Q142QHDFZM11RF155VTT",
+      "src": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppjxgawgqjsrd93s8t-sm-2c67f4a4.webp",
+      "width": 480,
+      "height": 294,
+      "alt": "Loading page with a dancing owl mascot and a mission statement below.",
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSDA",
+        "01M4YAQY86RV15AGB8FWMYRSDS",
+        "01M4YAQY86RV15AGB8FWMYRSEE"
+      ]
+    },
+    {
+      "id": "01M6B5Q142QHDFZM11RF155VTV",
+      "src": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-q3-sm-4933d576.webp",
+      "width": 480,
+      "height": 294,
+      "alt": "Translation exercise prompt with a hint tooltip, word bank chips, and a character illustration.",
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSD7",
+        "01M4YAQY86RV15AGB8FWMYRSDP",
+        "01M4YAQY86RV15AGB8FWMYRSDX",
+        "01M4YAQY86RV15AGB8FWMYRSF6",
+        "01M4YAQY86RV15AGB8FWMYRSJM"
+      ]
+    },
+    {
+      "id": "01M6B5Q142QHDFZM11RF155VTW",
+      "src": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-q3-partial-sm-2d6871ee.webp",
+      "width": 480,
+      "height": 294,
+      "alt": "Sentence translation exercise with selected word chips moved into the answer area.",
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSD7",
+        "01M4YAQY86RV15AGB8FWMYRSF6"
+      ]
+    },
+    {
+      "id": "01M6B5Q142QHDFZM11RF155VTX",
+      "src": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-q2-wrong-sm-b48f3e31.webp",
+      "width": 480,
+      "height": 294,
+      "alt": "Incorrect answer feedback sheet showing the correct translation and report options.",
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSEA",
+        "01M4YAQY86RV15AGB8FWMYRSF6"
+      ]
+    },
+    {
+      "id": "01M6B5Q142QHDFZM11RF155VTY",
+      "src": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-l-assist-sm-2fe9a502.webp",
+      "width": 480,
+      "height": 294,
+      "alt": "Multiple choice vocabulary question with three vertical answer options.",
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSF6",
+        "01M4YAQY86RV15AGB8FWMYRSFK"
+      ]
+    },
+    {
+      "id": "01M6B5Q142QHDFZM11RF155VV2",
+      "src": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-match-one-sm-c9885a6e.webp",
+      "width": 480,
+      "height": 294,
+      "alt": "Vocabulary matching exercise with word pairs in two columns and a top progress bar.",
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSDB",
+        "01M4YAQY86RV15AGB8FWMYRSEZ",
+        "01M4YAQY86RV15AGB8FWMYRSF6"
+      ]
+    },
+    {
+      "id": "01M6B5Q142QHDFZM11RF155VV3",
+      "src": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppcx5ahj4bs6t32303-sm-7091f526.webp",
+      "width": 480,
+      "height": 294,
+      "alt": "Matching pairs exercise with a correctly matched pair glowing green and sparkling.",
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSD2",
+        "01M4YAQY86RV15AGB8FWMYRSE6",
+        "01M4YAQY86RV15AGB8FWMYRSF6"
+      ]
+    }
+  ],
+  "flows": [
+    {
+      "id": "01M6B63YSJEAPWJ5DW5JWCG6HP",
+      "name": "Onboarding",
+      "parent": null,
+      "screenIds": [
+        "01M6B5Q142QHDFZM11RF155VTB",
+        "01M6B5Q142QHDFZM11RF155VTC",
+        "01M6B5Q142QHDFZM11RF155VTD",
+        "01M6B5Q142QHDFZM11RF155VTE",
+        "01M6B5Q142QHDFZM11RF155VTF",
+        "01M6B5Q142QHDFZM11RF155VTG",
+        "01M6B5Q142QHDFZM11RF155VTH",
+        "01M6B5Q142QHDFZM11RF155VTJ",
+        "01M6B5Q142QHDFZM11RF155VTK",
+        "01M6B5Q142QHDFZM11RF155VTM",
+        "01M6B5Q142QHDFZM11RF155VTN",
+        "01M6B5Q142QHDFZM11RF155VTP",
+        "01M6B5Q142QHDFZM11RF155VTQ"
+      ],
+      "areas": [
+        {
+          "x": 0.552,
+          "y": 0.495,
+          "width": 0.232,
+          "height": 0.071,
+          "gesture": null
+        },
+        null,
+        null,
+        {
+          "x": 0.746,
+          "y": 0.885,
+          "width": 0.123,
+          "height": 0.074,
+          "gesture": null
+        },
+        {
+          "x": 0.245,
+          "y": 0.395,
+          "width": 0.251,
+          "height": 0.105,
+          "gesture": null
+        },
+        {
+          "x": 0.747,
+          "y": 0.888,
+          "width": 0.119,
+          "height": 0.069,
+          "gesture": null
+        },
+        null,
+        {
+          "x": 0.747,
+          "y": 0.883,
+          "width": 0.12,
+          "height": 0.079,
+          "gesture": null
+        },
+        {
+          "x": 0.746,
+          "y": 0.884,
+          "width": 0.124,
+          "height": 0.077,
+          "gesture": null
+        },
+        {
+          "x": 0.334,
+          "y": 0.315,
+          "width": 0.333,
+          "height": 0.09,
+          "gesture": null
+        },
+        {
+          "x": 0.748,
+          "y": 0.887,
+          "width": 0.119,
+          "height": 0.072,
+          "gesture": null
+        },
+        {
+          "x": 0.742,
+          "y": 0.881,
+          "width": 0.13,
+          "height": 0.084,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSJS",
+        "01M4YAQY86RV15AGB8FWMYRSMQ"
+      ]
+    },
+    {
+      "id": "01M6B63YSJEAPWJ5DW5JWCG6J4",
+      "name": "Completing a quiz",
+      "parent": "Onboarding",
+      "screenIds": [
+        "01M6B5Q142QHDFZM11RF155VTQ",
+        "01M6B5Q142QHDFZM11RF155VTR",
+        "01M6B5Q142QHDFZM11RF155VTS",
+        "01M6B5Q142QHDFZM11RF155VTT",
+        "01M6B5Q142QHDFZM11RF155VTV",
+        "01M6B5Q142QHDFZM11RF155VTW",
+        "01M6B5Q142QHDFZM11RF155VTX",
+        "01M6B5Q142QHDFZM11RF155VTY",
+        "01M6B5Q142QHDFZM11RF155VTZ",
+        "01M6B5Q142QHDFZM11RF155VV0",
+        "01M6B5Q142QHDFZM11RF155VV1",
+        "01M6B5Q142QHDFZM11RF155VV2",
+        "01M6B5Q142QHDFZM11RF155VV3",
+        "01M6B5Q142QHDFZM11RF155VV4",
+        "01M6B5Q142QHDFZM11RF155VV5",
+        "01M6B5Q142QHDFZM11RF155VV6",
+        "01M6B5Q142QHDFZM11RF155VV7",
+        "01M6B5Q142QHDFZM11RF155VV8",
+        "01M6B5Q142QHDFZM11RF155VV9",
+        "01M6B5Q142QHDFZM11RF155VVA",
+        "01M6B5Q142QHDFZM11RF155VVB",
+        "01M6B5Q142QHDFZM11RF155VVC",
+        "01M6B5Q142QHDFZM11RF155VVD",
+        "01M6B5Q142QHDFZM11RF155VVE",
+        "01M6B5Q142QHDFZM11RF155VVF"
+      ],
+      "areas": [
+        {
+          "x": 0.334,
+          "y": 0.483,
+          "width": 0.335,
+          "height": 0.161,
+          "gesture": null
+        },
+        {
+          "x": 0.746,
+          "y": 0.886,
+          "width": 0.125,
+          "height": 0.076,
+          "gesture": null
+        },
+        {
+          "x": 0.743,
+          "y": 0.884,
+          "width": 0.128,
+          "height": 0.078,
+          "gesture": null
+        },
+        null,
+        null,
+        {
+          "x": 0.697,
+          "y": 0.888,
+          "width": 0.117,
+          "height": 0.078,
+          "gesture": null
+        },
+        {
+          "x": 0.698,
+          "y": 0.891,
+          "width": 0.114,
+          "height": 0.071,
+          "gesture": null
+        },
+        null,
+        {
+          "x": 0.698,
+          "y": 0.889,
+          "width": 0.116,
+          "height": 0.078,
+          "gesture": null
+        },
+        {
+          "x": 0.696,
+          "y": 0.886,
+          "width": 0.119,
+          "height": 0.084,
+          "gesture": null
+        },
+        null,
+        null,
+        {
+          "x": 0.317,
+          "y": 0.346,
+          "width": 0.371,
+          "height": 0.334,
+          "gesture": null
+        },
+        {
+          "x": 0.699,
+          "y": 0.891,
+          "width": 0.113,
+          "height": 0.069,
+          "gesture": null
+        },
+        {
+          "x": 0.7,
+          "y": 0.89,
+          "width": 0.111,
+          "height": 0.075,
+          "gesture": null
+        },
+        null,
+        {
+          "x": 0.7,
+          "y": 0.89,
+          "width": 0.111,
+          "height": 0.074,
+          "gesture": null
+        },
+        {
+          "x": 0.697,
+          "y": 0.891,
+          "width": 0.115,
+          "height": 0.075,
+          "gesture": null
+        },
+        {
+          "x": 0.697,
+          "y": 0.886,
+          "width": 0.117,
+          "height": 0.084,
+          "gesture": null
+        },
+        {
+          "x": 0.335,
+          "y": 0.432,
+          "width": 0.332,
+          "height": 0.073,
+          "gesture": null
+        },
+        {
+          "x": 0.699,
+          "y": 0.891,
+          "width": 0.112,
+          "height": 0.076,
+          "gesture": null
+        },
+        {
+          "x": 0.699,
+          "y": 0.89,
+          "width": 0.111,
+          "height": 0.076,
+          "gesture": null
+        },
+        {
+          "x": 0.699,
+          "y": 0.893,
+          "width": 0.111,
+          "height": 0.069,
+          "gesture": null
+        },
+        {
+          "x": 0.694,
+          "y": 0.887,
+          "width": 0.121,
+          "height": 0.082,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSJS",
+        "01M4YAQY86RV15AGB8FWMYRSMG"
+      ]
+    },
+    {
+      "id": "01M6B63YSJEAPWJ5DW5JWCG6J5",
+      "name": "Review a lesson",
+      "parent": "Onboarding",
+      "screenIds": [
+        "01M6B5Q142QHDFZM11RF155VV5",
+        "01M6B5Q142QHDFZM11RF155VVG"
+      ],
+      "areas": [
+        {
+          "x": 0.19,
+          "y": 0.889,
+          "width": 0.124,
+          "height": 0.077,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSMG"
+      ]
+    },
+    {
+      "id": "01M6B63YSJEAPWJ5DW5JWCG6J6",
+      "name": "Creating a profile",
+      "parent": "Onboarding",
+      "screenIds": [
+        "01M6B5Q142QHDFZM11RF155VVF",
+        "01M6B5Q142QHDFZM11RF155VVH",
+        "01M6B5Q142QHDFZM11RF155VVJ",
+        "01M6B5Q142QHDFZM11RF155VVK",
+        "01M6B5Q142QHDFZM11RF155VVM",
+        "01M6B5Q142QHDFZM11RF155VVN",
+        "01M6B5Q142QHDFZM11RF155VVP",
+        "01M6B5Q142QHDFZM11RF155VVQ"
+      ],
+      "areas": [
+        {
+          "x": 0.395,
+          "y": 0.641,
+          "width": 0.21,
+          "height": 0.072,
+          "gesture": null
+        },
+        {
+          "x": 0.367,
+          "y": 0.35,
+          "width": 0.256,
+          "height": 0.068,
+          "gesture": null
+        },
+        {
+          "x": 0.366,
+          "y": 0.499,
+          "width": 0.261,
+          "height": 0.077,
+          "gesture": null
+        },
+        {
+          "x": 0.372,
+          "y": 0.333,
+          "width": 0.245,
+          "height": 0.174,
+          "gesture": null
+        },
+        {
+          "x": 0.596,
+          "y": 0.401,
+          "width": 0.027,
+          "height": 0.052,
+          "gesture": null
+        },
+        {
+          "x": 0.372,
+          "y": 0.467,
+          "width": 0.256,
+          "height": 0.071,
+          "gesture": null
+        },
+        null,
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSJR",
+        "01M4YAQY86RV15AGB8FWMYRSJS"
+      ]
+    },
+    {
+      "id": "01M6B63YSJEAPWJ5DW5JWCG6HQ",
+      "name": "Learn",
+      "parent": null,
+      "screenIds": [
+        "01M6B5Q142QHDFZM11RF155VVQ",
+        "01M6B5Q142QHDFZM11RF155VVR",
+        "01M6B5Q142QHDFZM11RF155VVS"
+      ],
+      "areas": [
+        null,
+        {
+          "x": 0.172,
+          "y": 0.152,
+          "width": 0.499,
+          "height": 0.848,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSMG"
+      ]
+    },
+    {
+      "id": "01M6B63YSJEAPWJ5DW5JWCG6J7",
+      "name": "Completing a lesson",
+      "parent": "Learn",
+      "screenIds": [
+        "01M6B5Q142QHDFZM11RF155VVQ",
+        "01M6B5Q142QHDFZM11RF155VVT",
+        "01M6B5Q142QHDFZM11RF155VVV",
+        "01M6B5Q142QHDFZM11RF155VVW",
+        "01M6B5Q142QHDFZM11RF155VVX",
+        "01M6B5Q142QHDFZM11RF155VVY",
+        "01M6B5Q142QHDFZM11RF155VVZ",
+        "01M6B5Q142QHDFZM11RF155VW0",
+        "01M6B5Q142QHDFZM11RF155VW1",
+        "01M6B5Q142QHDFZM11RF155VW2",
+        "01M6B5Q142QHDFZM11RF155VW3",
+        "01M6B5Q142QHDFZM11RF155VW4",
+        "01M6B5Q142QHDFZM11RF155VW5",
+        "01M6B5Q142QHDFZM11RF155VW6",
+        "01M6B5Q142QHDFZM11RF155VW7",
+        "01M6B5Q142QHDFZM11RF155VW8",
+        "01M6B5Q142QHDFZM11RF155VW9",
+        "01M6B5Q142QHDFZM11RF155VWA",
+        "01M6B5Q142QHDFZM11RF155VVR"
+      ],
+      "areas": [
+        {
+          "x": 0.4,
+          "y": 0.182,
+          "width": 0.094,
+          "height": 0.14,
+          "gesture": null
+        },
+        {
+          "x": 0.355,
+          "y": 0.409,
+          "width": 0.185,
+          "height": 0.062,
+          "gesture": null
+        },
+        null,
+        {
+          "x": 0.7,
+          "y": 0.891,
+          "width": 0.111,
+          "height": 0.075,
+          "gesture": null
+        },
+        {
+          "x": 0.699,
+          "y": 0.889,
+          "width": 0.113,
+          "height": 0.075,
+          "gesture": null
+        },
+        {
+          "x": 0.701,
+          "y": 0.892,
+          "width": 0.11,
+          "height": 0.073,
+          "gesture": null
+        },
+        {
+          "x": 0.429,
+          "y": 0.894,
+          "width": 0.138,
+          "height": 0.071,
+          "gesture": null
+        },
+        {
+          "x": 0.286,
+          "y": 0.46,
+          "width": 0.416,
+          "height": 0.203,
+          "gesture": null
+        },
+        {
+          "x": 0.697,
+          "y": 0.89,
+          "width": 0.117,
+          "height": 0.077,
+          "gesture": null
+        },
+        {
+          "x": 0.696,
+          "y": 0.889,
+          "width": 0.119,
+          "height": 0.075,
+          "gesture": null
+        },
+        {
+          "x": 0.698,
+          "y": 0.887,
+          "width": 0.114,
+          "height": 0.082,
+          "gesture": null
+        },
+        {
+          "x": 0.7,
+          "y": 0.886,
+          "width": 0.11,
+          "height": 0.085,
+          "gesture": null
+        },
+        {
+          "x": 0.717,
+          "y": 0.892,
+          "width": 0.098,
+          "height": 0.079,
+          "gesture": null
+        },
+        null,
+        {
+          "x": 0.334,
+          "y": 0.371,
+          "width": 0.332,
+          "height": 0.078,
+          "gesture": null
+        },
+        {
+          "x": 0.698,
+          "y": 0.889,
+          "width": 0.114,
+          "height": 0.078,
+          "gesture": null
+        },
+        {
+          "x": 0.699,
+          "y": 0.888,
+          "width": 0.112,
+          "height": 0.081,
+          "gesture": null
+        },
+        {
+          "x": 0.187,
+          "y": 0.893,
+          "width": 0.185,
+          "height": 0.068,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSMG"
+      ]
+    },
+    {
+      "id": "01M6B63YSJEAPWJ5DW5JWCG6KB",
+      "name": "Reporting a question",
+      "parent": "Completing a lesson",
+      "screenIds": [
+        "01M6B5Q142QHDFZM11RF155VVX",
+        "01M6B5Q142QHDFZM11RF155VWB",
+        "01M6B5Q142QHDFZM11RF155VWC",
+        "01M6B5Q142QHDFZM11RF155VWD"
+      ],
+      "areas": [
+        {
+          "x": 0.432,
+          "y": 0.942,
+          "width": 0.053,
+          "height": 0.022,
+          "gesture": null
+        },
+        null,
+        {
+          "x": 0.366,
+          "y": 0.604,
+          "width": 0.071,
+          "height": 0.071,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSKQ"
+      ]
+    },
+    {
+      "id": "01M6B63YSJEAPWJ5DW5JWCG6J8",
+      "name": "Guidebook",
+      "parent": "Learn",
+      "screenIds": [
+        "01M6B5Q142QHDFZM11RF155VWE",
+        "01M6B5Q142QHDFZM11RF155VWF",
+        "01M6B5Q142QHDFZM11RF155VWG"
+      ],
+      "areas": [
+        {
+          "x": 0.526,
+          "y": 0.06,
+          "width": 0.114,
+          "height": 0.076,
+          "gesture": null
+        },
+        null,
+        null
+      ],
+      "terms": []
+    },
+    {
+      "id": "01M6B63YSJEAPWJ5DW5JWCG6J9",
+      "name": "Section detail",
+      "parent": "Learn",
+      "screenIds": [
+        "01M6B5Q142QHDFZM11RF155VVQ",
+        "01M6B5Q142QHDFZM11RF155VWH",
+        "01M6B5Q142QHDFZM11RF155VWJ",
+        "01M6B5Q142QHDFZM11RF155VWK"
+      ],
+      "areas": [
+        null,
+        {
+          "x": 0.56,
+          "y": 0.168,
+          "width": 0.07,
+          "height": 0.066,
+          "gesture": null
+        },
+        {
+          "x": 0.804,
+          "y": 0.024,
+          "width": 0.054,
+          "height": 0.048,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSMF"
+      ]
+    },
+    {
+      "id": "01M6B63YSJEAPWJ5DW5JWCG6JA",
+      "name": "Completing a legend challenge",
+      "parent": "Learn",
+      "screenIds": [
+        "01M6B5Q142QHDFZM11RF155VWJ",
+        "01M6B5Q142QHDFZM11RF155VWM",
+        "01M6B5Q142QHDFZM11RF155VWN",
+        "01M6B5Q142QHDFZM11RF155VWP",
+        "01M6B5Q142QHDFZM11RF155VWQ",
+        "01M6B5Q142QHDFZM11RF155VWR",
+        "01M6B5Q142QHDFZM11RF155VWS",
+        "01M6B5Q142QHDFZM11RF155VWT",
+        "01M6B5Q142QHDFZM11RF155VWV",
+        "01M6B5Q142QHDFZM11RF155VWW",
+        "01M6B5Q142QHDFZM11RF155VWX",
+        "01M6B5Q142QHDFZM11RF155VWY",
+        "01M6B5Q142QHDFZM11RF155VWZ"
+      ],
+      "areas": [
+        null,
+        {
+          "x": 0.35,
+          "y": 0.513,
+          "width": 0.185,
+          "height": 0.069,
+          "gesture": null
+        },
+        {
+          "x": 0.367,
+          "y": 0.734,
+          "width": 0.257,
+          "height": 0.053,
+          "gesture": null
+        },
+        {
+          "x": 0.353,
+          "y": 0.429,
+          "width": 0.149,
+          "height": 0.252,
+          "gesture": null
+        },
+        {
+          "x": 0.638,
+          "y": 0.891,
+          "width": 0.175,
+          "height": 0.075,
+          "gesture": null
+        },
+        null,
+        null,
+        null,
+        {
+          "x": 0.694,
+          "y": 0.888,
+          "width": 0.12,
+          "height": 0.082,
+          "gesture": null
+        },
+        {
+          "x": 0.691,
+          "y": 0.885,
+          "width": 0.124,
+          "height": 0.088,
+          "gesture": null
+        },
+        {
+          "x": 0.696,
+          "y": 0.883,
+          "width": 0.119,
+          "height": 0.089,
+          "gesture": null
+        },
+        {
+          "x": 0.368,
+          "y": 0.795,
+          "width": 0.256,
+          "height": 0.073,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSMG"
+      ]
+    },
+    {
+      "id": "01M6B63YSJEAPWJ5DW5JWCG6JB",
+      "name": "Maintaining streak",
+      "parent": "Learn",
+      "screenIds": [
+        "01M6B5Q142QHDFZM11RF155VVQ",
+        "01M6B5Q142QHDFZM11RF155VX0",
+        "01M6B5Q142QHDFZM11RF155VX1",
+        "01M6B5Q142QHDFZM11RF155VX2",
+        "01M6B5Q142QHDFZM11RF155VX3",
+        "01M6B5Q142QHDFZM11RF155VX4"
+      ],
+      "areas": [
+        null,
+        {
+          "x": 0.354,
+          "y": 0.595,
+          "width": 0.294,
+          "height": 0.067,
+          "gesture": null
+        },
+        {
+          "x": 0.695,
+          "y": 0.889,
+          "width": 0.117,
+          "height": 0.078,
+          "gesture": null
+        },
+        {
+          "x": 0.696,
+          "y": 0.891,
+          "width": 0.118,
+          "height": 0.076,
+          "gesture": null
+        },
+        {
+          "x": 0.695,
+          "y": 0.887,
+          "width": 0.118,
+          "height": 0.084,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSMG",
+        "01M4YAQY86RV15AGB8FWMYRSMX"
+      ]
+    },
+    {
+      "id": "01M6B63YSJEAPWJ5DW5JWCG6JC",
+      "name": "Starting a free trial",
+      "parent": "Learn",
+      "screenIds": [
+        "01M6B5Q142QHDFZM11RF155VWE",
+        "01M6B5Q142QHDFZM11RF155VX5",
+        "01M6B5Q142QHDFZM11RF155VX6",
+        "01M6B5Q142QHDFZM11RF155VX7",
+        "01M6B5Q142QHDFZM11RF155VX8",
+        "01M6B5Q142QHDFZM11RF155VX9",
+        "01M6B5Q142QHDFZM11RF155VXA",
+        "01M6B5Q142QHDFZM11RF155VXB",
+        "01M6B5Q142QHDFZM11RF155VXC",
+        "01M6B5Q142QHDFZM11RF155VXD",
+        "01M6B5Q142QHDFZM11RF155VXE"
+      ],
+      "areas": [
+        {
+          "x": 0.682,
+          "y": 0.257,
+          "width": 0.23,
+          "height": 0.076,
+          "gesture": null
+        },
+        null,
+        null,
+        {
+          "x": 0.313,
+          "y": 0.828,
+          "width": 0.376,
+          "height": 0.068,
+          "gesture": null
+        },
+        {
+          "x": 0.325,
+          "y": 0.858,
+          "width": 0.331,
+          "height": 0.053,
+          "gesture": null
+        },
+        {
+          "x": 0.007,
+          "y": 0.254,
+          "width": 0.986,
+          "height": 0.224,
+          "gesture": null
+        },
+        {
+          "x": 0.006,
+          "y": 0.882,
+          "width": 0.988,
+          "height": 0.086,
+          "gesture": null
+        },
+        {
+          "x": 0.41,
+          "y": 0.733,
+          "width": 0.18,
+          "height": 0.082,
+          "gesture": null
+        },
+        null,
+        {
+          "x": 0.002,
+          "y": 0.088,
+          "width": 0.166,
+          "height": 0.071,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSK7"
+      ]
+    },
+    {
+      "id": "01M6B63YSJEAPWJ5DW5JWCG6HR",
+      "name": "Letters",
+      "parent": null,
+      "screenIds": [
+        "01M6B5Q142QHDFZM11RF155VVQ",
+        "01M6B5W98QSXBX8PBZ0D65ET9Q"
+      ],
+      "areas": [
+        null,
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSMG"
+      ]
+    },
+    {
+      "id": "01M6B63YSJEAPWJ5DW5JWCG6JD",
+      "name": "Completing a lesson (letters)",
+      "parent": "Letters",
+      "screenIds": [
+        "01M6B5W98QSXBX8PBZ0D65ET9Q",
+        "01M6B5W98QSXBX8PBZ0D65ET9R",
+        "01M6B5W98QSXBX8PBZ0D65ET9S",
+        "01M6B5W98QSXBX8PBZ0D65ET9T",
+        "01M6B5W98QSXBX8PBZ0D65ET9V",
+        "01M6B5W98QSXBX8PBZ0D65ET9W",
+        "01M6B5W98QSXBX8PBZ0D65ET9X",
+        "01M6B5W98QSXBX8PBZ0D65ET9Y",
+        "01M6B5W98QSXBX8PBZ0D65ET9Z",
+        "01M6B5W98QSXBX8PBZ0D65ETA0",
+        "01M6B5W98QSXBX8PBZ0D65ETA1",
+        "01M6B5W98QSXBX8PBZ0D65ETA2",
+        "01M6B5W98QSXBX8PBZ0D65ETA3",
+        "01M6B5W98QSXBX8PBZ0D65ETA4",
+        "01M6B5W98QSXBX8PBZ0D65ETA5",
+        "01M6B5W98QSXBX8PBZ0D65ETA6",
+        "01M6B5W98QSXBX8PBZ0D65ETA7"
+      ],
+      "areas": [
+        {
+          "x": 0.333,
+          "y": 0.149,
+          "width": 0.232,
+          "height": 0.072,
+          "gesture": null
+        },
+        {
+          "x": 0.659,
+          "y": 0.89,
+          "width": 0.151,
+          "height": 0.073,
+          "gesture": null
+        },
+        {
+          "x": 0.454,
+          "y": 0.471,
+          "width": 0.252,
+          "height": 0.084,
+          "gesture": null
+        },
+        {
+          "x": 0.7,
+          "y": 0.892,
+          "width": 0.11,
+          "height": 0.072,
+          "gesture": null
+        },
+        {
+          "x": 0.699,
+          "y": 0.89,
+          "width": 0.114,
+          "height": 0.072,
+          "gesture": null
+        },
+        {
+          "x": 0.445,
+          "y": 0.451,
+          "width": 0.113,
+          "height": 0.173,
+          "gesture": null
+        },
+        null,
+        {
+          "x": 0.697,
+          "y": 0.886,
+          "width": 0.116,
+          "height": 0.079,
+          "gesture": null
+        },
+        {
+          "x": 0.41,
+          "y": 0.566,
+          "width": 0.186,
+          "height": 0.159,
+          "gesture": null
+        },
+        {
+          "x": 0.696,
+          "y": 0.886,
+          "width": 0.118,
+          "height": 0.085,
+          "gesture": null
+        },
+        {
+          "x": 0.698,
+          "y": 0.888,
+          "width": 0.115,
+          "height": 0.079,
+          "gesture": null
+        },
+        {
+          "x": 0.297,
+          "y": 0.385,
+          "width": 0.107,
+          "height": 0.256,
+          "gesture": null
+        },
+        {
+          "x": 0.698,
+          "y": 0.892,
+          "width": 0.114,
+          "height": 0.072,
+          "gesture": null
+        },
+        {
+          "x": 0.701,
+          "y": 0.888,
+          "width": 0.11,
+          "height": 0.077,
+          "gesture": null
+        },
+        {
+          "x": 0.702,
+          "y": 0.893,
+          "width": 0.108,
+          "height": 0.069,
+          "gesture": null
+        },
+        {
+          "x": 0.695,
+          "y": 0.891,
+          "width": 0.116,
+          "height": 0.074,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSM0",
+        "01M4YAQY86RV15AGB8FWMYRSM5",
+        "01M4YAQY86RV15AGB8FWMYRSMG"
+      ]
+    },
+    {
+      "id": "01M6B63YSJEAPWJ5DW5JWCG6HS",
+      "name": "Leaderboards",
+      "parent": null,
+      "screenIds": [
+        "01M6B5Q142QHDFZM11RF155VVQ",
+        "01M6B5W98QSXBX8PBZ0D65ETA8",
+        "01M6B5W98QSXBX8PBZ0D65ETA9"
+      ],
+      "areas": [
+        {
+          "x": 0.009,
+          "y": 0.282,
+          "width": 0.148,
+          "height": 0.064,
+          "gesture": null
+        },
+        null,
+        null
+      ],
+      "terms": []
+    },
+    {
+      "id": "01M6B63YSJEAPWJ5DW5JWCG6JE",
+      "name": "Setting a status",
+      "parent": "Leaderboards",
+      "screenIds": [
+        "01M6B5W98QSXBX8PBZ0D65ETA9",
+        "01M6B5W98QSXBX8PBZ0D65ETAA"
+      ],
+      "areas": [
+        {
+          "x": 0.723,
+          "y": 0.352,
+          "width": 0.04,
+          "height": 0.066,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSKW",
+        "01M4YAQY86RV15AGB8FWMYRSMF"
+      ]
+    },
+    {
+      "id": "01M6B63YSJEAPWJ5DW5JWCG6HT",
+      "name": "Quests",
+      "parent": null,
+      "screenIds": [
+        "01M6B5Q142QHDFZM11RF155VVQ",
+        "01M6B5W98QSXBX8PBZ0D65ETAB",
+        "01M6B5W98QSXBX8PBZ0D65ETAC",
+        "01M6B5W98QSXBX8PBZ0D65ETAD"
+      ],
+      "areas": [
+        {
+          "x": 0.011,
+          "y": 0.351,
+          "width": 0.147,
+          "height": 0.055,
+          "gesture": null
+        },
+        null,
+        {
+          "x": 0.367,
+          "y": 0.619,
+          "width": 0.267,
+          "height": 0.073,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": []
+    },
+    {
+      "id": "01M6B63YSJEAPWJ5DW5JWCG6HV",
+      "name": "Shop",
+      "parent": null,
+      "screenIds": [
+        "01M6B5Q142QHDFZM11RF155VVQ",
+        "01M6B5W98QSXBX8PBZ0D65ETAE",
+        "01M6B5W98QSXBX8PBZ0D65ETAF"
+      ],
+      "areas": [
+        {
+          "x": 0.01,
+          "y": 0.41,
+          "width": 0.148,
+          "height": 0.064,
+          "gesture": null
+        },
+        null,
+        null
+      ],
+      "terms": []
+    },
+    {
+      "id": "01M6B63YSJEAPWJ5DW5JWCG6JF",
+      "name": "Refilling hearts",
+      "parent": "Shop",
+      "screenIds": [
+        "01M6B5W98QSXBX8PBZ0D65ETAE",
+        "01M6B5W98QSXBX8PBZ0D65ETAG"
+      ],
+      "areas": [
+        {
+          "x": 0.529,
+          "y": 0.369,
+          "width": 0.119,
+          "height": 0.074,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSK5"
+      ]
+    },
+    {
+      "id": "01M6B63YSJEAPWJ5DW5JWCG6HW",
+      "name": "Profile",
+      "parent": null,
+      "screenIds": [
+        "01M6B5Q142QHDFZM11RF155VVQ",
+        "01M6B5W98QSXBX8PBZ0D65ETAH",
+        "01M6B5W98QSXBX8PBZ0D65ETAJ",
+        "01M6B5W98QSXBX8PBZ0D65ETAK",
+        "01M6B5W98QSXBX8PBZ0D65ETAM",
+        "01M6B5W98QSXBX8PBZ0D65ETAN"
+      ],
+      "areas": [
+        {
+          "x": 0.005,
+          "y": 0.474,
+          "width": 0.148,
+          "height": 0.064,
+          "gesture": null
+        },
+        null,
+        {
+          "x": 0.384,
+          "y": 0.574,
+          "width": 0.236,
+          "height": 0.071,
+          "gesture": null
+        },
+        null,
+        null,
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSJT"
+      ]
+    },
+    {
+      "id": "01M6B63YSJEAPWJ5DW5JWCG6JG",
+      "name": "Editing an avatar",
+      "parent": "Profile",
+      "screenIds": [
+        "01M6B5W98QSXBX8PBZ0D65ETAP",
+        "01M6B5W98QSXBX8PBZ0D65ETAQ",
+        "01M6B5W98QSXBX8PBZ0D65ETAR",
+        "01M6B5W98QSXBX8PBZ0D65ETAS",
+        "01M6B5W98QSXBX8PBZ0D65ETAT",
+        "01M6B5W98QSXBX8PBZ0D65ETAV",
+        "01M6B5W98QSXBX8PBZ0D65ETAW",
+        "01M6B5W98QSXBX8PBZ0D65ETAX",
+        "01M6B5W98QSXBX8PBZ0D65ETAY",
+        "01M6B5W98QSXBX8PBZ0D65ETAZ",
+        "01M6B5W98QSXBX8PBZ0D65ETB0"
+      ],
+      "areas": [
+        {
+          "x": 0.377,
+          "y": 0.031,
+          "width": 0.135,
+          "height": 0.232,
+          "gesture": null
+        },
+        null,
+        {
+          "x": 0.617,
+          "y": 0.085,
+          "width": 0.05,
+          "height": 0.07,
+          "gesture": null
+        },
+        {
+          "x": 0.591,
+          "y": 0.209,
+          "width": 0.311,
+          "height": 0.32,
+          "gesture": null
+        },
+        {
+          "x": 0.656,
+          "y": 0.083,
+          "width": 0.045,
+          "height": 0.072,
+          "gesture": null
+        },
+        {
+          "x": 0.586,
+          "y": 0.205,
+          "width": 0.318,
+          "height": 0.609,
+          "gesture": null
+        },
+        {
+          "x": 0.695,
+          "y": 0.084,
+          "width": 0.048,
+          "height": 0.071,
+          "gesture": null
+        },
+        {
+          "x": 0.586,
+          "y": 0.206,
+          "width": 0.318,
+          "height": 0.601,
+          "gesture": null
+        },
+        {
+          "x": 0.892,
+          "y": 0.083,
+          "width": 0.036,
+          "height": 0.071,
+          "gesture": null
+        },
+        {
+          "x": 0.817,
+          "y": 0.827,
+          "width": 0.112,
+          "height": 0.081,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSJT",
+        "01M4YAQY86RV15AGB8FWMYRSM1"
+      ]
+    },
+    {
+      "id": "01M6B63YSJEAPWJ5DW5JWCG6JH",
+      "name": "Searching for friends",
+      "parent": "Profile",
+      "screenIds": [
+        "01M6B5W98QSXBX8PBZ0D65ETAK",
+        "01M6B5W98QSXBX8PBZ0D65ETB1",
+        "01M6B5W98QSXBX8PBZ0D65ETB2"
+      ],
+      "areas": [
+        {
+          "x": 0.677,
+          "y": 0.544,
+          "width": 0.241,
+          "height": 0.072,
+          "gesture": null
+        },
+        {
+          "x": 0.247,
+          "y": 0.103,
+          "width": 0.676,
+          "height": 0.087,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSME"
+      ]
+    },
+    {
+      "id": "01M6B63YSJEAPWJ5DW5JWCG6KC",
+      "name": "User profile",
+      "parent": "Searching for friends",
+      "screenIds": [
+        "01M6B5W98QSXBX8PBZ0D65ETB2",
+        "01M6B5W98QSXBX8PBZ0D65ETB3",
+        "01M6B5W98QSXBX8PBZ0D65ETB4"
+      ],
+      "areas": [
+        {
+          "x": 0.248,
+          "y": 0.456,
+          "width": 0.4,
+          "height": 0.117,
+          "gesture": null
+        },
+        null,
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSME",
+        "01M4YAQY86RV15AGB8FWMYRSMF"
+      ]
+    },
+    {
+      "id": "01M6B63YSJEAPWJ5DW5JWCG6KG",
+      "name": "Following a user",
+      "parent": "User profile",
+      "screenIds": [
+        "01M6B5W98QSXBX8PBZ0D65ETB3",
+        "01M6B5W98QSXBX8PBZ0D65ETB5"
+      ],
+      "areas": [
+        {
+          "x": 0.247,
+          "y": 0.416,
+          "width": 0.352,
+          "height": 0.084,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSKD"
+      ]
+    },
+    {
+      "id": "01M6B63YSJEAPWJ5DW5JWCG6KH",
+      "name": "Reporting a user",
+      "parent": "User profile",
+      "screenIds": [
+        "01M6B5W98QSXBX8PBZ0D65ETB5",
+        "01M6B5W98QSXBX8PBZ0D65ETB6",
+        "01M6B5W98QSXBX8PBZ0D65ETB7",
+        "01M6B5W98QSXBX8PBZ0D65ETB8",
+        "01M6B5W98QSXBX8PBZ0D65ETB9"
+      ],
+      "areas": [
+        {
+          "x": 0.506,
+          "y": 0.425,
+          "width": 0.092,
+          "height": 0.066,
+          "gesture": null
+        },
+        {
+          "x": 0.329,
+          "y": 0.47,
+          "width": 0.341,
+          "height": 0.067,
+          "gesture": null
+        },
+        {
+          "x": 0.498,
+          "y": 0.537,
+          "width": 0.072,
+          "height": 0.074,
+          "gesture": null
+        },
+        null,
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSKQ"
+      ]
+    },
+    {
+      "id": "01M6B63Z4F6Y20A6ZJF3KAK784",
+      "name": "Blocking a user",
+      "parent": "User profile",
+      "screenIds": [
+        "01M6B5W98QSXBX8PBZ0D65ETB9",
+        "01M6B5W98QSXBX8PBZ0D65ETBA",
+        "01M6B5W98QSXBX8PBZ0D65ETBB"
+      ],
+      "areas": [
+        {
+          "x": 0.595,
+          "y": 0.423,
+          "width": 0.054,
+          "height": 0.071,
+          "gesture": null
+        },
+        {
+          "x": 0.557,
+          "y": 0.49,
+          "width": 0.129,
+          "height": 0.056,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSK9"
+      ]
+    },
+    {
+      "id": "01M6B63YSJEAPWJ5DW5JWCG6JJ",
+      "name": "Copying an invitation link",
+      "parent": "Profile",
+      "screenIds": [
+        "01M6B5W98QSXBX8PBZ0D65ETAK",
+        "01M6B5W98QSXBX8PBZ0D65ETBC",
+        "01M6B5W98QSXBX8PBZ0D65ETBD"
+      ],
+      "areas": [
+        {
+          "x": 0.676,
+          "y": 0.609,
+          "width": 0.242,
+          "height": 0.076,
+          "gesture": null
+        },
+        {
+          "x": 0.57,
+          "y": 0.552,
+          "width": 0.07,
+          "height": 0.054,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSKG",
+        "01M4YAQY86RV15AGB8FWMYRSKN",
+        "01M4YAQY86RV15AGB8FWMYRSKY"
+      ]
+    },
+    {
+      "id": "01M6B63YSJEAPWJ5DW5JWCG6JK",
+      "name": "Following list",
+      "parent": "Profile",
+      "screenIds": [
+        "01M6B5W98QSXBX8PBZ0D65ETAM",
+        "01M6B5W98QSXBX8PBZ0D65ETBE"
+      ],
+      "areas": [
+        {
+          "x": 0.244,
+          "y": 0.385,
+          "width": 0.076,
+          "height": 0.04,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSKD"
+      ]
+    },
+    {
+      "id": "01M6B63YSJEAPWJ5DW5JWCG6JM",
+      "name": "Reacting to a post",
+      "parent": "Profile",
+      "screenIds": [
+        "01M6B5W98QSXBX8PBZ0D65ETAM",
+        "01M6B5W98QSXBX8PBZ0D65ETBF",
+        "01M6B5W98QSXBX8PBZ0D65ETBG"
+      ],
+      "areas": [
+        {
+          "x": 0.682,
+          "y": 0.24,
+          "width": 0.115,
+          "height": 0.075,
+          "gesture": null
+        },
+        {
+          "x": 0.72,
+          "y": 0.191,
+          "width": 0.038,
+          "height": 0.054,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSKK"
+      ]
+    },
+    {
+      "id": "01M6B63YSJEAPWJ5DW5JWCG6JN",
+      "name": "Friend updates",
+      "parent": "Profile",
+      "screenIds": [
+        "01M6B5W98QSXBX8PBZ0D65ETBG",
+        "01M6B5W98QSXBX8PBZ0D65ETBH"
+      ],
+      "areas": [
+        {
+          "x": 0.674,
+          "y": 0.546,
+          "width": 0.245,
+          "height": 0.055,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": []
+    },
+    {
+      "id": "01M6B63YSJEAPWJ5DW5JWCG6JP",
+      "name": "Add score to LinkedIn",
+      "parent": "Profile",
+      "screenIds": [
+        "01M6B5W98QSXBX8PBZ0D65ETBG",
+        "01M6B5W98QSXBX8PBZ0D65ETBJ"
+      ],
+      "areas": [
+        {
+          "x": 0.258,
+          "y": 0.575,
+          "width": 0.257,
+          "height": 0.07,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSKV",
+        "01M4YAQY86RV15AGB8FWMYRSMN"
+      ]
+    },
+    {
+      "id": "01M6B63YSJEAPWJ5DW5JWCG6JQ",
+      "name": "Removing a friend suggestion",
+      "parent": "Profile",
+      "screenIds": [
+        "01M6B5W98QSXBX8PBZ0D65ETAN",
+        "01M6B5W98QSXBX8PBZ0D65ETBK",
+        "01M6B5W98QSXBX8PBZ0D65ETBM"
+      ],
+      "areas": [
+        {
+          "x": 0.584,
+          "y": 0.189,
+          "width": 0.068,
+          "height": 0.037,
+          "gesture": null
+        },
+        {
+          "x": 0.611,
+          "y": 0.148,
+          "width": 0.026,
+          "height": 0.038,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSKZ"
+      ]
+    },
+    {
+      "id": "01M6B63YSJEAPWJ5DW5JWCG6HX",
+      "name": "Starting Duoliongo English Test",
+      "parent": null,
+      "screenIds": [
+        "01M6B5Q142QHDFZM11RF155VXE",
+        "01M6B5W98QSXBX8PBZ0D65ETBN",
+        "01M6B5W98QSXBX8PBZ0D65ETBP",
+        "01M6B5W98QSXBX8PBZ0D65ETBQ",
+        "01M6B5W98QSXBX8PBZ0D65ETBR",
+        "01M6B5W98QSXBX8PBZ0D65ETBS",
+        "01M6B5W98QSXBX8PBZ0D65ETBT",
+        "01M6B5W98QSXBX8PBZ0D65ETBV",
+        "01M6B5W98QSXBX8PBZ0D65ETBW",
+        "01M6B5W98QSXBX8PBZ0D65ETBX",
+        "01M6B5W98QSXBX8PBZ0D65ETBY"
+      ],
+      "areas": [
+        {
+          "x": 0.001,
+          "y": 0.471,
+          "width": 0.168,
+          "height": 0.063,
+          "gesture": null
+        },
+        {
+          "x": 0.163,
+          "y": 0.471,
+          "width": 0.189,
+          "height": 0.063,
+          "gesture": null
+        },
+        {
+          "x": 0.763,
+          "y": 0.914,
+          "width": 0.121,
+          "height": 0.078,
+          "gesture": null
+        },
+        {
+          "x": 0.497,
+          "y": 0.189,
+          "width": 0.244,
+          "height": 0.106,
+          "gesture": null
+        },
+        {
+          "x": 0.762,
+          "y": 0.914,
+          "width": 0.124,
+          "height": 0.078,
+          "gesture": null
+        },
+        {
+          "x": 0.262,
+          "y": 0.191,
+          "width": 0.242,
+          "height": 0.103,
+          "gesture": null
+        },
+        {
+          "x": 0.763,
+          "y": 0.914,
+          "width": 0.122,
+          "height": 0.078,
+          "gesture": null
+        },
+        {
+          "x": 0.134,
+          "y": 0.162,
+          "width": 0.147,
+          "height": 0.07,
+          "gesture": null
+        },
+        {
+          "x": 0.134,
+          "y": 0.229,
+          "width": 0.148,
+          "height": 0.071,
+          "gesture": null
+        },
+        {
+          "x": 0.132,
+          "y": 0.292,
+          "width": 0.153,
+          "height": 0.071,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSJS",
+        "01M4YAQY86RV15AGB8FWMYRSMG",
+        "01M4YAQY86RV15AGB8FWMYRSMQ"
+      ]
+    },
+    {
+      "id": "01M6B63YSJEAPWJ5DW5JWCG6JR",
+      "name": "Purchase a test",
+      "parent": "Starting Duoliongo English Test",
+      "screenIds": [
+        "01M6B5W98QSXBX8PBZ0D65ETBV",
+        "01M6B5W98QSXBX8PBZ0D65ETBZ",
+        "01M6B5W98QSXBX8PBZ0D65ETC0",
+        "01M6B5W98QSXBX8PBZ0D65ETC1",
+        "01M6B5W98QSXBX8PBZ0D65ETC2",
+        "01M6B5W98QSXBX8PBZ0D65ETC3",
+        "01M6B5W98QSXBX8PBZ0D65ETC4",
+        "01M6B5W98QSXBX8PBZ0D65ETC5"
+      ],
+      "areas": [
+        {
+          "x": 0.338,
+          "y": 0.251,
+          "width": 0.183,
+          "height": 0.075,
+          "gesture": null
+        },
+        {
+          "x": 0.327,
+          "y": 0.368,
+          "width": 0.346,
+          "height": 0.17,
+          "gesture": null
+        },
+        {
+          "x": 0.38,
+          "y": 0.553,
+          "width": 0.242,
+          "height": 0.075,
+          "gesture": null
+        },
+        {
+          "x": 0.328,
+          "y": 0.369,
+          "width": 0.345,
+          "height": 0.165,
+          "gesture": null
+        },
+        {
+          "x": 0.38,
+          "y": 0.553,
+          "width": 0.239,
+          "height": 0.074,
+          "gesture": null
+        },
+        {
+          "x": 0.344,
+          "y": 0.514,
+          "width": 0.313,
+          "height": 0.234,
+          "gesture": null
+        },
+        {
+          "x": 0.369,
+          "y": 0.79,
+          "width": 0.244,
+          "height": 0.075,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSK5"
+      ]
+    },
+    {
+      "id": "01M6B63YSJEAPWJ5DW5JWCG6KD",
+      "name": "Submit a coupon code",
+      "parent": "Purchase a test",
+      "screenIds": [
+        "01M6B5W98QSXBX8PBZ0D65ETC4",
+        "01M6B5W98QSXBX8PBZ0D65ETC6",
+        "01M6B5W98QSXBX8PBZ0D65ETC7",
+        "01M6B5W98QSXBX8PBZ0D65ETC8"
+      ],
+      "areas": [
+        {
+          "x": 0.727,
+          "y": 0.326,
+          "width": 0.127,
+          "height": 0.048,
+          "gesture": null
+        },
+        {
+          "x": 0.713,
+          "y": 0.315,
+          "width": 0.153,
+          "height": 0.072,
+          "gesture": null
+        },
+        {
+          "x": 0.712,
+          "y": 0.382,
+          "width": 0.156,
+          "height": 0.072,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSK5",
+        "01M4YAQY86RV15AGB8FWMYRSK6"
+      ]
+    },
+    {
+      "id": "01M6B63YSJEAPWJ5DW5JWCG6JS",
+      "name": "Completing a practice test",
+      "parent": "Starting Duoliongo English Test",
+      "screenIds": [
+        "01M6B5W98QSXBX8PBZ0D65ETBW",
+        "01M6B5W98QSXBX8PBZ0D65ETC9",
+        "01M6B5W98QSXBX8PBZ0D65ETCA",
+        "01M6B5W98QSXBX8PBZ0D65ETCB",
+        "01M6B5W98QSXBX8PBZ0D65ETCC",
+        "01M6B5W98QSXBX8PBZ0D65ETCD",
+        "01M6B5W98QSXBX8PBZ0D65ETCE",
+        "01M6B5W98QSXBX8PBZ0D65ETCF",
+        "01M6B5W98QSXBX8PBZ0D65ETCG",
+        "01M6B5W98QSXBX8PBZ0D65ETCH",
+        "01M6B5W98QSXBX8PBZ0D65ETCJ",
+        "01M6B5W98QSXBX8PBZ0D65ETCK"
+      ],
+      "areas": [
+        {
+          "x": 0.335,
+          "y": 0.23,
+          "width": 0.189,
+          "height": 0.085,
+          "gesture": null
+        },
+        {
+          "x": 0.781,
+          "y": 0.787,
+          "width": 0.129,
+          "height": 0.086,
+          "gesture": null
+        },
+        {
+          "x": 0.782,
+          "y": 0.79,
+          "width": 0.129,
+          "height": 0.08,
+          "gesture": null
+        },
+        {
+          "x": 0.394,
+          "y": 0.533,
+          "width": 0.109,
+          "height": 0.176,
+          "gesture": null
+        },
+        {
+          "x": 0.784,
+          "y": 0.792,
+          "width": 0.119,
+          "height": 0.073,
+          "gesture": null
+        },
+        {
+          "x": 0.572,
+          "y": 0.436,
+          "width": 0.145,
+          "height": 0.051,
+          "gesture": null
+        },
+        {
+          "x": 0.785,
+          "y": 0.79,
+          "width": 0.119,
+          "height": 0.08,
+          "gesture": null
+        },
+        {
+          "x": 0.783,
+          "y": 0.791,
+          "width": 0.124,
+          "height": 0.077,
+          "gesture": null
+        },
+        {
+          "x": 0.296,
+          "y": 0.542,
+          "width": 0.41,
+          "height": 0.199,
+          "gesture": null
+        },
+        {
+          "x": 0.783,
+          "y": 0.792,
+          "width": 0.121,
+          "height": 0.076,
+          "gesture": null
+        },
+        {
+          "x": 0.781,
+          "y": 0.791,
+          "width": 0.127,
+          "height": 0.078,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSMG"
+      ]
+    },
+    {
+      "id": "01M6B63YSJEAPWJ5DW5JWCG6JT",
+      "name": "View the format",
+      "parent": "Starting Duoliongo English Test",
+      "screenIds": [
+        "01M6B5W98QSXBX8PBZ0D65ETBX",
+        "01M6B5W98QSXBX8PBZ0D65ETCM"
+      ],
+      "areas": [
+        {
+          "x": 0.339,
+          "y": 0.425,
+          "width": 0.249,
+          "height": 0.093,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": []
+    },
+    {
+      "id": "01M6B63YSJEAPWJ5DW5JWCG6JV",
+      "name": "Searching institutions",
+      "parent": "Starting Duoliongo English Test",
+      "screenIds": [
+        "01M6B5W98QSXBX8PBZ0D65ETBY",
+        "01M6B5W98QSXBX8PBZ0D65ETCN",
+        "01M6B5W98QSXBX8PBZ0D65ETCP"
+      ],
+      "areas": [
+        {
+          "x": 0.339,
+          "y": 0.425,
+          "width": 0.494,
+          "height": 0.076,
+          "gesture": null
+        },
+        {
+          "x": 0.341,
+          "y": 0.564,
+          "width": 0.492,
+          "height": 0.138,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSME"
+      ]
+    },
+    {
+      "id": "01M6B63YSJEAPWJ5DW5JWCG6JW",
+      "name": "Cart",
+      "parent": "Starting Duoliongo English Test",
+      "screenIds": [
+        "01M6B5W98QSXBX8PBZ0D65ETBV",
+        "01M6B5W98QSXBX8PBZ0D65ETCQ"
+      ],
+      "areas": [
+        {
+          "x": 0.788,
+          "y": 0.001,
+          "width": 0.039,
+          "height": 0.075,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSK5"
+      ]
+    },
+    {
+      "id": "01M6B63YSJEAPWJ5DW5JWCG6JX",
+      "name": "Changing language",
+      "parent": "Starting Duoliongo English Test",
+      "screenIds": [
+        "01M6B5W98QSXBX8PBZ0D65ETBV",
+        "01M6B5W98QSXBX8PBZ0D65ETCR",
+        "01M6B5W98QSXBX8PBZ0D65ETCS",
+        "01M6B5W98QSXBX8PBZ0D65ETCT",
+        "01M6B60JYPJW1HBP0GHRW5YA58",
+        "01M6B60JYPJW1HBP0GHRW5YA59"
+      ],
+      "areas": [
+        {
+          "x": 0.823,
+          "y": 0.001,
+          "width": 0.043,
+          "height": 0.077,
+          "gesture": null
+        },
+        {
+          "x": 0.688,
+          "y": 0.281,
+          "width": 0.178,
+          "height": 0.05,
+          "gesture": null
+        },
+        {
+          "x": 0.449,
+          "y": 0.658,
+          "width": 0.087,
+          "height": 0.058,
+          "gesture": null
+        },
+        null,
+        null,
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSMM"
+      ]
+    },
+    {
+      "id": "01M6B63YSJEAPWJ5DW5JWCG6HY",
+      "name": "Logging out",
+      "parent": null,
+      "screenIds": [
+        "01M6B5Q142QHDFZM11RF155VVQ",
+        "01M6B60JYPJW1HBP0GHRW5YA5A",
+        "01M6B5Q142QHDFZM11RF155VTB"
+      ],
+      "areas": [
+        {
+          "x": 0.007,
+          "y": 0.538,
+          "width": 0.148,
+          "height": 0.064,
+          "gesture": null
+        },
+        {
+          "x": 0.161,
+          "y": 0.696,
+          "width": 0.199,
+          "height": 0.058,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSJX"
+      ]
+    },
+    {
+      "id": "01M6B63YSJEAPWJ5DW5JWCG6HZ",
+      "name": "Completing a chess lesson",
+      "parent": null,
+      "screenIds": [
+        "01M6B5Q142QHDFZM11RF155VXE",
+        "01M6B60JYPJW1HBP0GHRW5YA5B",
+        "01M6B60JYPJW1HBP0GHRW5YA5C",
+        "01M6B60JYPJW1HBP0GHRW5YA5D",
+        "01M6B60JYPJW1HBP0GHRW5YA5E",
+        "01M6B60JYPJW1HBP0GHRW5YA5F",
+        "01M6B60JYPJW1HBP0GHRW5YA5G",
+        "01M6B60JYPJW1HBP0GHRW5YA5H",
+        "01M6B60JYPJW1HBP0GHRW5YA5J",
+        "01M6B60JYPJW1HBP0GHRW5YA5K",
+        "01M6B60JYPJW1HBP0GHRW5YA5M"
+      ],
+      "areas": [
+        {
+          "x": 0.052,
+          "y": 0.698,
+          "width": 0.064,
+          "height": 0.038,
+          "gesture": null
+        },
+        {
+          "x": 0.333,
+          "y": 0.206,
+          "width": 0.335,
+          "height": 0.087,
+          "gesture": null
+        },
+        {
+          "x": 0.866,
+          "y": 0.884,
+          "width": 0.128,
+          "height": 0.082,
+          "gesture": null
+        },
+        {
+          "x": 0.332,
+          "y": 0.365,
+          "width": 0.336,
+          "height": 0.164,
+          "gesture": null
+        },
+        {
+          "x": 0.868,
+          "y": 0.884,
+          "width": 0.123,
+          "height": 0.076,
+          "gesture": null
+        },
+        {
+          "x": 0.285,
+          "y": 0.304,
+          "width": 0.43,
+          "height": 0.696,
+          "gesture": null
+        },
+        null,
+        {
+          "x": 0.698,
+          "y": 0.889,
+          "width": 0.117,
+          "height": 0.082,
+          "gesture": null
+        },
+        {
+          "x": 0.699,
+          "y": 0.89,
+          "width": 0.112,
+          "height": 0.08,
+          "gesture": null
+        },
+        {
+          "x": 0,
+          "y": 0.093,
+          "width": 0.169,
+          "height": 0.065,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSJS",
+        "01M4YAQY86RV15AGB8FWMYRSMG"
+      ]
+    },
+    {
+      "id": "01M6B63YSJEAPWJ5DW5JWCG6JY",
+      "name": "Inviting a friend",
+      "parent": "Completing a chess lesson",
+      "screenIds": [
+        "01M6B60JYPJW1HBP0GHRW5YA5K",
+        "01M6B60JYPJW1HBP0GHRW5YA5N",
+        "01M6B60JYPJW1HBP0GHRW5YA5P"
+      ],
+      "areas": [
+        {
+          "x": 0.458,
+          "y": 0.849,
+          "width": 0.256,
+          "height": 0.081,
+          "gesture": null
+        },
+        {
+          "x": 0.575,
+          "y": 0.528,
+          "width": 0.064,
+          "height": 0.049,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSKG",
+        "01M4YAQY86RV15AGB8FWMYRSKV",
+        "01M4YAQY86RV15AGB8FWMYRSKY"
+      ]
+    },
+    {
+      "id": "01M6B63YSJEAPWJ5DW5JWCG6KE",
+      "name": "Playing with a friend",
+      "parent": "Inviting a friend",
+      "screenIds": [
+        "01M6B60JYPJW1HBP0GHRW5YA5P",
+        "01M6B60JYPJW1HBP0GHRW5YA5Q",
+        "01M6B60JYPJW1HBP0GHRW5YA5R",
+        "01M6B60JYPJW1HBP0GHRW5YA5S",
+        "01M6B60JYPJW1HBP0GHRW5YA5T",
+        "01M6B60JYPJW1HBP0GHRW5YA5V",
+        "01M6B60JYPJW1HBP0GHRW5YA5W"
+      ],
+      "areas": [
+        {
+          "x": 0.355,
+          "y": 0.594,
+          "width": 0.292,
+          "height": 0.074,
+          "gesture": null
+        },
+        null,
+        null,
+        null,
+        {
+          "x": 0.697,
+          "y": 0.889,
+          "width": 0.117,
+          "height": 0.074,
+          "gesture": null
+        },
+        {
+          "x": 0.697,
+          "y": 0.891,
+          "width": 0.117,
+          "height": 0.076,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSKG",
+        "01M4YAQY86RV15AGB8FWMYRSMG",
+        "01M4YAQY86RV15AGB8FWMYRSMX"
+      ]
+    },
+    {
+      "id": "01M6B63YSJEAPWJ5DW5JWCG6J0",
+      "name": "Adding a course",
+      "parent": null,
+      "screenIds": [
+        "01M6B5Q142QHDFZM11RF155VVQ",
+        "01M6B60JYPJW1HBP0GHRW5YA5X",
+        "01M6B60JYPJW1HBP0GHRW5YA5Y",
+        "01M6B60JYPJW1HBP0GHRW5YA5Z",
+        "01M6B60JYPJW1HBP0GHRW5YA60",
+        "01M6B60JYPJW1HBP0GHRW5YA61"
+      ],
+      "areas": [
+        {
+          "x": 0.677,
+          "y": 0.018,
+          "width": 0.059,
+          "height": 0.061,
+          "gesture": null
+        },
+        {
+          "x": 0.621,
+          "y": 0.191,
+          "width": 0.165,
+          "height": 0.064,
+          "gesture": null
+        },
+        null,
+        {
+          "x": 0.732,
+          "y": 0.254,
+          "width": 0.145,
+          "height": 0.255,
+          "gesture": null
+        },
+        {
+          "x": 0.672,
+          "y": 0.02,
+          "width": 0.057,
+          "height": 0.06,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSKW",
+        "01M4YAQY86RV15AGB8FWMYRSMF"
+      ]
+    },
+    {
+      "id": "01M6B63YSJEAPWJ5DW5JWCG6J1",
+      "name": "Streak",
+      "parent": null,
+      "screenIds": [
+        "01M6B5Q142QHDFZM11RF155VVQ",
+        "01M6B60JYPJW1HBP0GHRW5YA62",
+        "01M6B60JYPJW1HBP0GHRW5YA63",
+        "01M6B60JYPJW1HBP0GHRW5YA64"
+      ],
+      "areas": [
+        {
+          "x": 0.744,
+          "y": 0.02,
+          "width": 0.056,
+          "height": 0.061,
+          "gesture": null
+        },
+        {
+          "x": 0.685,
+          "y": 0.69,
+          "width": 0.235,
+          "height": 0.064,
+          "gesture": null
+        },
+        {
+          "x": 0.342,
+          "y": 0.159,
+          "width": 0.319,
+          "height": 0.787,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSM6"
+      ]
+    },
+    {
+      "id": "01M6B63YSJEAPWJ5DW5JWCG6JZ",
+      "name": "Nudging a friend",
+      "parent": "Streak",
+      "screenIds": [
+        "01M6B60JYPJW1HBP0GHRW5YA63",
+        "01M6B60JYPJW1HBP0GHRW5YA65",
+        "01M6B60JYPJW1HBP0GHRW5YA66"
+      ],
+      "areas": [
+        {
+          "x": 0.497,
+          "y": 0.11,
+          "width": 0.16,
+          "height": 0.045,
+          "gesture": null
+        },
+        {
+          "x": 0.589,
+          "y": 0.468,
+          "width": 0.055,
+          "height": 0.043,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSMX"
+      ]
+    },
+    {
+      "id": "01M6B63YSJEAPWJ5DW5JWCG6J2",
+      "name": "Settings",
+      "parent": null,
+      "screenIds": [
+        "01M6B60JYPJW1HBP0GHRW5YA5A",
+        "01M6B60JYPJW1HBP0GHRW5YA67",
+        "01M6B60JYPJW1HBP0GHRW5YA68",
+        "01M6B60JYPJW1HBP0GHRW5YA69",
+        "01M6B60JYPJW1HBP0GHRW5YA6A",
+        "01M6B60JYPJW1HBP0GHRW5YA6B",
+        "01M6B60JYPJW1HBP0GHRW5YA6C",
+        "01M6B60JYPJW1HBP0GHRW5YA6D",
+        "01M6B60JYPJW1HBP0GHRW5YA6E"
+      ],
+      "areas": [
+        {
+          "x": 0.16,
+          "y": 0.61,
+          "width": 0.2,
+          "height": 0.058,
+          "gesture": null
+        },
+        {
+          "x": 0.676,
+          "y": 0.143,
+          "width": 0.24,
+          "height": 0.057,
+          "gesture": null
+        },
+        {
+          "x": 0.675,
+          "y": 0.19,
+          "width": 0.24,
+          "height": 0.057,
+          "gesture": null
+        },
+        {
+          "x": 0.677,
+          "y": 0.237,
+          "width": 0.24,
+          "height": 0.057,
+          "gesture": null
+        },
+        {
+          "x": 0.675,
+          "y": 0.331,
+          "width": 0.24,
+          "height": 0.057,
+          "gesture": null
+        },
+        {
+          "x": 0.677,
+          "y": 0.378,
+          "width": 0.24,
+          "height": 0.057,
+          "gesture": null
+        },
+        null,
+        null,
+        null
+      ],
+      "terms": []
+    },
+    {
+      "id": "01M6B63YSJEAPWJ5DW5JWCG6K0",
+      "name": "Updating lesson experience",
+      "parent": "Settings",
+      "screenIds": [
+        "01M6B60JYPJW1HBP0GHRW5YA67",
+        "01M6B60JYPJW1HBP0GHRW5YA6F"
+      ],
+      "areas": [
+        null,
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSMP",
+        "01M4YAQY86RV15AGB8FWMYRSMV"
+      ]
+    },
+    {
+      "id": "01M6B63YSJEAPWJ5DW5JWCG6K1",
+      "name": "Switching to dark mode",
+      "parent": "Settings",
+      "screenIds": [
+        "01M6B60JYPJW1HBP0GHRW5YA6G",
+        "01M6B60JYPJW1HBP0GHRW5YA6H",
+        "01M6B60JYPJW1HBP0GHRW5YA6J",
+        "01M6B60JYPJW1HBP0GHRW5YA6K",
+        "01M6B60JYPJW1HBP0GHRW5YA6M",
+        "01M6B60JYPJW1HBP0GHRW5YA6N"
+      ],
+      "areas": [
+        {
+          "x": 0.243,
+          "y": 0.506,
+          "width": 0.41,
+          "height": 0.104,
+          "gesture": null
+        },
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSMS"
+      ]
+    },
+    {
+      "id": "01M6B63YSJEAPWJ5DW5JWCG6K2",
+      "name": "Updating a username",
+      "parent": "Settings",
+      "screenIds": [
+        "01M6B60JYPJW1HBP0GHRW5YA68",
+        "01M6B60JYPJW1HBP0GHRW5YA6P",
+        "01M6B60JYPJW1HBP0GHRW5YA6Q"
+      ],
+      "areas": [
+        {
+          "x": 0.248,
+          "y": 0.417,
+          "width": 0.389,
+          "height": 0.047,
+          "gesture": null
+        },
+        {
+          "x": 0.247,
+          "y": 0.806,
+          "width": 0.103,
+          "height": 0.065,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSJT"
+      ]
+    },
+    {
+      "id": "01M6B63YSJEAPWJ5DW5JWCG6K3",
+      "name": "Exporting personal data",
+      "parent": "Settings",
+      "screenIds": [
+        "01M6B60JYPJW1HBP0GHRW5YA68",
+        "01M6B60JYPJW1HBP0GHRW5YA6R",
+        "01M6B60JYPJW1HBP0GHRW5YA6S",
+        "01M6B60JYPJW1HBP0GHRW5YA6T"
+      ],
+      "areas": [
+        {
+          "x": 0.237,
+          "y": 0.928,
+          "width": 0.107,
+          "height": 0.037,
+          "gesture": null
+        },
+        null,
+        {
+          "x": 0.42,
+          "y": 0.398,
+          "width": 0.161,
+          "height": 0.077,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSKR",
+        "01M4YAQY86RV15AGB8FWMYRSM4"
+      ]
+    },
+    {
+      "id": "01M6B63YSJEAPWJ5DW5JWCG6KF",
+      "name": "Erasing personal data",
+      "parent": "Exporting personal data",
+      "screenIds": [
+        "01M6B60JYPJW1HBP0GHRW5YA6S",
+        "01M6B60JYPJW1HBP0GHRW5YA6V",
+        "01M6B60JYPJW1HBP0GHRW5YA6W"
+      ],
+      "areas": [
+        {
+          "x": 0.417,
+          "y": 0.871,
+          "width": 0.161,
+          "height": 0.077,
+          "gesture": null
+        },
+        null,
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSJV"
+      ]
+    },
+    {
+      "id": "01M6B63YSJEAPWJ5DW5JWCG6K4",
+      "name": "Updating notification settings",
+      "parent": "Settings",
+      "screenIds": [
+        "01M6B60JYPJW1HBP0GHRW5YA69",
+        "01M6B60JYPJW1HBP0GHRW5YA6X"
+      ],
+      "areas": [
+        null,
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSM1",
+        "01M4YAQY86RV15AGB8FWMYRSMP",
+        "01M4YAQY86RV15AGB8FWMYRSMV"
+      ]
+    },
+    {
+      "id": "01M6B63YSJEAPWJ5DW5JWCG6K5",
+      "name": "Deleting a course",
+      "parent": "Settings",
+      "screenIds": [
+        "01M6B60JYPJW1HBP0GHRW5YA6A",
+        "01M6B60JYPJW1HBP0GHRW5YA6Y",
+        "01M6B60JYPJW1HBP0GHRW5YA6Z"
+      ],
+      "areas": [
+        null,
+        null,
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSKZ"
+      ]
+    },
+    {
+      "id": "01M6B63YSJEAPWJ5DW5JWCG6K6",
+      "name": "Connecting to Google account",
+      "parent": "Settings",
+      "screenIds": [
+        "01M6B60JYPJW1HBP0GHRW5YA6C",
+        "01M6B60JYPJW1HBP0GHRW5YA70"
+      ],
+      "areas": [
+        null,
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSMN",
+        "01M4YAQY86RV15AGB8FWMYRSMV"
+      ]
+    },
+    {
+      "id": "01M6B63YSJEAPWJ5DW5JWCG6K7",
+      "name": "Turning off unlimited hearts",
+      "parent": "Settings",
+      "screenIds": [
+        "01M6B60JYPJW1HBP0GHRW5YA6D",
+        "01M6B60JYPJW1HBP0GHRW5YA71"
+      ],
+      "areas": [
+        {
+          "x": 0.557,
+          "y": 0.516,
+          "width": 0.08,
+          "height": 0.072,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSMP",
+        "01M4YAQY86RV15AGB8FWMYRSMV"
+      ]
+    },
+    {
+      "id": "01M6B63YSJEAPWJ5DW5JWCG6K8",
+      "name": "Canceling a plan",
+      "parent": "Settings",
+      "screenIds": [
+        "01M6B60JYPJW1HBP0GHRW5YA6E",
+        "01M6B60JYPJW1HBP0GHRW5YA72",
+        "01M6B60JYPJW1HBP0GHRW5YA73",
+        "01M6B60JYPJW1HBP0GHRW5YA74",
+        "01M6B60JYPJW1HBP0GHRW5YA75",
+        "01M6B60JYPJW1HBP0GHRW5YA76"
+      ],
+      "areas": [
+        {
+          "x": 0.561,
+          "y": 0.737,
+          "width": 0.089,
+          "height": 0.045,
+          "gesture": null
+        },
+        {
+          "x": 0.383,
+          "y": 0.322,
+          "width": 0.233,
+          "height": 0.065,
+          "gesture": null
+        },
+        {
+          "x": 0.374,
+          "y": 0.732,
+          "width": 0.251,
+          "height": 0.075,
+          "gesture": null
+        },
+        {
+          "x": 0.429,
+          "y": 0.757,
+          "width": 0.138,
+          "height": 0.055,
+          "gesture": null
+        },
+        {
+          "x": 0.439,
+          "y": 0.598,
+          "width": 0.119,
+          "height": 0.062,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSK3",
+        "01M4YAQY86RV15AGB8FWMYRSKF"
+      ]
+    },
+    {
+      "id": "01M6B63YSJEAPWJ5DW5JWCG6K9",
+      "name": "Updating payment method",
+      "parent": "Settings",
+      "screenIds": [
+        "01M6B60JYPJW1HBP0GHRW5YA6E",
+        "01M6B60JYPJW1HBP0GHRW5YA77",
+        "01M6B60JYPJW1HBP0GHRW5YA78",
+        "01M6B60JYPJW1HBP0GHRW5YA79"
+      ],
+      "areas": [
+        {
+          "x": 0.49,
+          "y": 0.905,
+          "width": 0.166,
+          "height": 0.046,
+          "gesture": null
+        },
+        {
+          "x": 0.359,
+          "y": 0.328,
+          "width": 0.28,
+          "height": 0.326,
+          "gesture": null
+        },
+        {
+          "x": 0.436,
+          "y": 0.781,
+          "width": 0.219,
+          "height": 0.077,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSM1"
+      ]
+    },
+    {
+      "id": "01M6B63YSJEAPWJ5DW5JWCG6J3",
+      "name": "Logging in",
+      "parent": null,
+      "screenIds": [
+        "01M6B5Q142QHDFZM11RF155VTB",
+        "01M6B60JYPJW1HBP0GHRW5YA7A",
+        "01M6B60JYPJW1HBP0GHRW5YA7B",
+        "01M6B60JYPJW1HBP0GHRW5YA7C",
+        "01M6B60JYPJW1HBP0GHRW5YA5A"
+      ],
+      "areas": [
+        {
+          "x": 0.555,
+          "y": 0.562,
+          "width": 0.228,
+          "height": 0.067,
+          "gesture": null
+        },
+        {
+          "x": 0.377,
+          "y": 0.238,
+          "width": 0.245,
+          "height": 0.11,
+          "gesture": null
+        },
+        {
+          "x": 0.368,
+          "y": 0.436,
+          "width": 0.265,
+          "height": 0.074,
+          "gesture": null
+        },
+        {
+          "x": 0.369,
+          "y": 0.464,
+          "width": 0.266,
+          "height": 0.078,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSJW"
+      ]
+    },
+    {
+      "id": "01M6B63YSJEAPWJ5DW5JWCG6KA",
+      "name": "Resetting a password",
+      "parent": "Logging in",
+      "screenIds": [
+        "01M6B60JYPJW1HBP0GHRW5YA7B",
+        "01M6B60JYPJW1HBP0GHRW5YA7D",
+        "01M6B60JYPJW1HBP0GHRW5YA7E",
+        "01M6B60JYPJW1HBP0GHRW5YA7F",
+        "01M6B60JYPJW1HBP0GHRW5YA7G",
+        "01M6B60JYPJW1HBP0GHRW5YA7H",
+        "01M6B60JYPJW1HBP0GHRW5YA7J",
+        "01M6B60JYPJW1HBP0GHRW5YA7K"
+      ],
+      "areas": [
+        {
+          "x": 0.371,
+          "y": 0.434,
+          "width": 0.261,
+          "height": 0.074,
+          "gesture": null
+        },
+        {
+          "x": 0.368,
+          "y": 0.461,
+          "width": 0.265,
+          "height": 0.074,
+          "gesture": null
+        },
+        {
+          "x": 0.378,
+          "y": 0.375,
+          "width": 0.245,
+          "height": 0.076,
+          "gesture": null
+        },
+        {
+          "x": 0.378,
+          "y": 0.437,
+          "width": 0.245,
+          "height": 0.079,
+          "gesture": null
+        },
+        null,
+        {
+          "x": 0.381,
+          "y": 0.311,
+          "width": 0.24,
+          "height": 0.132,
+          "gesture": null
+        },
+        {
+          "x": 0.378,
+          "y": 0.435,
+          "width": 0.244,
+          "height": 0.071,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSJW",
+        "01M4YAQY86RV15AGB8FWMYRSJY",
+        "01M4YAQY86RV15AGB8FWMYRSMW"
+      ]
+    },
+    {
+      "id": "01M8WTDG8QQ2AERJHKR63DM5QH",
+      "name": "Picking a course",
+      "parent": null,
+      "screenIds": [
+        "01M6B5Q142QHDFZM11RF155VTC",
+        "01M6B5Q142QHDFZM11RF155VTE"
+      ],
+      "areas": [
+        {
+          "x": 0.226,
+          "y": 0.789,
+          "width": 0.132,
+          "height": 0.211,
+          "gesture": null
+        },
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSJS",
+        "01M4YAQY86RV15AGB8FWMYRSMF"
+      ]
+    },
+    {
+      "id": "01M90EFNN52YHH54BMSKF0W9AT",
+      "name": "Answering the welcome questions",
+      "parent": null,
+      "screenIds": [
+        "01M90EDRJMB5R1RM4WSDS145GH",
+        "01M90EDRJMB5R1RM4WSDS145GG",
+        "01M90EDTNXDZNA8C2A1CV3SKR6",
+        "01M6B5Q142QHDFZM11RF155VTF",
+        "01M6B5Q142QHDFZM11RF155VTG",
+        "01M6B5Q142QHDFZM11RF155VTH",
+        "01M6B5Q142QHDFZM11RF155VTJ",
+        "01M6B5Q142QHDFZM11RF155VTK",
+        "01M6B5Q142QHDFZM11RF155VTM",
+        "01M6B5Q142QHDFZM11RF155VTN"
+      ],
+      "areas": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSJS",
+        "01M4YAQY86RV15AGB8FWMYRSKF"
+      ]
+    },
+    {
+      "id": "01M90EFNN52YHH54BMSKF0W9AV",
+      "name": "Finding your level",
+      "parent": null,
+      "screenIds": [
+        "01M6B5Q142QHDFZM11RF155VTQ",
+        "01M6B5Q142QHDFZM11RF155VTR",
+        "01M6B5Q142QHDFZM11RF155VTS"
+      ],
+      "areas": [
+        null,
+        null,
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSJS",
+        "01M4YAQY86RV15AGB8FWMYRSMF"
+      ]
+    },
+    {
+      "id": "01M90EFNN52YHH54BMSKF0W9AW",
+      "name": "Placement quiz questions",
+      "parent": null,
+      "screenIds": [
+        "01M90EDRJMB5R1RM4WSDS145GP",
+        "01M90EDRJMB5R1RM4WSDS145GQ",
+        "01M90EDRJMB5R1RM4WSDS145GR",
+        "01M90EDRJMB5R1RM4WSDS145GS",
+        "01M90EDS35P2C5HRWMP7EZZM95",
+        "01M6B5Q142QHDFZM11RF155VTX",
+        "01M6B5Q142QHDFZM11RF155VTV",
+        "01M6B5Q142QHDFZM11RF155VTW",
+        "01M90EDS35P2C5HRWMP7EZZM96",
+        "01M90EDS35P2C5HRWMP7EZZM97"
+      ],
+      "areas": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSJS",
+        "01M4YAQY86RV15AGB8FWMYRSMF"
+      ]
+    },
+    {
+      "id": "01M90EFNN52YHH54BMSKF0W9AX",
+      "name": "Placement quiz pairs and typing",
+      "parent": null,
+      "screenIds": [
+        "01M6B5Q142QHDFZM11RF155VV1",
+        "01M6B5Q142QHDFZM11RF155VV2",
+        "01M6B5Q142QHDFZM11RF155VV4",
+        "01M90EDS35P2C5HRWMP7EZZM98",
+        "01M90EDS35P2C5HRWMP7EZZM99",
+        "01M90EDS35P2C5HRWMP7EZZM9A",
+        "01M90EDS35P2C5HRWMP7EZZM9B",
+        "01M6B5Q142QHDFZM11RF155VW0",
+        "01M6B5Q142QHDFZM11RF155VW1",
+        "01M6B5Q142QHDFZM11RF155VW2"
+      ],
+      "areas": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSMF",
+        "01M4YAQY86RV15AGB8FWMYRSMG"
+      ]
+    },
+    {
+      "id": "01M90EFNN52YHH54BMSKF0W9AY",
+      "name": "After the placement quiz",
+      "parent": null,
+      "screenIds": [
+        "01M6B5Q142QHDFZM11RF155VV5",
+        "01M6B5Q142QHDFZM11RF155VVG",
+        "01M6B5Q142QHDFZM11RF155VV7",
+        "01M6B5Q142QHDFZM11RF155VV8",
+        "01M6B5Q142QHDFZM11RF155VV9",
+        "01M6B5Q142QHDFZM11RF155VVA",
+        "01M6B5Q142QHDFZM11RF155VVB",
+        "01M6B5Q142QHDFZM11RF155VVC",
+        "01M6B5Q142QHDFZM11RF155VVD",
+        "01M6B5Q142QHDFZM11RF155VVE"
+      ],
+      "areas": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSJS",
+        "01M4YAQY86RV15AGB8FWMYRSMG"
+      ]
+    },
+    {
+      "id": "01M90EFNN52YHH54BMSKF0W9AZ",
+      "name": "Creating a profile",
+      "parent": null,
+      "screenIds": [
+        "01M6B5Q142QHDFZM11RF155VVF",
+        "01M6B5Q142QHDFZM11RF155VVH",
+        "01M6B5Q142QHDFZM11RF155VVJ",
+        "01M90EDRJMB5R1RM4WSDS145GN",
+        "01M6B5Q142QHDFZM11RF155VVK",
+        "01M90EDRJMB5R1RM4WSDS145GJ",
+        "01M90EDRJMB5R1RM4WSDS145GK",
+        "01M90EDRJMB5R1RM4WSDS145GM"
+      ],
+      "areas": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSJR",
+        "01M4YAQY86RV15AGB8FWMYRSJS"
+      ]
+    },
+    {
+      "id": "01M90EFNN52YHH54BMSKF0W9B0",
+      "name": "Learn page menus",
+      "parent": null,
+      "screenIds": [
+        "01M6B5Q142QHDFZM11RF155VVQ",
+        "01M6B60JYPJW1HBP0GHRW5YA62",
+        "01M6B5Q142QHDFZM11RF155VWK",
+        "01M90EDTNXDZNA8C2A1CV3SKR3",
+        "01M6B60JYPJW1HBP0GHRW5YA5X",
+        "01M6B60JYPJW1HBP0GHRW5YA5A"
+      ],
+      "areas": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSMT"
+      ]
+    },
+    {
+      "id": "01M90EFNN52YHH54BMSKF0W9B1",
+      "name": "Starting a lesson and reporting a question",
+      "parent": null,
+      "screenIds": [
+        "01M6B5Q142QHDFZM11RF155VVT",
+        "01M6B5Q142QHDFZM11RF155VVV",
+        "01M6B5Q142QHDFZM11RF155VVW",
+        "01M6B5Q142QHDFZM11RF155VVX",
+        "01M6B5Q142QHDFZM11RF155VWB",
+        "01M6B5Q142QHDFZM11RF155VWC",
+        "01M6B5Q142QHDFZM11RF155VTY",
+        "01M6B5Q142QHDFZM11RF155VTZ",
+        "01M6B5Q142QHDFZM11RF155VVY"
+      ],
+      "areas": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSKQ",
+        "01M4YAQY86RV15AGB8FWMYRSMG"
+      ]
+    },
+    {
+      "id": "01M90EFNN52YHH54BMSKF0W9B2",
+      "name": "Finishing a lesson",
+      "parent": null,
+      "screenIds": [
+        "01M90EDS35P2C5HRWMP7EZZM9C",
+        "01M90EDS35P2C5HRWMP7EZZM9D",
+        "01M90EDS35P2C5HRWMP7EZZM9E",
+        "01M90EDSMS4KVTDB42GZBX1RNS",
+        "01M6B5Q142QHDFZM11RF155VW4",
+        "01M6B5Q142QHDFZM11RF155VWA"
+      ],
+      "areas": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSMG"
+      ]
+    },
+    {
+      "id": "01M90EFNN52YHH54BMSKF0W9B3",
+      "name": "Guidebook and sections",
+      "parent": null,
+      "screenIds": [
+        "01M6B5Q142QHDFZM11RF155VWF",
+        "01M6B5Q142QHDFZM11RF155VWG",
+        "01M6B5Q142QHDFZM11RF155VWJ"
+      ],
+      "areas": [
+        null,
+        null,
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSMT"
+      ]
+    },
+    {
+      "id": "01M90EFNW8FYVRWWZKWYCJQDKJ",
+      "name": "Starting a Legendary challenge",
+      "parent": null,
+      "screenIds": [
+        "01M6B5Q142QHDFZM11RF155VWJ",
+        "01M6B5Q142QHDFZM11RF155VWM",
+        "01M6B5Q142QHDFZM11RF155VWN",
+        "01M6B5Q142QHDFZM11RF155VWP",
+        "01M6B5Q142QHDFZM11RF155VWQ",
+        "01M6B5Q142QHDFZM11RF155VWR",
+        "01M6B5Q142QHDFZM11RF155VWS"
+      ],
+      "areas": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSMG"
+      ]
+    },
+    {
+      "id": "01M90EFNW8FYVRWWZKWYCJQDKK",
+      "name": "Finishing a Legendary challenge",
+      "parent": null,
+      "screenIds": [
+        "01M90EDSMS4KVTDB42GZBX1RNT",
+        "01M6B5Q142QHDFZM11RF155VWT",
+        "01M90EDSMS4KVTDB42GZBX1RNV",
+        "01M6B5Q142QHDFZM11RF155VWV",
+        "01M6B5Q142QHDFZM11RF155VWY",
+        "01M6B5Q142QHDFZM11RF155VWZ"
+      ],
+      "areas": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSMG"
+      ]
+    },
+    {
+      "id": "01M90EFNW8FYVRWWZKWYCJQDKM",
+      "name": "Free trial plan steps",
+      "parent": null,
+      "screenIds": [
+        "01M6B5Q142QHDFZM11RF155VX5",
+        "01M6B5Q142QHDFZM11RF155VX6",
+        "01M90EDSMS4KVTDB42GZBX1RNW",
+        "01M6B5Q142QHDFZM11RF155VX8",
+        "01M90EDSMS4KVTDB42GZBX1RNX"
+      ],
+      "areas": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSK7"
+      ]
+    },
+    {
+      "id": "01M90EFNW8FYVRWWZKWYCJQDKN",
+      "name": "Creating an avatar",
+      "parent": null,
+      "screenIds": [
+        "01M6B5W98QSXBX8PBZ0D65ETAH",
+        "01M6B5W98QSXBX8PBZ0D65ETAQ",
+        "01M90EDSMS4KVTDB42GZBX1RNZ",
+        "01M90EDSMS4KVTDB42GZBX1RP0",
+        "01M90EDSMS4KVTDB42GZBX1RP1",
+        "01M90EDT4YFFMMR6C6Q5FDPHSM"
+      ],
+      "areas": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSJT",
+        "01M4YAQY86RV15AGB8FWMYRSKW"
+      ]
+    },
+    {
+      "id": "01M90EFNW8FYVRWWZKWYCJQDKP",
+      "name": "Avatar options and saving",
+      "parent": null,
+      "screenIds": [
+        "01M90EDSMS4KVTDB42GZBX1RP2",
+        "01M90EDT4YFFMMR6C6Q5FDPHSG",
+        "01M90EDT4YFFMMR6C6Q5FDPHSH",
+        "01M90EDT4YFFMMR6C6Q5FDPHSJ",
+        "01M90EDT4YFFMMR6C6Q5FDPHSK",
+        "01M6B5W98QSXBX8PBZ0D65ETB0"
+      ],
+      "areas": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSJT"
+      ]
+    },
+    {
+      "id": "01M90EFNW8FYVRWWZKWYCJQDKQ",
+      "name": "Profile, achievements and friends",
+      "parent": null,
+      "screenIds": [
+        "01M6B5W98QSXBX8PBZ0D65ETAK",
+        "01M90EDSMS4KVTDB42GZBX1RNY",
+        "01M90EDT4YFFMMR6C6Q5FDPHSN",
+        "01M6B5W98QSXBX8PBZ0D65ETB1",
+        "01M6B5W98QSXBX8PBZ0D65ETBC"
+      ],
+      "areas": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "terms": []
+    },
+    {
+      "id": "01M90EFNW8FYVRWWZKWYCJQDKR",
+      "name": "Settings pages",
+      "parent": null,
+      "screenIds": [
+        "01M6B60JYPJW1HBP0GHRW5YA5A",
+        "01M6B60JYPJW1HBP0GHRW5YA67",
+        "01M6B60JYPJW1HBP0GHRW5YA68",
+        "01M6B60JYPJW1HBP0GHRW5YA69",
+        "01M6B60JYPJW1HBP0GHRW5YA6A",
+        "01M6B60JYPJW1HBP0GHRW5YA6Y",
+        "01M90EDT4YFFMMR6C6Q5FDPHSQ",
+        "01M6B60JYPJW1HBP0GHRW5YA6C",
+        "01M90EDT4YFFMMR6C6Q5FDPHSR",
+        "01M90EDT4YFFMMR6C6Q5FDPHSS"
+      ],
+      "areas": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSJT"
+      ]
+    },
+    {
+      "id": "01M90EFNW8FYVRWWZKWYCJQDKS",
+      "name": "Switching to dark mode",
+      "parent": null,
+      "screenIds": [
+        "01M6B60JYPJW1HBP0GHRW5YA67",
+        "01M6B60JYPJW1HBP0GHRW5YA6H",
+        "01M90EDTNXDZNA8C2A1CV3SKR1",
+        "01M90EDTNXDZNA8C2A1CV3SKR2"
+      ],
+      "areas": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSMS"
+      ]
+    },
+    {
+      "id": "01M90EFNW8FYVRWWZKWYCJQDKT",
+      "name": "Adding a course",
+      "parent": null,
+      "screenIds": [
+        "01M6B60JYPJW1HBP0GHRW5YA5X",
+        "01M6B60JYPJW1HBP0GHRW5YA5Y",
+        "01M90EDTNXDZNA8C2A1CV3SKR4",
+        "01M90EDTNXDZNA8C2A1CV3SKR5"
+      ],
+      "areas": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSJS",
+        "01M4YAQY86RV15AGB8FWMYRSMF"
+      ]
+    },
+    {
+      "id": "01M90EFNW8FYVRWWZKWYCJQDKV",
+      "name": "Letters, practice, quests and shop",
+      "parent": null,
+      "screenIds": [
+        "01M6B5Q142QHDFZM11RF155VVQ",
+        "01M6B5W98QSXBX8PBZ0D65ET9Q",
+        "01M90EDT4YFFMMR6C6Q5FDPHSP",
+        "01M6B5W98QSXBX8PBZ0D65ETAB",
+        "01M6B5W98QSXBX8PBZ0D65ETAE"
+      ],
+      "areas": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "terms": [
+        "01M4YAQY86RV15AGB8FWMYRSME"
+      ]
+    }
+  ]
+}
