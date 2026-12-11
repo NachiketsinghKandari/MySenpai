@@ -1461,6 +1461,12 @@ p {
   margin: 9px 0 0;
 }
 
+/* The transcript panel carries tutor lines on desktop; mobile shows the
+   current line under the question instead, because the panel is hidden. */
+.recite-tutor-line {
+  display: none;
+}
+
 .voice-zone {
   display: flex;
   align-items: center;

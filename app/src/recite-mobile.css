@@ -177,6 +177,14 @@
     padding-bottom: 8px;
   }
 
+  .recite-tutor-line {
+    display: block;
+    margin: 10px 0 0;
+    color: var(--lamp-ink-soft);
+    font-size: 0.95rem;
+    line-height: 1.45;
+  }
+
   .recite-points-said {
     margin-top: 8px;
     padding-top: 8px;

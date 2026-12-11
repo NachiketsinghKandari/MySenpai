@@ -394,6 +394,30 @@ def test_a_repeat_gets_one_line_then_the_next_rung():
     assert again.assistant_text == q.expected_answer
 
 
+def test_a_near_complete_single_sentence_answer_closes_with_the_model():
+    """The last missing point's model sentence is the whole answer.
+
+    The tutor used to speak that full answer as an ordinary nudge without
+    advancing, so no ``answer.reveal`` reached the screen and the next
+    identical line was dropped as a duplicate, leaving the question open.
+    """
+    q = question()
+    all_labels = labels()
+    result = evaluate_answer(
+        q,
+        "I think that is almost the whole thing",
+        landed=all_labels[:-1],
+        stage="collect",
+        attempts=4,
+        coach_step=1,
+    )
+    assert result.advance is True
+    assert result.stage == "complete"
+    assert result.assistant_text == q.expected_answer
+    assert result.completion is not None
+    assert result.completion.answer == q.expected_answer
+
+
 # --- no whole-answer retell ------------------------------------------------
 
 

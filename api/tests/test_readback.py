@@ -501,6 +501,28 @@ def test_explicit_help_with_a_small_gap_does_not_start_a_readback():
     assert tutor.index == 1
 
 
+def test_a_near_complete_stalled_answer_reveals_and_advances():
+    """The last missing point's model sentence is the whole answer.
+
+    It must be delivered as ``answer.reveal`` (so the screen shows it) and
+    close the question, not spoken as an ordinary nudge that never advances.
+    """
+    tutor, question, progress = _handler_harness("en")
+    question.follow_up = None
+    labels = [str(chunk["label"]) for chunk in question.recall_chunks]
+    progress.landed_labels = labels[:-1]
+    progress.chunk_states = {label: "correct" for label in labels[:-1]}
+    progress.attempts = 4
+
+    asyncio.run(tutor.handle_student_text("I think that is almost the whole thing"))
+
+    reveal = next(payload for payload in tutor.sent if payload["type"] == "answer.reveal")
+    assert reveal["answer"] == question.expected_answer
+    assert reveal["mode"] == "show"
+    assert tutor._advance_after_reveal == "next"
+    assert tutor.index == 1
+
+
 def test_a_duplicate_main_answer_does_not_close_the_follow_up():
     tutor, question, progress = _handler_harness("en")
     progress.stage = "followup"

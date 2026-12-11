@@ -69,6 +69,12 @@ def _tutor(question: SimpleNamespace, *, text: str = "") -> TutorProcessor:
     tutor._nudge_key = None
     tutor._nudge_at = 0.0
     tutor._said_lines = set()
+    tutor.sent = []
+
+    async def send(payload: dict) -> None:
+        tutor.sent.append(payload)
+
+    tutor.send = send  # type: ignore[method-assign]
     tutor.lock = asyncio.Lock()
     progress = SimpleNamespace(landed_labels=[], attempts=0)
     tutor._current = lambda: (question, progress)
@@ -187,6 +193,9 @@ def test_an_aligned_answer_clip_is_sliced_instead_of_synthesized(monkeypatch):
     assert len(played) == 1
     clip, text = played[0]
     assert text == "Process in which green plants."
+    # The slice bypasses the TTS sink, so the tutor text must be sent here or
+    # the child hears the line with nothing on screen.
+    assert tutor.sent == [{"type": "assistant", "text": text, "streaming": True}]
     # A delayed final may grade the same continuation; the duplicate guard
     # must know the slice already spoke it.
     assert normalize(text) in tutor._said_lines

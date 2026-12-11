@@ -57,7 +57,7 @@ from ..pedagogy.grading import (
     spoken_points,
 )
 from ..pedagogy.completion import finalize_lesson
-from app.voice.word_marks import ALIGNMENT_VERSION
+from .continuation import play_continuation_span
 from ..session.control_frames import (
     TutorEndFrame,
     TutorHintFrame,
@@ -584,13 +584,16 @@ class TutorProcessor(SessionWriter, FrameProcessor):
         if self.started:
             return
         self.started = True
+        # Arm the watchdog before any DB work. Preparing the question commits
+        # to Turso, and a slow round trip must not leave the session with no
+        # spoken first turn and no fallback.
+        self._ready_task = asyncio.create_task(self._start_after_client_ready())
         await self.send_ready()
         # Show the first question immediately so the screen is never blank, but
         # do not speak it until the browser has unlocked playback and resolved
         # the mic prompt. Speaking into a suspended audio context loses the
         # opening words, which is exactly what the first live test heard.
         await self.ask_current(speak=False)
-        self._ready_task = asyncio.create_task(self._start_after_client_ready())
 
     async def on_client_ready(self) -> None:
         """The browser is listening and its audio context is running."""
@@ -1084,45 +1087,8 @@ class TutorProcessor(SessionWriter, FrameProcessor):
     async def _play_continuation_span(
         self, question: Question, span: ContinuationSpan, line: str
     ) -> bool:
-        """Play the preloaded answer slice for a continuation, if it is safe.
-
-        Returns False when the clip is missing, the marks are the local
-        envelope rather than the aligned ones, or the span does not address the
-        clip exactly. The caller then speaks the line normally.
-        """
-        clip_for = getattr(self, "clip_for", None)
-        play_clip = getattr(self, "play_clip", None)
-        if clip_for is None or play_clip is None:
-            return False
-        answer = model_answer(question)
-        if not answer:
-            return False
-        try:
-            clip = await clip_for(answer)
-        except Exception:  # noqa: BLE001 - a fallback line is always allowed
-            logger.debug("Continuation clip lookup failed", exc_info=True)
-            return False
-        if clip is None or clip.marks_source != ALIGNMENT_VERSION:
-            return False
-        marks = clip.words.words
-        if len(marks) != len(answer.split()):
-            return False
-        if span.start < 0 or span.end <= span.start or span.end > len(marks):
-            return False
-        start_ms = marks[span.start].start_ms
-        end_ms = marks[span.end - 1].end_ms
-        try:
-            played = await play_clip(clip.slice_pcm(start_ms, end_ms), text=line)
-        except Exception:  # noqa: BLE001 - fall back to live speech
-            logger.debug("Continuation slice playback failed", exc_info=True)
-            return False
-        if played:
-            # The slice is the same line a later graded turn may produce. Mark
-            # it here too, or a delayed final re-speaks it through live TTS.
-            key = normalize(line)
-            self._said_lines.add(key)
-            self._last_coach_line = line
-        return played
+        """Play the preloaded answer slice for a continuation, if it is safe."""
+        return await play_continuation_span(self, question, span, line)
 
     async def handle_student_text(self, text: str, source: str = "sarvam") -> None:
         if self.session.status != "active" or self.finished:
