@@ -59,7 +59,7 @@ screen.
 | Component | Anatomy | Rules |
 |---|---|---|
 | **App bar** | 44px row, left close or back, 13px centre label, right sound toggle | Never a logo. Never two right controls. Centre label is the chapter or `2 of 6`. |
-| **Primary button** | Marigold fill, ink label 15px, 48px tall, 13px radius, 3px press ledge | Exactly one per screen. Label names the next thing: `Start: Question 1 of 6`, `See my summary`, `Ask Tara`. |
+| **Primary button** | Marigold fill, ink label 15px, 48px tall, 13px radius, 3px press ledge | Exactly one per screen. Label names the next thing: `Start: Question 1 of 6`, `See my summary`, `Ask Senpai`. |
 | **Quiet button** | Surface fill, hairline, ink label, 44px | Secondary path only. Never marigold, never outlined gold. |
 | **Text link** | Ink text, marigold 2px underline, 44px target | The third action at most. Never a second route to the same place. |
 | **Surface card** | `#FFFDF7`, hairline, 18–22px radius, 20–24px padding | No nested cards. One card per idea. |
@@ -96,7 +96,7 @@ a faded gold fill.
 | **S2** | **L6 Mic denied** | `/recite/:chapterId` | Recover from a blocked microphone | Permission denial, insecure origin | L5, L2 |
 | **S3** | **L7 Held completion** | `/recite/:chapterId` (end state) | Mark the chapter, hold, one next step | Last question, early end | `/report/session/:id` |
 | **S4** | **E1 Report** | `/report/session/:id` | Show what landed and what is pending | L7, home recent row | `/recite/:chapterId`, `/` |
-| **D** | **D1 Doubt sheet** | Overlay on `/recite/:chapterId` | Ask Tara in context; she answers from the chapter, and the teacher is the escalation | `Ask what this means` | Back to L2 or L3, `/doubts` |
+| **D** | **D1 Doubt sheet** | Overlay on `/recite/:chapterId` | Ask Senpai in context; she answers from the chapter, and the teacher is the escalation | `Ask what this means` | Back to L2 or L3, `/doubts` |
 | **D** | **D2 Doubts list** | `/doubts` **proposed** | See every doubt and its state | Home footer, D1 | D3 |
 | **D** | **D3 Doubt detail** | `/doubts/:id` **proposed** | Read the answer and who gave it, ask another question, delete your own doubt | D2 | D2 |
 
@@ -541,7 +541,7 @@ No second start button, no illustration, no progress ring.
 
 **First-run only, and not a second step.** Home's gold creates the session and opens this as the
 first question card, with the primer expanded above the prompt. Every later visit goes from home
-straight to L2; the primer then collapses to one 16px strip on the card, `Tara asks out loud. Answer
+straight to L2; the primer then collapses to one 16px strip on the card, `Senpai asks out loud. Answer
 in your own words. You can type instead.`, which disappears after the first answer. This screen is
 the expanded first-run version of that strip.
 
@@ -565,7 +565,7 @@ that tap. A returning child never sees this screen.
 4. One summary sentence, 16px ink-soft, for example `How plants make their own food, and how some
    plants trap insects.`
 5. Surface card with four lines at 16px:
-   - `Tara asks each question out loud.`
+   - `Senpai asks each question out loud.`
    - `Answer in your own words.`
    - `You can type instead at any time.`
    - 12px muted `Your teacher can read your answers and hear the recording.`
@@ -609,7 +609,7 @@ Style: STYLE.
 Screen: first question card, first-run mic primer expanded. This is the first card, not a separate setup page.
 Top bar: 44px close X at left, chapter name "Nutrition in plants" centred at 13px, 44px sound toggle at right.
 Serif title "Nutrition in plants" at 30px. Meta "6 questions · Class 7 Science · about 6 minutes" at 13px muted. One summary line at 16px ink-soft: "How plants make their own food, and how some plants trap insects."
-A surface card with four short 16px lines: "Tara asks each question out loud.", "Answer in your own words.", "You can type instead at any time.", and a smaller muted line "Your teacher can read your answers and hear the recording."
+A surface card with four short 16px lines: "Senpai asks each question out loud.", "Answer in your own words.", "You can type instead at any time.", and a smaller muted line "Your teacher can read your answers and hear the recording."
 Full-width marigold button "Start: Question 1 of 6". Under it a single text link "Read the answers first".
 No separate setup heading, no illustration, no second button.
 ```
@@ -621,7 +621,7 @@ No separate setup heading, no illustration, no second button.
 | | |
 |---|---|
 | Route | `/recite/:chapterId` |
-| Purpose | Ask one question in Tara's voice, then let the child answer aloud with a live transcript. |
+| Purpose | Ask one question in Senpai's voice, then let the child answer aloud with a live transcript. |
 | Entered from | L1, a retry, a next card |
 | Exits to | L3 (evaluated), L4, L5, L6, L7 |
 | Primary action | The mic. No gold button on this screen. |
@@ -637,7 +637,7 @@ No separate setup heading, no illustration, no second button.
    - serif prompt 28px: `What is chlorophyll?`
    - `Answer in one or two sentences.` at 13px muted
    - live transcript at 16px ink-soft, for example `It is the green colour in the leaf…`
-   - status line at 13px: `Tara is asking…` / `Listening` / `Tap to answer` / `Checking your answer…`
+   - status line at 13px: `Senpai is asking…` / `Listening` / `Tap to answer` / `Checking your answer…`
 4. Three text buttons in one row under the prompt: `Hear it again`, `Ask what this means`,
    `Type instead`. Each 44px.
 5. Dock on paper: 72px mic orb. Idle is surface with a 1.5px ink ring and the label
@@ -658,7 +658,7 @@ App bar, node rail, surface card, mic dock, status pill, text buttons.
 
 **Copy, exact**
 
-- Status: `Tara is asking…`, `Listening`, `Tap to answer`, `Checking your answer…`
+- Status: `Senpai is asking…`, `Listening`, `Tap to answer`, `Checking your answer…`
 - Secondary: `Hear it again`, `Ask what this means`, `Type instead`
 - Mic label: `Listening` while recording, `Tap to answer` when idle; the orb toggles itself, with no
   second stop control
@@ -669,13 +669,13 @@ App bar, node rail, surface card, mic dock, status pill, text buttons.
 |---|---|
 | Loading | `Connecting…` at 13px muted, orb quiet-outlined and non-interactive, rail visible. After 8s: `Voice is slow to connect. You can type instead.` |
 | Empty | Not applicable; a chapter with no questions never reaches this state. |
-| Error | Socket loss keeps the card, the prompt and the transcript, and shows one notice: `Tara lost the connection. Your words are safe. Try again.` Gold `Try again`, text link `Type instead`. Never a fall-through to setup. |
+| Error | Socket loss keeps the card, the prompt and the transcript, and shows one notice: `Senpai lost the connection. Your words are safe. Try again.` Gold `Try again`, text link `Type instead`. Never a fall-through to setup. |
 | Disabled | The orb while `Checking`. Label `Checking your answer…`, no pulse, no tap. |
-| Focus | The prompt receives focus on card entry and is announced. The orb has a state-dependent name: `Answer question 3`, `Listening, tap to stop`, `Checking your answer`, `Tara is speaking`, `Microphone off`. |
+| Focus | The prompt receives focus on card entry and is announced. The orb has a state-dependent name: `Answer question 3`, `Listening, tap to stop`, `Checking your answer`, `Senpai is speaking`, `Microphone off`. |
 | 320 px | Prompt 24px, rail circles 20px, the three text buttons wrap to two rows, orb 64px. No horizontal scroll. |
 | Reduced motion | No pulse, no waveform. The brick ring appears instantly. Status is text, so nothing is lost. |
 | 200% text | The prompt grows and the card scrolls internally while the dock stays pinned. The rail collapses to the text `2 of 6` only. The dock is never clipped. |
-| Muted | The sound toggle shows `Sound off`, Tara's audio stops, the prompt stays on screen. The child can still speak. |
+| Muted | The sound toggle shows `Sound off`, Senpai's audio stops, the prompt stays on screen. The child can still speak. |
 
 **Stitch prompt**
 
@@ -788,7 +788,7 @@ No red, no cross, no score, no idea chips, no key-point chips.
 4. Model answer in serif 22px, line height 1.35. Prose sample: `Chlorophyll is the green pigment
    inside a leaf. It catches sunlight, and the plant uses that light to make food.`
 5. Text button `Hear it again`, 44px.
-6. `Tara reads it once. Then you read it back.` at 13px muted.
+6. `Senpai reads it once. Then you read it back.` at 13px muted.
 7. Dock: gold `Read it back`; quiet `Skip for now`.
 8. While reading: the model text stays, matched words get a 2px jade underline, missed words a
    dotted hairline; a 12px status shows `7 of 20 words`. No score, no percentage bar.
@@ -810,10 +810,10 @@ App bar, node rail, surface card, text button, primary button, read-back text st
 
 | State | Behaviour |
 |---|---|
-| Loading | `Tara is reading…` at 13px; the model text is shown from the first frame, so slow audio never blocks reading. |
+| Loading | `Senpai is reading…` at 13px; the model text is shown from the first frame, so slow audio never blocks reading. |
 | Empty | Not applicable; a model always exists if the question exists. |
 | Error | `The audio did not play. Read the answer above, or try again.` Quiet `Try sound again`. The text path is never blocked. |
-| Disabled | `Read it back` is available even while Tara speaks; a tap is a barge-in, not an error. `Next question` appears only after a landed read-back. |
+| Disabled | `Read it back` is available even while Senpai speaks; a tap is a barge-in, not an error. `Next question` appears only after a landed read-back. |
 | Focus | Focus moves to the model text on entry so a screen reader reads it. `Read it back` is the next stop. |
 | 320 px | Model at 19px, the two dock actions stack, the card scrolls. |
 | Reduced motion | Matched words appear with no transition; the read-back has no waveform. |
@@ -827,7 +827,7 @@ Style: STYLE.
 Screen: the model answer and read-back.
 Same shell: top bar and numbered coverage rail, with the question in 16px muted at the top of the card.
 Label "The answer" at 12px. Model answer in serif 22px: "Chlorophyll is the green pigment inside a leaf. It catches sunlight, and the plant uses that light to make food."
-A 44px text button "Hear it again", then muted 13px "Tara reads it once. Then you read it back."
+A 44px text button "Hear it again", then muted 13px "Senpai reads it once. Then you read it back."
 Bottom dock: full-width marigold "Read it back", and a text button "Skip for now".
 Show the model text as the read-back target, with two words underlined jade and one word dotted, and a small status "7 of 20 words".
 No score, no percentage bar, no red.
@@ -908,7 +908,7 @@ No red, no character counter, no second gold.
 1. Same app bar and rail. The question and the child's draft stay on the card.
 2. The mic dock is replaced by a paper-deep panel, 18px radius, 20px padding:
    - `Mic off` at 13px brick
-   - serif 22px `Tara cannot hear you.`
+   - serif 22px `Senpai cannot hear you.`
    - body 16px `Your browser blocked the microphone. Type your answer, or turn the mic back on in
      your browser settings.`
 3. Gold `Type your answer`.
@@ -948,7 +948,7 @@ Surface card, notice panel, primary button, text buttons, sheet.
 Style: STYLE.
 Screen: microphone blocked during a question.
 Same top bar and numbered coverage rail. The question stays at the top of the card.
-Where the mic dock was, a paper-deep panel with 18px radius: brick label "Mic off" at 13px, serif "Tara cannot hear you." at 22px, body at 16px "Your browser blocked the microphone. Type your answer, or turn the mic back on in your browser settings."
+Where the mic dock was, a paper-deep panel with 18px radius: brick label "Mic off" at 13px, serif "Senpai cannot hear you." at 22px, body at 16px "Your browser blocked the microphone. Type your answer, or turn the mic back on in your browser settings."
 Full-width marigold button "Type your answer". Under it two text buttons: "Try the mic again" and "How to turn it on".
 No mic orb, no pulsing ring, no "Tap to answer" text anywhere, no red illustration.
 ```
@@ -1099,7 +1099,7 @@ No ring badge, no score out of six, no XP, no second gold.
 
 ## Doubts
 
-**Tutor-first.** The child asks Tara from the question card, and Tara answers from the current
+**Tutor-first.** The child asks Senpai from the question card, and Senpai answers from the current
 question, the model answer, the key points, and the chapter source. A doubt becomes a saved doubt
 only when the child taps Save, or escalates it to the teacher; saved doubts are visible to the
 teacher, and the child can delete their own. The teacher is the escalation, not the first reader.
@@ -1117,12 +1117,12 @@ both at once.
 | | |
 |---|---|
 | Route | Overlay on `/recite/:chapterId`. No route of its own. |
-| Purpose | Ask Tara about the question on screen. She answers from this chapter; the teacher is the escalation. |
+| Purpose | Ask Senpai about the question on screen. She answers from this chapter; the teacher is the escalation. |
 | Entered from | `Ask what this means` on L2, L3, L4, L5 |
 | Exits to | Back to the same card; the doubt appears in `/doubts` if saved |
-| Primary action | Gold `Ask Tara`; gold `Send to my teacher` only when Tara cannot ground the answer. One gold at a time. |
+| Primary action | Gold `Ask Senpai`; gold `Send to my teacher` only when Senpai cannot ground the answer. One gold at a time. |
 
-Tara grounds the answer in four things only: the current question, the model answer, the key points,
+Senpai grounds the answer in four things only: the current question, the model answer, the key points,
 and the chapter source. She never answers from outside the chapter.
 
 **Mobile, top to bottom**
@@ -1139,13 +1139,13 @@ and the chapter source. She never answers from outside the chapter.
    its lower right labelled `Speak`. The child can ask by voice or text. While listening, the button
    becomes `Stop` and the transcript fills the field; the child can edit it before asking.
 8. Two chips that fill the field: `What does this word mean?` and `Why is this the answer?`
-9. Gold `Ask Tara`.
-10. Footer 12px muted `Tara answers from this chapter. Saved doubts are visible to your teacher.`
+9. Gold `Ask Senpai`.
+10. Footer 12px muted `Senpai answers from this chapter. Saved doubts are visible to your teacher.`
 
 **Grounded answer state.** The field collapses to a single text button `Ask something else`, which
 restores the field with the same question context. The answer takes the sheet:
 
-- `Tara` at 13px muted, then the answer at 16px ink, two or three sentences:
+- `Senpai` at 13px muted, then the answer at 16px ink, two or three sentences:
   `A pigment is the colouring matter in a plant. Chlorophyll is the green pigment in a leaf. It
   catches sunlight, and the plant uses that light to make food.`
 - 12px muted source line `From question 3 and the chapter text.`
@@ -1157,7 +1157,7 @@ restores the field with the same question context. The answer takes the sheet:
 - `Not really` reveals a quiet `Send to my teacher`. It never becomes gold; the teacher is primary
   only on a grounding failure.
 
-**Ungrounded state.** When Tara cannot ground the answer:
+**Ungrounded state.** When Senpai cannot ground the answer:
 
 - `I cannot answer that from this chapter.` at 16px ink.
 - `Send it to my teacher, and she will answer after class.` at 16px ink-soft.
@@ -1183,8 +1183,8 @@ inline notice.
 - Label: `What do you want to know?`
 - Placeholder: `What does pigment mean?`
 - Chips: `What does this word mean?`, `Why is this the answer?`
-- Action: `Ask Tara`
-- Footer: `Tara answers from this chapter. Saved doubts are visible to your teacher.`
+- Action: `Ask Senpai`
+- Footer: `Senpai answers from this chapter. Saved doubts are visible to your teacher.`
 - Grounded answer: the three sentences above, then `From question 3 and the chapter text.`
 - Helpful: `Was this helpful?`, `Yes`, `Not really`
 - Save: `Save this doubt` then `Saved to My doubts.` and `Delete`
@@ -1196,9 +1196,9 @@ inline notice.
 
 | State | Behaviour |
 |---|---|
-| Loading | Gold label `Asking Tara…`; field and mic disabled; the question stays visible. |
+| Loading | Gold label `Asking Senpai…`; field and mic disabled; the question stays visible. |
 | Empty | No text yet; the gold is quiet-outlined with `Type a question, or tap Speak.` |
-| Error | `Tara could not answer just now. Your question is still here.` Quiet `Try again` and quiet `Send to my teacher`. Offline: `You are offline. Tara needs a connection.` No promise of a queue, and the teacher action is never primary here. |
+| Error | `Senpai could not answer just now. Your question is still here.` Quiet `Try again` and quiet `Send to my teacher`. Offline: `You are offline. Senpai needs a connection.` No promise of a queue, and the teacher action is never primary here. |
 | Disabled | Gold quiet-outlined until three characters or a finished transcript. Reason line visible. |
 | Focus | Focus moves into the textarea when the sheet opens; `Speak` is the next stop; Escape closes; focus returns to the trigger. The sheet is a labelled dialog. |
 | 320 px | Sheet becomes full height, the action stays pinned above the keyboard, the mic stays 44px, the chips stack. |
@@ -1214,12 +1214,12 @@ inline notice.
 
 ```text
 Style: STYLE.
-Screen: ask Tara about this question, bottom sheet over the recitation card.
+Screen: ask Senpai about this question, bottom sheet over the recitation card.
 The card is dimmed behind a 40% ink scrim. Sheet with 22px top corners, surface fill, a 36×4 grab handle.
 Serif title "Ask about this question" at 22px. A paper-deep quoted block: "Q3 · What is chlorophyll?"
 Label "What do you want to know?" at 13px, then a 100px textarea with placeholder "What does pigment mean?" and a 44px round mic button labelled "Speak" inside its lower right corner.
 Two chips: "What does this word mean?" and "Why is this the answer?"
-Full-width marigold "Ask Tara". A 12px muted footer: "Tara answers from this chapter. Saved doubts are visible to your teacher."
+Full-width marigold "Ask Senpai". A 12px muted footer: "Senpai answers from this chapter. Saved doubts are visible to your teacher."
 No chat bubbles, no avatars, no send-to-teacher button, no second gold.
 ```
 
@@ -1227,9 +1227,9 @@ No chat bubbles, no avatars, no send-to-teacher button, no second gold.
 
 ```text
 Style: STYLE.
-Screen: Tara's grounded answer in the same sheet.
+Screen: Senpai's grounded answer in the same sheet.
 Same sheet, with the quoted context "Q3 · What is chlorophyll?" at the top.
-A 13px muted label "Tara", then three sentences at 16px ink: "A pigment is the colouring matter in a plant. Chlorophyll is the green pigment in a leaf. It catches sunlight, and the plant uses that light to make food."
+A 13px muted label "Senpai", then three sentences at 16px ink: "A pigment is the colouring matter in a plant. Chlorophyll is the green pigment in a leaf. It catches sunlight, and the plant uses that light to make food."
 A 12px muted source line: "From question 3 and the chapter text."
 A row at 13px muted: "Was this helpful?" with two text buttons "Yes" and "Not really".
 A quiet outlined button "Save this doubt". No gold button, no reply field, no chat bubbles, no avatars.
@@ -1317,14 +1317,14 @@ No compose button, no chat, no avatars, no reply counts, no gold button.
 3. Serif 24px, the doubt as the title: `What does pigment mean?`
 4. Meta 12px muted `Nutrition in plants · Question 3 · 2 days ago`.
 5. One answer card, 20px padding. It has exactly one of three states:
-   - **Answered by Tara.** 2px jade left edge. `Answered by Tara` at 13px jade. The grounded
+   - **Answered by Senpai.** 2px jade left edge. `Answered by Senpai` at 13px jade. The grounded
      explanation at 16px ink, two or three sentences: `A pigment is the colouring matter in a
      plant. Chlorophyll is the green pigment in a leaf. It catches sunlight, and the plant uses that
      light to make food.` Then a 12px muted source line: `From question 3 and the chapter text.`
    - **Answered by your teacher.** 2px jade left edge. `Answered by your teacher` at 13px jade. The
      teacher's pinned explanation at 16px ink. Then a 12px muted line: `No name is shown.`
    - **Waiting for your teacher.** Surface card, plain hairline, no jade edge. `Waiting for your
-     teacher` at 13px muted. Then at 16px ink-soft: `Tara could not answer this from the chapter.
+     teacher` at 13px muted. Then at 16px ink-soft: `Senpai could not answer this from the chapter.
      Your teacher will answer after class.`
 6. Text button `Ask another question`, which opens D1 with the same question context as a new
    doubt. It is not a reply and not a thread.
@@ -1332,8 +1332,8 @@ No compose button, no chat, no avatars, no reply counts, no gold button.
 8. No reply field, no list of earlier exchanges, no reactions, no seen ticks, no other children's
    names.
 
-**One answerer per doubt.** A Tara-answered doubt never also shows a teacher answer, and an
-escalated doubt is never shown as Tara-answered. The label, not the edge colour, carries which one
+**One answerer per doubt.** A Senpai-answered doubt never also shows a teacher answer, and an
+escalated doubt is never shown as Senpai-answered. The label, not the edge colour, carries which one
 it is.
 
 **Delete confirmation:** a small dialog. `Delete this doubt?` at 20px serif, body `Your teacher will
@@ -1353,12 +1353,12 @@ Back link, answer card, source line, text button, confirm dialog.
 
 - Label: `Your doubt`
 - Meta: `Nutrition in plants · Question 3 · 2 days ago`
-- Tara label: `Answered by Tara`
-- Tara source: `From question 3 and the chapter text.`
+- Senpai label: `Answered by Senpai`
+- Senpai source: `From question 3 and the chapter text.`
 - Teacher label: `Answered by your teacher`
 - Teacher note: `No name is shown.`
 - Waiting label: `Waiting for your teacher`
-- Waiting body: `Tara could not answer this from the chapter. Your teacher will answer after class.`
+- Waiting body: `Senpai could not answer this from the chapter. Your teacher will answer after class.`
 - Action: `Ask another question`
 - Delete: `Delete this doubt`
 - Confirm: `Delete this doubt?`, `Your teacher will not see it after you delete it. This cannot be undone.`, `Keep it`, `Delete`
@@ -1376,18 +1376,18 @@ Back link, answer card, source line, text button, confirm dialog.
 | 320 px | Title wraps to three lines, the answer card grows, the delete link stays reachable. |
 | Reduced motion | The confirm dialog fades; no scale. |
 | 200% text | Title and answer wrap; the dialog scrolls; both actions stay visible. |
-| Answered by Tara | Jade edge, `Answered by Tara`, grounded answer, source line. No teacher name, no `No name is shown.` |
+| Answered by Senpai | Jade edge, `Answered by Senpai`, grounded answer, source line. No teacher name, no `No name is shown.` |
 | Answered by your teacher | Jade edge, `Answered by your teacher`, pinned explanation, `No name is shown.` No teacher name, no source line. |
 | Waiting | Plain hairline, `Waiting for your teacher`, the two-sentence body. No answer text, no jade edge, no source line. |
 | Saved | The page itself is the saved record. No `Save` control, no `Saved to My doubts.` banner; `Delete` is present. |
 
-**Stitch prompt, answered by Tara**
+**Stitch prompt, answered by Senpai**
 
 ```text
 Style: STYLE.
-Screen: one saved doubt, answered by Tara.
+Screen: one saved doubt, answered by Senpai.
 Back link "My doubts". Small muted label "Your doubt" at 12px. Serif question at 24px: "What does pigment mean?" Meta at 12px: "Nutrition in plants · Question 3 · 2 days ago".
-A surface card with 20px padding and a 2px jade left edge: "Answered by Tara" at 13px jade, the explanation at 16px ink: "A pigment is the colouring matter in a plant. Chlorophyll is the green pigment in a leaf. It catches sunlight, and the plant uses that light to make food.", then a 12px muted source line "From question 3 and the chapter text."
+A surface card with 20px padding and a 2px jade left edge: "Answered by Senpai" at 13px jade, the explanation at 16px ink: "A pigment is the colouring matter in a plant. Chlorophyll is the green pigment in a leaf. It catches sunlight, and the plant uses that light to make food.", then a 12px muted source line "From question 3 and the chapter text."
 A text button "Ask another question". Far below, in brick text, "Delete this doubt".
 No reply field, no chat bubbles, no reactions, no seen ticks, no gold button.
 ```
@@ -1409,7 +1409,7 @@ No teacher name, no photo, no avatar, no source line, no chat bubbles, no gold b
 Style: STYLE.
 Screen: the same saved doubt, waiting for the teacher.
 Same back link, "Your doubt" label, serif question, and meta.
-A surface card with 20px padding and a plain hairline, no jade edge: "Waiting for your teacher" at 13px muted, then at 16px ink-soft "Tara could not answer this from the chapter. Your teacher will answer after class."
+A surface card with 20px padding and a plain hairline, no jade edge: "Waiting for your teacher" at 13px muted, then at 16px ink-soft "Senpai could not answer this from the chapter. Your teacher will answer after class."
 The same text button "Ask another question" and the brick "Delete this doubt" far below.
 No answer text, no teacher name, no chat bubbles, no gold button.
 ```
@@ -1502,9 +1502,9 @@ one next action.
    doubt is created by asking alone.
 3. **Helpful signal.** Where is `Was this helpful?` stored, and does `Not really` ever escalate on
    its own? This pack only reveals a quiet teacher link and never turns it gold.
-4. **Doubt follow-up.** `Ask something else` asks Tara again with the same question context. Confirm
+4. **Doubt follow-up.** `Ask something else` asks Senpai again with the same question context. Confirm
    it is not a thread, because a thread becomes a chat.
-5. **Two answerers.** If the teacher answers a doubt Tara has already answered, does the teacher's
+5. **Two answerers.** If the teacher answers a doubt Senpai has already answered, does the teacher's
    answer replace the tutor's or sit beside it? This pack keeps one answerer per doubt and no
    thread; confirm that a teacher can still add a correction without turning the page into a
    conversation.

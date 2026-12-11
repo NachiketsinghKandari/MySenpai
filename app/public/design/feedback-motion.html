@@ -1,0 +1,1287 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The answer lands — MySenpai</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@500;600&family=Nunito:wght@500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@500;600&family=Nunito:wght@500;600;700&display=swap"></noscript>
+<style>
+  :root {
+    color-scheme: light;
+    --paper: #f6efdf;
+    --paper-deep: #efe5d2;
+    --surface: #fffdf7;
+    --ink: #1c1b18;
+    --ink-soft: #3e3a33;
+    --muted: #5e5a50;
+    --jade: #2f6b4f;
+    --gold: #f2b134;
+    --gold-deep: #7a4e00;
+    --line: rgba(28, 27, 24, .14);
+    --line-strong: rgba(28, 27, 24, .32);
+    --wash: rgba(28, 27, 24, .05);
+    --serif: "Crimson Pro", "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+    --sans: "Nunito", "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+    --shadow-card: 0 1px 0 rgba(28, 27, 24, .04), 0 14px 34px -28px rgba(28, 27, 24, .5);
+    --board-pad: 32px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html { background: var(--paper); }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: 500 16px/1.45 var(--sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  h1, h2, h3, p, ol, ul, figure { margin: 0; }
+  ol, ul { padding: 0; list-style: none; }
+  button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  button:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 3px;
+  }
+  .svg-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+  .sr-only {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0 0 0 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+  }
+
+  /* ---------- board chrome, not product UI ---------- */
+  .board {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 52px var(--board-pad) 80px;
+  }
+  .kicker {
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: .01em;
+  }
+  .board h1 {
+    max-width: 15ch;
+    margin-top: 16px;
+    font-family: var(--serif);
+    font-size: clamp(38px, 4.4vw, 58px);
+    font-weight: 600;
+    line-height: 1.02;
+    letter-spacing: -.015em;
+  }
+  .lede {
+    max-width: 62ch;
+    margin-top: 18px;
+    color: var(--ink-soft);
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  .board-rule {
+    height: 1px;
+    margin: 36px 0 0;
+    border: 0;
+    background: var(--line);
+  }
+
+  .phones {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 48px 32px;
+    margin-top: 48px;
+  }
+  .phone-col { width: 390px; max-width: 100%; }
+  .spec-label {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+  .spec-label span:last-child {
+    flex: none;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .spec-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 12px;
+    margin: 0 0 12px;
+  }
+  .spec-hint {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.4;
+  }
+  .replay {
+    min-height: 44px;
+    padding: 0 15px;
+    border: 1px solid var(--line-strong);
+    border-radius: 13px;
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .replay:active { transform: translateY(1px); }
+
+  /* ---------- phone shell ---------- */
+  .device {
+    width: 100%;
+    height: 844px;
+    overflow: hidden;
+    border-radius: 22px;
+    outline: 1px solid var(--line-strong);
+    outline-offset: -1px;
+    background: var(--paper);
+  }
+  .screen {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--paper);
+    container-type: inline-size;
+  }
+  .topbar {
+    flex: 0 0 54px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0 12px;
+  }
+  .topbar-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--ink-soft);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .icon-btn {
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 13px;
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .icon-btn svg { display: block; }
+  .sound-toggle[aria-pressed="false"] { color: var(--muted); }
+  .sound-toggle .sound-off { display: none; }
+  .sound-toggle[aria-pressed="false"] .sound-on { display: none; }
+  .sound-toggle[aria-pressed="false"] .sound-off { display: block; }
+
+  /* ---------- the exercise above the sheet ---------- */
+  .progress {
+    flex: 0 0 auto;
+    padding: 2px 20px 0;
+  }
+  .progress-meta {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .1em;
+    line-height: 1.3;
+    text-transform: uppercase;
+  }
+  .progress-meta span:last-child {
+    color: var(--ink-soft);
+    letter-spacing: .04em;
+    text-transform: none;
+  }
+  .segments {
+    display: flex;
+    gap: 4px;
+    margin-top: 8px;
+  }
+  .segments span {
+    flex: 1 1 0;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--line);
+  }
+  .segments .is-done { background: var(--jade); }
+  .segments .is-current { background: var(--ink); }
+
+  .exercise-stage {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 16px 20px 20px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+  .exercise-stage::-webkit-scrollbar { display: none; }
+  .exercise {
+    width: 100%;
+    margin-block: auto;
+    padding: 20px;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
+  }
+  .question-label {
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .12em;
+    line-height: 1.3;
+    text-transform: uppercase;
+  }
+  .question-label em {
+    color: var(--jade);
+    font-style: normal;
+  }
+  .prompt {
+    margin-top: 14px;
+    font-family: var(--serif);
+    font-size: 26px;
+    font-weight: 600;
+    line-height: 1.14;
+    letter-spacing: -.005em;
+  }
+  .cue {
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.4;
+  }
+  .answer {
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+  }
+  .answer-label {
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    line-height: 1.3;
+    text-transform: uppercase;
+  }
+  .answer-quote {
+    margin-top: 6px;
+    color: var(--ink-soft);
+    font-family: var(--serif);
+    font-size: 17px;
+    font-weight: 500;
+    line-height: 1.45;
+  }
+  .points {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 14px;
+  }
+  .point {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 28px;
+    padding: 4px 9px;
+    border: 1px solid var(--jade);
+    border-radius: 999px;
+    color: var(--jade);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .point svg { display: block; }
+
+  /* ---------- correct-answer sheet ---------- */
+  .feedback-sheet {
+    flex: 0 0 auto;
+    min-height: 30%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 10px;
+    padding: 18px 20px calc(18px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--line);
+    border-radius: 22px 22px 0 0;
+    background: var(--surface);
+    will-change: transform;
+  }
+  .verdict-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .tick {
+    flex: 0 0 20px;
+    width: 20px;
+    height: 20px;
+    overflow: visible;
+  }
+  .tick path {
+    fill: none;
+    stroke: var(--jade);
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+  }
+  .verdict {
+    color: var(--ink);
+    font-family: var(--serif);
+    font-size: 21px;
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -.005em;
+  }
+  .sentence {
+    max-width: 36ch;
+    color: var(--ink);
+    font-family: var(--serif);
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 1.5;
+  }
+  .sheet-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    margin-top: 6px;
+  }
+  .btn-primary {
+    flex: 1 1 150px;
+    min-height: 48px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 13px;
+    background: var(--gold);
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.1;
+    box-shadow: 0 3px 0 var(--gold-deep);
+    cursor: pointer;
+    transition: transform 220ms ease, box-shadow 220ms ease;
+  }
+  .btn-primary:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 var(--gold-deep);
+    transition-duration: 90ms;
+  }
+  .btn-quiet {
+    min-height: 44px;
+    padding: 0 10px;
+    border: 0;
+    background: transparent;
+    color: var(--ink-soft);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+
+  /* ---------- completion ---------- */
+  .complete-screen { background: var(--paper); }
+  .sound-float {
+    position: absolute;
+    top: 8px;
+    right: 10px;
+    z-index: 2;
+  }
+  .complete-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 56px 24px 28px;
+    overflow-y: auto;
+  }
+  .complete {
+    width: 100%;
+    max-width: 340px;
+    margin: 0 auto;
+  }
+  .complete-kicker {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.3;
+  }
+  .complete h2 {
+    margin-top: 8px;
+    font-family: var(--serif);
+    font-size: 34px;
+    font-weight: 600;
+    line-height: 1.06;
+    letter-spacing: -.015em;
+  }
+  .complete-chapter {
+    margin-top: 14px;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .complete-count {
+    margin-top: 2px;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.4;
+  }
+  .rail {
+    display: flex;
+    gap: 6px;
+    margin-top: 18px;
+  }
+  .rail li {
+    width: 26px;
+    height: 26px;
+    display: grid;
+    place-items: center;
+    flex: none;
+    border: 1px solid var(--line-strong);
+    border-radius: 50%;
+    background: var(--surface);
+    color: var(--muted);
+    font-family: var(--serif);
+    font-size: 12.5px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+  }
+  .rail li.is-filled {
+    border-color: var(--jade);
+    background: var(--jade);
+    color: var(--surface);
+  }
+  .rail.is-resetting li { transition: none; }
+  .rail-meta {
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 12.5px;
+    line-height: 1.4;
+  }
+  .week-card {
+    margin-top: 20px;
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: var(--surface);
+  }
+  .week {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 2px;
+    align-items: start;
+  }
+  .day {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+  }
+  .day-dot {
+    width: 24px;
+    max-width: 100%;
+    aspect-ratio: 1;
+    border: 1px solid var(--line-strong);
+    border-radius: 50%;
+    background: transparent;
+    transition: background-color 160ms ease, border-color 160ms ease;
+  }
+  .day.is-on .day-dot {
+    border-color: var(--jade);
+    background: var(--jade);
+  }
+  .day.is-rest .day-dot {
+    border-style: dashed;
+    border-color: var(--line-strong);
+  }
+  .day.is-today .day-dot {
+    box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--jade);
+  }
+  .day-label {
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .day.is-on .day-label { color: var(--ink-soft); }
+  .week-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 12px;
+    margin-top: 14px;
+  }
+  .week-days {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .week-streak {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.3;
+  }
+  .streak-count {
+    display: inline-block;
+    color: var(--jade);
+    font-family: var(--serif);
+    font-size: 20px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    transform-origin: center;
+  }
+  .complete-line {
+    margin-top: 18px;
+    color: var(--ink-soft);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .complete-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    margin-top: 18px;
+  }
+  .complete-actions .btn-primary { flex: 0 0 auto; width: 100%; }
+  .text-link {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 12px;
+    border: 0;
+    background: transparent;
+    color: var(--ink-soft);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+
+  /* ---------- desktop view ---------- */
+  .desktop-section { margin-top: 72px; }
+  .desktop-cap { margin-top: 0; }
+  .desktop-band {
+    margin: 12px calc(-1 * var(--board-pad)) 0;
+    border-block: 1px solid var(--line-strong);
+    background: var(--paper);
+  }
+  .desktop-frame {
+    height: 900px;
+    overflow: hidden;
+  }
+  .desktop-topbar {
+    flex: 0 0 64px;
+    gap: 12px;
+    padding: 0 28px;
+    border-bottom: 1px solid var(--line);
+  }
+  .desktop-topbar .topbar-title {
+    flex: 0 1 auto;
+    text-align: left;
+    font-size: 14px;
+  }
+  .desktop-progress {
+    flex: 1 1 auto;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .desktop-stage {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 40px 24px;
+  }
+  .desktop-exercise { width: min(760px, 100%); padding: 32px; }
+  .desktop-exercise .prompt { font-size: 34px; line-height: 1.1; }
+  .desktop-exercise .cue { font-size: 14px; }
+  .desktop-exercise .answer-quote { font-size: 19px; }
+  .desktop-sheet-wrap {
+    flex: 0 0 auto;
+    display: flex;
+    justify-content: center;
+    padding: 0 40px;
+  }
+  .desktop-sheet {
+    width: min(760px, 100%);
+    min-height: 270px;
+    padding: 24px 32px 28px;
+    border: 1px solid var(--line);
+    border-bottom: 0;
+    border-radius: 22px 22px 0 0;
+  }
+  .desktop-sheet .sentence { max-width: 58ch; font-size: 15px; }
+  .desktop-sheet .sheet-actions { margin-top: 10px; }
+  .desktop-sheet .btn-primary { flex: 0 0 220px; }
+
+  @media (hover: hover) {
+    .icon-btn:hover { background: var(--wash); }
+    .replay:hover { background: var(--paper-deep); }
+    .btn-quiet:hover { color: var(--ink); }
+    .text-link:hover { color: var(--ink); }
+  }
+
+  /* ---------- notes ---------- */
+  .notes {
+    display: grid;
+    grid-template-columns: minmax(0, 220px) minmax(0, 1fr);
+    gap: 20px 40px;
+    margin-top: 64px;
+    padding-top: 28px;
+    border-top: 1px solid var(--line);
+  }
+  .notes h2 {
+    font-family: var(--serif);
+    font-size: 28px;
+    font-weight: 600;
+    line-height: 1.1;
+  }
+  .notes ul { display: grid; gap: 10px; }
+  .notes li {
+    color: var(--ink-soft);
+    font-size: 13.5px;
+    line-height: 1.5;
+  }
+  .notes strong { color: var(--ink); font-weight: 700; }
+
+  @container (max-width: 330px) {
+    .prompt { font-size: 24px; }
+    .exercise { padding: 16px; }
+    .feedback-sheet { padding-inline: 16px; }
+    .complete h2 { font-size: 30px; }
+    .complete-body { padding-inline: 20px; }
+    .complete { max-width: 100%; }
+  }
+
+  @media (max-width: 900px) {
+    .desktop-section { display: none; }
+    .board { padding: 36px 22px 64px; }
+    .board h1 { font-size: 40px; }
+    .phones { margin-top: 36px; }
+    .notes { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 520px) {
+    .board { padding: 30px 20px 56px; }
+    .board h1 { font-size: 36px; }
+    .phone-col { width: 100%; }
+    .spec-label { align-items: flex-start; }
+    .spec-label span:last-child { padding-top: 1px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rail li,
+    .day-dot,
+    .btn-primary,
+    .replay { transition: none !important; }
+    .btn-primary:active { transform: none; }
+  }
+</style>
+</head>
+<body>
+
+<svg class="svg-sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-close" viewBox="0 0 20 20">
+    <path d="M5 5l10 10M15 5L5 15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="i-sound-on" viewBox="0 0 24 24">
+    <path d="M4 9h3l5-4v14l-5-4H4z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+    <path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="i-sound-off" viewBox="0 0 24 24">
+    <path d="M4 9h3l5-4v14l-5-4H4z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+    <path d="M16 9l5 6M21 9l-5 6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="i-check" viewBox="0 0 16 16">
+    <path d="M2.5 8.5l3.4 3.4L13.5 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+</svg>
+
+<main class="board">
+  <header>
+    <p class="kicker">Feedback motion · prototype</p>
+    <h1>The answer lands. The page holds.</h1>
+    <p class="lede">Two positive moments, one quiet cue each: a correct answer and a finished chapter. The motion is short, the sound is soft, and nothing celebrates a wrong answer. Replay starts the moment; sound starts only from that tap.</p>
+  </header>
+
+  <hr class="board-rule">
+
+  <section class="phones" aria-label="Two 390 by 844 feedback specimens">
+
+    <!-- ================= CORRECT ANSWER, MOBILE ================= -->
+    <figure class="phone-col" data-scope>
+      <figcaption class="spec-label">
+        <span>Correct answer · question 2 of 6</span>
+        <span>390 × 844</span>
+      </figcaption>
+
+      <div class="spec-tools">
+        <button class="replay" type="button" data-replay aria-controls="correct-phone">Replay the moment</button>
+        <span class="spec-hint">Rises 12px in 220ms. Tick draws in 260ms.</span>
+      </div>
+
+      <div class="device">
+        <div class="screen" id="correct-phone" data-demo="correct">
+          <header class="topbar">
+            <button class="icon-btn" type="button" aria-label="Close">
+              <svg width="20" height="20" aria-hidden="true"><use href="#i-close"/></svg>
+            </button>
+            <span class="topbar-title">Nutrition in plants</span>
+            <button class="icon-btn sound-toggle" type="button" aria-label="Sound" aria-pressed="true" title="Sound on" data-sound-toggle>
+              <svg class="sound-on" width="20" height="20" aria-hidden="true"><use href="#i-sound-on"/></svg>
+              <svg class="sound-off" width="20" height="20" aria-hidden="true"><use href="#i-sound-off"/></svg>
+            </button>
+          </header>
+
+          <div class="progress">
+            <div class="progress-meta">
+              <span>Question 2 of 6</span>
+              <span>2 answered</span>
+            </div>
+            <div class="segments" aria-hidden="true">
+              <span class="is-done"></span>
+              <span class="is-current"></span>
+              <span></span>
+              <span></span>
+              <span></span>
+              <span></span>
+            </div>
+          </div>
+
+          <div class="exercise-stage">
+            <article class="exercise" aria-labelledby="q2-prompt-phone">
+              <p class="question-label">Question 02 <em>· Photosynthesis</em></p>
+              <h2 class="prompt" id="q2-prompt-phone">What does a plant need to make food?</h2>
+              <p class="cue">Say it in one sentence.</p>
+
+              <div class="answer">
+                <p class="answer-label">You said</p>
+                <p class="answer-quote">“Plant make food from sunlight, water and&nbsp;carbon&nbsp;dioxide.”</p>
+                <div class="points" aria-label="Three answer points landed">
+                  <span class="point"><svg width="11" height="11" aria-hidden="true"><use href="#i-check"/></svg>sunlight</span>
+                  <span class="point"><svg width="11" height="11" aria-hidden="true"><use href="#i-check"/></svg>water</span>
+                  <span class="point"><svg width="11" height="11" aria-hidden="true"><use href="#i-check"/></svg>carbon dioxide</span>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <section class="feedback-sheet" data-sheet aria-labelledby="verdict-phone">
+            <p class="sr-only" data-live aria-live="polite"></p>
+            <div class="verdict-row">
+              <svg class="tick" viewBox="0 0 20 20" aria-hidden="true">
+                <path d="M3.5 10.5l4.2 4.2L16.5 5.5" pathLength="1" data-tick/>
+              </svg>
+              <p class="verdict" id="verdict-phone">That landed.</p>
+            </div>
+            <p class="sentence">Plants make food from sunlight, water and&nbsp;carbon&nbsp;dioxide.</p>
+            <div class="sheet-actions">
+              <button class="btn-primary" type="button" data-action="replay-correct">Continue</button>
+              <button class="btn-quiet" type="button" data-action="hear">Hear it again</button>
+            </div>
+          </section>
+        </div>
+      </div>
+
+    </figure>
+
+    <!-- ================= CHAPTER COMPLETE ================= -->
+    <figure class="phone-col" data-scope>
+      <figcaption class="spec-label">
+        <span>Chapter complete · 6 of 6</span>
+        <span>390 × 844</span>
+      </figcaption>
+
+      <div class="spec-tools">
+        <button class="replay" type="button" data-replay aria-controls="complete-phone">Replay the moment</button>
+        <span class="spec-hint">Six circles, 60ms apart. One settle. Then still.</span>
+      </div>
+
+      <div class="device">
+        <div class="screen complete-screen" id="complete-phone" data-demo="complete">
+          <button class="icon-btn sound-toggle sound-float" type="button" aria-label="Sound" aria-pressed="true" title="Sound on" data-sound-toggle>
+            <svg class="sound-on" width="20" height="20" aria-hidden="true"><use href="#i-sound-on"/></svg>
+            <svg class="sound-off" width="20" height="20" aria-hidden="true"><use href="#i-sound-off"/></svg>
+          </button>
+
+          <div class="complete-body">
+            <div class="complete">
+              <p class="sr-only" data-live aria-live="polite"></p>
+              <p class="complete-kicker">Chapter complete</p>
+              <h2>Six questions.<br>Said out loud.</h2>
+              <p class="complete-chapter">Nutrition in plants</p>
+              <p class="complete-count">6 of 6 answered</p>
+
+              <ol class="rail" data-rail aria-hidden="true">
+                <li class="is-filled" data-rail-fill>1</li>
+                <li class="is-filled" data-rail-fill>2</li>
+                <li class="is-filled" data-rail-fill>3</li>
+                <li class="is-filled" data-rail-fill>4</li>
+                <li class="is-filled" data-rail-fill>5</li>
+                <li class="is-filled" data-rail-fill>6</li>
+              </ol>
+              <p class="rail-meta">6 complete · 84% of words</p>
+
+              <div class="week-card">
+                <div class="week" role="img" aria-label="This week: Monday, Tuesday, Thursday and Friday practised. Wednesday not practised. Saturday and Sunday rest.">
+                  <div class="day is-on" aria-hidden="true"><span class="day-dot"></span><span class="day-label">M</span></div>
+                  <div class="day is-on" aria-hidden="true"><span class="day-dot"></span><span class="day-label">T</span></div>
+                  <div class="day" aria-hidden="true"><span class="day-dot"></span><span class="day-label">W</span></div>
+                  <div class="day is-on" aria-hidden="true"><span class="day-dot"></span><span class="day-label">T</span></div>
+                  <div class="day is-on is-today" aria-hidden="true"><span class="day-dot"></span><span class="day-label">F</span></div>
+                  <div class="day is-rest" aria-hidden="true"><span class="day-dot"></span><span class="day-label">S</span></div>
+                  <div class="day is-rest" aria-hidden="true"><span class="day-dot"></span><span class="day-label">S</span></div>
+                </div>
+                <div class="week-meta">
+                  <p class="week-days">This week: 4 days</p>
+                  <p class="week-streak"><strong class="streak-count" data-streak-count>3</strong> weeks in a row</p>
+                </div>
+              </div>
+
+              <p class="complete-line">You said all six points in your own words.</p>
+
+              <div class="complete-actions">
+                <button class="btn-primary" type="button" data-action="replay-complete">See my summary</button>
+                <button class="text-link" type="button">Back to home</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </figure>
+  </section>
+
+  <!-- ================= CORRECT ANSWER, 1440 ================= -->
+  <section class="desktop-section" data-scope>
+    <div class="spec-label desktop-cap">
+      <span>Correct answer · desktop</span>
+      <span>1440 × 900</span>
+    </div>
+
+    <div class="spec-tools">
+      <button class="replay" type="button" data-replay aria-controls="correct-desktop">Replay the moment</button>
+      <span class="spec-hint">The same sheet, held to a 760px column at the bottom of the frame.</span>
+    </div>
+
+    <div class="desktop-band">
+      <div class="desktop-frame">
+        <div class="screen" id="correct-desktop" data-demo="correct">
+          <header class="topbar desktop-topbar">
+            <button class="icon-btn" type="button" aria-label="Close">
+              <svg width="20" height="20" aria-hidden="true"><use href="#i-close"/></svg>
+            </button>
+            <span class="topbar-title">Nutrition in plants</span>
+            <span class="desktop-progress">Question 2 of 6 · 2 answered</span>
+            <button class="icon-btn sound-toggle" type="button" aria-label="Sound" aria-pressed="true" title="Sound on" data-sound-toggle>
+              <svg class="sound-on" width="20" height="20" aria-hidden="true"><use href="#i-sound-on"/></svg>
+              <svg class="sound-off" width="20" height="20" aria-hidden="true"><use href="#i-sound-off"/></svg>
+            </button>
+          </header>
+
+          <div class="desktop-stage">
+            <article class="exercise desktop-exercise" aria-labelledby="q2-prompt-desktop">
+              <p class="question-label">Question 02 <em>· Photosynthesis</em></p>
+              <h2 class="prompt" id="q2-prompt-desktop">What does a plant need to make food?</h2>
+              <p class="cue">Say it in one sentence.</p>
+
+              <div class="answer">
+                <p class="answer-label">You said</p>
+                <p class="answer-quote">“Plant make food from sunlight, water and&nbsp;carbon&nbsp;dioxide.”</p>
+                <div class="points" aria-label="Three answer points landed">
+                  <span class="point"><svg width="11" height="11" aria-hidden="true"><use href="#i-check"/></svg>sunlight</span>
+                  <span class="point"><svg width="11" height="11" aria-hidden="true"><use href="#i-check"/></svg>water</span>
+                  <span class="point"><svg width="11" height="11" aria-hidden="true"><use href="#i-check"/></svg>carbon dioxide</span>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <div class="desktop-sheet-wrap">
+            <section class="feedback-sheet desktop-sheet" data-sheet aria-labelledby="verdict-desktop">
+              <p class="sr-only" data-live aria-live="polite"></p>
+              <div class="verdict-row">
+                <svg class="tick" viewBox="0 0 20 20" aria-hidden="true">
+                  <path d="M3.5 10.5l4.2 4.2L16.5 5.5" pathLength="1" data-tick/>
+                </svg>
+                <p class="verdict" id="verdict-desktop">That landed.</p>
+              </div>
+              <p class="sentence">Plants make food from sunlight, water and&nbsp;carbon&nbsp;dioxide.</p>
+              <div class="sheet-actions">
+                <button class="btn-primary" type="button" data-action="replay-correct">Continue</button>
+                <button class="btn-quiet" type="button" data-action="hear">Hear it again</button>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </section>
+
+  <section class="notes" aria-labelledby="notes-title">
+    <h2 id="notes-title">What to watch</h2>
+    <ul>
+      <li><strong>Correct answer.</strong> The sheet rises 12px over 220ms; the 20px tick draws over 260ms. The exercise stays above it. No confetti, no takeover.</li>
+      <li><strong>Chapter complete.</strong> Six rail circles fill to jade 60ms apart, then the streak count settles once. No confetti, no fireworks, no mascot.</li>
+      <li><strong>Sound.</strong> Two notes for an answer, three for a finish. It starts on replay, never on load; the 44px toggle mutes both moments.</li>
+      <li><strong>Reduced motion.</strong> The rise, the tick draw and the rail sequence are skipped. The final state and the sound stay.</li>
+    </ul>
+  </section>
+</main>
+
+<script>
+(() => {
+  "use strict";
+
+  const reduceQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const timers = new WeakMap();
+
+  /* ---------- Web Audio: two cues, no assets, no network ---------- */
+  const Sound = (() => {
+    let context = null;
+    let master = null;
+    let filter = null;
+    let enabled = true;
+    let busyUntil = 0;
+    const active = new Set();
+
+    function ensureContext() {
+      if (context) {
+        if (context.state !== "running") {
+          context.resume().catch(() => {});
+        }
+        return context;
+      }
+
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return null;
+
+      try {
+        context = new AudioContextClass();
+        master = context.createGain();
+        master.gain.value = 0.12;
+
+        filter = context.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.value = 2600;
+        filter.Q.value = 0.5;
+
+        filter.connect(master);
+        master.connect(context.destination);
+
+        if (context.state !== "running") {
+          context.resume().catch(() => {});
+        }
+        return context;
+      } catch (error) {
+        context = null;
+        master = null;
+        filter = null;
+        return null;
+      }
+    }
+
+    function voice(frequency, start, duration) {
+      const oscillator = context.createOscillator();
+      const envelope = context.createGain();
+
+      oscillator.type = "triangle";
+      oscillator.frequency.setValueAtTime(frequency, start);
+
+      envelope.gain.setValueAtTime(0.0001, start);
+      envelope.gain.exponentialRampToValueAtTime(0.28, start + 0.035);
+      envelope.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+
+      oscillator.connect(envelope);
+      envelope.connect(filter);
+
+      const entry = { oscillator, envelope };
+      active.add(entry);
+      oscillator.onended = () => active.delete(entry);
+
+      oscillator.start(start);
+      oscillator.stop(start + duration + 0.03);
+    }
+
+    function stopActive() {
+      if (!context) return;
+      const now = context.currentTime;
+      for (const entry of active) {
+        try {
+          entry.envelope.gain.cancelScheduledValues(now);
+          entry.envelope.gain.setTargetAtTime(0.0001, now, 0.01);
+          entry.oscillator.stop(now + 0.05);
+          entry.envelope.disconnect();
+        } catch (error) {
+          /* The note had already stopped. */
+        }
+      }
+      active.clear();
+    }
+
+    function cue(kind, delay = 0) {
+      if (!enabled) return false;
+      const audio = ensureContext();
+      if (!audio) return false;
+
+      const start = audio.currentTime + 0.02 + delay;
+      if (start < busyUntil) return false;
+      busyUntil = start + (kind === "complete" ? 0.72 : 0.45) + 0.03;
+
+      try {
+        if (kind === "complete") {
+          voice(523.251, start, 0.34);
+          voice(659.255, start + 0.14, 0.36);
+          voice(783.991, start + 0.28, 0.44);
+        } else {
+          voice(523.251, start, 0.30);
+          voice(783.991, start + 0.15, 0.30);
+        }
+        return true;
+      } catch (error) {
+        return false;
+      }
+    }
+
+    function setEnabled(next) {
+      enabled = next;
+      if (!enabled) stopActive();
+      document.querySelectorAll("[data-sound-toggle]").forEach((button) => {
+        button.setAttribute("aria-pressed", String(enabled));
+        button.setAttribute("title", enabled ? "Sound on" : "Sound off");
+      });
+    }
+
+    function state() {
+      return {
+        enabled,
+        context: context ? context.state : "none"
+      };
+    }
+
+    return { cue, setEnabled, state };
+  })();
+
+  /* ---------- small helpers ---------- */
+  function after(root, ms, callback) {
+    const list = timers.get(root) || [];
+    const id = window.setTimeout(callback, ms);
+    list.push(id);
+    timers.set(root, list);
+  }
+
+  function clearTimers(root) {
+    const list = timers.get(root) || [];
+    list.forEach((id) => window.clearTimeout(id));
+    timers.set(root, []);
+  }
+
+  function announce(root, message) {
+    const live = root.querySelector("[data-live]");
+    if (!live) return;
+    live.textContent = "";
+    window.setTimeout(() => {
+      live.textContent = message;
+    }, 40);
+  }
+
+  function replayCorrect(root) {
+    const sheet = root.querySelector("[data-sheet]");
+    const tick = root.querySelector("[data-tick]");
+    if (!sheet || !tick) return;
+
+    sheet.getAnimations().forEach((animation) => animation.cancel());
+    tick.getAnimations().forEach((animation) => animation.cancel());
+    sheet.style.transform = "none";
+    tick.style.strokeDashoffset = "0";
+
+    if (!reduceQuery.matches) {
+      sheet.style.transform = "translateY(12px)";
+      tick.style.strokeDashoffset = "1";
+      void sheet.offsetWidth;
+
+      const rise = sheet.animate(
+        [
+          { transform: "translateY(12px)" },
+          { transform: "translateY(0)" }
+        ],
+        { duration: 220, easing: "cubic-bezier(.22, 1, .36, 1)", fill: "both" }
+      );
+      rise.finished.then(() => {
+        sheet.style.transform = "none";
+        rise.cancel();
+      }).catch(() => {});
+
+      const draw = tick.animate(
+        [
+          { strokeDashoffset: "1" },
+          { strokeDashoffset: "0" }
+        ],
+        { duration: 260, easing: "cubic-bezier(.22, 1, .36, 1)", fill: "both" }
+      );
+      draw.finished.then(() => {
+        tick.style.strokeDashoffset = "0";
+        draw.cancel();
+      }).catch(() => {});
+    }
+
+    announce(root, "Correct answer. That landed. Plants make food from sunlight, water and carbon dioxide.");
+    Sound.cue("correct");
+  }
+
+  function replayComplete(root) {
+    const rail = Array.from(root.querySelectorAll("[data-rail-fill]"));
+    const railList = root.querySelector("[data-rail]");
+    const streak = root.querySelector("[data-streak-count]");
+    if (!rail.length || !railList || !streak) return;
+
+    clearTimers(root);
+    streak.getAnimations().forEach((animation) => animation.cancel());
+    streak.style.transform = "none";
+
+    railList.classList.add("is-resetting");
+    rail.forEach((item) => item.classList.remove("is-filled"));
+    void railList.offsetWidth;
+    railList.classList.remove("is-resetting");
+
+    if (reduceQuery.matches) {
+      rail.forEach((item) => item.classList.add("is-filled"));
+    } else {
+      rail.forEach((item, index) => {
+        after(root, 140 + index * 60, () => item.classList.add("is-filled"));
+      });
+
+      after(root, 650, () => {
+        const settle = streak.animate(
+          [
+            { transform: "scale(1)" },
+            { transform: "scale(1.12)", offset: 0.42 },
+            { transform: "scale(1)" }
+          ],
+          { duration: 260, easing: "ease-in-out" }
+        );
+        settle.finished.then(() => {
+          streak.style.transform = "none";
+        }).catch(() => {});
+      });
+    }
+
+    announce(root, "Chapter complete. Six questions. Said out loud. Six of six answered.");
+    Sound.cue("complete", 0.12);
+  }
+
+  /* ---------- bind the demo ---------- */
+  document.querySelectorAll("[data-sound-toggle]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const next = button.getAttribute("aria-pressed") !== "true";
+      Sound.setEnabled(next);
+    });
+  });
+
+  document.querySelectorAll("[data-replay]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const scope = button.closest("[data-scope]");
+      const root = scope ? scope.querySelector("[data-demo]") : null;
+      if (!root) return;
+      if (root.getAttribute("data-demo") === "complete") {
+        replayComplete(root);
+      } else {
+        replayCorrect(root);
+      }
+    });
+  });
+
+  document.querySelectorAll("[data-action='replay-correct']").forEach((button) => {
+    button.addEventListener("click", () => {
+      const scope = button.closest("[data-scope]");
+      const root = scope ? scope.querySelector("[data-demo='correct']") : null;
+      if (root) replayCorrect(root);
+    });
+  });
+
+  document.querySelectorAll("[data-action='hear']").forEach((button) => {
+    button.addEventListener("click", () => {
+      Sound.cue("correct");
+    });
+  });
+
+  document.querySelectorAll("[data-action='replay-complete']").forEach((button) => {
+    button.addEventListener("click", () => {
+      const scope = button.closest("[data-scope]");
+      const root = scope ? scope.querySelector("[data-demo='complete']") : null;
+      if (root) replayComplete(root);
+    });
+  });
+
+  /* A small read-only handle for the headless check. No UI depends on it. */
+  window.__feedbackDemo = {
+    sound: Sound.state,
+    replayCorrect: (selector) => {
+      const root = document.querySelector(selector);
+      if (root) replayCorrect(root);
+    },
+    replayComplete: (selector) => {
+      const root = document.querySelector(selector);
+      if (root) replayComplete(root);
+    }
+  };
+})();
+</script>
+</body>
+</html>

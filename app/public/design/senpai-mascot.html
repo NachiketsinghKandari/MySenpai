@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Senpai — the MySenpai mic</title>
+<style>
+  :root{
+    --paper:#f6efdf; --paper-deep:#efe5d2; --surface:#fffdf7;
+    --ink:#1c1b18; --ink-soft:#3e3a33; --muted:#5e5a50;
+    --jade:#2f6b4f; --gold:#f2b134; --gold-deep:#7a4e00; --brick:#b3402e;
+    --line:rgba(28,27,24,.14); --focus:rgba(182,74,53,.62);
+    --shadow:0 2px 0 rgba(28,27,24,.08),0 18px 38px -24px rgba(28,27,24,.45);
+    --serif:"Iowan Old Style","Palatino Linotype","Book Antiqua",Palatino,Georgia,serif;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{background:var(--paper)}
+  body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 var(--sans)}
+  .page{max-width:1080px;margin:0 auto;padding:36px clamp(20px,4vw,48px) 64px}
+  .masthead{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;padding-bottom:20px;border-bottom:1px solid var(--line)}
+  .masthead h1{margin:0;font-family:var(--serif);font-size:clamp(30px,4vw,40px);font-weight:700;letter-spacing:-.02em}
+  .masthead p{margin:5px 0 0;max-width:56ch;color:var(--ink-soft)}
+  .meta{margin:0;color:var(--muted);font-size:12.5px;white-space:nowrap}
+  h2{margin:0;font-family:var(--serif);font-size:22px;font-weight:700}
+  .section{padding-top:36px}
+  .section-note{margin:3px 0 0;color:var(--muted);font-size:14px}
+  .demo{display:grid;justify-items:center;padding-top:26px}
+  .hero-mic{width:160px;height:160px;padding:0;display:grid;place-items:center;border:0;border-radius:999px;background:transparent;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .hero-mic:hover{background:rgba(28,27,24,.045)}
+  .hero-mascot{display:block;width:120px;height:120px;transition:transform 220ms cubic-bezier(.22,1,.36,1)}
+  .hero-mic:active .hero-mascot{transform:scale(.97)}
+  .hero-mic:focus-visible{outline:3px solid var(--ink);outline-offset:4px}
+  .hero-label{margin:8px 0 0;font-family:var(--serif);font-size:21px;font-weight:600}
+  .status{min-height:21px;margin:2px 0 0;color:var(--muted);font-size:13px;text-align:center}
+  .choose{margin:22px 0 10px;color:var(--muted);font-size:12.5px;font-weight:700;text-align:center}
+  .choices{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:660px}
+  .choice{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:13px;background:var(--surface);color:var(--ink);font:650 14px/1 var(--sans);cursor:pointer}
+  .choice:hover{background:var(--paper-deep)}
+  .choice[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--surface)}
+  .choice:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+  .turn-row{display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap;margin-top:20px}
+  .turn{min-height:48px;padding:0 20px;border:0;border-radius:13px;background:var(--gold);color:var(--ink);font:700 15px/1 var(--sans);box-shadow:0 3px 0 var(--gold-deep);cursor:pointer}
+  .turn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--gold-deep)}
+  .turn:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+  .turn[aria-busy="true"]{cursor:progress}
+  .hint{margin:0;max-width:44ch;color:var(--muted);font-size:13px}
+  .sheet{list-style:none;display:grid;grid-template-columns:repeat(7,1fr);gap:28px 12px;margin:16px 0 0;padding:28px 20px;border:1px solid var(--line);border-radius:20px;background:var(--surface);box-shadow:var(--shadow)}
+  .sheet li{display:grid;justify-items:center;gap:8px;text-align:center}
+  .sheet svg{display:block;width:72px;height:72px}
+  .sheet-name{font-family:var(--serif);font-size:15px;font-weight:600}
+  .sheet-note{max-width:18ch;color:var(--muted);font-size:12px;line-height:1.35}
+  .sheet .senpai *{animation:none!important}
+  .foot{margin:36px 0 0;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:12px}
+  @media (max-width:900px){.sheet{grid-template-columns:repeat(4,1fr)}}
+  @media (max-width:560px){
+    .page{padding-top:28px}
+    .meta{white-space:normal}
+    .sheet{grid-template-columns:repeat(2,1fr);padding:22px 16px;gap:24px 8px}
+    .sheet li:last-child{grid-column:1/-1}
+    .hero-mic{width:148px;height:148px}
+    .hint{text-align:center}
+  }
+
+  /* The kokeshi is weighted and still: one breath, no bob, no float. */
+  .senpai{display:block;overflow:visible}
+  .mascot-core{transform-box:view-box;transform-origin:60px 117px}
+  .eye-pair{transform-box:fill-box;transform-origin:center;transition:transform 90ms ease}
+  .is-blinking .eye-pair{transform:scaleY(.1)}
+  .collar{transition:opacity 300ms ease}
+  .state-off .collar{opacity:.4}
+  .orbit{transform-box:view-box;transform-origin:60px 40px}
+  .ring-voice{transform-box:view-box;transform-origin:60px 60px}
+  .book-group{transform-box:view-box;transform-origin:60px 90px}
+  .page-mouth{transform-box:fill-box;transform-origin:50% 0}
+  .pencil{transform-box:fill-box;transform-origin:center}
+  .tick{stroke-dasharray:26;stroke-dashoffset:0}
+  .state-idle .mascot-core{animation:breath 4s ease-in-out infinite}
+  .state-idle .book-group{animation:book-rise 4s ease-in-out infinite}
+  .state-idle .lens-glint{animation:lens-sweep 4s ease-in-out infinite}
+  .state-listening .ring-listen{animation:ring-pulse 1.2s ease-in-out infinite alternate}
+  .state-listening .book-group{transform:translateY(1.67px)}
+  .state-checking .orbit{animation:orbit 2.6s linear infinite}
+  .state-grading .pencil{animation:pencil-in .3s ease-out .1s both}
+  .state-grading .tick{animation:draw .4s ease-out .9s both}
+  .state-speaking .page-mouth{animation:page 1.9s ease-in-out infinite}
+  .is-settling .mascot-dip{animation:dip 220ms ease-out}
+  @keyframes breath{0%,100%{transform:scale(1)}50%{transform:scale(1.015)}}
+  @keyframes book-rise{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.67px)}}
+  @keyframes lens-sweep{0%{opacity:0;transform:translate(0,0)}18%{opacity:.9}45%{opacity:.9;transform:translate(6px,3px)}62%,100%{opacity:0;transform:translate(6px,3px)}}
+  @keyframes ring-pulse{from{opacity:.4}to{opacity:.9}}
+  @keyframes orbit{to{transform:rotate(360deg)}}
+  @keyframes pencil-in{from{opacity:0;transform:translateX(4px)}to{opacity:1;transform:translateX(0)}}
+  @keyframes draw{from{stroke-dashoffset:26}to{stroke-dashoffset:0}}
+  @keyframes page{0%,100%{transform:scaleY(.35)}40%,70%{transform:scaleY(1)}}
+  @keyframes dip{0%,100%{transform:translateY(0)}40%{transform:translateY(3.3px)}}
+  @media (prefers-reduced-motion:reduce){
+    .senpai *,.hero-mascot{animation:none!important;transition:none!important}
+    .eye-pair{transform:none!important}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="masthead">
+    <div>
+      <h1>Senpai</h1>
+      <p>A kokeshi teacher in paper and ink. The mic is the mascot: tap once to answer, tap again to stop.</p>
+    </div>
+    <p class="meta">Marigold &amp; Ink · seven mic states</p>
+  </header>
+
+  <main>
+    <section class="demo" id="demo" aria-labelledby="demo-title">
+      <h2 id="demo-title" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">The mic</h2>
+      <button class="hero-mic" id="hero" type="button" aria-label="Senpai, idle. Tap to answer.">
+        <span class="hero-mascot" id="hero-mascot" aria-hidden="true"></span>
+      </button>
+      <p class="hero-label" id="hero-label">Tap to answer</p>
+      <p class="status" id="status" role="status" aria-live="polite">Tap to start. Tap again to stop.</p>
+
+      <p class="choose" id="choose">Choose a state</p>
+      <div class="choices" id="choices" role="group" aria-labelledby="choose"></div>
+
+      <div class="turn-row">
+        <button class="turn" id="turn" type="button">Play the turn</button>
+        <p class="hint">Runs listening, checking, grading, speaking. Nothing moves until you press it.</p>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="sheet-title">
+      <h2 id="sheet-title">Seven states</h2>
+      <p class="section-note">The seven at 72px, as they sit in the mic dock. The large one animates.</p>
+      <ul class="sheet" id="sheet"></ul>
+    </section>
+  </main>
+
+  <p class="foot">Inline SVG, CSS and JS. No external assets. Motion follows your system setting.</p>
+</div>
+
+<script>
+const C = {
+  ink: 'var(--ink)', paper: 'var(--paper)', paperDeep: 'var(--paper-deep)', surface: 'var(--surface)',
+  jade: 'var(--jade)', gold: 'var(--gold)', brick: 'var(--brick)'
+};
+
+const STATES = [
+  { id:'idle', name:'Idle', label:'Tap to answer', note:'Breathes. Blinks every 5–7s.', status:'Tap to start. Tap again to stop.' },
+  { id:'listening', name:'Listening', label:'Listening', note:'Eyes widen. Brick ring pulses.', status:'Recording. Tap again to stop.' },
+  { id:'checking', name:'Checking', label:'Checking your answer…', note:'Pupils up. Dots orbit.', status:'One moment. Reading your words.' },
+  { id:'grading', name:'Grading', label:'Marking what landed', note:'Eyes down. Tick on the book.', status:'A jade tick means the point landed.' },
+  { id:'speaking', name:'Speaking', label:'Senpai is reading', note:'Jade voice ring. Page mouth.', status:'Listen first, then answer out loud.' },
+  { id:'off', name:'Mic off', label:'Mic off', note:'Closed eyes. Collar dims.', status:'Type your answer, or turn the mic on.' },
+  { id:'error', name:'Error', label:'Try again', note:'Tilt. Broken brick ring.', status:'The mic did not catch that. Try again.' }
+];
+
+function base(){
+  return `<g class="seal-base">
+    <rect x="43" y="103" width="34" height="14" rx="3" fill="${C.paperDeep}"/>
+    <path d="M45 112H75V114A3 3 0 0 1 72 117H48A3 3 0 0 1 45 114Z" fill="${C.brick}"/>
+    <rect x="43" y="103" width="34" height="14" rx="3" fill="none" stroke="${C.ink}" stroke-width="2" vector-effect="non-scaling-stroke"/>
+  </g>`;
+}
+
+function body(){
+  return `<path d="M40 66C44 64 76 64 80 66L74 101C73.6 103 72 104 70 104H50C48 104 46.4 103 46 101Z" fill="${C.paperDeep}" stroke="${C.ink}" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
+}
+
+function collar(){
+  return `<g class="collar">
+    <path d="M46 65L60 83L74 65L69 65L60 75L51 65Z" fill="${C.jade}" stroke="${C.ink}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
+    <circle cx="60" cy="79" r="2.5" fill="${C.gold}"/>
+  </g>`;
+}
+
+function hair(){
+  return `<g class="hair">
+    <path d="M31 35C31 20 44 8 60 8C76 8 89 20 89 35C84 29 78 26 71 25C67 24.5 64 23 60 23C56 23 53 24.5 49 25C42 26 36 29 31 35Z" fill="${C.ink}"/>
+    <path d="M30.5 33C29 38 29.5 43 31 47L34 47C32.5 43 32.5 38 34 33Z" fill="${C.ink}"/>
+    <path d="M89.5 33C91 38 90.5 43 89 47L86 47C87.5 43 87.5 38 86 33Z" fill="${C.ink}"/>
+    <path d="M60 9V23" fill="none" stroke="${C.surface}" stroke-width="1.5" vector-effect="non-scaling-stroke" stroke-linecap="round"/>
+  </g>`;
+}
+
+function brows(){
+  return `<g class="brows" fill="none" stroke="${C.ink}" stroke-width="2" stroke-linecap="round">
+    <path d="M39.5 30L47.5 31" vector-effect="non-scaling-stroke"/>
+    <path d="M80.5 30L72.5 31" vector-effect="non-scaling-stroke"/>
+  </g>`;
+}
+
+function eyes(state){
+  if (state === 'off') return `<g class="eye-pair">
+    <path d="M43 45q3.7-2.2 7.4 0" fill="none" stroke="${C.ink}" stroke-width="2" stroke-linecap="round"/>
+    <path d="M69.6 45q3.7-2.2 7.4 0" fill="none" stroke="${C.ink}" stroke-width="2" stroke-linecap="round"/>
+  </g>`;
+  if (state === 'error') return `<g class="eye-pair">
+    <circle cx="46.7" cy="45" r="2.5" fill="${C.ink}"/>
+    <ellipse cx="73.3" cy="45" rx="2.5" ry="1" fill="${C.ink}"/>
+  </g>`;
+  const r = state === 'listening' ? 3.3 : 2.5;
+  const dy = state === 'checking' ? -2 : state === 'grading' ? 2 : 0;
+  return `<g class="eye-pair">
+    <circle cx="46.7" cy="${45 + dy}" r="${r}" fill="${C.ink}"/>
+    <circle cx="73.3" cy="${45 + dy}" r="${r}" fill="${C.ink}"/>
+  </g>`;
+}
+
+function glasses(state){
+  const glint = state === 'idle' ? `<path class="lens-glint" d="M41 38.5L44 35.5" fill="none" stroke="${C.paperDeep}" stroke-width="1.4" vector-effect="non-scaling-stroke" stroke-linecap="round" opacity=".9"/>` : '';
+  return `${glint}<g class="glasses" fill="none" stroke="${C.ink}" stroke-width="2" stroke-linecap="round">
+    <circle cx="46.7" cy="43.3" r="11.7" vector-effect="non-scaling-stroke"/>
+    <circle cx="73.3" cy="43.3" r="11.7" vector-effect="non-scaling-stroke"/>
+    <path d="M58.4 43.3H61.6" vector-effect="non-scaling-stroke"/>
+  </g>`;
+}
+
+function mouth(state){
+  if (state === 'listening') return `<ellipse cx="60" cy="57" rx="2.5" ry="1.6" fill="${C.ink}"/>`;
+  if (state === 'speaking') return `<g class="page-mouth">
+    <path d="M56 55.5H64L66 57.5V60Q60 62.5 56 60Z" fill="${C.paperDeep}" stroke="${C.ink}" stroke-opacity=".4" stroke-width="1" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
+    <path d="M64 55.5L66 57.5H64Z" fill="${C.surface}"/>
+    <path d="M58 58.5H62" fill="none" stroke="${C.ink}" stroke-width=".8" vector-effect="non-scaling-stroke" opacity=".35"/>
+  </g>`;
+  if (state === 'checking' || state === 'off') return `<path d="M56.5 56.5H63.5" fill="none" stroke="${C.ink}" stroke-width="1.5" stroke-linecap="round"/>`;
+  if (state === 'error') return `<path d="M56.5 57.5Q60 55 63.5 57.5" fill="none" stroke="${C.ink}" stroke-width="1.5" stroke-linecap="round"/>`;
+  return `<path d="M56.5 56.5Q60 59 63.5 56.5" fill="none" stroke="${C.ink}" stroke-width="1.5" stroke-linecap="round"/>`;
+}
+
+function book(state, size){
+  const hand = size >= 96 ? `<circle cx="66" cy="87" r="2.2" fill="${C.paper}" stroke="${C.ink}" stroke-width="1.5" vector-effect="non-scaling-stroke"/>` : '';
+  const pencil = state === 'grading' && size >= 96 ? `<g transform="translate(92 76) rotate(-35)"><g class="pencil">
+    <rect x="-8" y="-1.6" width="19" height="3.2" rx="1" fill="${C.gold}"/>
+    <rect x="6" y="-1.6" width="2" height="3.2" fill="${C.paper}"/>
+    <rect x="9" y="-1.6" width="2" height="3.2" rx=".5" fill="${C.paperDeep}"/>
+    <path d="M-8-1.6L-13 0l5 1.6z" fill="${C.paper}"/>
+    <path d="M-13 0l2-0.8v1.6z" fill="${C.ink}"/>
+  </g></g>` : '';
+  const tick = state === 'grading' ? `<path class="tick" d="M72 86l2.6 2.6 5-5.5" fill="none" stroke="${C.jade}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>` : '';
+  return `<g class="book-group">
+    <rect x="66" y="80" width="17" height="13.5" rx="2" fill="${C.surface}" stroke="${C.ink}" stroke-width="2" vector-effect="non-scaling-stroke"/>
+    <path d="M69 81.5V92" fill="none" stroke="${C.ink}" stroke-width="1.2" vector-effect="non-scaling-stroke" opacity=".45"/>
+    <path d="M74 84.5H80M74 87.5H80" fill="none" stroke="${C.ink}" stroke-width="1" vector-effect="non-scaling-stroke" opacity=".3"/>
+    ${hand}${pencil}${tick}
+  </g>`;
+}
+
+function fx(state){
+  if (state === 'listening') return `<ellipse class="ring-listen" cx="60" cy="60" rx="38" ry="55" fill="none" stroke="${C.brick}" stroke-width="2" vector-effect="non-scaling-stroke" opacity=".7"/>`;
+  if (state === 'speaking') return `<ellipse class="ring-voice" cx="60" cy="60" rx="38" ry="55" fill="none" stroke="${C.jade}" stroke-width="1.4" vector-effect="non-scaling-stroke" pathLength="300" stroke-dasharray="78 22" stroke-linecap="round" opacity=".6"/>`;
+  if (state === 'checking') return `<g class="orbit">
+    <circle cx="60" cy="6" r="3" fill="${C.ink}" opacity=".6"/>
+    <circle cx="29" cy="57" r="3" fill="${C.ink}" opacity=".6"/>
+    <circle cx="91" cy="57" r="3" fill="${C.ink}" opacity=".6"/>
+  </g>`;
+  if (state === 'error') return `<ellipse class="ring-error" cx="60" cy="60" rx="38" ry="55" fill="none" stroke="${C.brick}" stroke-width="1.8" vector-effect="non-scaling-stroke" pathLength="300" stroke-dasharray="280 20" transform="rotate(-25 60 60)" opacity=".8"/>`;
+  return '';
+}
+
+function mascot(state, size, decorative){
+  const s = STATES.find(x => x.id === state);
+  const a11y = decorative ? 'aria-hidden="true" focusable="false"' : `role="img" aria-label="Senpai, ${s.name}: ${s.note}"`;
+  const tilt = state === 'error' ? ' transform="rotate(-6 60 117)"' : '';
+  const slash = state === 'off' ? `<path d="M78 114L86 106" fill="none" stroke="${C.brick}" stroke-width="2.8" stroke-linecap="round"/>` : '';
+  return `<svg class="senpai state-${state}" viewBox="0 0 120 120" width="${size}" height="${size}" ${a11y}>
+    ${fx(state)}
+    <g class="mascot-dip">
+      <g class="mascot-core"${tilt}>
+        ${base()}
+        ${body()}
+        ${collar()}
+        <g class="head">
+          <circle cx="60" cy="40" r="32" fill="${C.paperDeep}" stroke="${C.ink}" stroke-width="2" vector-effect="non-scaling-stroke"/>
+          <ellipse cx="60" cy="41" rx="29" ry="29" fill="${C.surface}" stroke="var(--line)" stroke-width="1" vector-effect="non-scaling-stroke"/>
+          ${hair()}
+          ${brows()}
+          ${eyes(state)}
+          ${glasses(state)}
+          ${mouth(state)}
+        </g>
+        ${book(state, size)}
+        ${slash}
+      </g>
+    </g>
+  </svg>`;
+}
+
+const hero = document.getElementById('hero');
+const heroMascot = document.getElementById('hero-mascot');
+const heroLabel = document.getElementById('hero-label');
+const statusLine = document.getElementById('status');
+const choices = document.getElementById('choices');
+const sheet = document.getElementById('sheet');
+const turnBtn = document.getElementById('turn');
+const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+let current = 'idle';
+let turnTimers = [];
+let blinkOn, blinkOff, settleTimer;
+
+sheet.innerHTML = STATES.map(s => `<li>
+  <div>${mascot(s.id, 72, false)}</div>
+  <span class="sheet-name">${s.name}</span>
+  <span class="sheet-note">${s.note}</span>
+</li>`).join('');
+
+choices.innerHTML = STATES.map(s =>
+  `<button class="choice" type="button" data-state="${s.id}" aria-pressed="false">${s.name}</button>`
+).join('');
+
+function stopBlink(){
+  clearTimeout(blinkOn); clearTimeout(blinkOff);
+  heroMascot.classList.remove('is-blinking');
+}
+
+function scheduleBlink(){
+  stopBlink();
+  if (reduce.matches || current !== 'idle' || document.hidden) return;
+  blinkOn = setTimeout(() => {
+    if (current !== 'idle') return;
+    heroMascot.classList.add('is-blinking');
+    blinkOff = setTimeout(() => {
+      heroMascot.classList.remove('is-blinking');
+      scheduleBlink();
+    }, 120);
+  }, 5000 + Math.random() * 2000);
+}
+
+function setHero(id, statusOverride, settle = true){
+  current = id;
+  const s = STATES.find(x => x.id === id);
+  heroMascot.innerHTML = mascot(id, 120, true);
+  heroLabel.textContent = s.label;
+  statusLine.textContent = statusOverride || s.status;
+  hero.setAttribute('aria-label', `Senpai, ${s.name.toLowerCase()}. ${s.label}. Tap to show the next state.`);
+  choices.querySelectorAll('.choice').forEach(b =>
+    b.setAttribute('aria-pressed', String(b.dataset.state === id))
+  );
+  clearTimeout(settleTimer);
+  heroMascot.classList.remove('is-settling');
+  if (settle && !reduce.matches) {
+    void heroMascot.offsetWidth;
+    heroMascot.classList.add('is-settling');
+    settleTimer = setTimeout(() => heroMascot.classList.remove('is-settling'), 240);
+  }
+  scheduleBlink();
+}
+
+function cancelTurn(){
+  turnTimers.forEach(clearTimeout);
+  turnTimers = [];
+  turnBtn.removeAttribute('aria-busy');
+  turnBtn.textContent = 'Play the turn';
+}
+
+function playTurn(){
+  cancelTurn();
+  turnBtn.setAttribute('aria-busy', 'true');
+  turnBtn.textContent = 'Playing…';
+  [['listening',0],['checking',1500],['grading',2900],['speaking',4900]].forEach(([id, at]) => {
+    turnTimers.push(setTimeout(() => setHero(id), at));
+  });
+  turnTimers.push(setTimeout(() => {
+    setHero('idle', 'Turn complete. Senpai is idle. Tap to answer.');
+    cancelTurn();
+  }, 7300));
+}
+
+hero.addEventListener('click', () => {
+  cancelTurn();
+  const i = STATES.findIndex(s => s.id === current);
+  setHero(STATES[(i + 1) % STATES.length].id);
+});
+
+choices.addEventListener('click', event => {
+  const button = event.target.closest('button[data-state]');
+  if (!button) return;
+  cancelTurn();
+  setHero(button.dataset.state);
+});
+
+turnBtn.addEventListener('click', playTurn);
+reduce.addEventListener('change', scheduleBlink);
+document.addEventListener('visibilitychange', scheduleBlink);
+
+setHero('idle', null, false);
+</script>
+</body>
+</html>

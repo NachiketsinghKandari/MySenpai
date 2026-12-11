@@ -48,9 +48,9 @@ These are already decided; the prompts should not reopen them:
   the required words in order. Exact words only: `CO2` does not match `carbon
   dioxide`.
 - The question rail is **numbered**: jade 100%, mustard 50-99%, brick 0-49%.
-- Doubts are **tutor-first**: Tara answers from the current question, model
+- Doubts are **tutor-first**: Senpai answers from the current question, model
   answer, key points, and chapter source. `Send to my teacher` is the gold only
-  when Tara cannot ground the answer. The teacher can pin an anonymized
+  when Senpai cannot ground the answer. The teacher can pin an anonymized
   explanation to the class board.
 - A class is **name, grade, medium, board**. It has no single subject; chapters
   bring their subject through assignments.
@@ -75,9 +75,9 @@ These are already decided; the prompts should not reopen them:
 8. Leave the admin console, chat, payments, parent dashboard, and leaderboard
    out of the pilot.
 
-Coverage: 17 student frames + 12 teacher frames + 7 unique cross-surface
-frames = **36 unique screens**. X-01 and X-03 are the same frames as A1 and A2.
-`screen-map.md` is the checklist. All 36 frames are generated in the shared
+Coverage: 19 student frames + 12 teacher frames + 7 unique cross-surface
+frames = **38 unique screens**. X-01 and X-03 are the same frames as A1 and A2.
+`screen-map.md` is the checklist. All 38 frames are generated in the shared
 Stitch project as of 9 Dec 2026.
 
 The generated frames are references, not production code. The invariants that
@@ -99,12 +99,12 @@ toggle with no separate stop control.
 
 These are deliberately not decided by the packs:
 
-1. The grounding threshold for Tara's in-context answer.
+1. The grounding threshold for Senpai's in-context answer.
 2. Whether `Save this doubt` is a separate control or implied by the page.
 3. What the `Was this helpful?` signal changes.
 4. Whether the report plays the child's audio, and whether it is opt-in.
 5. Stanza-by-stanza poem read-back.
-6. What happens if a teacher answers a doubt Tara already answered.
+6. What happens if a teacher answers a doubt Senpai already answered.
 
 If a generated screen forces one of these, stop and decide it in
 `PRODUCT-BRIEF.md` before building the screen.

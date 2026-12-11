@@ -1,13 +1,13 @@
 # Screen map
 
 Every journey stage, its screen ID, where it lives in the Stitch project, and
-what it must prove. **36 unique frames**: 17 student, 12 teacher, 7 unique
+what it must prove. **38 unique frames**: 19 student, 12 teacher, 7 unique
 cross-surface. X-01 and X-03 are the same frames as A1 and A2.
 
 Project: `https://stitch.google.com/projects/7293747258423088128`
 Design system: `MySenpai — Marigold & Ink`
 
-Status: **Generated** = frame exists in the project. All 36 are generated.
+Status: **Generated** = frame exists in the project. All 38 are generated.
 
 ## Student
 
@@ -28,9 +28,11 @@ Status: **Generated** = frame exists in the project. All 36 are generated.
 | S2 Read and recite | Microphone denied | L6 | Question 3 of 6 — Mic Blocked | Generated | Type is the path, retry is quiet |
 | S3 Completion | Held completion card | L7 | Chapter Complete | Generated | Holds; four jade, two mustard |
 | S4 Report | Session report | E1 | Your Recitation — Session Report | Generated | Words + key points, two blocks |
-| Doubts | Ask in context | D1 | Ask Tara — Bottom Sheet | Generated | Tara answers from the chapter |
+| Doubts | Ask in context | D1 | Ask Senpai — Bottom Sheet | Generated | Senpai answers from the chapter |
 | Doubts | Doubts list | D2 | My Doubts | Generated | Private, grouped, no compose |
-| Doubts | Doubt detail | D3 | Doubt Detail — Answered by Tara | Generated | Who answered; delete is brick |
+| Doubts | Doubt detail | D3 | Doubt Detail — Answered by Senpai | Generated | Who answered; delete is brick |
+| Progress | My progress | P1 | My Progress | Generated | Streak, words, milestone, records |
+| Progress | Class leaderboard | P2 | Class Board | Generated | Top three + participation, no bottom |
 
 ## Teacher
 
@@ -82,7 +84,30 @@ Status: **Generated** = frame exists in the project. All 36 are generated.
 | Teacher T6 Session | 1 | S10 | Yes |
 | Teacher Doubts | 1 | S11 | Yes |
 | Admin, later | 1 | S12 | Yes |
+| Progress | 2 | P1, P2 | Yes |
 | Cross-surface | 9 | X-01 to X-09 (X-01/X-03 reuse A1/A2) | Yes |
+
+## Desktop
+
+Desktop is a second frame for every screen, not a new page: same content, one
+640px column (student) or a rail plus column (teacher), paper filling the frame.
+
+| Set | Count | Status |
+|---|---|---|
+| Mobile | 37 | Generated |
+| Desktop | 38 | Generated; includes Admin, which has no mobile frame |
+| Screens total | 75 | 37 mobile + 38 desktop |
+| Canvas items | 76 | 75 screens + the design system card |
+
+Mobile is 37, not 38: the 38 unique screens include the Admin surface, which is
+desktop-first. Every other screen has both frames (73) plus Admin's one (38).
+
+No stale duplicates were found: the old L3, old R1, and old Class Board were
+replaced in place. The three "Tara" frame names were renamed to Senpai on
+10 Dec 2026 (Ask Senpai — Bottom Sheet, Doubt Detail — Answered by Senpai,
+and the desktop Doubt Detail). No frame title contains "Tara" now. The only
+remaining name asymmetry is intentional: mobile "Ask Senpai — Bottom Sheet"
+opens as "Ask Senpai — Dialog (Desktop)" on a wide screen.
 
 ## Cross-screen invariants
 

@@ -122,6 +122,10 @@ No 24px card, no 8px input, no rounded button at 999px.
 - Primary button: a 3px `#7A4E00` bottom ledge, not a blur. Press moves the
   button down 1px and the ledge to 1px.
 - Every other separation is a 1px `line` hairline or 24px of space.
+- Page ruling: one 1px rule at `rgba(28,27,24,.02)` every 28px, starting 18px
+  from the top, fixed to the viewport, on every screen. It is ink at low alpha,
+  never a new hue. One strength everywhere: no grain, no margin rule, no second
+  ruling value, no clear masks.
 - No inner shadows, no glow, no bevel, no glass, no texture image.
 
 ### 2.7 Buttons
@@ -154,16 +158,20 @@ proximity, not a border per row.
   Chips label answer points only, never filters or categories.
 - Week strip: seven 30px circles, Mon–Sun, 12px/700 letters inside. A lit day is
   jade `#2F6B4F` fill with paper letter; a rest day is a 1px line and muted
-  letter. Marigold is never used here: it is the action, not progress. Label to
-  the right, 12px muted, two lines max: "3 weeks / in a row". This is the streak
-  object; there is no flame, no diya, no leaf.
+  letter. Marigold is never used here: it is the action, not progress.
+- StreakMark: one 16px Lucide `Flame` outline, stroke 2, ink `#1C1B18`, beside a
+  serif count and `weeks in a row`. The flame counts **weeks**, the strip counts
+  **days**; weekends are rest. The flame is never filled, coloured, animated,
+  larger than 20px, or alone. At 0 weeks it is hidden; at 30+ the count reads
+  `30+`. It never appears in the app bar or on L2–L6 while the child is speaking.
+  There is no freeze, repair, countdown, or loss copy.
 
 ### 2.10 Icons
 
-Lucide outline only, 20 or 24px, stroke 2, `currentColor`, one per row. No filled
-brand marks, no duotone, no emoji anywhere including alt text. Identity is a
-monogram in a paper-deep circle, not a photo. Decorative icons are removed, not
-hidden.
+Lucide outline only, 16px for the streak mark, otherwise 20 or 24px, stroke 2,
+`currentColor`, one per row. No filled brand marks, no duotone, no emoji anywhere
+including alt text. Identity is a monogram in a paper-deep circle, not a photo.
+Decorative icons are removed, not hidden.
 
 ### 2.11 Motion
 
@@ -263,30 +271,57 @@ coverage        = 0.6 x word_score + 0.4 x key_score
 - The report and teacher surfaces show the breakdown:
   `Words 7 of 10 · Key points 2 of 3 · 69%`.
 
-### 2.16 The mic button
+### 2.16 The mic control
 
-The mic is one control that toggles itself. There is no separate stop button, no
-stop square beside it, and no "Tap to stop" label that reads as a second action.
-Tapping the orb while it is listening stops the turn; tapping it again starts a
-new one. The glyph changes inside the same 72px orb.
+The mic is one control: an **88px rounded square** (20px radius) with a 34px ink
+microphone. It is a button, not a character. One tap starts listening; the same
+tap stops the turn. There is no separate stop control.
 
-| State | Orb | Glyph | Label |
-|---|---|---|---|
-| Idle | surface `#FFFDF7`, 1.5px ink ring | mic | `Tap to answer` |
-| Listening | brick `#B3402E` fill, live 5-bar waveform inside | stop square | `Listening` |
-| Checking | paper-deep `#EFE5D2`, no ring | ellipsis | `Checking your answer…` |
-| Tara speaking | surface, 2px jade ring | speaker | `Tara is reading` |
-| Mic off | surface, 1.5px brick ring | mic-off | `Mic off`; `Type instead` becomes the quiet action |
-| Error | surface, 2px brick ring | mic | `Try again` |
+| State | Control | Label |
+|---|---|---|
+| Idle | surface fill, 1px line, ink mic, 3px ink ledge at 10% | `Tap to answer` |
+| Listening | brick fill, 20px paper stop square, brick label | `Listening` |
+| Checking | paper-deep, three ink dots, non-interactive | `Checking your answer…` |
+| Mic off | paper-deep, muted mic, 3px brick slash | `Mic off`; `Type instead` stays |
+| Error | 2px brick ring, ink mic | `Try again` |
+| Disabled | 45% opacity, no ledge | `Waiting` |
 
-- The mic is never marigold. It carries its own state colour so a child can tell
-  waiting, recording, checking, and off without reading.
-- The waveform animates only while listening. Reduced motion uses static bars
-  and keeps the text state.
-- The orb is 72px with a 44px minimum target area. The label sits directly under
-  it on the same centre line.
-- The app bar has one 44px sound toggle; it is not a second mic and never
-  controls recording.
+- 88px on mobile, 72px in the desktop dock; never below 56px. The whole button is
+  the target.
+- Press moves the button 2px and drops the ledge to 1px. Reduced motion keeps the
+  final state.
+- Focus is a 2px ink ring at 4px offset. No shake, no bounce, no pulse.
+- The waveform lives in the card status line, never on the button.
+- The mic is never marigold. Gold is the action only.
+
+Reference prototype: `app/public/design/square-mic.html`.
+
+**Senpai is not in the product.** The character has no screen presence for now.
+Its design is archived at `app/public/design/senpai-mascot.html` and
+`docs/design/research/senpai-mascot-spec.md`; do not place it in a frame.
+
+### 2.17 Streak, ordering, and the class board
+
+- **Streak:** the week card shows the StreakMark, the seven-day strip, `This
+  week: N days`, and `My progress`. The flame counts weeks; the strip counts
+  days. The card is one 44px+ target. No gold on the card.
+- **My progress:** a student screen with the streak, words spoken, a
+  chapter-equivalent milestone, a top-half percentile line, and three records.
+  One gold: `Practise today's chapter`. No rank number, no XP, no badges.
+- **Teacher ordering:** inside the existing class roster, a 44px segmented
+  control `By need · Most questions · Most words`. No rank column, no podium,
+  no medals. The first three rows may be 80px with 20px serif names and a jade
+  left edge; rows 4+ stay 56px. The note `Students do not see this list.` sits on
+  the control row.
+- **Class board:** off by default, teacher-enabled. Top three as three cards
+  (1st paper-deep and taller, 2nd/3rd surface), then an alphabetical
+  `Everyone who practised this week` list with 8px jade marks and no counts. No
+  bottom, no zeros, no rank number. Footer: `Your teacher chooses whether the
+  class sees this board.`
+- **Percentile:** top half only, metric and period named, never "keep going",
+  never on home or while reciting.
+- **Never:** a full ranked child list, a bottom-of-class, medals, crowns, a
+  countdown, a freeze, a repair, or a second gold.
 
 ---
 
@@ -306,7 +341,8 @@ get a 240px rail plus one 880px column. Never invent extra pages.
 Style: Marigold & Ink. A child's notebook on a warm desk. Cream paper,
 near-black ink, one marigold action, jade for progress, brick for error.
 Flat paper, hairline rules, generous space. No gradients, no glass, no blur,
-no glow, no blobs, no doodles, no 3D, no texture, no emoji.
+no glow, no decorative blobs or doodles, no 3D, no texture, no emoji. The
+Senpai companion is the one authored blob, and only in the mic/companion role.
 
 Colour, use only these: paper #F6EFDF, paper-deep #EFE5D2, surface #FFFDF7,
 ink #1C1B18, ink-soft #3E3A33, muted #5E5A50, action #F2B134, action-ink
@@ -328,7 +364,7 @@ Rules:
   brick, unasked is paper with a hairline, and the current question keeps a 2px
   jade ring. Show the percentage beside the rail, never inside the circle.
 - The mic is one toggle: idle surface, listening brick with the waveform and a
-  stop glyph inside the same orb, checking paper-deep, Tara speaking jade ring,
+  stop glyph inside the same orb, checking paper-deep, Senpai speaking jade ring,
   off brick hairline, error brick ring. No separate stop control.
 - Ordered-word grading is the child-facing truth: spoken words jade, remaining
   words muted and dashed, the next words underlined, one line "You have 7 of 10
@@ -342,8 +378,10 @@ Rules:
   ipsum, no invented names.
 - Show the states that apply: loading, empty, error, disabled, focus,
   offline. An error says what failed, what survived, and the one action.
-- Do not copy Duolingo: no green, no owl or mascot, no hearts or lives, no
-  XP, no leagues, no leaderboard, no streak freeze, no confetti.
+- Do not copy Duolingo: no green owl, no hearts or lives, no XP or leagues, no
+  ranked child leaderboard, no streak freeze, no confetti. The streak flame is a
+  16px ink glyph, never a character. The teacher may order the roster; the class
+  board is participation-only, alphabetical, and off by default.
 - No diya, no lamp, no leaf, no Daily Leaf. The streak is a seven-day strip
   with weekends as rest.
 - No dashboard, no pricing table, no chat, no parent portal, no admin
@@ -421,7 +459,7 @@ deferred.
 |---|---|---|
 | Doubt capture and doubt list | The brief makes doubts child-private and teacher-visible; no journey owns them | A sheet in S-04, a list under S-01 |
 | Doubt board | Teachers cannot pin an anonymised explanation | Teacher class page, T-09 |
-| Class progress | D5 requires aggregate plus a follow-up queue, not a podium | Teacher studio, T-08 |
+| Class progress | D5 requires aggregate plus a follow-up queue, not a full ranked list | Teacher studio, T-08 |
 | My uploads | A student upload is personal practice; there is nowhere to return to it | Student home secondary section |
 | Subject creation | The content model allows it in the pilot | Inside teacher upload, T-04 |
 | Resume and mic-blocked states | The audit found both broken; neither is a designed state | `RecitePage` states |
@@ -436,7 +474,7 @@ deferred.
 | Chat | `PRODUCT-BRIEF.md`: no free chat channel; doubts are structured |
 | Payments, pricing, school billing | Payer comes later; D3 rejects any purchase surface in a child's route |
 | Parent dashboard | Parent is not a user in the pilot |
-| Student leaderboard | Rejected in D5 and by the audit; teacher-only progress |
+| Ranked child leaderboard | Rejected. The teacher may order the roster; the class board is an opt-in top-three plus participation list, no full rank and no bottom (§2.17). |
 | XP, avatars, seals | D2: XP internal now, avatars deferred |
 | Notification digest | Open question 28; not designed yet |
 | Poem line and stanza editing | `content-model.md`: a later addition |
@@ -658,10 +696,10 @@ Review checklist, run on every generated screen:
 | Use one paper card and one marigold action per screen | Generate a dashboard, a stat-card row, or a settings hub |
 | Name the chapter, the question, and the count | Generate a pricing page, plan comparison, or upgrade banner |
 | Keep the palette roles and one shadow | Generate a chat app, message thread, or inbox |
-| Write real Indian classroom copy | Generate a student-facing leaderboard, podium, or rank list |
+| Write real Indian classroom copy | Generate a full ranked child list, a bottom-of-class, medals, or a rank number. A top-three highlight and a participation list are allowed (§2.17). |
 | Start mobile at 390 × 844 | Generate hearts, lives, XP badges, leagues, or streak freezes |
-| Give each state its own generation | Copy Duolingo's green, owl, mascot, confetti, or button slab |
-| Keep 44px targets and a visible focus ring | Use emoji, gradients, glass, blur, glow, blobs, or doodles |
+| Give each state its own generation | Copy Duolingo's green owl, its flame character, confetti, or button slab. Senpai is the one authored companion. |
+| Keep 44px targets and a visible focus ring | Use emoji, gradients, glass, blur, glow, decorative blobs, or doodles |
 | Show the week strip as information | Add a diya, lamp, leaf, or a Daily Leaf masthead |
 | Use serif for voice and Nunito for controls | Use a novelty display face, all-caps sentences, or tracked eyebrows |
 | Leave space when unsure | Add a second gold button, a badge, or a "just in case" panel |

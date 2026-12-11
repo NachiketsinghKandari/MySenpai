@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The mic is a mic — MySenpai</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@500;600&family=Nunito:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F6EFDF; --paper-deep:#EFE5D2; --surface:#FFFDF7;
+    --ink:#1C1B18; --ink-soft:#3E3A33; --muted:#5E5A50;
+    --line:rgba(28,27,24,.14); --jade:#2F6B4F; --gold:#F2B134;
+    --brick:#B3402E; --brick-deep:#8C2F21; --partial:#C98A00;
+    --serif:"Crimson Pro",Georgia,serif; --sans:"Nunito",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper-deep);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1180px;margin:0 auto;padding:40px 28px 80px}
+  .kicker{font:700 11px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  h1{font:600 44px/1.05 var(--serif);margin:12px 0 10px;letter-spacing:-.4px}
+  .lede{font:500 16px/1.55 var(--sans);color:var(--ink-soft);max-width:62ch;margin:0}
+  .rule{height:1px;background:var(--line);margin:36px 0 28px}
+  h2{font:600 24px/1.2 var(--serif);margin:0 0 6px}
+  .sub{font:500 13px/1.4 var(--sans);color:var(--muted);margin:0 0 20px}
+
+  /* ---------- the mic ---------- */
+  .mic{
+    position:relative; width:88px; height:88px; border-radius:20px;
+    display:grid; place-items:center; border:1px solid var(--line);
+    background:var(--surface); color:var(--ink);
+    box-shadow:0 3px 0 rgba(28,27,24,.10);
+    transition:transform 120ms ease, box-shadow 120ms ease, background 160ms ease, border-color 160ms ease;
+    cursor:pointer; -webkit-tap-highlight-color:transparent;
+  }
+  .mic:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(28,27,24,.10)}
+  .mic:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
+  .mic svg{width:34px;height:34px;display:block}
+  .mic[data-state="listening"]{background:var(--brick);border-color:var(--brick);color:var(--surface);box-shadow:0 3px 0 var(--brick-deep)}
+  .mic[data-state="listening"]:active{box-shadow:0 1px 0 var(--brick-deep)}
+  .mic[data-state="checking"]{background:var(--paper-deep);border-color:var(--line);box-shadow:0 3px 0 rgba(28,27,24,.08)}
+  .mic[data-state="off"]{background:var(--paper-deep);color:var(--muted);box-shadow:0 3px 0 rgba(28,27,24,.08)}
+  .mic[data-state="error"]{border:2px solid var(--brick);box-shadow:0 3px 0 rgba(28,27,24,.08)}
+  .mic[data-state="disabled"]{opacity:.45;box-shadow:none;cursor:not-allowed}
+  .mic[data-state="disabled"]:active{transform:none}
+
+  .stop{width:20px;height:20px;border-radius:3px;background:var(--surface)}
+  .dots{display:flex;gap:6px}
+  .dots i{width:7px;height:7px;border-radius:50%;background:var(--ink);opacity:.35;animation:dot 1.2s infinite}
+  .dots i:nth-child(2){animation-delay:.15s}
+  .dots i:nth-child(3){animation-delay:.3s}
+  @keyframes dot{0%,100%{opacity:.25;transform:translateY(0)}45%{opacity:1;transform:translateY(-2px)}}
+  .slash{position:absolute;inset:0;pointer-events:none}
+
+  .cell{display:flex;flex-direction:column;align-items:center;gap:14px}
+  .cell .name{font:700 11px/1 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);order:-1}
+  .cell .cap{font:600 13px/1.2 var(--sans);color:var(--ink);text-align:center}
+  .grid{display:grid;grid-template-columns:repeat(6,1fr);gap:24px;align-items:start}
+  .grid.small{grid-template-columns:repeat(3,1fr);max-width:420px}
+
+  /* ---------- phone ---------- */
+  .phone{width:390px;background:var(--paper);border:1px solid var(--line);border-radius:26px;overflow:hidden;flex:none}
+  .bar{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;padding:8px 12px 0;min-height:52px;color:var(--ink)}
+  .bar .mid{font:600 13px/1 var(--sans);text-align:center;color:var(--ink-soft)}
+  .bar .ico{width:44px;height:44px;display:grid;place-items:center;border-radius:10px}
+  .bar svg{width:19px;height:19px}
+  .body{padding:8px 20px 0}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:0 2px 8px rgba(28,27,24,.05)}
+  .qmeta{font:600 11px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .q{font:600 24px/1.2 var(--serif);margin:10px 0 8px;letter-spacing:-.2px}
+  .hint{font:500 14px/1.4 var(--sans);color:var(--muted);margin:0}
+  .dock{padding:22px 20px 30px;display:flex;flex-direction:column;align-items:center;gap:10px}
+  .dock .cap{font:600 13px/1.2 var(--sans)}
+  .quiet{font:600 13px/1 var(--sans);color:var(--ink-soft);text-decoration:underline;text-underline-offset:3px;background:none;border:0;padding:10px}
+
+  .rail{display:flex;align-items:center;gap:8px;margin-top:14px}
+  .rail span{width:22px;height:22px;border-radius:50%;font:700 11px/1 var(--sans);display:grid;place-items:center;background:var(--jade);color:var(--surface)}
+  .rail span.partial{background:var(--partial);color:var(--ink)}
+  .rail span.current{background:transparent;color:var(--ink);border:2px solid var(--jade)}
+  .rail span.todo{background:transparent;color:var(--muted);border:1px solid var(--line)}
+
+  .row{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}
+  .note{font:500 13px/1.5 var(--sans);color:var(--muted);max-width:52ch;margin-top:14px}
+  .mascot{display:block}
+  .mascot svg{display:block;width:100%;height:auto}
+  .tag{font:700 10px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+  .spec{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 28px;font:500 14px/1.5 var(--sans);color:var(--ink-soft)}
+  .spec b{color:var(--ink)}
+  @media (max-width:900px){.grid{grid-template-columns:repeat(3,1fr)}.wrap{padding:28px 18px 64px}h1{font-size:34px}}
+  @media (prefers-reduced-motion:reduce){.dots i{animation:none;opacity:.6}.mic{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="kicker">Recitation control · revision</p>
+  <h1>The mic is a mic.</h1>
+  <p class="lede">The control is a big rounded square with a microphone in it. Nothing about the turn changes: one tap to speak, one tap to stop, no second control. There is no character in the dock.</p>
+
+  <div class="rule"></div>
+
+  <h2>Six states, 88px</h2>
+  <p class="sub">The size stays what the orb was. The shape is squared so it reads as a button, not a face.</p>
+  <div class="grid">
+    <div class="cell">
+      <span class="name">Tap to answer</span>
+      <button class="mic" data-state="idle" aria-label="Tap to answer">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+      </button>
+      <span class="cap">Tap to answer</span>
+    </div>
+    <div class="cell">
+      <span class="name">Listening</span>
+      <button class="mic" data-state="listening" aria-label="Listening, tap to stop" aria-pressed="true">
+        <span class="stop" aria-hidden="true"></span>
+      </button>
+      <span class="cap" style="color:var(--brick)">Listening</span>
+    </div>
+    <div class="cell">
+      <span class="name">Checking</span>
+      <button class="mic" data-state="checking" aria-label="Checking your answer" disabled>
+        <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      </button>
+      <span class="cap">Checking…</span>
+    </div>
+    <div class="cell">
+      <span class="name">Mic off</span>
+      <button class="mic" data-state="off" aria-label="Microphone off, type instead">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+        <svg class="slash" viewBox="0 0 88 88" aria-hidden="true"><line x1="20" y1="68" x2="68" y2="20" stroke="var(--brick)" stroke-width="3" stroke-linecap="round"/></svg>
+      </button>
+      <span class="cap">Mic off</span>
+    </div>
+    <div class="cell">
+      <span class="name">Error</span>
+      <button class="mic" data-state="error" aria-label="Try again">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+      </button>
+      <span class="cap">Try again</span>
+    </div>
+    <div class="cell">
+      <span class="name">Disabled</span>
+      <button class="mic" data-state="disabled" aria-label="Not available yet" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+      </button>
+      <span class="cap">Waiting</span>
+    </div>
+  </div>
+
+  <div class="rule"></div>
+
+  <h2>In the dock</h2>
+  <p class="sub">One control, one label, one quiet way out. The waveform lives in the card status line, not on the button.</p>
+  <div class="row">
+    <div class="phone">
+      <div class="bar">
+        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></span>
+        <span class="mid">Nutrition in plants</span>
+        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></span>
+      </div>
+      <div class="body">
+        <div class="card">
+          <p class="qmeta">Question 3 of 6</p>
+          <h3 class="q">What is chlorophyll?</h3>
+          <p class="hint">Answer in one or two sentences.</p>
+          <div class="rail" role="img" aria-label="Questions 1 and 2 complete, question 3 current, 3 unasked">
+            <span>1</span><span>2</span><span class="current">3</span><span class="todo">4</span><span class="todo">5</span><span class="todo">6</span>
+          </div>
+        </div>
+      </div>
+      <div class="dock">
+        <button class="mic" data-state="idle" aria-label="Tap to answer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+        </button>
+        <span class="cap">Tap to answer</span>
+        <button class="quiet">Type instead</button>
+      </div>
+    </div>
+
+    <div class="phone">
+      <div class="bar">
+        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></span>
+        <span class="mid">Nutrition in plants</span>
+        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></span>
+      </div>
+      <div class="body">
+        <div class="card">
+          <p class="qmeta">Question 3 of 6</p>
+          <h3 class="q">What is chlorophyll?</h3>
+          <p class="hint">Answer in one or two sentences.</p>
+          <div class="rail" role="img" aria-label="Questions 1 and 2 complete, question 3 current and listening">
+            <span>1</span><span>2</span><span class="current" style="border-color:var(--brick);color:var(--brick)">3</span><span class="todo">4</span><span class="todo">5</span><span class="todo">6</span>
+          </div>
+        </div>
+      </div>
+      <div class="dock">
+        <button class="mic" data-state="listening" aria-label="Listening, tap to stop" aria-pressed="true">
+          <span class="stop" aria-hidden="true"></span>
+        </button>
+        <span class="cap" style="color:var(--brick)">Listening</span>
+        <button class="quiet">Type instead</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="rule"></div>
+
+  <div class="rule"></div>
+
+  <h2>Spec, in one place</h2>
+  <div class="spec">
+    <p><b>Size.</b> 88px, radius 20px. 72px in the desktop dock. Never below 56px; the target is the whole button.</p>
+    <p><b>Idle.</b> Surface fill, 1px line, ink mic, 3px ink ledge at 10%. Press doubles as the bottom.</p>
+    <p><b>Listening.</b> Brick fill, paper stop square, brick label. Same button, tapped again.</p>
+    <p><b>Checking.</b> Paper-deep, three ink dots, non-interactive. No spinner.</p>
+    <p><b>Mic off.</b> Paper-deep, muted mic, 3px brick slash. "Type instead" stays.</p>
+    <p><b>Error.</b> 2px brick ring, ink mic, "Try again". Never shakes.</p>
+    <p><b>Senpai.</b> Not in the product for now. The design is archived at <code>app/public/design/senpai-mascot.html</code> and <code>docs/design/research/senpai-mascot-spec.md</code>.</p>
+    <p><b>Motion.</b> 120ms press, 160ms fill. Reduced motion leaves the final frame.</p>
+  </div>
+</div>
+</body>
+</html>
