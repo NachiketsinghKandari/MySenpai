@@ -1,0 +1,85 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DARP520E2880KYW84510",
+    "name": "Leaderboard",
+    "rank": 32,
+    "tier": 2,
+    "parent": null
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-learning-path-screen-displaying-unit-progress-and-nodes-c50aab73.webp",
+      "present": true,
+      "name": "Learning path screen displaying unit progress and nodes along a journey path.",
+      "alt": "Learning path screen displaying unit progress and nodes along a journey path.",
+      "screenId": "01M4Z2PGFV4BN3DCV50BTS73D1",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppa2ej1r7gr6p19vc2-sm-74aa7b99.webp",
+      "sourceFile": "ppa2ej1r7gr6p19vc2-sm-74aa7b99.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-leaderboard-unlock-prompt-with-placeholder-ranking-rows-93990923.webp",
+      "present": true,
+      "name": "Leaderboard unlock prompt with placeholder ranking rows and a requirement message.",
+      "alt": "Leaderboard unlock prompt with placeholder ranking rows and a requirement message.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP5J",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppdb2vnypbyxgrd2g5-sm-909d22a3.webp",
+      "sourceFile": "ppdb2vnypbyxgrd2g5-sm-909d22a3.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-weekly-leaderboard-results-list-showing-user-rank-and-a-b43b0060.webp",
+      "present": true,
+      "name": "Weekly leaderboard results list showing user rank and a continue button.",
+      "alt": "Weekly leaderboard results list showing user rank and a continue button.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP5K",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppmaxy29a1zf3rm6hm-sm-ce1708eb.webp",
+      "sourceFile": "ppmaxy29a1zf3rm6hm-sm-ce1708eb.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-silver-league-promotion-screen-with-a-shining-trophy-il-23a4b8e9.webp",
+      "present": true,
+      "name": "Silver League promotion screen with a shining trophy illustration and continue button.",
+      "alt": "Silver League promotion screen with a shining trophy illustration and continue button.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP5M",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppq2sdev77v2ag1wxh-sm-368f3815.webp",
+      "sourceFile": "ppq2sdev77v2ag1wxh-sm-368f3815.webp"
+    },
+    {
+      "order": 5,
+      "file": "05-sapphire-league-ranking-list-showing-promotion-zone-par-4f090e5f.webp",
+      "present": true,
+      "name": "Sapphire League ranking list showing promotion zone, participant scores, and user highlighted.",
+      "alt": "Sapphire League ranking list showing promotion zone, participant scores, and user highlighted.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP5N",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppwa32va1prd9jhnzt-sm-e6fc0fe8.webp",
+      "sourceFile": "ppwa32va1prd9jhnzt-sm-e6fc0fe8.webp"
+    },
+    {
+      "order": 6,
+      "file": "06-top-rankings-of-the-sapphire-league-showing-podium-badg-79071c36.webp",
+      "present": true,
+      "name": "Top rankings of the Sapphire League showing podium badges and player XP scores.",
+      "alt": "Top rankings of the Sapphire League showing podium badges and player XP scores.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP5P",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppdysyzqs6m35yezbs-sm-4d626cf9.webp",
+      "sourceFile": "ppdysyzqs6m35yezbs-sm-4d626cf9.webp"
+    }
+  ]
+}

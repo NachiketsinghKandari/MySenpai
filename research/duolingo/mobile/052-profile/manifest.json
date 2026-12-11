@@ -1,0 +1,109 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DARP520E2880KYW84513",
+    "name": "Profile",
+    "rank": 52,
+    "tier": 2,
+    "parent": null
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-learning-path-screen-displaying-unit-progress-and-nodes-c50aab73.webp",
+      "present": true,
+      "name": "Learning path screen displaying unit progress and nodes along a journey path.",
+      "alt": "Learning path screen displaying unit progress and nodes along a journey path.",
+      "screenId": "01M4Z2PGFV4BN3DCV50BTS73D1",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppa2ej1r7gr6p19vc2-sm-74aa7b99.webp",
+      "sourceFile": "ppa2ej1r7gr6p19vc2-sm-74aa7b99.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-learning-path-view-with-a-bottom-action-menu-showing-pr-2f791e23.webp",
+      "present": true,
+      "name": "Learning path view with a bottom action menu showing profile, video call, and practice options.",
+      "alt": "Learning path view with a bottom action menu showing profile, video call, and practice options.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK5A",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppydm626y9bjh5hz7s-sm-1925e442.webp",
+      "sourceFile": "ppydm626y9bjh5hz7s-sm-1925e442.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-user-profile-screen-with-a-modal-prompt-encouraging-the-b576c2e9.webp",
+      "present": true,
+      "name": "User profile screen with a modal prompt encouraging the user to create their avatar.",
+      "alt": "User profile screen with a modal prompt encouraging the user to create their avatar.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK5B",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppxt0ae3bra89yxjap-sm-86969bcf.webp",
+      "sourceFile": "ppxt0ae3bra89yxjap-sm-86969bcf.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-incomplete-profile-view-showing-a-banner-prompt-to-fini-b72d73c8.webp",
+      "present": true,
+      "name": "Incomplete profile view showing a banner prompt to finish setup and initial learning statistics.",
+      "alt": "Incomplete profile view showing a banner prompt to finish setup and initial learning statistics.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK5C",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pptyyb68m86w4pmeav-sm-56e4e480.webp",
+      "sourceFile": "pptyyb68m86w4pmeav-sm-56e4e480.webp"
+    },
+    {
+      "order": 5,
+      "file": "05-profile-screen-showing-overview-stats-friend-streaks-pl-90d3f500.webp",
+      "present": true,
+      "name": "Profile screen showing overview stats, friend streaks placeholders, badges, and achievements.",
+      "alt": "Profile screen showing overview stats, friend streaks placeholders, badges, and achievements.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK5D",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppqk26m3qrx4phm5wb-sm-58378eca.webp",
+      "sourceFile": "ppqk26m3qrx4phm5wb-sm-58378eca.webp"
+    },
+    {
+      "order": 6,
+      "file": "06-profile-header-of-an-active-user-displaying-avatar-stat-1cc242f6.webp",
+      "present": true,
+      "name": "Profile header of an active user displaying avatar, stats overview, and active friend streaks.",
+      "alt": "Profile header of an active user displaying avatar, stats overview, and active friend streaks.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK5E",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppfndrya7hqw59fgmr-sm-229a1582.webp",
+      "sourceFile": "ppfndrya7hqw59fgmr-sm-229a1582.webp"
+    },
+    {
+      "order": 7,
+      "file": "07-profile-stats-list-showing-friend-streaks-empty-family-72951054.webp",
+      "present": true,
+      "name": "Profile stats list showing friend streaks, empty family slot, monthly badges, and achievements.",
+      "alt": "Profile stats list showing friend streaks, empty family slot, monthly badges, and achievements.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK5F",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp9rzbrpkr6ck9502f-sm-fb955af6.webp",
+      "sourceFile": "pp9rzbrpkr6ck9502f-sm-fb955af6.webp"
+    },
+    {
+      "order": 8,
+      "file": "08-profile-achievements-section-showing-friend-streaks-fam-c852193e.webp",
+      "present": true,
+      "name": "Profile achievements section showing friend streaks, family plan members, badges, and milestones.",
+      "alt": "Profile achievements section showing friend streaks, family plan members, badges, and milestones.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK5G",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp36yynec8e30bdcfb-sm-acbe5586.webp",
+      "sourceFile": "pp36yynec8e30bdcfb-sm-acbe5586.webp"
+    }
+  ]
+}

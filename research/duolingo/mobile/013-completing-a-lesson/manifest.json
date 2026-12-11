@@ -1,0 +1,169 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DY1097AEBM6Q4D8TPQZA",
+    "name": "Completing a lesson",
+    "rank": 13,
+    "tier": 1,
+    "parent": "Starting a lesson"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-animated-celebratory-screen-showing-a-perfect-answer-wi-71b26fb8.webp",
+      "present": true,
+      "name": "Animated celebratory screen showing a perfect answer with celebratory graphics.",
+      "alt": "Animated celebratory screen showing a perfect answer with celebratory graphics.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRMT",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp3ctt8ezcwnqsa5ea-sm-dfa0da57.webp",
+      "sourceFile": "pp3ctt8ezcwnqsa5ea-sm-dfa0da57.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-lesson-summary-with-stats-for-xp-accuracy-and-time-topp-df36bc2a.webp",
+      "present": true,
+      "name": "Lesson summary with stats for XP, accuracy, and time, topped with a muscular owl mascot.",
+      "alt": "Lesson summary with stats for XP, accuracy, and time, topped with a muscular owl mascot.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRN4",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppc7na08z98ep07ps0-sm-56847797.webp",
+      "sourceFile": "ppc7na08z98ep07ps0-sm-56847797.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-score-unlock-celebration-screen-showing-french-language-8b553b8f.webp",
+      "present": true,
+      "name": "Score unlock celebration screen showing French language score milestone and owl illustration.",
+      "alt": "Score unlock celebration screen showing French language score milestone and owl illustration.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRN5",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp0zfv2qb4g5s9d406-sm-aa950dd6.webp",
+      "sourceFile": "pp0zfv2qb4g5s9d406-sm-aa950dd6.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-reward-screen-presenting-a-chest-full-of-gems-with-an-a-89e83d52.webp",
+      "present": true,
+      "name": "Reward screen presenting a chest full of gems with an action button to continue.",
+      "alt": "Reward screen presenting a chest full of gems with an action button to continue.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRN6",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppdxfkzef9ajn12h9j-sm-c1d93c3d.webp",
+      "sourceFile": "ppdxfkzef9ajn12h9j-sm-c1d93c3d.webp"
+    },
+    {
+      "order": 5,
+      "file": "05-streak-celebration-screen-highlighting-a-5-day-streak-m-c867a82d.webp",
+      "present": true,
+      "name": "Streak celebration screen highlighting a 5-day streak milestone with a weekday checklist.",
+      "alt": "Streak celebration screen highlighting a 5-day streak milestone with a weekday checklist.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRN7",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppzsx4t0s1gg5k0z8m-sm-e1fc4ac6.webp",
+      "sourceFile": "ppzsx4t0s1gg5k0z8m-sm-e1fc4ac6.webp"
+    },
+    {
+      "order": 6,
+      "file": "06-milestone-screen-displaying-a-6-day-streak-with-an-enco-50caeea1.webp",
+      "present": true,
+      "name": "Milestone screen displaying a 6-day streak with an encouraging speech bubble from the mascot.",
+      "alt": "Milestone screen displaying a 6-day streak with an encouraging speech bubble from the mascot.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRN8",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppmhepzv2fda2wrajz-sm-c85aded6.webp",
+      "sourceFile": "ppmhepzv2fda2wrajz-sm-c85aded6.webp"
+    },
+    {
+      "order": 7,
+      "file": "07-motivation-screen-showing-the-mascot-waving-next-to-a-7-a52d564c.webp",
+      "present": true,
+      "name": "Motivation screen showing the mascot waving next to a 7-day calendar icon.",
+      "alt": "Motivation screen showing the mascot waving next to a 7-day calendar icon.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRN9",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppv6v9k5jmcn8wbmbp-sm-a7c07909.webp",
+      "sourceFile": "ppv6v9k5jmcn8wbmbp-sm-a7c07909.webp"
+    },
+    {
+      "order": 8,
+      "file": "08-widget-unlock-screen-displaying-a-carousel-of-widget-st-7d1fee15.webp",
+      "present": true,
+      "name": "Widget unlock screen displaying a carousel of widget styles unlocked through streaks.",
+      "alt": "Widget unlock screen displaying a carousel of widget styles unlocked through streaks.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRNA",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppwq7qnx5pq07989ng-sm-d8215b42.webp",
+      "sourceFile": "ppwq7qnx5pq07989ng-sm-d8215b42.webp"
+    },
+    {
+      "order": 9,
+      "file": "09-friend-streak-celebration-screen-showing-user-avatars-l-7a26877b.webp",
+      "present": true,
+      "name": "Friend streak celebration screen showing user avatars linked together.",
+      "alt": "Friend streak celebration screen showing user avatars linked together.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRNB",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppyeedhq28s1tcn6kb-sm-6cc9032e.webp",
+      "sourceFile": "ppyeedhq28s1tcn6kb-sm-6cc9032e.webp"
+    },
+    {
+      "order": 10,
+      "file": "10-friends-quest-progress-screen-with-avatars-an-animated-b0d05349.webp",
+      "present": true,
+      "name": "Friends Quest progress screen with avatars, an animated character incubator, and an XP boost option.",
+      "alt": "Friends Quest progress screen with avatars, an animated character incubator, and an XP boost option.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRNC",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp1a2caszvtycb1s24-sm-3b612110.webp",
+      "sourceFile": "pp1a2caszvtycb1s24-sm-3b612110.webp"
+    },
+    {
+      "order": 11,
+      "file": "11-daily-quest-point-rewards-and-progress-list-with-unlock-0af66347.webp",
+      "present": true,
+      "name": "Daily quest point rewards and progress list with unlockable reward chests.",
+      "alt": "Daily quest point rewards and progress list with unlockable reward chests.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRND",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp3yv4ybzqaj9g9c8m-sm-c1e2da09.webp",
+      "sourceFile": "pp3yv4ybzqaj9g9c8m-sm-c1e2da09.webp"
+    },
+    {
+      "order": 12,
+      "file": "12-weekly-league-leaderboard-showing-rank-and-promotion-zo-14da4808.webp",
+      "present": true,
+      "name": "Weekly league leaderboard showing rank and promotion zone.",
+      "alt": "Weekly league leaderboard showing rank and promotion zone.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRNE",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppzcmp1zw6ys4wkt1r-sm-a438817a.webp",
+      "sourceFile": "ppzcmp1zw6ys4wkt1r-sm-a438817a.webp"
+    },
+    {
+      "order": 13,
+      "file": "13-main-learning-path-map-displaying-completed-and-upcomin-a12c5d94.webp",
+      "present": true,
+      "name": "Main learning path map displaying completed and upcoming language units.",
+      "alt": "Main learning path map displaying completed and upcoming language units.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRNF",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pptasxk74ctf1595ze-sm-7b98dcc1.webp",
+      "sourceFile": "pptasxk74ctf1595ze-sm-7b98dcc1.webp"
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DARP520E2880KYW8452H",
+    "name": "Achievements",
+    "rank": 55,
+    "tier": 2,
+    "parent": "Profile"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-profile-achievements-section-showing-friend-streaks-fam-c852193e.webp",
+      "present": true,
+      "name": "Profile achievements section showing friend streaks, family plan members, badges, and milestones.",
+      "alt": "Profile achievements section showing friend streaks, family plan members, badges, and milestones.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK5G",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp36yynec8e30bdcfb-sm-acbe5586.webp",
+      "sourceFile": "pp36yynec8e30bdcfb-sm-acbe5586.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-achievements-screen-showing-personal-records-cards-and-7e9c8b23.webp",
+      "present": true,
+      "name": "Achievements screen showing personal records cards and locked awards.",
+      "alt": "Achievements screen showing personal records cards and locked awards.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK6K",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppb51ahbcze6eynz6k-sm-08bbc3ae.webp",
+      "sourceFile": "ppb51ahbcze6eynz6k-sm-08bbc3ae.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-achievements-list-displaying-personal-stats-cards-and-c-0919a1f4.webp",
+      "present": true,
+      "name": "Achievements list displaying personal stats cards and colorful award badges.",
+      "alt": "Achievements list displaying personal stats cards and colorful award badges.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK6M",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppw927bnr8gra6s5kb-sm-8bc4c274.webp",
+      "sourceFile": "ppw927bnr8gra6s5kb-sm-8bc4c274.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-grid-of-unlocked-character-achievement-badges-with-leve-1ae2c015.webp",
+      "present": true,
+      "name": "Grid of unlocked character achievement badges with level counts.",
+      "alt": "Grid of unlocked character achievement badges with level counts.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK6N",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppx15ap2tk56x3smnc-sm-b371fdae.webp",
+      "sourceFile": "ppx15ap2tk56x3smnc-sm-b371fdae.webp"
+    }
+  ]
+}

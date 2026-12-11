@@ -1,0 +1,61 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DY1097AEBM6Q4D8TPR02",
+    "name": "Giving feedback",
+    "rank": 25,
+    "tier": 1,
+    "parent": "Explain my answer"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-grammar-and-answer-explanation-card-in-a-language-lesso-78adf74a.webp",
+      "present": true,
+      "name": "Grammar and answer explanation card in a language lesson.",
+      "alt": "Grammar and answer explanation card in a language lesson.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRMW",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppaecv1c73hqh13dnf-sm-cf938708.webp",
+      "sourceFile": "ppaecv1c73hqh13dnf-sm-cf938708.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-feedback-options-bottom-sheet-for-reporting-issues-with-ff4d1e04.webp",
+      "present": true,
+      "name": "Feedback options bottom sheet for reporting issues with an explanation.",
+      "alt": "Feedback options bottom sheet for reporting issues with an explanation.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRMX",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp5dswy6hd2p0w8b3w-sm-5740aec5.webp",
+      "sourceFile": "pp5dswy6hd2p0w8b3w-sm-5740aec5.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-feedback-bottom-sheet-with-a-selected-option-highlighte-4ff77216.webp",
+      "present": true,
+      "name": "Feedback bottom sheet with a selected option highlighted.",
+      "alt": "Feedback bottom sheet with a selected option highlighted.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRMY",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pptg4ygccc55nyh1h1-sm-677ad150.webp",
+      "sourceFile": "pptg4ygccc55nyh1h1-sm-677ad150.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-grammar-answer-explanation-screen-with-lesson-continuat-47fe1e95.webp",
+      "present": true,
+      "name": "Grammar answer explanation screen with lesson continuation button.",
+      "alt": "Grammar answer explanation screen with lesson continuation button.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRMZ",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pprasvgyzxy6e6cpy8-sm-272a090e.webp",
+      "sourceFile": "pprasvgyzxy6e6cpy8-sm-272a090e.webp"
+    }
+  ]
+}
