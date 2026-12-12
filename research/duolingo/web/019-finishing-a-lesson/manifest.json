@@ -1,0 +1,85 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M90EFNN52YHH54BMSKF0W9B2",
+    "name": "Finishing a lesson",
+    "rank": 19,
+    "tier": 1,
+    "parent": null
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-dialogue-completion-quiz-screen-with-answer-choices-and-1ac542b0.webp",
+      "present": true,
+      "name": "Dialogue completion quiz screen with answer choices and top progress indicator.",
+      "alt": "Dialogue completion quiz screen with answer choices and top progress indicator.",
+      "screenId": "01M90EDS35P2C5HRWMP7EZZM9C",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-l-chat-sm-8c7e9670.webp",
+      "sourceFile": "pixlpin-2026-12-04-l-chat-sm-8c7e9670.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-dialogue-completion-question-with-one-answer-selected-a-1d732242.webp",
+      "present": true,
+      "name": "Dialogue completion question with one answer selected and an active check button.",
+      "alt": "Dialogue completion question with one answer selected and an active check button.",
+      "screenId": "01M90EDS35P2C5HRWMP7EZZM9D",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-l-chat-picked-sm-b511d917.webp",
+      "sourceFile": "pixlpin-2026-12-04-l-chat-picked-sm-b511d917.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-lesson-review-transition-screen-showing-an-owl-mascot-p-47047526.webp",
+      "present": true,
+      "name": "Lesson review transition screen showing an owl mascot prompting to revisit missed exercises.",
+      "alt": "Lesson review transition screen showing an owl mascot prompting to revisit missed exercises.",
+      "screenId": "01M90EDS35P2C5HRWMP7EZZM9E",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-l-review-missed-sm-5734c661.webp",
+      "sourceFile": "pixlpin-2026-12-04-l-review-missed-sm-5734c661.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-lesson-complete-summary-screen-displaying-total-xp-earn-c61b81e8.webp",
+      "present": true,
+      "name": "Lesson complete summary screen displaying total XP earned, accuracy score, and celebration mascot.",
+      "alt": "Lesson complete summary screen displaying total XP earned, accuracy score, and celebration mascot.",
+      "screenId": "01M90EDSMS4KVTDB42GZBX1RNS",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-l-combo-sm-d8bb3881.webp",
+      "sourceFile": "pixlpin-2026-12-04-l-combo-sm-d8bb3881.webp"
+    },
+    {
+      "order": 5,
+      "file": "05-streak-challenge-prompt-showing-a-weekly-tracker-with-a-af4f086b.webp",
+      "present": true,
+      "name": "Streak challenge prompt showing a weekly tracker with an owl campfire illustration and a continue button.",
+      "alt": "Streak challenge prompt showing a weekly tracker with an owl campfire illustration and a continue button.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VW4",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-l-streak2-sm-e60372fe.webp",
+      "sourceFile": "pixlpin-2026-12-04-l-streak2-sm-e60372fe.webp"
+    },
+    {
+      "order": 6,
+      "file": "06-promotional-screen-for-super-duolingo-practice-sessions-0bbe754c.webp",
+      "present": true,
+      "name": "Promotional screen for Super Duolingo practice sessions with an owl target illustration and action buttons.",
+      "alt": "Promotional screen for Super Duolingo practice sessions with an owl target illustration and action buttons.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VWA",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-l-super-ad-sm-2e8757fb.webp",
+      "sourceFile": "pixlpin-2026-12-04-l-super-ad-sm-2e8757fb.webp"
+    }
+  ]
+}

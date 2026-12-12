@@ -1,0 +1,49 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DY1097AEBM6Q4D8TPQZ7",
+    "name": "Explain my answer",
+    "rank": 24,
+    "tier": 1,
+    "parent": "Starting a lesson"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-correct-answer-sheet-displaying-the-meaning-and-an-opti-a89b2c80.webp",
+      "present": true,
+      "name": "Correct answer sheet displaying the meaning and an option to explain the answer.",
+      "alt": "Correct answer sheet displaying the meaning and an option to explain the answer.",
+      "screenId": "01M4Z2PGFV4BN3DCV50BTS73DP",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppdh3hhwk9cmk9nje0-sm-43b3857c.webp",
+      "sourceFile": "ppdh3hhwk9cmk9nje0-sm-43b3857c.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-subscription-promotion-for-duolingo-max-with-an-illustr-8dd8d80d.webp",
+      "present": true,
+      "name": "Subscription promotion for Duolingo Max with an illustration of an owl in the dark.",
+      "alt": "Subscription promotion for Duolingo Max with an illustration of an owl in the dark.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRMV",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppcm8p3a4e3ytc29qd-sm-de88a71d.webp",
+      "sourceFile": "ppcm8p3a4e3ytc29qd-sm-de88a71d.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-grammar-and-answer-explanation-card-in-a-language-lesso-78adf74a.webp",
+      "present": true,
+      "name": "Grammar and answer explanation card in a language lesson.",
+      "alt": "Grammar and answer explanation card in a language lesson.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRMW",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppaecv1c73hqh13dnf-sm-cf938708.webp",
+      "sourceFile": "ppaecv1c73hqh13dnf-sm-cf938708.webp"
+    }
+  ]
+}

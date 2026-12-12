@@ -1,0 +1,169 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DARP520E2880KYW8451P",
+    "name": "Completing a video call lesson",
+    "rank": 17,
+    "tier": 1,
+    "parent": "Home"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-course-map-displaying-green-lesson-nodes-with-mascot-il-8adf7ea3.webp",
+      "present": true,
+      "name": "Course map displaying green lesson nodes with mascot illustration and unit header.",
+      "alt": "Course map displaying green lesson nodes with mascot illustration and unit header.",
+      "screenId": "01M4Z2PGFV4BN3DCV50BTS73D3",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppxw3xx1ttjgtfasd8-sm-9dbe1c78.webp",
+      "sourceFile": "ppxw3xx1ttjgtfasd8-sm-9dbe1c78.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-learning-path-overview-with-an-active-video-call-lesson-9e121369.webp",
+      "present": true,
+      "name": "Learning path overview with an active video call lesson card highlighted.",
+      "alt": "Learning path overview with an active video call lesson card highlighted.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRPS",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppderjpkx1vjsrk195-sm-d39ab154.webp",
+      "sourceFile": "ppderjpkx1vjsrk195-sm-d39ab154.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-outgoing-call-screen-showing-an-animated-character-avat-65d37f2f.webp",
+      "present": true,
+      "name": "Outgoing call screen showing an animated character avatar and end call button.",
+      "alt": "Outgoing call screen showing an animated character avatar and end call button.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRPT",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pph5xrxkeyscmsvqbj-sm-ae95c1e9.webp",
+      "sourceFile": "pph5xrxkeyscmsvqbj-sm-ae95c1e9.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-interactive-video-call-lesson-showing-character-animati-cbbcbed3.webp",
+      "present": true,
+      "name": "Interactive video call lesson showing character animation, subtitles, and a tap to speak button.",
+      "alt": "Interactive video call lesson showing character animation, subtitles, and a tap to speak button.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRPV",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp7byey286ha5zp4w3-sm-fdb8144e.webp",
+      "sourceFile": "pp7byey286ha5zp4w3-sm-fdb8144e.webp"
+    },
+    {
+      "order": 5,
+      "file": "05-video-call-lesson-recording-speech-with-an-active-tap-t-a253fd78.webp",
+      "present": true,
+      "name": "Video call lesson recording speech with an active tap to send audio wave button.",
+      "alt": "Video call lesson recording speech with an active tap to send audio wave button.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRPW",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppj364bdwcvqvw9bwm-sm-c6036b97.webp",
+      "sourceFile": "ppj364bdwcvqvw9bwm-sm-c6036b97.webp"
+    },
+    {
+      "order": 6,
+      "file": "06-goal-reached-celebration-banner-during-a-character-vide-5fe2b46c.webp",
+      "present": true,
+      "name": "Goal reached celebration banner during a character video call lesson.",
+      "alt": "Goal reached celebration banner during a character video call lesson.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRPX",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppfrsakfjyn783qsyr-sm-02c877ad.webp",
+      "sourceFile": "ppfrsakfjyn783qsyr-sm-02c877ad.webp"
+    },
+    {
+      "order": 7,
+      "file": "07-feedback-rating-screen-asking-how-the-call-was-with-dif-619f7cc3.webp",
+      "present": true,
+      "name": "Feedback rating screen asking how the call was with difficulty options.",
+      "alt": "Feedback rating screen asking how the call was with difficulty options.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRPY",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppz84aymy16vmjpgbe-sm-ce679e7b.webp",
+      "sourceFile": "ppz84aymy16vmjpgbe-sm-ce679e7b.webp"
+    },
+    {
+      "order": 8,
+      "file": "08-difficulty-feedback-selection-screen-with-a-disabled-co-331cdedc.webp",
+      "present": true,
+      "name": "Difficulty feedback selection screen with a disabled continue button.",
+      "alt": "Difficulty feedback selection screen with a disabled continue button.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRPZ",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppehyp6f9tcm5dbhed-sm-ff534a31.webp",
+      "sourceFile": "ppehyp6f9tcm5dbhed-sm-ff534a31.webp"
+    },
+    {
+      "order": 9,
+      "file": "09-lesson-summary-screen-showing-completed-stats-for-xp-ti-5f89b424.webp",
+      "present": true,
+      "name": "Lesson summary screen showing completed stats for XP, time, and words used.",
+      "alt": "Lesson summary screen showing completed stats for XP, time, and words used.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRQ0",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppdwwcnhzvymc4kb32-sm-a49442ba.webp",
+      "sourceFile": "ppdwwcnhzvymc4kb32-sm-a49442ba.webp"
+    },
+    {
+      "order": 10,
+      "file": "10-conversation-review-showing-key-takeaways-and-a-dialogu-525d7604.webp",
+      "present": true,
+      "name": "Conversation review showing key takeaways and a dialogue transcript with audio buttons.",
+      "alt": "Conversation review showing key takeaways and a dialogue transcript with audio buttons.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRQ1",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp1hc9mw6g4tn01w2d-sm-7068932e.webp",
+      "sourceFile": "pp1hc9mw6g4tn01w2d-sm-7068932e.webp"
+    },
+    {
+      "order": 11,
+      "file": "11-scrollable-dialogue-transcript-with-corrections-and-fee-eb47e4a8.webp",
+      "present": true,
+      "name": "Scrollable dialogue transcript with corrections and feedback tips for language learning.",
+      "alt": "Scrollable dialogue transcript with corrections and feedback tips for language learning.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRQ2",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp8vhgb6tz8gx6g644-sm-a484638e.webp",
+      "sourceFile": "pp8vhgb6tz8gx6g644-sm-a484638e.webp"
+    },
+    {
+      "order": 12,
+      "file": "12-language-practice-transcript-displaying-tips-correction-1a185632.webp",
+      "present": true,
+      "name": "Language practice transcript displaying tips, corrections, and continuing dialogue.",
+      "alt": "Language practice transcript displaying tips, corrections, and continuing dialogue.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRQ3",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp4wvbnmqy9h8tps9t-sm-21517f8c.webp",
+      "sourceFile": "pp4wvbnmqy9h8tps9t-sm-21517f8c.webp"
+    },
+    {
+      "order": 13,
+      "file": "13-learning-path-screen-with-lesson-nodes-and-a-video-call-dc0d0071.webp",
+      "present": true,
+      "name": "Learning path screen with lesson nodes and a video call review card popover.",
+      "alt": "Learning path screen with lesson nodes and a video call review card popover.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRQ4",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp6cya5h8v8pg01bkk-sm-27cdcb5f.webp",
+      "sourceFile": "pp6cya5h8v8pg01bkk-sm-27cdcb5f.webp"
+    }
+  ]
+}

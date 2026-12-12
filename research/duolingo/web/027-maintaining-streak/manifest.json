@@ -1,0 +1,85 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M6B63YSJEAPWJ5DW5JWCG6JB",
+    "name": "Maintaining streak",
+    "rank": 27,
+    "tier": 1,
+    "parent": "Learn"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-home-learning-dashboard-with-a-course-path-map-and-side-9c1c189c.webp",
+      "present": true,
+      "name": "Home learning dashboard with a course path map and sidebar widgets.",
+      "alt": "Home learning dashboard with a course path map and sidebar widgets.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VVQ",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-learn-sm-aaeb43d0.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-learn-sm-aaeb43d0.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-lost-streak-dialog-with-a-flame-illustration-offering-t-f30359d3.webp",
+      "present": true,
+      "name": "Lost streak dialog with a flame illustration offering to earn back a 4-day streak or reset to zero.",
+      "alt": "Lost streak dialog with a flame illustration offering to earn back a 4-day streak or reset to zero.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VX0",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pphn0e7w10g1bv8tvj-sm-227328b6.webp",
+      "sourceFile": "pphn0e7w10g1bv8tvj-sm-227328b6.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-streak-recovery-progress-bar-at-3-of-3-below-a-flame-an-7b22bde8.webp",
+      "present": true,
+      "name": "Streak recovery progress bar at 3 of 3 below a flame and dumbbell illustration with quit and continue.",
+      "alt": "Streak recovery progress bar at 3 of 3 below a flame and dumbbell illustration with quit and continue.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VX1",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pp22br5eateq5ncd5j-sm-c524baab.webp",
+      "sourceFile": "pp22br5eateq5ncd5j-sm-c524baab.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-celebration-of-an-earned-back-4-day-streak-with-a-large-6c935ea3.webp",
+      "present": true,
+      "name": "Celebration of an earned-back 4-day streak with a large flame and number illustration.",
+      "alt": "Celebration of an earned-back 4-day streak with a large flame and number illustration.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VX2",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pp57g6vkxsbhcfeck0-sm-7bf65195.webp",
+      "sourceFile": "pp57g6vkxsbhcfeck0-sm-7bf65195.webp"
+    },
+    {
+      "order": 5,
+      "file": "05-daily-quests-update-listing-three-quests-in-cards-with-ed0144d5.webp",
+      "present": true,
+      "name": "Daily quests update listing three quests in cards with yellow progress bars and chest rewards.",
+      "alt": "Daily quests update listing three quests in cards with yellow progress bars and chest rewards.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VX3",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pp994xf841mmg4fkhh-sm-5dbd06d9.webp",
+      "sourceFile": "pp994xf841mmg4fkhh-sm-5dbd06d9.webp"
+    },
+    {
+      "order": 6,
+      "file": "06-learning-path-home-with-lesson-nodes-a-character-illust-b500952d.webp",
+      "present": true,
+      "name": "Learning path home with lesson nodes, a character illustration, league rank and daily quests sidebar.",
+      "alt": "Learning path home with lesson nodes, a character illustration, league rank and daily quests sidebar.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VX4",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pp1g94rsd6pcqtg3b9-sm-34b4d201.webp",
+      "sourceFile": "pp1g94rsd6pcqtg3b9-sm-34b4d201.webp"
+    }
+  ]
+}

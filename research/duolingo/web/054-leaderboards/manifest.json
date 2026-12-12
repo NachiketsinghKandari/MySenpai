@@ -1,0 +1,49 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M6B63YSJEAPWJ5DW5JWCG6HS",
+    "name": "Leaderboards",
+    "rank": 54,
+    "tier": 2,
+    "parent": null
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-home-learning-dashboard-with-a-course-path-map-and-side-9c1c189c.webp",
+      "present": true,
+      "name": "Home learning dashboard with a course path map and sidebar widgets.",
+      "alt": "Home learning dashboard with a course path map and sidebar widgets.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VVQ",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-learn-sm-aaeb43d0.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-learn-sm-aaeb43d0.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-locked-leaderboard-with-league-shield-badges-a-lessons-97520700.webp",
+      "present": true,
+      "name": "Locked leaderboard with league shield badges, a lessons-remaining prompt and a faded placeholder ranking list.",
+      "alt": "Locked leaderboard with league shield badges, a lessons-remaining prompt and a faded placeholder ranking list.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETA8",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pp1bwgt1n9m4bredkd-sm-24fc4f02.webp",
+      "sourceFile": "pp1bwgt1n9m4bredkd-sm-24fc4f02.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-bronze-league-ranking-of-players-by-weekly-xp-with-the-3a489ee6.webp",
+      "present": true,
+      "name": "Bronze League ranking of players by weekly XP with the user's row highlighted and an emoji status picker.",
+      "alt": "Bronze League ranking of players by weekly XP with the user's row highlighted and an emoji status picker.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETA9",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pp7mn8r36xv9jkg96h-sm-04e7b0e9.webp",
+      "sourceFile": "pp7mn8r36xv9jkg96h-sm-04e7b0e9.webp"
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M6B63YSJEAPWJ5DW5JWCG6HQ",
+    "name": "Learn",
+    "rank": 10,
+    "tier": 1,
+    "parent": null
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-home-learning-dashboard-with-a-course-path-map-and-side-9c1c189c.webp",
+      "present": true,
+      "name": "Home learning dashboard with a course path map and sidebar widgets.",
+      "alt": "Home learning dashboard with a course path map and sidebar widgets.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VVQ",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-learn-sm-aaeb43d0.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-learn-sm-aaeb43d0.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-language-course-path-with-lesson-nodes-a-mascot-illustr-f1b405f7.webp",
+      "present": true,
+      "name": "Language course path with lesson nodes, a mascot illustration, league rank and daily quest progress bars.",
+      "alt": "Language course path with lesson nodes, a mascot illustration, league rank and daily quest progress bars.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VVR",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppx5gkaj33x21nx416-sm-4f66e61d.webp",
+      "sourceFile": "ppx5gkaj33x21nx416-sm-4f66e61d.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-learning-path-at-the-end-of-a-unit-with-a-locked-next-s-d45e3ddb.webp",
+      "present": true,
+      "name": "Learning path at the end of a unit with a locked next section card, league rank and completed daily quests.",
+      "alt": "Learning path at the end of a unit with a locked next section card, league rank and completed daily quests.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VVS",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pph6agk7295v5xwebt-sm-51865be6.webp",
+      "sourceFile": "pph6agk7295v5xwebt-sm-51865be6.webp"
+    }
+  ]
+}
