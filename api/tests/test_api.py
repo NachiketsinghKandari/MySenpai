@@ -85,7 +85,7 @@ def test_home_and_chapter(client, headers):
 def test_material_limits_are_exposed_to_the_upload_ui(client, headers):
     response = client.get("/api/materials/limits", headers=headers)
     assert response.status_code == 200, response.text
-    assert response.json()["max_pages"] == 20
+    assert response.json()["max_pages"] == 60
 
 
 def test_home_recent_session_is_the_card_shape(client, headers):

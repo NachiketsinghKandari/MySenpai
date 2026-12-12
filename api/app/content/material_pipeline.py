@@ -1,0 +1,477 @@
+"""Second-stage material pipeline: segregate, correct, and structure uploads.
+
+`ingestion.transcribe_images` reads every photographed page verbatim, and
+`ingestion.extract_questions` copies question/answer pairs out of that text
+without ever correcting them. This module adds the steps the upload flow was
+missing, in order:
+
+1. `segregate_pages` labels each page textbook / notes / stray, detects
+   poem vs prose, and pulls word-meaning pairs (shabdarth / gloss boxes).
+2. The textbook pages are assembled, in reading order, into the chapter's
+   source-of-truth text.
+3. `correct_questions` fixes spelling, matra, grammar and tense in the
+   handwritten Q&A against that textbook text. Meaning is never changed;
+   the pre-correction originals are kept in `source_question` /
+   `source_answer` so the teacher reviews a diff, not a rewrite.
+4. `recitation_units` splits the textbook text deterministically into
+   stanzas (poem) or paragraphs (prose) for whole-text recitation.
+
+Every LLM step degrades to the pre-existing behaviour when the model is
+unconfigured or returns nothing usable: pages count as notes, no textbook
+text is assembled, and questions pass through uncorrected.
+"""
+
+from __future__ import annotations
+
+import logging
+import re
+from dataclasses import dataclass, field, replace
+
+from ..platform.llm_client import chat_json
+from ..tutor.text_utils import normalize
+from .ingestion import ExtractedQuestion
+
+logger = logging.getLogger(__name__)
+
+PAGE_KINDS = ("textbook", "notes", "stray")
+CONTENT_KINDS = ("prose", "poem")
+_PAGE_MARKER = re.compile(r"--- Page (\d+)(?: \(unreadable\))? ---\n?")
+_PAGE_PROMPT_CHARS = 1500
+_TEXTBOOK_CONTEXT_CHARS = 12000
+_CORRECT_BATCH = 8
+MAX_UNITS = 40
+MAX_GLOSSARY = 200
+
+SEGREGATE_SYSTEM = """You sort photographed school pages for one chapter upload.
+
+Each page below is a verbatim transcript of one photo, in upload order. Label
+every page:
+- "textbook": a printed textbook page (lesson prose, poem verses, exercises,
+  grammar rules, gloss / word-meaning boxes).
+- "notes": a handwritten notebook page (handwritten questions and answers).
+- "stray": a page that belongs to a different lesson or chapter than the rest
+  of the upload (a different lesson number or title that does not fit).
+
+Also report:
+- "content_kind": "poem" when the chapter's main text is verses, else "prose".
+- "glossary": word-meaning pairs copied from gloss boxes, shabdarth sections,
+  or vocabulary lists on the pages, as [{"word": "...", "meaning": "..."}].
+  Copy words and meanings exactly as written. Never invent a meaning. Use an
+  empty list when the pages contain no word meanings.
+
+Return ONLY JSON in this shape:
+{"pages": [{"page": 1, "kind": "textbook"}], "content_kind": "prose",
+ "glossary": [{"word": "...", "meaning": "..."}]}
+No prose outside the JSON.
+"""
+
+CORRECT_SYSTEM = """You fix a student's handwritten questions and answers.
+
+For each item, return the same question and answer with ONLY these fixes:
+spelling, matra or diacritic marks, grammar, tense, and punctuation. A
+misspelled name or term may be corrected to the spelling used in the
+textbook excerpt.
+
+Hard rules:
+- Never change the meaning. Never reword, summarise, add, or remove content.
+- Keep every fact, number, name, and the original word order.
+- When in doubt, return the item exactly as given.
+- `key_points` in your reply must be short phrases copied from your corrected
+  answer (3 to 8 of them), so they still match the corrected text.
+
+Return ONLY JSON in this shape:
+{"items": [{"index": 0, "question": "...", "answer": "...",
+            "key_points": ["..."]}]}
+Include every index you were given, fixed or not. No prose outside the JSON.
+"""
+
+
+@dataclass(slots=True)
+class GlossaryPair:
+    word: str
+    meaning: str
+
+
+@dataclass(slots=True)
+class RecitationUnit:
+    label: str
+    lines: list[str] = field(default_factory=list)
+
+    @property
+    def text(self) -> str:
+        return "\n".join(self.lines)
+
+
+@dataclass(slots=True)
+class PageInfo:
+    index: int  # 1-based, matching the upload order
+    kind: str  # textbook | notes | stray
+    transcript: str
+
+
+@dataclass(slots=True)
+class EnrichedMaterial:
+    pages: list[PageInfo] = field(default_factory=list)
+    textbook_text: str = ""
+    content_kind: str = "prose"
+    glossary: list[GlossaryPair] = field(default_factory=list)
+    units: list[RecitationUnit] = field(default_factory=list)
+    questions: list[ExtractedQuestion] = field(default_factory=list)
+    # Language exercises with printed answers (fill-blank, voice changes).
+    # Kept separate from `questions` because they are never spell-corrected.
+    exercises: list[ExtractedQuestion] = field(default_factory=list)
+
+
+def split_page_transcripts(joined: str) -> list[str]:
+    """Split `transcribe_images` output back into per-page transcripts."""
+    if not (joined or "").strip():
+        return []
+    parts: dict[int, str] = {}
+    matches = list(_PAGE_MARKER.finditer(joined))
+    if not matches:
+        return [joined.strip()]
+    for position, match in enumerate(matches):
+        end = matches[position + 1].start() if position + 1 < len(matches) else len(joined)
+        parts[int(match.group(1))] = joined[match.end() : end].strip()
+    return [parts.get(number, "") for number in sorted(parts, key=lambda n: (n,))]
+
+
+def _clean(value: object, limit: int) -> str:
+    return " ".join(str(value or "").split())[:limit]
+
+
+def _parse_glossary(raw: object) -> list[GlossaryPair]:
+    pairs: list[GlossaryPair] = []
+    seen: set[str] = set()
+    if not isinstance(raw, list):
+        return pairs
+    for item in raw:
+        if not isinstance(item, dict):
+            continue
+        word = _clean(item.get("word"), 120)
+        meaning = _clean(item.get("meaning"), 300)
+        if not word or not meaning or normalize(word) in seen:
+            continue
+        seen.add(normalize(word))
+        pairs.append(GlossaryPair(word=word, meaning=meaning))
+        if len(pairs) >= MAX_GLOSSARY:
+            break
+    return pairs
+
+
+async def segregate_pages(
+    transcripts: list[str],
+) -> tuple[list[str], str, list[GlossaryPair]]:
+    """Label pages and detect poem/prose + glossary; safe fallback copies notes."""
+    kinds = ["notes"] * len(transcripts)
+    if not transcripts:
+        return kinds, "prose", []
+    blocks = [
+        f"--- Page {index} ---\n{text[:_PAGE_PROMPT_CHARS]}"
+        for index, text in enumerate(transcripts, start=1)
+    ]
+    data = await chat_json(
+        SEGREGATE_SYSTEM,
+        "Pages:\n\n" + "\n\n".join(blocks),
+        max_tokens=4000,
+        temperature=0.0,
+        timeout_s=120.0,
+    )
+    if not data:
+        logger.info("Segregation skipped; treating %d page(s) as notes", len(transcripts))
+        return kinds, "prose", []
+    for item in data.get("pages") or []:
+        if not isinstance(item, dict):
+            continue
+        try:
+            position = int(item.get("page") or 0) - 1
+        except (TypeError, ValueError):
+            continue
+        kind = str(item.get("kind") or "").strip().lower()
+        if 0 <= position < len(kinds) and kind in PAGE_KINDS:
+            kinds[position] = kind
+    content_kind = str(data.get("content_kind") or "prose").strip().lower()
+    if content_kind not in CONTENT_KINDS:
+        content_kind = "prose"
+    return kinds, content_kind, _parse_glossary(data.get("glossary"))
+
+
+def assemble_textbook(transcripts: list[str], kinds: list[str]) -> str:
+    """Join textbook-kind pages in reading order into the source of truth."""
+    return "\n\n".join(
+        text.strip()
+        for text, kind in zip(transcripts, kinds)
+        if kind == "textbook" and text.strip()
+    )
+
+
+def _still_present(phrases: list[str], answer: str) -> list[str]:
+    haystack = normalize(answer)
+    return [phrase for phrase in phrases if phrase.strip() and normalize(phrase) in haystack]
+
+
+def _corrected_item(original: ExtractedQuestion, fixed: dict) -> ExtractedQuestion:
+    question = _clean(fixed.get("question"), 500) or original.question
+    answer = str(fixed.get("answer") or "").strip()[:8000] or original.answer
+    raw_points = fixed.get("key_points")
+    points = (
+        [_clean(point, 120) for point in raw_points if isinstance(point, str)][:8]
+        if isinstance(raw_points, list)
+        else []
+    )
+    points = _still_present(points, answer) or _still_present(original.key_points, answer)
+    changed = normalize(question) != normalize(original.question) or normalize(
+        answer
+    ) != normalize(original.answer)
+    return ExtractedQuestion(
+        question=question,
+        answer=answer,
+        key_points=points,
+        required_words=_still_present(original.required_words, answer),
+        source_question=original.question if changed else original.source_question,
+        source_answer=original.answer if changed else original.source_answer,
+        needs_review=original.needs_review or changed,
+        comparison=original.comparison,
+    )
+
+
+async def _correct_batch(
+    batch: list[ExtractedQuestion], textbook_text: str
+) -> list[ExtractedQuestion]:
+    items = [
+        {"index": i, "question": item.question, "answer": item.answer}
+        for i, item in enumerate(batch)
+    ]
+    context = textbook_text.strip()[:_TEXTBOOK_CONTEXT_CHARS]
+    user = (
+        f"Textbook excerpt (may be empty):\n\n{context or '(none)'}\n\nItems:\n"
+        + "\n\n".join(
+            f"[{item['index']}] Q: {item['question']}\nA: {item['answer']}" for item in items
+        )
+    )
+    data = await chat_json(
+        CORRECT_SYSTEM, user, max_tokens=6000, temperature=0.0, timeout_s=120.0
+    )
+    if not data or not isinstance(data.get("items"), list):
+        return batch
+    by_index = {
+        item.get("index"): item
+        for item in data["items"]
+        if isinstance(item, dict) and isinstance(item.get("index"), int)
+    }
+    return [
+        _corrected_item(original, by_index[i]) if i in by_index else original
+        for i, original in enumerate(batch)
+    ]
+
+
+async def correct_questions(
+    questions: list[ExtractedQuestion], textbook_text: str
+) -> list[ExtractedQuestion]:
+    """Fix language errors only; comparison items are left untouched."""
+    corrected: list[ExtractedQuestion] = []
+    batch: list[ExtractedQuestion] = []
+
+    async def flush() -> None:
+        if batch:
+            corrected.extend(await _correct_batch(batch, textbook_text))
+            batch.clear()
+
+    for item in questions:
+        if item.comparison is not None:
+            await flush()
+            corrected.append(item)
+            continue
+        batch.append(item)
+        if len(batch) >= _CORRECT_BATCH:
+            await flush()
+    await flush()
+    return corrected
+
+
+def recitation_units(textbook_text: str, content_kind: str) -> list[RecitationUnit]:
+    """Split textbook text into stanzas (poem) or paragraphs (prose)."""
+    if not (textbook_text or "").strip():
+        return []
+    units: list[RecitationUnit] = []
+    blocks = [block.strip() for block in re.split(r"\n\s*\n", textbook_text) if block.strip()]
+    for block in blocks:
+        lines = [line.strip() for line in block.splitlines() if line.strip()]
+        if content_kind == "poem":
+            if not lines:
+                continue
+            units.append(RecitationUnit(label=f"Stanza {len(units) + 1}", lines=lines))
+        elif len(block.split()) >= 8:
+            units.append(
+                RecitationUnit(label=f"Paragraph {len(units) + 1}", lines=[" ".join(block.split())])
+            )
+        if len(units) >= MAX_UNITS:
+            break
+    return units
+
+
+_BLANK_RE = re.compile(r"_{2,}|-{2,}|\(\s*\)|\[\s*\]|\bdash\b", re.IGNORECASE)
+_EXERCISE_SOURCE_CHARS = 20000
+_MAX_EXERCISES = 20
+
+EXERCISE_SYSTEM = """You find language exercises in school material whose answers are printed.
+
+Exercise kinds to look for:
+- Fill-in-the-blank items with a blank or dash (prepositions, pronouns,
+  metaphors, articles, and similar), shown in the material as ____, ----,
+  ( ), or the word "dash".
+- Active-to-passive and passive-to-active voice changes.
+- Tense changes and other one-line sentence transformations with a printed
+  answer, including handwritten answers in a notebook.
+
+Rules:
+- Only return an exercise when its answer is printed in the material (in the
+  textbook or written by hand in the notes). Never solve an exercise yourself.
+- `question` copies the task exactly as printed, keeping the blank marker.
+  When the task is only an instruction ("Change to passive voice"), include
+  the instruction and the sentence together.
+- `answer` copies the printed answer exactly. When several answers are
+  printed with slashes (for example "over/on"), put the first one in
+  `answer` and list every printed alternative in `key_points`.
+- Never invent an answer option that is not printed.
+
+Return ONLY JSON in this shape:
+{"items": [{"question": "...", "answer": "...", "key_points": ["..."]}]}
+No prose outside the JSON.
+"""
+
+
+def normalize_cloze_prompt(text: str) -> str:
+    """Write every blank marker as the word "dash" so it can be read aloud."""
+    if not _BLANK_RE.search(text or ""):
+        return text
+    return re.sub(r"\s+", " ", _BLANK_RE.sub("dash", text)).strip()
+
+
+def is_cloze_question(question: str, answer: str) -> bool:
+    """A fill-blank item: the prompt has a blank and the answer is short."""
+    return bool(_BLANK_RE.search(question or "")) and 1 <= len((answer or "").split()) <= 4
+
+
+def _normalize_cloze_prompts(
+    questions: list[ExtractedQuestion],
+) -> list[ExtractedQuestion]:
+    return [
+        replace(item, question=normalize_cloze_prompt(item.question))
+        if is_cloze_question(item.question, item.answer)
+        else item
+        for item in questions
+    ]
+
+
+def _parse_exercises(raw: object) -> list[ExtractedQuestion]:
+    items: list[ExtractedQuestion] = []
+    if not isinstance(raw, list):
+        return items
+    for entry in raw:
+        if not isinstance(entry, dict):
+            continue
+        question = str(entry.get("question") or "").strip()
+        answer = str(entry.get("answer") or "").strip()[:2000]
+        if not question or not answer:
+            continue
+        question = normalize_cloze_prompt(question)
+        raw_points = entry.get("key_points")
+        points = (
+            [_clean(point, 120) for point in raw_points if isinstance(point, str)][:8]
+            if isinstance(raw_points, list)
+            else []
+        )
+        points = [point for point in points if normalize(point) != normalize(answer)]
+        cloze = is_cloze_question(str(entry.get("question") or ""), answer)
+        if cloze:
+            points = [answer, *points]
+        else:
+            points = _still_present(points, answer) or [answer[:120]]
+        items.append(
+            ExtractedQuestion(
+                question=question,
+                answer=answer,
+                key_points=list(dict.fromkeys(points))[:8],
+                required_words=answer.split()[:15] if cloze else [],
+                source_question=question,
+                source_answer=answer,
+            )
+        )
+        if len(items) >= _MAX_EXERCISES:
+            break
+    return items
+
+
+async def extract_exercises(source_text: str) -> list[ExtractedQuestion]:
+    """Pull fill-blank and transformation exercises that carry printed answers."""
+    source = (source_text or "").strip()[:_EXERCISE_SOURCE_CHARS]
+    if len(source) < 20:
+        return []
+    data = await chat_json(
+        EXERCISE_SYSTEM,
+        f"Material:\n\n{source}",
+        max_tokens=4000,
+        temperature=0.0,
+        timeout_s=120.0,
+    )
+    if not data:
+        return []
+    return _parse_exercises(data.get("items"))
+
+
+def _dedupe_exercises(
+    exercises: list[ExtractedQuestion], existing: list[ExtractedQuestion]
+) -> list[ExtractedQuestion]:
+    seen = {normalize(item.question) for item in existing}
+    kept: list[ExtractedQuestion] = []
+    for item in exercises:
+        key = normalize(item.question)
+        if key in seen:
+            continue
+        seen.add(key)
+        kept.append(item)
+    return kept
+
+
+async def enrich_material(
+    transcripts: list[str], questions: list[ExtractedQuestion]
+) -> EnrichedMaterial:
+    """Run segregation, correction, and unit splitting for one upload."""
+    kinds, content_kind, glossary = await segregate_pages(transcripts)
+    textbook_text = assemble_textbook(transcripts, kinds)
+    corrected = _normalize_cloze_prompts(await correct_questions(questions, textbook_text))
+    exercises = _dedupe_exercises(
+        await extract_exercises("\n\n".join(transcripts)), corrected
+    )
+    return EnrichedMaterial(
+        pages=[
+            PageInfo(index=i + 1, kind=kinds[i], transcript=text)
+            for i, text in enumerate(transcripts)
+        ],
+        textbook_text=textbook_text,
+        content_kind=content_kind,
+        glossary=glossary,
+        units=recitation_units(textbook_text, content_kind),
+        questions=corrected,
+        exercises=exercises,
+    )
+
+
+__all__ = [
+    "CONTENT_KINDS",
+    "PAGE_KINDS",
+    "EnrichedMaterial",
+    "GlossaryPair",
+    "PageInfo",
+    "RecitationUnit",
+    "assemble_textbook",
+    "correct_questions",
+    "enrich_material",
+    "extract_exercises",
+    "is_cloze_question",
+    "normalize_cloze_prompt",
+    "recitation_units",
+    "segregate_pages",
+    "split_page_transcripts",
+]

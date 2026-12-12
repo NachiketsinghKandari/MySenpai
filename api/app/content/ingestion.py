@@ -44,7 +44,7 @@ EXTRACT_MAX_TOKENS = 8000
 # A chapter's worth of notebook pages. Twenty by default; an operator can raise
 # it with CHAPTER_MAX_PAGES. The hard ceiling keeps one upload from becoming an
 # unbounded vision bill.
-MAX_IMAGES_CEILING = 50
+MAX_IMAGES_CEILING = 60
 MAX_IMAGE_BYTES = 8 * 1024 * 1024
 
 

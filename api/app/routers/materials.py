@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 
 from fastapi import APIRouter, BackgroundTasks, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel, Field
@@ -20,7 +21,14 @@ from ..database import SessionLocal
 from ..database_models import Chapter, MaterialImage, Question, Subject
 from ..settings import get_settings
 from ..content.enrichment import enrich_question
-from ..api_schemas import ComparisonOut, ComparisonSideOut, ExtractedQuestionOut
+from ..api_schemas import (
+    ComparisonOut,
+    ComparisonSideOut,
+    ExtractedQuestionOut,
+    GlossaryPairOut,
+    PageSegregationOut,
+    RecitationUnitOut,
+)
 from ..platform.llm_client import LLMError
 from ..content.ingestion import (
     Comparison,
@@ -32,6 +40,7 @@ from ..content.ingestion import (
     store_images,
     transcribe_images,
 )
+from ..content.material_pipeline import PageInfo, enrich_material, split_page_transcripts
 from ..content.question_write import apply_question_content
 from ..tutor.language.registry import profile_for
 from ..tutor.text_utils import normalize
@@ -50,6 +59,7 @@ class QuestionIn(BaseModel):
     source_answer: str = Field(default="", max_length=8000)
     needs_review: bool = False
     comparison: ComparisonOut | None = None
+    kind: str = Field(default="recall", max_length=20)
 
 
 class MaterialImageOut(BaseModel):
@@ -57,6 +67,9 @@ class MaterialImageOut(BaseModel):
     content_type: str
     byte_size: int
     original_name: str = ""
+    page_index: int = 0
+    page_kind: str = "unknown"
+    discarded: bool = False
 
 
 class ExtractOut(BaseModel):
@@ -65,6 +78,14 @@ class ExtractOut(BaseModel):
     source_chars: int
     upload_id: str = ""
     images: list[MaterialImageOut] = Field(default_factory=list)
+    # Second-stage pipeline results: textbook source of truth, its kind,
+    # word meanings, recitation units, and per-page segregation. Questions
+    # carry corrected text with the handwritten original in `source_*`.
+    textbook_text: str = ""
+    content_kind: str = ""
+    glossary: list[GlossaryPairOut] = Field(default_factory=list)
+    units: list[RecitationUnitOut] = Field(default_factory=list)
+    pages: list[PageSegregationOut] = Field(default_factory=list)
 
 
 class ImportRequest(BaseModel):
@@ -73,6 +94,11 @@ class ImportRequest(BaseModel):
     subject_id: str = Field(min_length=2, max_length=64)
     upload_id: str | None = Field(default=None, max_length=64)
     questions: list[QuestionIn] = Field(min_length=1, max_length=100)
+    textbook_text: str = Field(default="", max_length=60000)
+    content_kind: str = Field(default="", max_length=20)
+    glossary: list[GlossaryPairOut] = Field(default_factory=list, max_length=200)
+    units: list[RecitationUnitOut] = Field(default_factory=list, max_length=40)
+    discarded_page_indexes: list[int] = Field(default_factory=list, max_length=60)
 
 
 class ImportOut(BaseModel):
@@ -82,6 +108,7 @@ class ImportOut(BaseModel):
     image_count: int = 0
     language: str
     warning: str = ""
+    unit_count: int = 0
 
 
 class MaterialLimitsOut(BaseModel):
@@ -109,7 +136,11 @@ def _comparison_in(comparison: ComparisonOut | None) -> Comparison | None:
     return parse_comparison(comparison.model_dump())
 
 
-def _question_out(item: ExtractedQuestion) -> ExtractedQuestionOut:
+def _exercise_kind(question: str) -> str:
+    return "cloze" if re.search(r"\bdash\b", question or "", re.IGNORECASE) else "transform"
+
+
+def _question_out(item: ExtractedQuestion, kind: str = "recall") -> ExtractedQuestionOut:
     return ExtractedQuestionOut(
         question=item.question,
         answer=item.answer,
@@ -119,6 +150,7 @@ def _question_out(item: ExtractedQuestion) -> ExtractedQuestionOut:
         source_answer=item.source_answer,
         needs_review=item.needs_review,
         comparison=_comparison_out(item.comparison),
+        kind=kind,
     )
 
 
@@ -203,6 +235,8 @@ def _import_question(
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if q_in.kind in ("cloze", "transform", "recite"):
+        question.kind = q_in.kind
     return question
 
 
@@ -284,6 +318,131 @@ async def _read_image_uploads(
     return images, originals
 
 
+def _persist_page_results(db, upload_id: str, pages: list[PageInfo]) -> None:
+    """Attach each page transcript and segregation verdict to its stored row."""
+    rows = db.scalars(
+        select(MaterialImage).where(MaterialImage.upload_id == upload_id)
+    ).all()
+    by_index = {row.page_index: row for row in rows}
+    for page in pages:
+        row = by_index.get(page.index)
+        if row is None:
+            continue
+        row.transcript = page.transcript or None
+        row.page_kind = page.kind
+    db.commit()
+
+
+def _import_unit(
+    db, chapter: Chapter, unit: RecitationUnitOut, language: str, number: int
+) -> Question | None:
+    """Create one recitation question (kind=recite) from a stanza/paragraph."""
+    lines = [line.strip()[:500] for line in unit.lines if line.strip()][:20]
+    if not lines or not unit.label.strip():
+        return None
+    question = Question(chapter_id=chapter.id, number=number, origin="upload")
+    db.add(question)
+    try:
+        apply_question_content(
+            db,
+            question,
+            chapter_language=language,
+            prompt=f"Recite {unit.label.strip().lower()}",
+            answer="\n".join(lines)[:8000],
+            key_points=lines[:8],
+            comparison=None,
+            required_words_extras=[],
+            traps=[],
+            follow_up=None,
+            variants={},
+            origin="upload",
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    question.kind = "recite"
+    return question
+
+
+async def _run_extract(
+    db,
+    *,
+    text: str,
+    title: str,
+    images: list,
+    stored: list,
+    upload_id: str,
+    language_hint: str | None,
+    subject_code: str | None,
+) -> ExtractOut:
+    """Transcribe, extract, enrich, and package one upload for teacher review."""
+    source = text.strip()
+    page_transcripts: list[str] = []
+    try:
+        if images:
+            transcript = await transcribe_images(images, language=language_hint)
+            page_transcripts = split_page_transcripts(transcript)
+            source = f"{source}\n\n{transcript}".strip()
+        result = await extract_questions(
+            source,
+            fallback_title=title.strip() or "Uploaded chapter",
+            language=language_hint,
+            subject_code=subject_code,
+        )
+    except LLMError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+    # Segregate textbook vs notes, correct notes against the textbook, and
+    # split recitation units. Each step falls back to the older behaviour
+    # when the model cannot answer, so this never blocks extraction.
+    enriched = await enrich_material(page_transcripts or [source], result.questions)
+    if images and upload_id:
+        _persist_page_results(db, upload_id, enriched.pages)
+    return _build_extract_out(title, result, enriched, stored, upload_id)
+
+
+def _build_extract_out(title, result, enriched, stored, upload_id) -> ExtractOut:
+    """Package extraction + enrichment results for the teacher review screen."""
+    kind_by_index = {page.index: page.kind for page in enriched.pages}
+    return ExtractOut(
+        title=result.title if not title.strip() else title.strip(),
+        questions=[
+            *[_question_out(item) for item in enriched.questions],
+            *[
+                _question_out(item, kind=_exercise_kind(item.question))
+                for item in enriched.exercises
+            ],
+        ],
+        source_chars=result.source_chars,
+        upload_id=upload_id,
+        images=[
+            MaterialImageOut(
+                object_key=image.object_key,
+                content_type=image.content_type,
+                byte_size=image.byte_size,
+                original_name=image.original_name,
+                page_index=position,
+                page_kind=kind_by_index.get(position, "unknown"),
+            )
+            for position, image in enumerate(stored, start=1)
+        ],
+        textbook_text=enriched.textbook_text,
+        content_kind=enriched.content_kind,
+        glossary=[
+            GlossaryPairOut(word=pair.word, meaning=pair.meaning) for pair in enriched.glossary
+        ],
+        units=[
+            RecitationUnitOut(label=unit.label, lines=unit.lines) for unit in enriched.units
+        ],
+        pages=[
+            PageSegregationOut(
+                page_index=page.index,
+                kind=page.kind,
+                suggested_discard=page.kind == "stray",
+            )
+            for page in enriched.pages
+        ],
+    )
+
+
 @router.post("/extract", response_model=ExtractOut)
 async def extract_material(
     user: CurrentUser,
@@ -309,7 +468,7 @@ async def extract_material(
         upload_id, stored = await store_images(originals, user_id=user.id)
     except LLMError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    for image in stored:
+    for position, image in enumerate(stored, start=1):
         db.add(
             MaterialImage(
                 user_id=user.id,
@@ -319,6 +478,7 @@ async def extract_material(
                 storage_backend=image.storage_backend,
                 byte_size=image.byte_size,
                 original_name=image.original_name,
+                page_index=position,
             )
         )
     # Commit even when no images were stored: this ends the auth read
@@ -326,34 +486,15 @@ async def extract_material(
     db.commit()
     language_hint, subject_code = _extract_hints(db, subject_id)
 
-    source = text.strip()
-    try:
-        if images:
-            transcript = await transcribe_images(images, language=language_hint)
-            source = f"{source}\n\n{transcript}".strip()
-        result = await extract_questions(
-            source,
-            fallback_title=title.strip() or "Uploaded chapter",
-            language=language_hint,
-            subject_code=subject_code,
-        )
-    except LLMError as exc:
-        raise HTTPException(status_code=502, detail=str(exc)) from exc
-
-    return ExtractOut(
-        title=result.title if not title.strip() else title.strip(),
-        questions=[_question_out(item) for item in result.questions],
-        source_chars=result.source_chars,
+    return await _run_extract(
+        db,
+        text=text,
+        title=title,
+        images=images,
+        stored=stored,
         upload_id=upload_id,
-        images=[
-            MaterialImageOut(
-                object_key=image.object_key,
-                content_type=image.content_type,
-                byte_size=image.byte_size,
-                original_name=image.original_name,
-            )
-            for image in stored
-        ],
+        language_hint=language_hint,
+        subject_code=subject_code,
     )
 
 
@@ -395,6 +536,28 @@ def _detect_import_language(
     return language, warning
 
 
+def _link_uploaded_images(db, user, payload: ImportRequest, chapter: Chapter) -> int:
+    """Attach the stored upload pages to the new chapter; return the kept count."""
+    if not payload.upload_id:
+        return 0
+    linked = db.scalars(
+        select(MaterialImage).where(
+            MaterialImage.upload_id == payload.upload_id,
+            MaterialImage.user_id == user.id,
+            MaterialImage.chapter_id.is_(None),
+        )
+    ).all()
+    discarded = set(payload.discarded_page_indexes)
+    kept = 0
+    for image in linked:
+        image.chapter_id = chapter.id
+        if image.page_index in discarded:
+            image.discarded = True
+        else:
+            kept += 1
+    return kept
+
+
 @router.post("/import", response_model=ImportOut)
 async def import_material(
     payload: ImportRequest,
@@ -408,6 +571,8 @@ async def import_material(
 
     for index, question in enumerate(payload.questions, start=1):
         _validate_import_question(question, index)
+    if payload.content_kind and payload.content_kind not in ("prose", "poem"):
+        raise HTTPException(status_code=400, detail="Content kind must be prose or poem.")
 
     next_order = (
         db.scalar(
@@ -431,6 +596,13 @@ async def import_material(
         created_by=user.id,
         visibility="class" if user.role == "teacher" else "personal",
         sort_order=int(next_order),
+        textbook_text=payload.textbook_text.strip() or None,
+        content_kind=payload.content_kind or None,
+        glossary=[
+            {"word": pair.word.strip(), "meaning": pair.meaning.strip()}
+            for pair in payload.glossary
+            if pair.word.strip() and pair.meaning.strip()
+        ],
     )
     db.add(chapter)
     db.flush()
@@ -439,20 +611,17 @@ async def import_material(
     for number, q_in in enumerate(payload.questions, start=1):
         created.append(_import_question(db, chapter, q_in, language, number))
 
+    unit_count = 0
+    for unit in payload.units:
+        made = _import_unit(
+            db, chapter, unit, language, len(payload.questions) + unit_count + 1
+        )
+        if made is not None:
+            unit_count += 1
+
     # The photos were stored before extraction; attach them to the chapter now
     # so a retry or a teacher review can find the original pages.
-    image_count = 0
-    if payload.upload_id:
-        linked = db.scalars(
-            select(MaterialImage).where(
-                MaterialImage.upload_id == payload.upload_id,
-                MaterialImage.user_id == user.id,
-                MaterialImage.chapter_id.is_(None),
-            )
-        ).all()
-        for image in linked:
-            image.chapter_id = chapter.id
-            image_count += 1
+    image_count = _link_uploaded_images(db, user, payload, chapter)
 
     db.commit()
     logger.info(
@@ -482,6 +651,7 @@ async def import_material(
         image_count=image_count,
         language=language,
         warning=warning,
+        unit_count=unit_count,
     )
 
 
