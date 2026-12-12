@@ -153,7 +153,7 @@
   font-size: 14px;
   font-weight: 700;
   text-decoration: underline;
-  text-decoration-color: var(--lamp-gold);
+  text-decoration-color: var(--lamp-action-text);
   text-decoration-thickness: 2px;
   text-underline-offset: 3px;
 }
@@ -270,7 +270,7 @@
 .ink-node.is-partial {
   border-color: var(--lamp-partial);
   background: var(--lamp-partial);
-  color: var(--lamp-paper-raised);
+  color: var(--lamp-ink);
 }
 
 .ink-node.is-current {
@@ -560,7 +560,7 @@
 }
 
 .ink-report-status.is-partial {
-  color: var(--lamp-partial);
+  color: var(--lamp-action-text);
 }
 
 .ink-report-count {
