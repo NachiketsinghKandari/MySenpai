@@ -1,7 +1,6 @@
 /**
- * Name of the tutor persona the child talks to.
+ * Name of the tutor voice the child talks to.
  *
- * The product is MySenpai; "Tara" is the character's name. A short, plain name
- * is also easier for the TTS voice to pronounce than "Senpai".
+ * The product is MySenpai; "Senpai" is the tutor's voice, not a character.
  */
-export const TUTOR_NAME = 'Tara';
+export const TUTOR_NAME = 'Senpai';

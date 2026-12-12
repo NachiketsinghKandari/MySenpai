@@ -1,14 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import {
-  ChevronDown,
-  Flame,
-  GraduationCap,
-  Home,
-  LogOut,
-  Star,
-  Sprout,
-  UserPlus,
-} from 'lucide-react';
+import { ChevronDown, Flame, GraduationCap, LogOut } from 'lucide-react';
 import { Link, useLocation } from '../lib/router';
 import { useAuth } from '../lib/auth';
 import { PRIMARY_LANGUAGE_OPTIONS } from '../lib/languages';
@@ -60,7 +51,7 @@ export function AppHeader() {
       <div className="header-inner">
         <Link to="/" className="brand" aria-label="MySenpai home">
           <span className="brand-mark" aria-hidden="true">
-            <Sprout size={22} />
+            <Flame size={22} />
           </span>
           <span className="brand-copy">
             <span className="brand-name">MySenpai</span>
@@ -69,8 +60,8 @@ export function AppHeader() {
         </Link>
 
         <div className="header-right">
-          <nav className="main-nav" aria-label="Main navigation">
-            {user?.role === 'teacher' ? (
+          {user?.role === 'teacher' && (
+            <nav className="main-nav" aria-label="Main navigation">
               <Link
                 to="/teacher"
                 className={`nav-link ${isTeacher ? 'is-active' : ''}`}
@@ -78,16 +69,8 @@ export function AppHeader() {
                 <GraduationCap size={17} aria-hidden="true" />
                 <span>Studio</span>
               </Link>
-            ) : (
-              <Link
-                to="/"
-                className={`nav-link ${!isTeacher ? 'is-active' : ''}`}
-              >
-                <Home size={17} aria-hidden="true" />
-                <span>Home</span>
-              </Link>
-            )}
-          </nav>
+            </nav>
+          )}
 
           <div className="account-menu" ref={accountRef}>
             <button
@@ -121,18 +104,11 @@ export function AppHeader() {
                 </div>
 
                 <div className="account-popover-meta">
-                  {user?.role !== 'teacher' && (
-                    <>
-                      <span>
-                        <Star size={14} aria-hidden="true" /> {user?.xp ?? 0} XP
-                      </span>
-                      {(user?.streak_weeks ?? 0) > 0 && (
-                        <span>
-                          <Flame size={14} aria-hidden="true" /> {user?.streak_weeks}{' '}
-                          {plural(user?.streak_weeks ?? 0, 'week')} in a row
-                        </span>
-                      )}
-                    </>
+                  {user?.role !== 'teacher' && (user?.streak_weeks ?? 0) > 0 && (
+                    <span>
+                      <Flame size={14} aria-hidden="true" /> {user?.streak_weeks}{' '}
+                      {plural(user?.streak_weeks ?? 0, 'week')} in a row
+                    </span>
                   )}
                   {user?.class_level && (
                     <span className="account-class">{user.class_level}</span>
@@ -166,16 +142,6 @@ export function AppHeader() {
                       ))}
                     </select>
                   </label>
-                )}
-
-                {user?.role !== 'teacher' && (
-                  <Link
-                    to="/join"
-                    className="account-join"
-                    onClick={() => setAccountOpen(false)}
-                  >
-                    <UserPlus size={16} aria-hidden="true" /> Join a class
-                  </Link>
                 )}
 
                 <InstallApp variant="account" />
