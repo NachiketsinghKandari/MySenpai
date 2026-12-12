@@ -98,13 +98,14 @@ def test_init_db_migrates_a_legacy_schema(tmp_path, monkeypatch):
         connection.execute(
             sa.text(
                 "CREATE TABLE questions (id VARCHAR(64) PRIMARY KEY, "
-                "chapter_id VARCHAR(64), prompt TEXT)"
+                "chapter_id VARCHAR(64), prompt TEXT, "
+                "hint TEXT NOT NULL, hint_hi TEXT, hint_hinglish TEXT, hint_mr TEXT)"
             )
         )
         connection.execute(
             sa.text(
-                "INSERT INTO questions (id, chapter_id, prompt) "
-                "VALUES ('q-legacy', 'chp-legacy', 'Legacy?')"
+                "INSERT INTO questions (id, chapter_id, prompt, hint) "
+                "VALUES ('q-legacy', 'chp-legacy', 'Legacy?', 'old hint')"
             )
         )
         connection.execute(

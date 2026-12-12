@@ -129,6 +129,7 @@ def _upgrade_legacy_schema() -> None:
     table the legacy database never had.
     """
     Base.metadata.create_all(bind=engine)
+    _drop_obsolete_question_columns()
     _ensure_session_audio_columns()
     _ensure_chapter_language_column()
     _ensure_question_language_columns()
@@ -140,6 +141,27 @@ def _upgrade_legacy_schema() -> None:
     _ensure_session_cost_column()
     _ensure_user_primary_language_column()
     _ensure_tts_asset_marks_column()
+
+
+def _drop_obsolete_question_columns() -> None:
+    """Drop the hint columns migration 0004 removed from versioned databases.
+
+    Legacy adoption stamps head without running 0004, so a pre-Alembic
+    ``questions`` table keeps its former non-null ``hint`` and every insert
+    through the hint-less model fails. Plain DROP COLUMN (no rebuild), same
+    as the migration; Turso/libsql and SQLite both support it.
+    """
+    obsolete = ("hint", "hint_hi", "hint_hinglish", "hint_mr")
+    with engine.begin() as connection:
+        existing = {
+            row[1]
+            for row in connection.execute(
+                text("PRAGMA table_info('questions')")
+            ).all()
+        }
+        for column in obsolete:
+            if column in existing:
+                connection.execute(text(f"ALTER TABLE questions DROP COLUMN {column}"))
 
 
 def init_db() -> None:
