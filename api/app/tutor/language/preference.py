@@ -10,8 +10,10 @@ from __future__ import annotations
 PRIMARY_LANGUAGES = ("en", "hinglish", "hi", "mr")
 
 _CONTENT_LANGUAGES: dict[str, tuple[str, ...]] = {
-    "en": ("en",),
-    "hinglish": ("en",),
+    # A hinglish-authored chapter is English-medium content with Hinglish
+    # prompts. Keep it in the English track rather than stranding it.
+    "en": ("en", "hinglish"),
+    "hinglish": ("en", "hinglish"),
     "hi": ("hi",),
     "mr": ("mr",),
 }

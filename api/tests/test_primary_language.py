@@ -18,6 +18,16 @@ def _chapter_ids(client, headers) -> list[str]:
     return [item["chapter"]["id"] for item in body["chapters"]]
 
 
+def test_hinglish_authored_chapters_stay_in_the_english_track():
+    from app.tutor.language.preference import content_languages_for
+
+    assert content_languages_for("en") == ("en", "hinglish")
+    assert content_languages_for("hinglish") == ("en", "hinglish")
+    assert content_languages_for("hi") == ("hi",)
+    assert content_languages_for("mr") == ("mr",)
+    assert content_languages_for(None) == ()
+
+
 def test_english_and_hinglish_tracks_show_only_english_content(client, headers):
     for primary in ("en", "hinglish"):
         _set(client, headers, primary)
