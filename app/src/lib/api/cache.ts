@@ -20,6 +20,10 @@ interface Entry {
 const entries = new Map<string, Entry>();
 const pending = new Map<string, Promise<unknown>>();
 
+// Bumped on every clear (sign-in/out). A loader started before the clear
+// must not write its result into the next account's cache when it lands.
+let generation = 0;
+
 export const HOME_CACHE_KEY = 'home';
 
 export function chapterCacheKey(chapterId: string): string {
@@ -51,6 +55,7 @@ export function dropCached(key: string): void {
 export function clearApiCache(): void {
   entries.clear();
   pending.clear();
+  generation += 1;
 }
 
 /**
@@ -69,13 +74,18 @@ export function cached<T>(
   const running = pending.get(key);
   if (running) return running as Promise<T>;
 
+  const startedAtGeneration = generation;
   const promise = loader()
     .then((value) => {
-      writeCached(key, value, ttlMs);
+      if (startedAtGeneration === generation) {
+        writeCached(key, value, ttlMs);
+      }
       return value;
     })
     .finally(() => {
-      pending.delete(key);
+      if (pending.get(key) === promise) {
+        pending.delete(key);
+      }
     });
   pending.set(key, promise);
   return promise;

@@ -51,6 +51,24 @@ describe('api cache', () => {
     expect(readCached('chapter:chp-1')).toBeNull();
   });
 
+  it('does not let a pre-clear load overwrite the next account', async () => {
+    let resolve: (value: { user: string }) => void = () => undefined;
+    const loader = vi.fn(
+      () =>
+        new Promise<{ user: string }>((done) => {
+          resolve = done;
+        }),
+    );
+
+    const first = cached('home', loader);
+    clearApiCache();
+    writeCached('home', { user: 'two' });
+
+    resolve({ user: 'one' });
+    await expect(first).resolves.toEqual({ user: 'one' });
+    expect(readCached('home')).toEqual({ user: 'two' });
+  });
+
   it('clears everything on sign-out', () => {
     writeCached('home', { user: 'one' });
     clearApiCache();
