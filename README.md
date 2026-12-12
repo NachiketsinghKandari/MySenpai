@@ -273,6 +273,44 @@ token to the URL fragment if that matters to you.
 The bundled nginx already forwards `Upgrade` for `/ws/`, so a TLS proxy in
 front only needs to pass WebSocket upgrades through (Caddy does by default).
 
+### Automatic API deploys from `main`
+
+`.github/workflows/deploy.yml` redeploys the API after the `gate` workflow
+passes on `main` (and on demand from the Actions tab). It opens an SSH session
+to the VPS and runs `scripts/deploy-api.sh`, which force-syncs the checkout to
+`origin/main`, rebuilds the `api` image, recreates only that container, and
+waits for `/api/health` before reporting success. Vercel already deploys the
+frontend on its own, so this workflow owns only the API.
+
+The SSH key is not a general login: its `authorized_keys` entry uses a forced
+command pointing at `scripts/github-deploy-entry.sh`, so the key can start a
+deploy of `origin/main` and nothing else.
+
+One-time setup on the VPS:
+
+1. Install the entry point outside the checkout, so the first deploy can
+   update a tree that does not contain it yet:
+
+   ```sh
+   install -m 755 scripts/github-deploy-entry.sh ~/bin/mysenpai-deploy
+   ```
+
+2. Append the workflow's public key with the forced command (and no other
+   permissions) to `~/.ssh/authorized_keys`:
+
+   ```text
+   restrict,command="/home/YOU/bin/mysenpai-deploy" ssh-ed25519 AAAA... github-actions@mysenpai-deploy
+   ```
+
+3. Add these repository secrets under **Settings → Secrets and variables →
+   Actions**: `VPS_HOST`, `VPS_PORT`, `VPS_USER`, `VPS_SSH_KEY`, and
+   `VPS_KNOWN_HOSTS` (the output of
+   `ssh-keyscan -t rsa,ecdsa,ed25519 "$VPS_HOST"`).
+
+Run the same deploy by hand on the VPS with `./scripts/deploy-api.sh`. It keeps
+untracked files such as `api/.env` and `docker-compose.override.yml`, and
+serialises concurrent runs with a lock file.
+
 ## Deploy the web app on Vercel
 
 The frontend is a static Vite build, so Vercel can serve it as-is. The project
