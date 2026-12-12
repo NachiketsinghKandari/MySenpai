@@ -12,7 +12,7 @@ This is the single place to record what you want changed in the Stitch reference
 
 - Per-screen spec: `docs/design/stitch/student-screens.md` and `teacher-screens.md`.
 
-- Visual baseline: the 75 frames in the Stitch project `7293747258423088128` — 37 mobile/desktop pairs plus one mobile-only admin frame. One design-system card.
+- Visual baseline: the 81 frames in the Stitch project `7293747258423088128` — 40 mobile and 41 desktop frames. One design-system card.
 
 - Review is not a license to reopen a locked decision. If a comment changes one, it must say which decision it supersedes and why.
 
@@ -138,7 +138,7 @@ Focus gates: Token, action, paper, state, accessibility, inventory.
 
 The design is signed off only when all of these are true:
 
-- All 75 frames are `Approved` or `Done`.
+- All 81 frames are `Approved` or `Done`.
 
 - Zero open `Blocker` and zero open `Question` rows.
 
@@ -146,7 +146,7 @@ The design is signed off only when all of these are true:
 
 - The Stitch design-system card matches D2–D8 (currently the one open operational item).
 
-- The 75-frame audit passes: 0 hard bans, at most 2 un-authored soft tells per screen.
+- The 81-frame audit passes: 0 hard bans, at most 2 un-authored soft tells per screen.
 
 - Then, and only then, the app overhaul starts from the parked preview branch.
 
@@ -157,9 +157,9 @@ The design is signed off only when all of these are true:
 
 - Audio controls are live: sound toggle, inline replay, primary player exception.
 
-- The paper ruling is one shared 28px rule on all 75 frames. It was `.02` ink, which reads as no ruling at all on real displays; it is now `.055` and verified visible on paper.
+- The paper ruling is one shared 28px rule on all 81 frames. It was `.02` ink, which reads as no ruling at all on real displays; it is now `.055` and verified visible on paper.
 
-- Top-level screens carry a 56px sticky brand bar (surface fill, hairline under, the green/white leaf mark at left) instead of a “MySenpai” text wordmark; focus screens keep their logo-free app bar.
+- Top-level screens carry a 56px sticky brand bar (surface fill, hairline under, the sprout app mark at left) instead of a “MySenpai” text wordmark; focus screens keep their logo-free app bar.
 
 - `my-progress` percentile and `class-board` top-three podium are removed.
 

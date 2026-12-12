@@ -62,7 +62,7 @@ screen.
 
 | Component | Anatomy | Rules |
 |---|---|---|
-| **Brand bar** | 56px sticky row: 28px leaf mark left, the account control right when the page already has one | Top-level screens only: surface fill, 1px hairline under, standing off the paper. Never a text wordmark. Never two right controls. Not shown while reciting. |
+| **Brand bar** | 56px sticky row: 28px app mark left, the account control right when the page already has one | Top-level screens only: surface fill, 1px hairline under, standing off the paper. Never a text wordmark. Never two right controls. Not shown while reciting. |
 | **App bar** | 44px row, left close or back, 13px centre label, right sound toggle | Focus screens only. No logo; the brand bar is not shown here. Never two right controls. Centre label is the chapter or `2 of 6`. |
 | **Primary button** | Marigold fill, ink label 15px, 48px tall, 13px radius, 3px press ledge | Exactly one per screen. Label names the next thing: `Start: Question 1 of 6`, `See my summary`, `Ask Senpai`. |
 | **Quiet button** | Surface fill, hairline, ink label, 44px | Secondary path only. Never marigold, never outlined gold. |
@@ -144,7 +144,7 @@ and the token prefill. Keep the copy identical where the two files overlap.
 
 **Mobile, top to bottom**
 
-1. 20px top space, the 28px leaf mark top left. No text wordmark.
+1. 20px top space, the 28px app mark top left. No text wordmark.
 2. 48px below it, serif 30px `Sign in`.
 3. 16px ink-soft `Say the chapter out loud.`
 4. Surface card, 20px padding: `Email` and `Password`, 48px tall, 13px radius, hairline. Labels
@@ -181,7 +181,7 @@ No app bar. Surface card. Primary button. Two text links. Inline notice for the 
 ```text
 Style: STYLE.
 Screen: student sign in, signed out. Auth screen, no app navigation.
-The 28px leaf mark top left. 48px below, serif heading "Sign in" at 30px, then one 16px ink-soft line: "Say the chapter out loud."
+The 28px app mark top left. 48px below, serif heading "Sign in" at 30px, then one 16px ink-soft line: "Say the chapter out loud."
 A surface card with two fields, label above each at 13px: "Email" and "Password", 48px tall, 13px radius, hairline border. A full-width marigold button "Sign in" with an ink label.
 Under the card, one text link "Join a class with a code" in ink with a marigold underline, then a muted line "New here? Create an account".
 One muted 12px footnote: "Your teacher can read your answers."

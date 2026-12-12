@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, Flame, GraduationCap, LogOut } from 'lucide-react';
+import { ChevronDown, GraduationCap, LogOut } from 'lucide-react';
 import { Link, useLocation } from '../lib/router';
 import { useAuth } from '../lib/auth';
+import { BrandMark } from './BrandMark';
 import { InstallApp } from './InstallApp';
 
 export function AppHeader() {
@@ -38,7 +39,7 @@ export function AppHeader() {
       <div className="header-inner">
         <Link to="/" className="brand" aria-label="MySenpai home">
           <span className="brand-mark" aria-hidden="true">
-            <Flame size={22} />
+            <BrandMark size={40} />
           </span>
           <span className="brand-copy">
             <span className="brand-name">MySenpai</span>

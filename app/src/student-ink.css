@@ -794,7 +794,7 @@
 
 /* The shared header follows the paper direction: no glass, no old cream. */
 .site-header{border-bottom:1px solid var(--lamp-line);background:var(--lamp-paper);backdrop-filter:none}
-.site-header .brand-mark{border:1px solid var(--lamp-line);border-radius:13px;background:var(--lamp-paper-raised);color:var(--lamp-ink)}
+.site-header .brand-mark{border:0;border-radius:0;background:none;color:var(--lamp-ink)}
 .site-header .brand-name{font-family:var(--lamp-display)}
 
 /* R1: the start action is pinned. On a long chapter the six answers scroll,
