@@ -205,7 +205,7 @@ Nothing added to fill the width: no feature grid, no sample screenshot, no illus
 Style: the SHARED STYLE BLOCK.
 
 Screen: Teacher Studio, first run with zero classes. Mobile 390×844.
-Top bar 56px: serif wordmark "MySenpai" left, muted "Sunita Rao" right, hairline under.
+Top bar 56px: 28px sprout app mark left (no text wordmark), muted "Sunita Rao" right, hairline under.
 One column, 20px gutters, content starts 40px below the bar.
 Eyebrow 11px tracked: "TEACHER STUDIO".
 Serif headline 30/34: "Start with one class."
@@ -273,7 +273,7 @@ assigned` tag, `ActionBar`.
 Style: the SHARED STYLE BLOCK.
 
 Screen: Teacher Studio, working. Mobile 390×844.
-Top bar: serif "MySenpai" left, muted "Sunita Rao" right.
+Top bar: 28px sprout app mark left (no text wordmark), muted "Sunita Rao" right.
 Eyebrow "TEACHER STUDIO", serif headline "What the class said.", fact line 13px: "3 classes · 71 students · 12 recitations this week".
 Follow-up block: label 11px tracked "FOLLOW-UP · 4 STUDENTS". Four rows, 64px, hairline between. Row 1 on paper-deep: "Meera" bold, "Class 7B · stuck on question 4: stomata" 13px, "2 days ago" 12px muted. Row 2 "Aryan · Class 7B · not started". Row 3 "Ishan · Class 6C · ended at question 2". Row 4 "Fatima · Class 7B · 6 of 6 complete" with the reason in jade.
 Section "Classes": three cards, name 18px serif, fact "28 students · 84 of 168 questions this week · 3 open doubts", code chip "7B-K4M2", quiet "Open".
@@ -930,7 +930,7 @@ read-only banner sits under the title.
 Style: the SHARED STYLE BLOCK.
 
 Screen: Admin shared content. Desktop-first 1440×900, mobile secondary. Mark it as later work.
-Operator bar 56px: serif "MySenpai" left, "Operator" and a muted "Pilot" right.
+Operator bar 56px: 28px sprout app mark left (no text wordmark), "Operator" and a muted "Pilot" right.
 Serif headline "Shared content". Facts 13px: "412 chapters · 38 schools · 9 subjects". A banner line 13px in brick: "Read-only in the pilot. Edits run from the operator script."
 Filter row: search "Search title", select "All grades", select "All boards", scope chips "Global" selected, "School", "Class".
 Table, hairline rows, 13px cells: Chapter / Grade / Subject / Scope / Owner / Classes / Updated. Rows: "Nutrition in plants · 7 · Science · Global · S. Rao · 4 · 2 days ago"; "Photosynthesis · 7 · Science · School · KV Pune · R. Iyer · 2 · 5 days ago"; "The Road Not Taken · 9 · English · Global · S. Rao · 12 · 3 weeks ago". Scope as outline tags: global jade, school ink, class muted. Quiet "Open" at the row end.

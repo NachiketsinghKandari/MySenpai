@@ -1,3 +1,5 @@
+import { SOUND_MUTED_KEY } from './storageKeys';
+
 /**
  * Positive feedback cues, synthesised — no samples, no network.
  *
@@ -56,8 +58,16 @@ const MASTER_GAIN = 0.12;
 const LOWPASS_HZ = 2600;
 
 let context: AudioContext | null = null;
-let muted = false;
+let muted = readMuted();
 let inFlight: { stop: () => void; endsAt: number } | null = null;
+
+function readMuted(): boolean {
+  try {
+    return localStorage.getItem(SOUND_MUTED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
 
 function audioContextCtor(): typeof AudioContext | null {
   if (typeof window === 'undefined') return null;
@@ -77,7 +87,7 @@ export function unlockFeedbackAudio(): boolean {
   if (!Ctor) return false;
   try {
     if (!context) context = new Ctor();
-    if (context.state === 'suspended') void context.resume();
+    if (context.state !== 'running' && context.state !== 'closed') void context.resume();
     return true;
   } catch {
     return false;
@@ -86,7 +96,28 @@ export function unlockFeedbackAudio(): boolean {
 
 export function setFeedbackMuted(next: boolean): void {
   muted = next;
+  try {
+    localStorage.setItem(SOUND_MUTED_KEY, next ? '1' : '0');
+  } catch {
+    // Storage can be unavailable (private mode); the module state still holds.
+  }
   if (muted) stopFeedbackCue();
+}
+
+/**
+ * Resume the primed context and resolve once it is running. Cues await this
+ * so a context interrupted between turns does not swallow the first chime.
+ */
+export async function resumeFeedbackAudio(): Promise<boolean> {
+  if (!unlockFeedbackAudio() || !context) return false;
+  const ctx: AudioContext = context;
+  if (ctx.state === 'running') return true;
+  try {
+    await ctx.resume();
+    return (ctx.state as AudioContextState) === 'running';
+  } catch {
+    return false;
+  }
 }
 
 export function isFeedbackMuted(): boolean {
@@ -144,6 +175,17 @@ export function playFeedbackCue(kind: CueKind): boolean {
   }
 
   const endsAt = start * 1000 + cue.duration;
+  const lastOsc = sources[sources.length - 1];
+  if (lastOsc) {
+    lastOsc.onended = () => {
+      if (inFlight?.endsAt === endsAt) inFlight = null;
+      try {
+        master.disconnect();
+      } catch {
+        // stop() may have disconnected it first.
+      }
+    };
+  }
   inFlight = {
     endsAt,
     stop: () => {
