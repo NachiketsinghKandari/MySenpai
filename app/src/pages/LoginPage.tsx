@@ -4,6 +4,7 @@ import { ArrowRight, Flame, GraduationCap, Loader2, Mic, Sprout } from 'lucide-r
 import { useAuth } from '../lib/auth';
 import { readPendingJoin } from '../lib/join';
 import { Link, navigate } from '../lib/router';
+import { BrandMark } from '../components/BrandMark';
 import { InstallApp } from '../components/InstallApp';
 
 // Demo credentials are a local convenience, not a production feature. Vite
@@ -61,11 +62,7 @@ export function LoginPage() {
       <section className="auth-story">
         <div className="auth-brand">
           <span className="brand-mark" aria-hidden="true">
-            <Sprout size={22} />
-          </span>
-          <span>
-            <strong>MySenpai</strong>
-            <small>Learn by saying it out loud</small>
+            <BrandMark size={40} />
           </span>
         </div>
         <p className="eyebrow">A voice-first study companion</p>

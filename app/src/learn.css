@@ -12,10 +12,13 @@
   --lamp-jade: #2f6b4f;
   --lamp-gold: #f2b134;
   --lamp-gold-deep: #7a4e00;
+  --lamp-action-text: #7a4e00;
   --lamp-stamp: #b3402e;
+  --lamp-stamp-deep: #8c2f21;
+  --lamp-partial: #c98a00;
   --lamp-line: rgba(28, 27, 24, 0.14);
   --lamp-shadow-card: 0 2px 0 rgba(28, 27, 24, 0.08), 0 18px 38px -24px rgba(28, 27, 24, 0.45);
-  --lamp-display: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+  --lamp-display: "Crimson Pro", "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
 }
 
 /* Mode switch ------------------------------------------------------- */
@@ -527,23 +530,6 @@
   padding: 4px 0 0;
   outline: none;
   animation: answer-reveal-in 340ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-/* The completion flash's paper burst, sized down to this one card. It sits
-   above the words but never takes a click. */
-.sayback-confetti {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: 2;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sayback-confetti {
-    display: none;
-  }
 }
 
 .sayback:focus-visible {

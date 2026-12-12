@@ -88,7 +88,7 @@ everything you press or scan.
 Serif stack: `Iowan Old Style`, `Palatino`, `Georgia`, serif.
 Body and control stack: `Nunito`, then system UI. No third family, no script, no
 condensed display. Numerals are tabular in serif wherever a count is compared
-(`4 of 6`, `3 weeks in a row`).
+(`4 of 6`, `3 days in a row`).
 
 Stamps survive only on named objects: `TODAY'S RECITATION`, `LANDED`,
 `ONE NEXT STEP`. Never an uppercase tracking label above every block.
@@ -101,8 +101,11 @@ Stamps survive only on named objects: `TODAY'S RECITATION`, `LANDED`,
 - Section gap: 24px mobile, 48px desktop.
 - Student measure: one 640px column, centred on 1440. Cards never stretch wider.
 - Teacher measure: 240px rail plus one 880px column, max 1140px total.
-- Fixed shell: 56px app bar, one docked action at the bottom inside the safe
-  area. No second docked bar.
+- Fixed shell: top-level screens open with a 56px sticky brand bar (surface fill,
+  1px hairline under, 28px app mark at left, account at right when the page has
+  one), then one docked action at the bottom inside the safe area. While
+  reciting, the 44px focus app bar replaces it: close, centre label, sound
+  toggle, no logo. No page carries two bars.
 
 ### 2.5 Radii
 
@@ -122,10 +125,11 @@ No 24px card, no 8px input, no rounded button at 999px.
 - Primary button: a 3px `#7A4E00` bottom ledge, not a blur. Press moves the
   button down 1px and the ledge to 1px.
 - Every other separation is a 1px `line` hairline or 24px of space.
-- Page ruling: one 1px rule at `rgba(28,27,24,.02)` every 28px, starting 18px
+- Page ruling: one 1px rule at `rgba(28,27,24,.055)` every 28px, starting 18px
   from the top, fixed to the viewport, on every screen. It is ink at low alpha,
   never a new hue. One strength everywhere: no grain, no margin rule, no second
-  ruling value, no clear masks.
+  ruling value, no clear masks. At `.02` the rule disappears on real displays,
+  which reads as screens having no ruling at all; `.055` is the floor.
 - No inner shadows, no glow, no bevel, no glass, no texture image.
 
 ### 2.7 Buttons
@@ -160,9 +164,9 @@ proximity, not a border per row.
   jade `#2F6B4F` fill with paper letter; a rest day is a 1px line and muted
   letter. Marigold is never used here: it is the action, not progress.
 - StreakMark: one 16px Lucide `Flame` outline, stroke 2, ink `#1C1B18`, beside a
-  serif count and `weeks in a row`. The flame counts **weeks**, the strip counts
-  **days**; weekends are rest. The flame is never filled, coloured, animated,
-  larger than 20px, or alone. At 0 weeks it is hidden; at 30+ the count reads
+  serif count and `days in a row`. The flame and the strip both count **days**;
+  weekends are rest. The flame is never filled, coloured, animated,
+  larger than 20px, or alone. At 0 days it is hidden; at 30+ days the count reads
   `30+`. It never appears in the app bar or on L2–L6 while the child is speaking.
   There is no freeze, repair, countdown, or loss copy.
 
@@ -305,18 +309,17 @@ Its design is archived at `app/public/design/senpai-mascot.html` and
 ### 2.17 Streak, ordering, and the class board
 
 - **Streak:** the week card shows the StreakMark, the seven-day strip, `This
-  week: N days`, and `My progress`. The flame counts weeks; the strip counts
-  days. The card is one 44px+ target. No gold on the card.
+  week: N days`, and `My progress`. The flame counts days beside the strip.
+  The card is one 44px+ target. No gold on the card.
 - **My progress:** a student screen with the streak, words spoken, a
-  chapter-equivalent milestone, a top-half percentile line, and three records.
+  chapter-equivalent milestone, and three records. No percentile line.
   One gold: `Practise today's chapter`. No rank number, no XP, no badges.
 - **Teacher ordering:** inside the existing class roster, a 44px segmented
   control `By need · Most questions · Most words`. No rank column, no podium,
   no medals. The first three rows may be 80px with 20px serif names and a jade
   left edge; rows 4+ stay 56px. The note `Students do not see this list.` sits on
   the control row.
-- **Class board:** off by default, teacher-enabled. Top three as three cards
-  (1st paper-deep and taller, 2nd/3rd surface), then an alphabetical
+- **Class board:** off by default, teacher-enabled. No podium: an alphabetical
   `Everyone who practised this week` list with 8px jade marks and no counts. No
   bottom, no zeros, no rank number. Footer: `Your teacher chooses whether the
   class sees this board.`
@@ -469,7 +472,7 @@ deferred.
 | My uploads | A student upload is personal practice; there is nowhere to return to it | Student home secondary section |
 | Subject creation | The content model allows it in the pilot | Inside teacher upload, T-04 |
 | Resume and mic-blocked states | The audit found both broken; neither is a designed state | `RecitePage` states |
-| Streak detail sheet | The week strip needs one place to explain "3 weeks in a row" | Home sheet, S-12 |
+| Streak detail sheet | The week strip needs one place to explain "3 days in a row" | Home sheet, S-12 |
 | Teacher first run | T1 leaves the no-class screen open | `/teacher` empty state |
 
 ### 4.5 Explicitly later
@@ -480,12 +483,12 @@ deferred.
 | Chat | `PRODUCT-BRIEF.md`: no free chat channel; doubts are structured |
 | Payments, pricing, school billing | Payer comes later; D3 rejects any purchase surface in a child's route |
 | Parent dashboard | Parent is not a user in the pilot |
-| Ranked child leaderboard | Rejected. The teacher may order the roster; the class board is an opt-in top-three plus participation list, no full rank and no bottom (§2.17). |
+| Ranked child leaderboard | Rejected. The teacher may order the roster; the class board is an opt-in participation list, alphabetical, no full rank and no bottom (§2.17). |
 | XP, avatars, seals | D2: XP internal now, avatars deferred |
 | Notification digest | Open question 28; not designed yet |
 | Poem line and stanza editing | `content-model.md`: a later addition |
 
-Coverage: 14 documented student and teacher screens; 11 student or teacher
+Coverage: 41 unique canvas screens (81 frames); 11 student or teacher
 surfaces still unowned, 4 of them states; 10 cross-surface rows, 9 specified
 below; 8 deferred surfaces.
 
@@ -500,7 +503,7 @@ rest. No new column, no second panel, no footer.
 ### X-01 Sign in
 
 Job: return to the one assigned chapter. One action: sign in.
-Mobile: wordmark 20px top left, 48px below a serif H1 "Sign in", one line "Say
+Mobile: app mark 28px top left, 48px below a serif H1 "Sign in", one line "Say
 the chapter out loud.", a paper card with Email and Password, the marigold
 button "Sign in", and one text link "New here? Create an account". Nothing else.
 States: empty fields with no pre-filled demo values; field error; wrong password
@@ -509,7 +512,7 @@ MySenpai. Your details are still here. Try again."; loading "Signing in…".
 
 ```text
 Screen: Sign in, mobile 390x844 then desktop 1440x900.
-Top to bottom: small wordmark, serif heading "Sign in", one line "Say the
+Top to bottom: 28px app mark, serif heading "Sign in", one line "Say the
 chapter out loud.", a single paper card with two fields (Email, Password)
 and the marigold button "Sign in", then one ink text link "New here? Create
 an account". Nothing else on the page.
@@ -686,7 +689,7 @@ Review checklist, run on every generated screen:
 |---|---|
 | Squint | One focal point: the primary action. Nothing else competes. |
 | Grayscale | Hierarchy survives with no colour; the action is still the loudest object. |
-| Swap logo | Replace the wordmark with another ed-tech logo. If it still fits, the screen is generic. |
+| Swap logo | Replace the app mark with another ed-tech logo. If it still fits, the screen is generic. |
 | Five seconds | A stranger can name the one action without reading the body. |
 | Read aloud | Copy sounds like a teacher, not a brochure: no praise, no filler, no "let's". |
 | 320px | No horizontal scroll, no clipped label, docked action clears the safe area. |
@@ -702,7 +705,7 @@ Review checklist, run on every generated screen:
 | Use one paper card and one marigold action per screen | Generate a dashboard, a stat-card row, or a settings hub |
 | Name the chapter, the question, and the count | Generate a pricing page, plan comparison, or upgrade banner |
 | Keep the palette roles and one shadow | Generate a chat app, message thread, or inbox |
-| Write real Indian classroom copy | Generate a full ranked child list, a bottom-of-class, medals, or a rank number. A top-three highlight and a participation list are allowed (§2.17). |
+| Write real Indian classroom copy | Generate a full ranked child list, a bottom-of-class, medals, or a rank number. A participation list is allowed (§2.17); no podium. |
 | Start mobile at 390 × 844 | Generate hearts, lives, XP badges, leagues, or streak freezes |
 | Give each state its own generation | Copy Duolingo's green owl, its flame character, confetti, or button slab. Senpai is the tutor's voice; there is no character. |
 | Keep 44px targets and a visible focus ring | Use emoji, gradients, glass, blur, glow, decorative blobs, or doodles |

@@ -25,7 +25,7 @@ implementation detail.
 | 3 | `docs/design/stitch/student-screens.md`, `teacher-screens.md` | Per-screen anatomy and copy | **Canonical after the corrections in §4** |
 | 4 | `docs/design/stitch/screen-map.md` | Screen inventory and coverage | **Canonical after the count fix** |
 | 5 | `docs/design/foundation-brief.md` | Why Marigold & Ink was chosen; palette rationale | **Canonical rationale**, not a spec |
-| 6 | Stitch project + design system | The 75 frames and the generated DESIGN.md card | **Implementation**; the card is stale (§4) |
+| 6 | Stitch project + design system | The 81 frames and the generated DESIGN.md card | **Implementation**; the card is stale (§4) |
 | 7 | `docs/design/research/*` | Evidence, prototypes, rejected directions | **Research only** |
 | 8 | `.opencode/skills/interface-craft/*` | Craft principles, anti-slop, audit method | **Principles only**; its palette/name are superseded |
 | 9 | `AGENTS.md` | Process and the definition of done | **Process**; it points here for design |
@@ -36,25 +36,27 @@ implementation detail.
 | ID | Decision | Status | Authority / evidence | Pass test |
 |---|---|---|---|---|
 | D1 | **Product frame**: teacher-led oral recitation; grades 1–10, any board; Hinglish speech, written answers in the target language without fillers. | Locked | Product brief | A screen serves one recitation action, not a dashboard. |
-| D2 | **Name and mark**: **Marigold & Ink**. The mark is a **flame**. Retire Lamp & Leaf, the diya, the Daily Leaf, and Tara. | Locked | `foundation-brief.md`; product owner, 11 Dec 2026 | No old name or metaphor appears in a screen, spec, or prompt. |
+| D2 | **Name and mark**: **Marigold & Ink**. The mark is a **sprout** — cream and marigold on ink (`app/public/mark.svg`). The flame is the **streak glyph only** (D11) and never the brand. Retire Lamp & Leaf, the diya, the Daily Leaf, and Tara. | Locked | `foundation-brief.md`; product owner, 11 Dec 2026; 12 Dec 2026 | No old name or metaphor appears in a screen, spec, or prompt; brand and streak never share a glyph. |
 | D3 | **Palette**: paper `#F6EFDF`, paper-deep `#EFE5D2`, surface `#FFFDF7`, ink `#1C1B18`, ink-soft `#3E3A33`, muted `#5E5A50`, action `#F2B134`, action-text `#7A4E00`, progress `#2F6B4F`, partial `#C98A00`, error `#B3402E`, line `rgba(28,27,24,.14)`, brick-deep `#8C2F21`. | Locked | `stitch-global.md` §2.1; `square-mic.html` | Only these values; marigold is a fill, never text, border, icon, tint, or glow. |
 | D4 | **Type**: Crimson Pro for headings, questions, and numbers; Nunito for body, labels, and controls. Sentence case. | Locked for the Stitch reference | `stitch-global.md` §2.3; Stitch screens | No third family; no serif body; no uppercase section labels except a named stamp. |
-| D5 | **Paper ruling**: exactly one 1px rule at `rgba(28,27,24,.02)` every 28px, offset 18px from the top, fixed to the viewport. No grain, margin rule, second strength, or clear masks. | Locked | `stitch-global.md` §2.6; `paper-surface.md` decision box | 75/75 frames have one `paper-ruling`; zero `paper-ruling-strong`, zero `paper-clear`. |
+| D5 | **Paper ruling**: exactly one 1px rule at `rgba(28,27,24,.055)` every 28px, offset 18px from the top, fixed to the viewport. No grain, margin rule, second strength, or clear masks. | Locked | `stitch-global.md` §2.6; `paper-surface.md` decision box | 81/81 frames have one `paper-ruling`; zero `paper-ruling-strong`, zero `paper-clear`. |
 | D6 | **Mic control**: 88px rounded square, 20px radius, 34px glyph on mobile; 72px / 16px / 28px in the desktop dock. Six states: idle, listening (20px stop square, brick `#B3402E` fill, `#8C2F21` ledge), checking (static three-dot indicator), mic off (paper-deep, muted mic, 3px brick slash), error (2px brick ring), disabled (45% opacity, no ledge). | Locked | `stitch-global.md` §2.16; `square-mic.html` | The control is square, never a pill or orb; no mascot; no marigold; no button pulse. |
 | D7 | **Audio controls**: sound toggle 44×44, 8px radius, 20px `volume-2`/`volume-x`, 2px focus ring at 2px; inline replay 44px minimum, 20px `volume-2` or `play` plus 14px/600 ink label; a screen whose single job is playback may use the marigold primary with a `play` icon. Inline voice input inside a composer is 44×44 / 13px / 20px. | Locked | `square-mic.html`; `feedback-motion.html`; live screens | Every replay has an icon; no text-only replay; the 56px floor applies to the recitation mic, not the composer input. |
 | D8 | **One primary action per view**. A second same-weight action is a quiet button or a text link. Never link the same destination twice above the fold. | Locked | `stitch-global.md` §2.2 | Count marigold primaries: exactly one, or zero on a read-only/state screen. |
 | D9 | **Grading**: ordered exact words plus key points, weighted **60/40**. `coverage = .6 × word_score + .4 × key_score`. Complete requires 100% of required words in order. 100% jade, 50–99% mustard, 0–49% brick. | Locked | `stitch-global.md` §2.15 | The rail and feedback use the three status bands; no invented score. |
 | D10 | **Coverage display**: a coverage percentage is allowed wherever it describes words covered — beside the numbered rail, on the feedback line (`69% · One more pass`), on completion, and in the report. It is never a grade or score. No percentile, rank, league, XP, or podium for children. A teacher-gated participation board is off by default, alphabetical, with no rank numbers or counts. | Locked | `stitch-global.md` §2.14, §2.17; product decision “refuse the ledger” | No `Top 25%`, no ranked podium, no “you scored N%”; coverage percentages are allowed. |
-| D11 | **Streak**: a 16px Lucide `Flame` outline, ink, beside a serif count and “weeks in a row”. Week strip counts days; weekends are rest. No loss framing, freeze, repair, countdown, or reset to zero. | Locked | `stitch-global.md` §2.9, §2.17 | Flame is a glyph, never a character; no red loss copy. |
-| D12 | **Mascot**: the kokeshi is archived, never a screen element, never the mic. “Senpai” is the tutor's voice, not a character. | Locked | `stitch-global.md` §2.16; product owner | Zero kokeshi/Senpai Companion elements in the 75 frames. |
-| D13 | **Feedback**: positive only. Correct answer shows a verdict sheet with a jade tick, the corrected sentence, one gold Continue, and a quiet replay. Completion holds the summary, fills the rail once, and settles. No confetti, no negative sound. Chime is gesture-gated and muteable; reduced motion keeps the final state. | Locked | `feedback-motion.md`; `feedback-motion.html` | A correct/completion state has one gold action; no negative audio. |
+| D11 | **Streak**: a 16px Lucide `Flame` outline, ink, beside a serif count and “days in a row”. The week strip shows this week's days; weekends are rest. No loss framing, freeze, repair, countdown, or reset to zero. | Locked | `stitch-global.md` §2.9, §2.17 | Flame is a glyph, never a character; no red loss copy. |
+| D12 | **Mascot**: the kokeshi is archived, never a screen element, never the mic. “Senpai” is the tutor's voice, not a character. | Locked | `stitch-global.md` §2.16; product owner | Zero kokeshi/Senpai Companion elements in the 81 frames. |
+| D13 | **Feedback**: positive only. Correct answer shows a verdict sheet with a jade tick, the corrected sentence, one gold Continue, and a quiet replay. Completion holds the summary, fills the rail once, and settles. No confetti, no negative sound. Chime is gesture-gated and muteable; reduced motion keeps the final state. The correct cue is C5–G5 (450ms) and fires only after the recorder closes; the completion cue is C5–E5–G5 (720ms) and is the accepted “fanfare”. Both are synthesised, never a sample, and one cue plays at a time. | Locked | `feedback-motion.md`; `feedback-motion.html` | A correct/completion state has one gold action; no negative audio. |
 | D14 | **States**: loading, empty, error, disabled, focus, offline are designed. 320px, 200% text, reduced motion, muted audio, and slow 3G are stress-tested. Minimum 44px targets. Focus is a 2px ink ring at 2px offset. | Locked | `stitch-global.md` §2.12 | Every interactive control is focus-visible; no hover-only action; no overflow at 320. |
-| D15 | **Inventory**: 75 Stitch frames — 37 mobile, 38 desktop — on one canvas with one design-system card. | Locked | `list.json`; `project-now.json` | Counts match; no orphan canvases or duplicate design cards. |
+| D15 | **Inventory**: 81 Stitch frames — 40 mobile, 41 desktop — on one canvas with one design-system card. | Locked | `list.json`; `project-now.json` | Counts match; no orphan canvases or duplicate design cards. |
 | D16 | **Duolingo research**: the required set is 18 mobile + 14 web flows. Leaderboard, profile, and achievements are **reference only**, not build targets; the product bans child rank, leagues, and XP. Video call and roleplay are mobile-only evidence. | Locked | `REQUIRED.md`; this register | A screen never introduces a league, rank, XP, or podium because a reference flow had one. |
 | D17 | **Accessibility**: WCAG AA contrast, semantic headings, labelled controls, visible focus, 44px targets, reduced motion, and no colour-only meaning. | Locked | `AGENTS.md`; `stitch-global.md` §2.12 | Run the audit before calling a screen done. |
 | D18 | **Copy**: Indian classroom English, sentence case, plain and specific, no praise, no filler, no exclamation marks, no emoji. | Locked | `stitch-global.md` §2.3, §2.13 | No “Great job”, no “Awesome”, no emoji in copy or alt text. |
 | D19 | **Light only**: the paper stays warm; there is no dark mode in this scope. A night reading mode may dim the ground later but must keep the same accent roles. | Locked | `foundation-brief.md`; `stitch-global.md` | No black/blue second brand. |
 | D20 | **Design system**: the Stitch DESIGN.md card must mirror D2–D8. The live card is stale (§4); the screens are the current implementation. | Locked decision, **open operation** | This register; `audit-design-system.md` | A newly generated screen from the system must produce the square mic and the audio controls. |
+| D21 | **Chrome and mark**: every top-level screen opens with a 56px sticky brand bar — surface fill, 1px hairline under, the 28px **app mark** at left (the sprout, `mark.svg`), the account control at right when the page already has one. The mark is the home control. The text wordmark is retired. The recitation focus bar keeps no logo, and no page carries two bars. The mark is temporary until the identity is finalised. | Locked layout, **temporary mark** | `student-screens.md` §1; `stitch-global.md` §2.4; product owner, 12 Dec 2026 | No visible “MySenpai” wordmark on a screen; no page carries two bars; no logo while reciting; the mark returns home from every top-level screen. |
+| D22 | **Voice-first interaction**: one live session, rendered as states, not routes. The happy path needs no taps — the child speaks, the tutor reads the model answer, the read-back lands, the next question follows. Every control is a recovery path (mic failure, missed audio, stuck answer) and has a spoken equivalent; no button is the only route forward. One history surface, never inside the question card. Completion holds until the child leaves. | Locked | Product owner, 12 Dec 2026; D1, D13; prod `RecitePage` | Six questions can be completed without touching the screen; the transcript appears once; no `Next` is required to advance. |
 
 ## 4. Superseded and stale
 
@@ -66,9 +68,10 @@ implementation detail.
 | `stitch-global.md` §3 global prompt | “Senpai companion is the one authored blob”; “waveform … same orb”; “Senpai speaking jade ring” | No character; six-state square mic; waveform in the status line |
 | `stitch-global.md` §7 | “Senpai is the one authored companion” | “Senpai is the tutor's voice; there is no character” |
 | `stitch-global.md` §2.17 | Percentile line on My Progress | D10: no percentile for children |
+| “MySenpai” set as type on sign-in and in the teacher bar | The text wordmark is retired | D21: the 28px app mark stands in |
 | `student-screens.md` | 72px orb, five-bar waveform, 1.5px hairline, “remove the orb when off” | D6: 88/20 square, six states |
-| `screen-map.md` | “38 unique frames” | 75 frames (37 mobile, 38 desktop) |
-| `paper-surface.md` body | Grain, margin rule, `.clear` masks, 0.085, “Ship b” | D5: one `.02` rule; body is research |
+| `screen-map.md` | “38 unique frames” | 81 frames (40 mobile, 41 desktop) |
+| `paper-surface.md` body | Grain, margin rule, `.clear` masks, 0.085, “Ship b” | D5: one `.055` rule; body is research |
 | `docs/design/research/duolingo-analysis.md` | “The Daily Leaf”, “Tara's voice”, Lamp & Leaf | Research record; D2 naming |
 | `docs/design/research/senpai-*`, `mascot-mechanics.md` | Mascot as a product element | Archived; D12 |
 | Stitch design system `designMd` | Kokeshi mic, seven mascot states, no audio, no ruling | D6–D7; replace the card |
@@ -76,18 +79,19 @@ implementation detail.
 
 ## 5. Pass/fail gates
 
-A screen passes only when all ten are true.
+A screen passes only when all eleven are true.
 
 1. **Token gate** — only D3 values; no raw hex outside the set; marigold is a fill.
 2. **Action gate** — one gold primary, or zero on a read-only/state screen; no duplicate links.
 3. **Mic gate** — D6 geometry, state, glyph, and label; never a pill, orb, or mascot.
 4. **Audio gate** — D7 sound toggle or inline replay; every replay has an icon; no text-only replay.
-5. **Paper gate** — one `.02` ruling at 28px/18px; no strong variant, grain, or clear masks.
+5. **Paper gate** — one `.055` ruling at 28px/18px, visible on every paper screen; no second strength, grain, or clear masks.
 6. **Copy gate** — D10 and D18; no aggregate child percentage, rank, percentile, praise, or emoji.
 7. **State gate** — D14; loading, empty, error, disabled, focus, offline where they apply.
 8. **Mascot gate** — D12; zero kokeshi/Senpai Companion elements.
 9. **Accessibility gate** — D17; 44px targets, focus ring, contrast, 320px, 200% text, reduced motion.
-10. **Inventory gate** — the frame is in the 75 and the design system card matches D2–D8.
+10. **Inventory gate** — the frame is in the 81 and the design system card matches D2–D8.
+11. **Chrome gate** — D21; top-level screens carry the 56px brand bar with the app mark, focus screens carry no logo, and no screen shows a text wordmark or two bars.
 
 ## 6. Known implementation gaps (12 Dec 2026)
 
@@ -100,6 +104,8 @@ A screen passes only when all ten are true.
 | Model-answer desktop had an empty `senpai-speaking` slot and a dangling label. | `question-3-of-6-model-answer-desktop` | **Fixed** 12 Dec 2026; a volume icon + “Senpai is reading” status. |
 | `REQUIRED.md` lists leaderboard, profile, and achievements as “building now”. | `research/duolingo-required` | Mark reference-only; the contract bans child rank and XP. |
 | App code still carries `--lamp-*` and the old type stack. | `app/src/learn.css` | O5: migrate to D3/D4; do not copy its values into new work. |
+| `question-3-of-6-partial-feedback` (mobile + desktop) shows a three-turn `Senpai / You / Senpai` exchange inside the question card and a `Next` affordance. | Stitch frames | Spec L3 allows neither, and D22 keeps one history surface. Strip both on the next frame pass; do not port them to the app. |
+| Chrome coverage is uneven: 24 of 81 frames carry the brand bar and only 3 carry the account control. `doubts-board` has neither. | Stitch frames | Add the bar + account to top-level frames; keep recitation, sign-in, join, and loading exempt. |
 
 ## 7. Open decisions
 
@@ -114,7 +120,7 @@ A screen passes only when all ten are true.
 
 ## 8. The one-paragraph version
 
-Marigold & Ink, a flame, no mascot. Cream paper with one faint rule, ink text, marigold for the
+Marigold & Ink, the sprout mark with the flame kept for the streak, no mascot. Cream paper with one faint rule, ink text, marigold for the
 single action, jade for progress, brick for recording and error. Crimson Pro for the tutor's voice
 and the numbers, Nunito for everything you press or scan. The mic is an 88px/72px rounded square
 with six states. Audio has one sound toggle and one quiet replay language. Grade with ordered exact

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { ArrowRight, Loader2, Sprout } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { joinClassRequest } from '../lib/api';
+import { BrandMark } from '../components/BrandMark';
 import { Link, navigate } from '../lib/router';
 import {
   clearPendingJoin,
@@ -42,11 +43,7 @@ export function JoinPage({ token }: { token?: string }) {
         <div className="auth-card">
           <div className="auth-brand">
             <span className="brand-mark" aria-hidden="true">
-              <Sprout size={20} />
-            </span>
-            <span>
-              <strong>MySenpai</strong>
-              <small>Learn by saying it out loud</small>
+              <BrandMark size={40} />
             </span>
           </div>
 

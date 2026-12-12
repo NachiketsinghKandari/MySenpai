@@ -1,0 +1,182 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>All correct — Question 3 of 6 — Model Answer — MySenpai</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="75c5191b332f7ed4===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'paper': '#F6EFDF',
+        'paper-deep': '#EFE5D2',
+        'surface': '#FFFDF7',
+        'ink': '#1C1B18',
+        'ink-soft': '#3E3A33',
+        'muted': '#5E5A50',
+        'action': '#F2B134',
+        'action-hover': '#E6A52A',
+        'action-pressed': '#D99A1F',
+        'action-disabled': '#EFD9A6',
+        'action-ink': '#1C1B18',
+        'action-text': '#7A4E00',
+        'progress': '#2F6B4F',
+        'partial': '#C98A00',
+        'error': '#B3402E',
+        'line': '#1C1B1824',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'button': '13px',
+        'card': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'gutter': '20px',
+        'xl': '24px',
+        '2xl': '32px',
+        '3xl': '48px',
+      },
+      fontFamily: {
+        'headline': ['"Crimson Pro"', 'sans-serif'],
+        'numeral': ['"Crimson Pro"', 'sans-serif'],
+        'body': ['"Nunito"', 'sans-serif'],
+        'label': ['"Nunito"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['26px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'numeral': ['18px', { lineHeight: '24px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', fontWeight: '600' }],
+        'body-md': ['15px', { lineHeight: '22px', fontWeight: '500' }],
+        'body-sm': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'label-md': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-sm': ['13px', { lineHeight: '18px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'press': '100ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'press': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'press': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@500;600;700&amp;family=Nunito:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+<style id="paper-ruling">
+  body.bg-paper{
+    background-color:#F6EFDF;
+    background-image:repeating-linear-gradient(to bottom, rgba(28,27,24,.055) 0 1px, transparent 1px 28px);
+    background-position:0 18px;
+    background-attachment:fixed;
+  }
+</style>
+</head>
+<body class="bg-paper text-ink font-body min-h-screen">
+
+  <div class="max-w-[640px] mx-auto w-full min-h-screen px-gutter py-lg flex flex-col justify-between gap-xl">
+
+    <!-- Top Section: Top Bar + Progress Rail + Model Answer Card -->
+    <div class="flex flex-col gap-lg">
+
+      <!-- Top Bar: 44px close, centre "3 of 6", 44px sound toggle -->
+      <header class="flex items-center justify-between gap-md">
+        <button type="button" aria-label="Close question" class="min-w-[44px] min-h-[44px] text-ink rounded-sm inline-flex items-center justify-center hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-paper">
+          <i data-lucide="x" class="w-5 h-5" aria-hidden="true"></i>
+        </button>
+
+        <span class="font-body text-label-sm text-ink-soft tabular-nums" data-design-text-token="label-sm">3 of 6</span>
+
+        <button id="sound-toggle" type="button" aria-label="Toggle sound" aria-pressed="true" onclick="toggleSound()" class="min-w-[44px] min-h-[44px] text-ink rounded-sm inline-flex items-center justify-center hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-paper">
+          <i id="sound-icon" data-lucide="volume-2" class="w-5 h-5" aria-hidden="true"></i>
+        </button>
+      </header>
+
+      <!-- Six-node numbered rail + label beneath -->
+      <div class="flex flex-col gap-xs">
+        <div class="flex items-center gap-sm max-w-full" role="img" aria-label="Questions 1 to 3 complete, 3 unasked">
+          <span class="w-6 h-6 rounded-full bg-progress text-surface font-body text-label-sm tabular-nums inline-flex items-center justify-center shrink-0">1</span>
+          <span class="w-6 h-6 rounded-full bg-progress text-surface font-body text-label-sm tabular-nums inline-flex items-center justify-center shrink-0">2</span>
+          <span class="w-6 h-6 rounded-full bg-progress text-surface ring-2 ring-progress ring-offset-1 ring-offset-paper font-body text-label-sm tabular-nums inline-flex items-center justify-center shrink-0">3</span>
+          <span class="w-6 h-6 rounded-full bg-surface border border-line text-ink font-body text-label-sm tabular-nums inline-flex items-center justify-center shrink-0">4</span>
+          <span class="w-6 h-6 rounded-full bg-surface border border-line text-ink font-body text-label-sm tabular-nums inline-flex items-center justify-center shrink-0">5</span>
+          <span class="w-6 h-6 rounded-full bg-surface border border-line text-ink font-body text-label-sm tabular-nums inline-flex items-center justify-center shrink-0">6</span>
+        </div>
+        <span class="font-body text-label-sm text-muted tabular-nums" data-design-text-token="label-sm">Question 3 of 6 - 100%</span>
+      </div>
+
+      <!-- Model Answer Card -->
+      <!-- COMPONENT: card-elevated -->
+      <main class="flex flex-col gap-md">
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface border border-line rounded-card p-xl shadow-[0_2px_8px_rgba(28,27,24,0.05)] flex flex-col gap-lg">
+          <header class="flex flex-col gap-xs">
+            <p class="font-body text-body-lg text-muted" data-design-text-token="body-lg">What is chlorophyll?</p>
+          </header>
+
+          <div class="pt-lg border-t border-line flex flex-col gap-md">
+            <span class="font-body text-label-sm text-muted" data-design-text-token="label-sm">The answer</span>
+
+            <p class="font-headline text-headline-md text-ink leading-relaxed text-pretty" data-design-text-token="headline-md">
+              Chlorophyll is the <span class="underline decoration-progress decoration-2 underline-offset-4">green pigment</span> inside a leaf. It <span class="underline decoration-progress decoration-2 underline-offset-4">catches</span> <span class="underline decoration-progress decoration-2 underline-offset-4">sunlight</span>, and the plant uses that light to <span class="underline decoration-progress decoration-2 underline-offset-4">make food</span>.
+            </p>
+
+            <span class="font-body text-label-sm text-muted tabular-nums" data-design-text-token="label-sm">20 of 20 words</span>
+          </div>
+        </article>
+
+        <!-- Auto read-back status (no manual button) -->
+        <div class="flex items-center gap-xs">
+          <i data-lucide="volume-2" class="w-4 h-4 text-progress shrink-0" aria-hidden="true"></i>
+          <p class="font-body text-label-sm text-muted" data-design-text-token="label-sm">Senpai is reading the answer.</p>
+        </div>
+      </main>
+
+    </div>
+
+    <!-- Bottom Dock: gold "Next question" + quiet "Hear it again" -->
+    <footer class="pb-md pt-sm flex flex-col items-center gap-sm">
+      <!-- COMPONENT: button-primary -->
+      <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full min-h-[48px] px-xl bg-action text-action-ink rounded-button border border-action-text border-b-[3px] font-body text-body-lg inline-flex items-center justify-center hover:bg-action-hover active:bg-action-pressed active:translate-y-[2px] active:border-b transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-paper">
+        <span data-design-text-token="body-lg">Next question</span>
+      </button>
+
+      <!-- COMPONENT: button-tertiary -->
+      <button data-component-id="button-tertiary" data-component-type="button" data-component-variant="tertiary" type="button" class="min-h-[44px] px-sm text-ink font-body text-label-md inline-flex items-center justify-center rounded-sm hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-paper">
+        <i data-lucide="volume-2" class="w-4 h-4" aria-hidden="true"></i><span data-design-text-token="label-md">Hear it again</span>
+      </button>
+    </footer>
+
+  </div>
+
+  <script>
+    let isSoundOn = true;
+    function toggleSound() {
+      isSoundOn = !isSoundOn;
+      const btn = document.getElementById('sound-toggle');
+      btn.setAttribute('aria-pressed', String(isSoundOn));
+      const icon = document.getElementById('sound-icon');
+      icon.setAttribute('data-lucide', isSoundOn ? 'volume-2' : 'volume-x');
+      if (window.lucide) {
+        lucide.createIcons();
+      }
+    }
+  </script>
+
+
+</body></html>

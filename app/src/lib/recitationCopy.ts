@@ -6,7 +6,7 @@
  * translated, so a Hindi or Marathi chapter does not sit inside English
  * buttons and hints. Unknown languages fall back to English.
  *
- * Tara is the tutor and reads as female: Hindi uses feminine verb forms and
+ * Senpai is the tutor and reads as female: Hindi uses feminine verb forms and
  * Marathi uses the natural feminine forms (बोलते आहे, ऐकते आहे).
  */
 
@@ -96,6 +96,21 @@ export interface RecitationCopy {
   saving: string;
   finish: string;
   nextQuestion: string;
+  muteSound: string;
+  unmuteSound: string;
+
+  // Held completion card (D13/D22)
+  completeKicker: string;
+  completeAllLine: string;
+  completePartialLine: (complete: number, total: number) => string;
+  completeStatComplete: string;
+  completeStatRemaining: string;
+  completeSeeSummary: string;
+  completeBackHome: string;
+  completePartialKicker: string;
+  statusChecking: string;
+  hearAgain: string;
+  startQuestion: (count: number) => string;
 
   // Reading (Learn) page
   learnQuestionNumber: (number: number) => string;
@@ -223,7 +238,7 @@ const en: RecitationCopy = {
   noExamVoiceBody:
     'You can stop, pause, or say “I don’t know” without losing the session.',
 
-  revealAria: 'The answer Tara read',
+  revealAria: 'The answer Senpai read',
   keyPoints: 'Key points',
   pointsSaid: (landed, total) => `${landed} of ${total} points said exactly`,
   pointStateCorrect: 'exact',
@@ -249,6 +264,20 @@ const en: RecitationCopy = {
   saving: 'Saving…',
   finish: 'Finish',
   nextQuestion: 'Next question',
+  muteSound: 'Mute the chime',
+  unmuteSound: 'Turn the chime back on',
+  completeKicker: 'Chapter complete',
+  completeAllLine: 'Every answer came out in order.',
+  completePartialLine: (complete, total) =>
+    `${complete} of ${total} answers came out in order.`,
+  completeStatComplete: 'Complete',
+  completeStatRemaining: 'Need another pass',
+  completeSeeSummary: 'See my summary',
+  completeBackHome: 'Back to home',
+  completePartialKicker: 'Your summary',
+  statusChecking: 'Checking your answer',
+  hearAgain: 'Hear it again',
+  startQuestion: (count) => `Start: Question 1 of ${count}`,
 
   learnQuestionNumber: (number) => `Question ${number}`,
   hearAnswer: 'Hear the answer',
@@ -289,13 +318,13 @@ const en: RecitationCopy = {
     voiceCouldNotOpen:
       'Your browser could not open the audio player. Reload the page, or type your answer.',
     voiceDidNotStart:
-      "Tara's voice did not start. Her words are on screen — you can type your answer, or tap the mic to speak.",
+      "Senpai's voice did not start. Her words are on screen — you can type your answer, or tap the mic to speak.",
     voiceCouldNotPlay:
-      "Tara's voice could not play. You can still read the question and type your answer.",
+      "Senpai's voice could not play. You can still read the question and type your answer.",
     voiceBlocked:
-      "Your browser blocked Tara's voice. Tap the page to allow sound, or type your answer.",
+      "Your browser blocked Senpai's voice. Tap the page to allow sound, or type your answer.",
     browserCannotPlay:
-      "This browser cannot play Tara's voice. You can still read the question and type every answer.",
+      "This browser cannot play Senpai's voice. You can still read the question and type every answer.",
     voiceUnavailable: (tutor) =>
       `${tutor}'s voice is unavailable, so your browser voice is reading the question.`,
     micSecure:
@@ -418,6 +447,20 @@ const hi: RecitationCopy = {
   saving: 'सेव हो रहा है…',
   finish: 'खत्म करो',
   nextQuestion: 'अगला सवाल',
+  muteSound: 'ध्वनि बंद करें',
+  unmuteSound: 'ध्वनि चालू करें',
+  completeKicker: 'अध्याय पूरा',
+  completeAllLine: 'हर जवाब सही क्रम में आया।',
+  completePartialLine: (complete, total) =>
+    `${total} में से ${complete} जवाब सही क्रम में आए।`,
+  completeStatComplete: 'पूरे',
+  completeStatRemaining: 'एक और बार',
+  completeSeeSummary: 'मेरा सारांश देखें',
+  completeBackHome: 'घर वापस',
+  completePartialKicker: 'आपका सारांश',
+  statusChecking: 'आपके जवाब की जाँच हो रही है',
+  hearAgain: 'फिर से सुनो',
+  startQuestion: (count) => `शुरू करो: सवाल 1 / ${count}`,
 
   learnQuestionNumber: (number) => `सवाल ${number}`,
   hearAnswer: 'जवाब सुनो',
@@ -585,6 +628,20 @@ const mr: RecitationCopy = {
   saving: 'सेव्ह होत आहे…',
   finish: 'संपवा',
   nextQuestion: 'पुढचा प्रश्न',
+  muteSound: 'आवाज बंद करा',
+  unmuteSound: 'आवाज सुरू करा',
+  completeKicker: 'प्रकरण पूर्ण',
+  completeAllLine: 'प्रत्येक उत्तर क्रमाने आले.',
+  completePartialLine: (complete, total) =>
+    `${total} पैकी ${complete} उत्तरे क्रमाने आली.`,
+  completeStatComplete: 'पूर्ण',
+  completeStatRemaining: 'अजून एक फेरी',
+  completeSeeSummary: 'माझा सारांश पहा',
+  completeBackHome: 'मुख्यपृष्ठ',
+  completePartialKicker: 'तुमचा सारांश',
+  statusChecking: 'तुमच्या उत्तराची तपासणी होत आहे',
+  hearAgain: 'पुन्हा ऐका',
+  startQuestion: (count) => `सुरू करा: प्रश्न 1 / ${count}`,
 
   learnQuestionNumber: (number) => `प्रश्न ${number}`,
   hearAnswer: 'उत्तर ऐका',

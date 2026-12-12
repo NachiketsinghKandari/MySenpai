@@ -28,7 +28,7 @@
   --radius: 22px;
   --radius-lg: 30px;
   --display: "Avenir Next", "Segoe UI", "Trebuchet MS", sans-serif;
-  --body: "Segoe UI", "Avenir Next", -apple-system, BlinkMacSystemFont, sans-serif;
+  --body: "Nunito", "Segoe UI", "Avenir Next", -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
 * {
@@ -293,7 +293,7 @@ p {
   font-size: 0.88rem;
   font-weight: 750;
   text-decoration: underline;
-  text-decoration-color: var(--amber);
+  text-decoration-color: var(--amber-deep);
   text-underline-offset: 3px;
 }
 
@@ -510,16 +510,9 @@ p {
 
 .brand-mark {
   position: relative;
-  width: 42px;
-  height: 42px;
-  border-radius: 14px;
   display: grid;
   place-items: center;
-  font-size: 1.4rem;
-  background: var(--paper);
-  border: 1px solid var(--line-strong);
-  color: var(--teal);
-  box-shadow: 0 4px 10px rgba(45, 56, 44, 0.07);
+  flex: 0 0 auto;
 }
 
 .brand-copy {
@@ -2422,10 +2415,8 @@ textarea {
   }
 
   .brand-mark {
-    width: 36px;
-    height: 36px;
-    border-radius: 11px;
-    font-size: 1.2rem;
+    width: auto;
+    height: auto;
   }
 
   .brand-name {

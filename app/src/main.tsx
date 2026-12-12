@@ -7,6 +7,8 @@ import './install.css';
 import './student-mobile.css';
 import './recite-mobile.css';
 import './teacher-mobile.css';
+import './student-ink.css';
+import './recite-ink.css';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Root element is missing');

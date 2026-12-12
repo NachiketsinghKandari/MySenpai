@@ -83,7 +83,7 @@ function NotFound() {
         <Sprout size={38} />
       </span>
       <h1>This path is not on our map</h1>
-      <p className="muted">Tara is walking you back home.</p>
+      <p className="muted">Taking you back home.</p>
       <Link to="/" className="button button-primary">
         <Home size={18} /> Go home
       </Link>

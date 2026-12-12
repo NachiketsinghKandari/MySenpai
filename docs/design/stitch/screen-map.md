@@ -1,7 +1,7 @@
 # Screen map
 
 Every journey stage, its screen ID, where it lives in the Stitch project, and
-what it must prove. **75 canvas frames**: 37 mobile and 38 desktop, with one
+what it must prove. **81 canvas frames**: 40 mobile and 41 desktop, with one
 design-system card. The journey map below is the 38-frame planning set; the canvas is the
 built set.
 
@@ -95,13 +95,13 @@ Desktop is a second frame for every screen, not a new page: same content, one
 
 | Set | Count | Status |
 |---|---|---|
-| Mobile | 37 | Generated |
-| Desktop | 38 | Generated; includes Admin, which has no mobile frame |
-| Screens total | 75 | 37 mobile + 38 desktop |
-| Canvas items | 76 | 75 screens + the design system card |
+| Mobile | 40 | Generated |
+| Desktop | 41 | Generated; includes Admin, which has no mobile frame |
+| Screens total | 81 | 40 mobile + 41 desktop |
+| Canvas items | 82 | 81 screens + the design system card |
 
-Mobile is 37, not 38: the 38 unique screens include the Admin surface, which is
-desktop-first. Every other screen has both frames (73) plus Admin's one (38).
+Mobile is 40, not 41: the 41 unique screens include the Admin surface, which is
+desktop-first. Every other screen has both frames (80) plus Admin's one (81).
 
 No stale duplicates were found: the old L3, old R1, and old Class Board were
 replaced in place. The three "Tara" frame names were renamed to Senpai on
@@ -126,8 +126,9 @@ These are checked on every frame, not once per group:
 4. **Word sequence.** The child sees spoken words in jade, remaining words muted
    and dashed, the next words underlined, and one line with the next words. No
    idea chips, no score, no "two of three".
-5. **Mic.** One orb toggles listening on and off. Listening is brick with a stop
-   glyph inside the same orb and a live waveform. No second stop control.
+5. **Mic.** One 88px (72px desktop dock) rounded-square mic toggles listening
+   on and off. Listening is brick with a stop square inside the same control.
+   No second stop control, no pulse, no orb.
 6. **States.** Each screen has loading, empty, error, disabled, focus, 320px,
    reduced motion, and 200% text defined in its spec.
 

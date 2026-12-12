@@ -1,26 +1,14 @@
 import { messageOf } from '../lib/errors';
 import { useEffect, useRef, useState } from 'react';
-import {
-  ArrowLeft,
-  ArrowRight,
-  CheckCircle2,
-  ChevronDown,
-  CircleHelp,
-  Clock3,
-  Mic,
-  Pause,
-  Play,
-  Sprout,
-  Target,
-} from 'lucide-react';
+import { ArrowLeft, ArrowRight, ChevronDown, Mic, Pause, Play } from 'lucide-react';
 import { Link } from '../lib/router';
-import { sessionRequest, withAudioToken, type ApiAudioSegment, type ApiSession } from '../lib/api';
-import { TUTOR_NAME } from '../lib/tutor';
-import { formatDateTimeIST } from '../lib/time';
-
-function friendlyDate(iso?: string | null): string {
-  return formatDateTimeIST(iso);
-}
+import {
+  sessionRequest,
+  withAudioToken,
+  type ApiAudioSegment,
+  type ApiSession,
+} from '../lib/api';
+import { formatDateIST } from '../lib/time';
 
 function recordingLength(ms?: number | null): string {
   const seconds = Math.max(0, Math.round((ms ?? 0) / 1000));
@@ -77,22 +65,21 @@ export function SessionReportPage({ sessionId }: { sessionId: string }) {
 
   if (error) {
     return (
-      <section className="page narrow-page centered-empty">
-        <span className="empty-illustration" aria-hidden="true">
-          <Sprout size={38} />
-        </span>
-        <h1>We could not open that summary</h1>
-        <p className="muted">{error}</p>
-        <Link to="/" className="button button-primary">
-          Back home
-        </Link>
-      </section>
+      <div className="ink-page">
+        <article className="ink-card ink-focus-card">
+          <h1 className="ink-page-title">This report did not load</h1>
+          <p className="ink-meta">{error}</p>
+          <Link to="/" className="ink-primary">
+            Back to home
+          </Link>
+        </article>
+      </div>
     );
   }
 
   if (!session) {
     return (
-      <div className="page summary-page summary-loading">
+      <div className="ink-page" aria-busy="true">
         <div className="skeleton skeleton-title" />
         <div className="skeleton skeleton-line" />
         <div className="skeleton skeleton-card" />
@@ -103,22 +90,39 @@ export function SessionReportPage({ sessionId }: { sessionId: string }) {
   const summary = session.summary;
   if (!summary) {
     return (
-      <section className="page narrow-page centered-empty">
-        <span className="empty-illustration" aria-hidden="true">
-          <Mic size={38} />
-        </span>
-        <h1>This practice is still open</h1>
-        <p className="muted">
-          Finish the conversation with {TUTOR_NAME} and the summary will appear here.
-        </p>
-        <Link to={`/recite/${session.chapter.id}?session=${session.session_id}`} className="button button-primary">
-          Continue practice <ArrowRight size={17} />
-        </Link>
-        <Link to="/" className="text-link">
-          <ArrowLeft size={15} /> Back home
-        </Link>
-      </section>
+      <div className="ink-page">
+        <article className="ink-card ink-focus-card">
+          <p className="ink-kicker">Practice still open</p>
+          <h1 className="ink-page-title">This practice is still open</h1>
+          <p className="ink-meta">
+            Finish the conversation and the summary will appear here.
+          </p>
+          <Link
+            to={`/recite/${session.chapter.id}?session=${session.session_id}`}
+            className="ink-primary"
+          >
+            Continue practice <ArrowRight size={17} aria-hidden="true" />
+          </Link>
+          <Link to="/" className="ink-link">
+            <ArrowLeft size={15} aria-hidden="true" /> Back home
+          </Link>
+        </article>
+      </div>
     );
+  }
+
+  const total = summary.total_questions;
+  const complete = summary.completed_questions;
+  const pending = Math.max(total - complete, 0);
+  const rows = [...summary.questions].sort(
+    (a, b) => Number(a.complete) - Number(b.complete),
+  );
+
+  const chunkTextByLabel = new Map<string, string>();
+  for (const question of summary.questions) {
+    for (const chunk of question.chunks ?? []) {
+      chunkTextByLabel.set(chunk.label, chunk.text);
+    }
   }
 
   const recordings = session.audio_segments
@@ -131,264 +135,151 @@ export function SessionReportPage({ sessionId }: { sessionId: string }) {
     )
     .sort((a, b) => (a.question_number ?? 0) - (b.question_number ?? 0));
 
-  // A weak point is a label on one question. Carry the question id so the chip
-  // can open the reading page at that answer, not just the chapter top.
-  const weakSpotTargets = new Map<string, string>();
-  const chunkTextByLabel = new Map<string, string>();
-  for (const question of summary.questions) {
-    for (const chunk of question.chunks ?? []) {
-      chunkTextByLabel.set(chunk.label, chunk.text);
-    }
-    for (const label of question.missing) {
-      if (!weakSpotTargets.has(label)) {
-        weakSpotTargets.set(label, question.question_id);
-      }
-    }
-  }
+  const summaryLine =
+    complete === total
+      ? `All ${total} questions complete.`
+      : complete === 0
+        ? 'You ended before the first answer. Nothing is lost. Start again when you are ready.'
+        : `${complete} question${complete === 1 ? '' : 's'} complete. ${pending} need${
+            pending === 1 ? 's' : ''
+          } one more pass.`;
 
   return (
-    <div className="page summary-page">
-      <Link to="/" className="back-link">
-        <ArrowLeft size={17} /> Back home
+    <div className="ink-page">
+      <Link to="/" className="ink-link">
+        <ArrowLeft size={15} aria-hidden="true" /> Home
       </Link>
 
-      <section className="summary-hero">
-        <div className="summary-hero-copy">
-          <p className="eyebrow">
-            Practice summary · {friendlyDate(session.completed_at)}
-          </p>
-          <h1>
-            {summary.completed_questions === summary.total_questions ? (
-              <>
-                You recited the whole <span className="highlighter">chapter.</span>
-              </>
-            ) : summary.completed_questions > 0 ? (
-              <>
-                A <span className="highlighter">strong start</span>, not the whole chapter.
-              </>
-            ) : (
-              <>
-                You made a <span className="highlighter">start.</span>
-              </>
-            )}
-          </h1>
-          <p className="page-lead">Here is what landed, and what to try next.</p>
-          <div className="summary-meta">
-            <span>
-              <CheckCircle2 size={16} /> {summary.completed_questions} of {summary.total_questions} questions answered
-            </span>
-            <span>
-              <Clock3 size={16} /> {session.xp_earned} XP
-            </span>
-            <span>
-              <Mic size={16} /> {session.chapter.title}
-            </span>
-          </div>
-        </div>
-        <div
-          className="summary-badge"
-          aria-label={`${summary.completed_questions} of ${summary.total_questions} questions answered`}
-        >
-          <span className="summary-badge-ring" aria-hidden="true" />
-          <span className="summary-badge-score">
-            <strong>{summary.completed_questions}</strong>
-            <span>of {summary.total_questions}</span>
-          </span>
-          <small>questions answered</small>
-        </div>
-      </section>
+      <header className="ink-report-head">
+        <p className="ink-kicker">Practice summary · {formatDateIST(session.completed_at)}</p>
+        <h1 className="ink-page-title">Your recitation</h1>
+        <p className="ink-meta">
+          {session.chapter.title} · {complete} of {total} answered
+        </p>
+      </header>
 
-      <section className="summary-next-card">
-        <div className="summary-next-icon">
-          <Target size={24} />
-        </div>
-        <div>
-          <p className="eyebrow">Next step</p>
-          <h2>{summary.next_step}</h2>
-          <p className="muted">
-            One answer, said out loud, is enough for today.
-          </p>
-        </div>
-        <Link to={`/recite/${session.chapter.id}`} className="button button-primary">
-          Practise this next <ArrowRight size={17} />
-        </Link>
-      </section>
+      <p className="ink-report-summary">{summaryLine}</p>
+      {summary.next_step && (
+        <p className="ink-meta">Next: {summary.next_step}</p>
+      )}
 
-      <div className="summary-grid">
-        <section className="summary-card">
-          <div className="summary-card-head">
-            <span className="summary-icon tone-teal">
-              <CheckCircle2 size={20} />
-            </span>
-            <div>
-              <p className="eyebrow">What landed</p>
-              <h2>{summary.strengths.length} point{summary.strengths.length === 1 ? '' : 's'} said exactly</h2>
-            </div>
-          </div>
-          {summary.strengths.length ? (
-            <div className="summary-chips">
-              {summary.strengths.map((item) => (
-                <span key={item} className="summary-chip is-landed">
-                  <CheckCircle2 size={14} /> {chunkTextByLabel.get(item) ?? item}
-                </span>
-              ))}
-            </div>
-          ) : (
-            <p className="muted">You started the conversation. That is the first real step.</p>
-          )}
-        </section>
-
-        <section className="summary-card">
-          <div className="summary-card-head">
-            <span className="summary-icon tone-amber">
-              <Sprout size={20} />
-            </span>
-            <div>
-              <p className="eyebrow">To practise next</p>
-              <h2>{summary.grow.length ? 'Points to practise' : 'Keep going'}</h2>
-            </div>
-          </div>
-          {summary.grow.length ? (
-            <div className="summary-chips">
-              {summary.grow.slice(0, 6).map((item) => {
-                const target = weakSpotTargets.get(item);
-                return target ? (
-                  <Link
-                    key={item}
-                    to={`/learn/${session.chapter.id}?q=${encodeURIComponent(target)}`}
-                    className="summary-chip is-link"
+      <ul className="ink-report-list">
+        {rows.map((question) => {
+          const questionNumber =
+            summary.questions.findIndex((item) => item.question_id === question.question_id) + 1;
+          const pointTotal = question.landed.length + question.missing.length;
+          return (
+            <li key={question.question_id}>
+              <details className="ink-report-row">
+                <summary>
+                  <span
+                    className={`ink-node ${question.complete ? 'is-complete' : 'is-partial'}`}
+                    aria-hidden="true"
                   >
-                    {chunkTextByLabel.get(item) ?? item}
-                  </Link>
-                ) : (
-                  <span key={item} className="summary-chip">
-                    {chunkTextByLabel.get(item) ?? item}
+                    {questionNumber}
                   </span>
-                );
-              })}
-            </div>
-          ) : (
-            <p className="muted">Say each answer once without hints. That is how the points become yours.</p>
-          )}
-        </section>
-      </div>
+                  <span className="ink-report-row-copy">
+                    <h3>{question.prompt}</h3>
+                    <span
+                      className={`ink-report-status ${
+                        question.complete ? 'is-complete' : 'is-partial'
+                      }`}
+                    >
+                      {question.complete ? 'Complete' : 'One more pass'}
+                    </span>
+                  </span>
+                  <span className="ink-report-count">
+                    {pointTotal > 0
+                      ? `${question.landed.length} of ${pointTotal} points`
+                      : 'No answer yet'}
+                  </span>
+                  <ChevronDown size={17} aria-hidden="true" />
+                </summary>
+                <div className="ink-report-detail">
+                  <div>
+                    <h4>Landed</h4>
+                    {question.landed.length > 0 ? (
+                      <ul className="ink-chip-row">
+                        {question.landed.map((item) => (
+                          <li key={item} className="ink-chip is-landed">
+                            {chunkTextByLabel.get(item) ?? item}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="ink-meta">Nothing yet. That is okay.</p>
+                    )}
+                  </div>
+                  <div>
+                    <h4>To practise</h4>
+                    {question.missing.length > 0 ? (
+                      <ul className="ink-chip-row">
+                        {question.missing.map((item) => (
+                          <li key={item} className="ink-chip">
+                            {chunkTextByLabel.get(item) ?? item}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="ink-meta">You covered this question.</p>
+                    )}
+                  </div>
+                  {question.follow_up && (
+                    <p className="ink-followup">
+                      Try this follow-up next time: {question.follow_up}
+                    </p>
+                  )}
+                </div>
+              </details>
+            </li>
+          );
+        })}
+      </ul>
 
       {recordings.length > 0 && (
-        <details className="summary-listen">
+        <details className="ink-listen">
           <summary>
-            <span className="summary-listen-copy">
-              <span className="summary-listen-title">Listen back, question by question</span>
-              <span className="summary-listen-meta">
-                {recordings.length} recording{recordings.length === 1 ? '' : 's'}. Tara and you
-                in each.
-              </span>
-            </span>
-            <ChevronDown className="summary-listen-chevron" size={18} aria-hidden="true" />
+            <span>Listen back</span>
+            <ChevronDown size={17} aria-hidden="true" />
           </summary>
-          <div className="summary-listen-scroll">
-            <ul className="summary-listen-list">
-              {recordings.map((segment) => {
-                const isPlaying = playingId === segment.id;
-                return (
-                  <li key={segment.id}>
-                    <span className="summary-listen-number">Question {segment.question_number}</span>
-                    <span className="summary-listen-duration">
-                      {recordingLength(segment.duration_ms)}
-                    </span>
-                    <button
-                      type="button"
-                      className={`summary-listen-play${isPlaying ? ' is-playing' : ''}`}
-                      onClick={() => toggleRecording(segment)}
-                      aria-label={`${isPlaying ? 'Pause' : 'Play'} question ${segment.question_number} recording`}
-                      aria-pressed={isPlaying}
-                    >
-                      {isPlaying ? <Pause size={16} /> : <Play size={16} />}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
+          <ul className="ink-listen-list">
+            {recordings.map((segment) => {
+              const isPlaying = playingId === segment.id;
+              return (
+                <li className="ink-listen-row" key={segment.id}>
+                  <span>Question {segment.question_number}</span>
+                  <span>{recordingLength(segment.duration_ms)}</span>
+                  <button
+                    type="button"
+                    onClick={() => toggleRecording(segment)}
+                    aria-label={`${isPlaying ? 'Pause' : 'Play'} question ${
+                      segment.question_number
+                    } recording`}
+                    aria-pressed={isPlaying}
+                  >
+                    {isPlaying ? <Pause size={16} /> : <Play size={16} />}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
         </details>
       )}
 
-      <details className="summary-question-list">
-        <summary className="summary-section-head summary-question-head">
-          <div>
-            <p className="eyebrow">Question by question</p>
-            <h2>What you explained</h2>
-          </div>
-          <span className="summary-section-toggle">
-            <span className="soft-note">
-              {summary.questions.length} question{summary.questions.length === 1 ? '' : 's'}
-            </span>
-            <ChevronDown size={18} aria-hidden="true" />
-          </span>
-        </summary>
-        <div
-          className="summary-question-scroll"
-          tabIndex={0}
-          role="region"
-          aria-label="Question by question answers"
-        >
-          {summary.questions.map((question, index) => (
-            <article key={question.question_id} className={`summary-question ${question.complete ? 'is-complete' : ''}`}>
-              <span className="summary-question-number">{question.complete ? <CheckCircle2 size={18} /> : index + 1}</span>
-              <div className="summary-question-body">
-                <h3>{question.prompt}</h3>
-                <div className="summary-question-grid">
-                  <div>
-                    <p className="eyebrow">Landed</p>
-                    {question.landed.length ? (
-                      <div className="summary-chips">
-                        {question.landed.map((item) => (
-                          <span key={item} className="summary-chip is-landed">
-                            {item}
-                          </span>
-                        ))}
-                      </div>
-                    ) : (
-                      <p className="muted small-copy">Nothing yet. That is okay.</p>
-                    )}
-                  </div>
-                  <div>
-                    <p className="eyebrow">To practise</p>
-                    {question.missing.length ? (
-                      <div className="summary-chips">
-                        {question.missing.map((item) => (
-                          <Link
-                            key={item}
-                            to={`/learn/${session.chapter.id}?q=${encodeURIComponent(question.question_id)}`}
-                            className="summary-chip is-link"
-                          >
-                            {chunkTextByLabel.get(item) ?? item}
-                          </Link>
-                        ))}
-                      </div>
-                    ) : (
-                      <p className="muted small-copy">You covered this question.</p>
-                    )}
-                  </div>
-                </div>
-                {question.follow_up && (
-                  <p className="summary-followup">
-                    <CircleHelp size={15} /> Try this follow-up next time: {question.follow_up}
-                  </p>
-                )}
-              </div>
-            </article>
-          ))}
-        </div>
-      </details>
-
-      <div className="summary-actions">
-        <Link to={`/recite/${session.chapter.id}`} className="button button-primary button-large">
-          <Mic size={19} /> Recite it again <ArrowRight size={18} />
+      <div className="ink-report-actions">
+        <Link to={`/recite/${session.chapter.id}`} className="ink-primary">
+          <Mic size={17} aria-hidden="true" />
+          {pending > 0
+            ? `Practise the ${pending} pending question${pending === 1 ? '' : 's'}`
+            : 'Recite it again'}
+          <ArrowRight size={17} aria-hidden="true" />
         </Link>
-        <Link to="/" className="button button-secondary button-large">
+        <Link to="/" className="ink-link">
           Back to home
         </Link>
       </div>
+
+      <p className="ink-report-note">Your teacher can read this report.</p>
     </div>
   );
 }

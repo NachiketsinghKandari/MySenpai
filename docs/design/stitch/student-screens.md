@@ -62,13 +62,14 @@ screen.
 
 | Component | Anatomy | Rules |
 |---|---|---|
-| **App bar** | 44px row, left close or back, 13px centre label, right sound toggle | Never a logo. Never two right controls. Centre label is the chapter or `2 of 6`. |
+| **Brand bar** | 56px sticky row: 28px app mark left, the account control right when the page already has one | Top-level screens only: surface fill, 1px hairline under, standing off the paper. Never a text wordmark. Never two right controls. Not shown while reciting. |
+| **App bar** | 44px row, left close or back, 13px centre label, right sound toggle | Focus screens only. No logo; the brand bar is not shown here. Never two right controls. Centre label is the chapter or `2 of 6`. |
 | **Primary button** | Marigold fill, ink label 15px, 48px tall, 13px radius, 3px press ledge | Exactly one per screen. Label names the next thing: `Start: Question 1 of 6`, `See my summary`, `Ask Senpai`. |
 | **Quiet button** | Surface fill, hairline, ink label, 44px | Secondary path only. Never marigold, never outlined gold. |
 | **Text link** | Ink text, marigold 2px underline, 44px target | The third action at most. Never a second route to the same place. |
 | **Surface card** | `#FFFDF7`, hairline, 18–22px radius, 20–24px padding | No nested cards. One card per idea. |
 | **Node rail** | Six 24px circles, 8px gap, plus `2 of 6 answered` | Answered: jade fill, paper number. Current: paper fill, 2px jade ring, ink number. Unasked: hairline circle, muted number. The percentage sits beside the rail, never inside the circle. Never a lock. |
-| **Week strip** | Seven 28px circles, M T W T F S S, plus two labels | Lit: jade fill, paper letter. Unlit: hairline. Weekend: dashed hairline. Today: 1.5px ink underline under the circle. Label `This week: 2 days`, then `3 weeks in a row`. |
+| **Week strip** | Seven 28px circles, M T W T F S S, plus two labels | Lit: jade fill, paper letter. Unlit: hairline. Weekend: dashed hairline. Today: 1.5px ink underline under the circle. Label `This week: 2 days`, then `3 days in a row`. |
 | **Chip** | 999px, 12px label, 6px dot optional | Landed: jade dot, ink text. Missing: dashed hairline, muted text. Rest: dashed hairline, muted. Never red. |
 | **Mic dock** | 88px square, 20px radius, surface fill, 1px line, 34px mic, 13px label under, two text links | Never gold. Listening is brick fill with a 20px paper stop square. Mic off is paper-deep with a muted mic and a brick slash (see L6). |
 | **Sheet** | Bottom sheet, 22px top corners, grab handle 36×4, max 90vh, body scrolls, action pinned | Desktop: the same content as a 480px centred dialog, focus trapped, Escape closes. |
@@ -96,9 +97,12 @@ a faded gold fill.
 | **S2** | **L2 Question and listening** | `/recite/:chapterId` | Ask one question, hear one answer | Home (returning child), L1 (first run), a retry, a next card | L3, L4, L5, L6 |
 | **S2** | **L3 Partial feedback** | `/recite/:chapterId` | Say what landed, name one gap | L2 or L4 evaluation | L2 retry, L4 model, D1 |
 | **S2** | **L4 Model and read-back** | `/recite/:chapterId` | Hear the model, read it back | L3 `Show the words`, `I don't know`, attempt cap | L3 landed, next card |
+| **S2** | **L4a All correct (state)** | `/recite/:chapterId` | Confirm every point landed, then move on | grading with `complete: true` | next card, L7 |
+| **S2** | **L4b Read-back landed (state)** | `/recite/:chapterId` | Confirm the child read the whole answer | read-back match | next card, L7 |
 | **S2** | **L5 Typing fallback** | `/recite/:chapterId` | Answer without the mic | Any card, mic denied | L3, L4 |
 | **S2** | **L6 Mic denied** | `/recite/:chapterId` | Recover from a blocked microphone | Permission denial, insecure origin | L5, L2 |
 | **S3** | **L7 Held completion** | `/recite/:chapterId` (end state) | Mark the chapter, hold, one next step | Last question, early end | `/report/session/:id` |
+| **S3** | **L7a Held completion, all six (variant)** | `/recite/:chapterId` (end state) | Close a clean chapter | Last question, all six complete | `/report/session/:id` |
 | **S4** | **E1 Report** | `/report/session/:id` | Show what landed and what is pending | L7, home recent row | `/recite/:chapterId`, `/` |
 | **D** | **D1 Doubt sheet** | Overlay on `/recite/:chapterId` | Ask Senpai in context; she answers from the chapter, and the teacher is the escalation | `Ask what this means` | Back to L2 or L3, `/doubts` |
 | **D** | **D2 Doubts list** | `/doubts` **proposed** | See every doubt and its state | Home footer, D1 | D3 |
@@ -140,7 +144,7 @@ and the token prefill. Keep the copy identical where the two files overlap.
 
 **Mobile, top to bottom**
 
-1. 20px top space, wordmark `MySenpai` at 20px ink, top left.
+1. 20px top space, the 28px app mark top left. No text wordmark.
 2. 48px below it, serif 30px `Sign in`.
 3. 16px ink-soft `Say the chapter out loud.`
 4. Surface card, 20px padding: `Email` and `Password`, 48px tall, 13px radius, hairline. Labels
@@ -152,7 +156,7 @@ and the token prefill. Keep the copy identical where the two files overlap.
 
 **Desktop 1440**
 
-The same 380px column, left-aligned inside it and centred vertically on paper. Wordmark 24px. No
+The same 380px column, left-aligned inside it and centred vertically on paper. Leaf mark 32px. No
 marketing panel beside it, no split screen. The page is mostly paper, and that is the point.
 
 **Components**
@@ -168,7 +172,7 @@ No app bar. Surface card. Primary button. Two text links. Inline notice for the 
 | Error | Inline notice above the button: `Those details do not match. Check the password.` Field borders stay hairline; never red text on the label. |
 | Disabled | Gold button quiet-outlined until both fields have text, with the reason `Enter both fields to sign in.` |
 | Focus | Email focused on load. Ink ring, 2px, paper offset. Enter submits. |
-| 320 px | Card padding 16px, wordmark 20px, fields full width, no horizontal scroll. |
+| 320 px | Card padding 16px, mark 24px, fields full width, no horizontal scroll. |
 | Reduced motion | No change; the screen has no motion. |
 | 200% text | Card grows, fields grow to 56px min, the footnote wraps, the page scrolls. No fixed heights. |
 
@@ -177,7 +181,7 @@ No app bar. Surface card. Primary button. Two text links. Inline notice for the 
 ```text
 Style: STYLE.
 Screen: student sign in, signed out. Auth screen, no app navigation.
-Small wordmark "MySenpai" at 20px top left. 48px below, serif heading "Sign in" at 30px, then one 16px ink-soft line: "Say the chapter out loud."
+The 28px app mark top left. 48px below, serif heading "Sign in" at 30px, then one 16px ink-soft line: "Say the chapter out loud."
 A surface card with two fields, label above each at 13px: "Email" and "Password", 48px tall, 13px radius, hairline border. A full-width marigold button "Sign in" with an ink label.
 Under the card, one text link "Join a class with a code" in ink with a marigold underline, then a muted line "New here? Create an account".
 One muted 12px footnote: "Your teacher can read your answers."
@@ -259,7 +263,7 @@ The week strip is the only place a fake number is tempting. Mark every value.
 |---|---|---|---|
 | Lit day | `activity_days.local_date`, IST | **Real** for Mon–Fri: Monday and Tuesday lit, today Friday unlit | Seven hairline circles, no fill |
 | `This week: 2 days` | Count of lit days this week | **Real** | `This week: —` |
-| `3 weeks in a row` | Consecutive lit ISO weeks | **Placeholder**: the streak query is not shipped, the mock shows 3 | Hide the phrase. Never seed a 3. |
+| `3 days in a row` | Consecutive lit days | **Placeholder**: the streak query is not shipped, the mock shows 3 | Hide the phrase. Never seed a 3. |
 | Today's underline | Client date, Asia/Kolkata | **Real** | Use the server date, never the device clock |
 | `2 of 6 complete · 72% of words` | questions at 100% coverage; mean word coverage | **Real** | `Not started` |
 | `Due Mon` | `assignments.due_at` | **Real** | `No due date` |
@@ -291,7 +295,7 @@ Rule: **a number with no source is not shown.** The sentence stays, the number g
    - gold `Continue: Question 3 of 6`
    - text link `Read the answers first`
 3. Week card:
-   - seven circles, Monday and Tuesday jade, then `This week: 2 days` and `3 weeks in a row`
+   - seven circles, Monday and Tuesday jade, then `This week: 2 days` and `3 days in a row`
    - 12px muted `Saturday and Sunday are rest days.`
 4. Doubts row, full-width, 56px: `My doubts` at 15px, `2 waiting` at 12px muted, chevron.
 5. Below the fold: `Also assigned` at 13px muted, then one plain row `The Road Not Taken ·
@@ -315,7 +319,7 @@ Greeting row, chapter card, node rail, week strip, primary button, text link, do
 - Meta: `6 questions · about 6 minutes`
 - Progress: `2 of 6 complete · 72% of words`
 - Action: `Continue: Question 3 of 6` / `Start: Question 1 of 6` / `Practise again`
-- Week: `This week: 2 days` then `3 weeks in a row`
+- Week: `This week: 2 days` then `3 days in a row`
 - Rest note: `Saturday and Sunday are rest days.`
 - Doubts: `My doubts` / `2 waiting`
 
@@ -339,7 +343,7 @@ Style: STYLE.
 Screen: student home with one assigned chapter.
 Top: serif greeting "Good evening, Aryan." at 26px, muted date beneath, a 44px text button "More" at the right.
 Surface card: muted label "Class 7 Science · Due Mon", serif title "Nutrition in plants" at 26px, meta "6 questions · about 6 minutes", six numbered 24px circles, 1 and 2 jade complete with paper numbers and 3 paper with a 2px jade ring and ink number, 4-6 hairline, "2 of 6 answered", a full-width marigold button "Continue: Question 3 of 6", then a text link "Read the answers first".
-Below, a card with seven day circles M T W T F S S, Monday and Tuesday filled jade, Saturday and Sunday dashed, today Friday underlined, labels "This week: 2 days" and "3 weeks in a row", note "Saturday and Sunday are rest days."
+Below, a card with seven day circles M T W T F S S, Monday and Tuesday filled jade, Saturday and Sunday dashed, today Friday underlined, labels "This week: 2 days" and "3 days in a row", note "Saturday and Sunday are rest days."
 Then one row "My doubts · 2 waiting".
 No second gold, no XP, no streak number.
 ```
@@ -798,6 +802,27 @@ No red, no cross, no score, no idea chips, no key-point chips.
    dotted hairline; a 12px status shows `7 of 20 words`. No score, no percentage bar.
 9. When every word matches: `You read all of it.` at 16px ink, gold `Next question`.
 
+#### L4a — All correct (state of L4)
+
+Reached when every required point landed on the first attempt. It is a state, not a new route.
+
+1. The question's rail node becomes jade fill with the 2px jade ring; the label shows
+   `Question N of M · 100%`.
+2. The model card is unchanged. Every required phrase is underlined jade — including the words
+   that were dotted on an earlier attempt. No mustard remains on the card.
+3. `20 of 20 words` replaces the partial count.
+4. Status line: 16px volume icon in jade + `Senpai is reading the answer.`
+5. One gold `Next question`; quiet `Hear it again` carrying a volume icon. `Skip for now` is gone.
+6. Sound: the correct cue (C5–G5, 450ms) fires once, after the recorder closes, and only when
+   `complete` is true. It is muteable and never plays at zero or partial coverage.
+
+#### L4b — Read-back landed (state of L4)
+
+1. Same card and rail as L4a: node jade, `100%`, every phrase underlined jade.
+2. The status line becomes `You read all of it.` at 16px ink, with no icon.
+3. The cue fires on this transition only.
+4. Gold `Next question` is the only action; `Hear it again` stays quiet and icon-led.
+
 **Poem variant:** the model is shown as stanzas, and the read-back runs stanza by stanza, one
 stanza per screen height, with `Next stanza` replacing `Read it back` between stanzas. The status
 counts words in the current stanza only.
@@ -961,6 +986,13 @@ No mic mic, no pulsing ring, no "Tap to answer" text anywhere, no red illustrati
 
 ### S3 · Completion
 
+
+**All-six variant:** all six rail nodes are jade with no current ring, and the label reads
+`6 complete · 100% of words`. The one true line becomes something like
+`All six answers came out in order.` Gold `See my summary`, text `Back to home`; no second gold.
+No confetti, mascot, trophy, or stamp. The completion cue is the three-note arpeggio (C5–E5–G5,
+720ms); the rail fills once, then stills, and reduced motion shows the final frame on first paint.
+
 #### L7 — Held completion card
 
 | | |
@@ -981,7 +1013,7 @@ No mic mic, no pulsing ring, no "Tap to answer" text anywhere, no red illustrati
    Under the rail: `4 complete · 2 one more pass · 84% of words`.
 6. Surface card:
    - week strip, Monday, Tuesday and Friday jade, Wednesday and Thursday unlit, Saturday and Sunday dashed
-   - `This week: 3 days` then `3 weeks in a row`
+   - `This week: 3 days` then `3 days in a row`
    - the rest line at 12px muted
 7. 16px ink-soft `Four definitions came out in order. Two need another pass.`
 8. Gold `See my summary`, full width.
@@ -1023,7 +1055,7 @@ Week strip, node rail, primary button, text link.
 Style: STYLE.
 Screen: held chapter completion card, full screen.
 Paper background, centred 340px column. Small muted line "Chapter complete" at 13px. Serif headline at 34px: "Six questions. Said out loud." Then "Nutrition in plants" at 16px and "6 of 6 answered" at 13px muted.
-A numbered rail of six 24px circles: 1, 2, 3 and 5 jade complete; 4 and 6 mustard partial; numbers inside; no current ring. Under the rail: "4 complete - 2 one more pass - 84% of words". A surface card with a seven-day strip: Monday, Tuesday and Friday filled jade, Wednesday and Thursday unlit, Saturday and Sunday dashed, labels "This week: 3 days" and "3 weeks in a row".
+A numbered rail of six 24px circles: 1, 2, 3 and 5 jade complete; 4 and 6 mustard partial; numbers inside; no current ring. Under the rail: "4 complete - 2 one more pass - 84% of words". A surface card with a seven-day strip: Monday, Tuesday and Friday filled jade, Wednesday and Thursday unlit, Saturday and Sunday dashed, labels "This week: 3 days" and "3 days in a row".
 One line at 16px ink-soft: "Four definitions came out in order. Two need another pass."
 Full-width marigold button "See my summary", and a text link "Back to home".
 No confetti, no leaf, no mascot, no illustration, no second gold.
