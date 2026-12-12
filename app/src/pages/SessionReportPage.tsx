@@ -344,7 +344,7 @@ export function SessionReportPage({ sessionId }: { sessionId: string }) {
                       <div className="summary-chips">
                         {question.landed.map((item) => (
                           <span key={item} className="summary-chip is-landed">
-                            {item}
+                            {chunkTextByLabel.get(item) ?? item}
                           </span>
                         ))}
                       </div>
