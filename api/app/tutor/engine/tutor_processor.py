@@ -5,6 +5,7 @@ import base64
 import logging
 import time
 from collections.abc import Awaitable, Callable
+from types import SimpleNamespace
 from typing import Any
 
 from pipecat.frames.frames import (
@@ -40,7 +41,6 @@ from ..pedagogy.coaching import (
     advance_message,
     continuation_span,
     copy_for,
-    decide,
     is_next_request,
     is_stop_request,
     needs_practice_message,
@@ -58,6 +58,8 @@ from ..pedagogy.grading import (
     spoken_points,
 )
 from ..pedagogy.completion import finalize_lesson
+from ..pedagogy.lesson_policy import plan_completion
+from ..pedagogy.terminal import decide_with_terminal
 from .continuation import play_continuation_span
 from ..session.control_frames import (
     TutorEndFrame,
@@ -1778,8 +1780,9 @@ class TutorProcessor(SessionWriter, FrameProcessor):
                 # The pause nudge already named this point in a longer line.
                 # Escalate instead of saying the same ask in fewer words.
                 step = max(step, 2)
-            decision = decide(
+            decision = decide_with_terminal(
                 question,
+                states=dict(getattr(progress, "chunk_states", None) or {}),
                 landed=landed,
                 missing=missing,
                 stage=progress.stage,
@@ -1799,26 +1802,21 @@ class TutorProcessor(SessionWriter, FrameProcessor):
             self._last_coach_line = decision.text
             await self._run_db(lambda: self._record_coach(question, decision))
             logger.info(
-                "coach question=%s step=%d reason=%s missing=%d landed=%d (silence)",
-                question.id,
-                decision.step,
-                decision.reason,
-                len(missing),
-                len(landed),
+                "coach q=%s step=%d reason=%s missing=%d landed=%d (silence)",
+                question.id, decision.step, decision.reason, len(missing), len(landed),
             )
-            if not duplicate:
-                await self.speak(decision.text, echo_reference=False, pause_s=0.3)
-            if decision.complete:
-                await self._run_db(
-                    lambda: self._close_and_advance(
-                        question, progress, complete=True
-                    )
-                )
-                await self._advance("", advanced=True)
-            elif decision.advance:
+            if decision.advance:
                 if not silence_may_advance(progress.attempts):
-                    # Nothing was attempted, so there is nothing to close.
                     self._awaiting_echo = False
+                    return
+                plan = plan_completion(question,
+                    states=dict(getattr(progress, "chunk_states", None) or {}),
+                    correction_tries=dict(getattr(progress, "correction_tries", None) or {}),
+                    missing=missing)
+                if plan and await self._deliver_completion(
+                    question, progress,
+                    SimpleNamespace(completion=plan, complete=False),
+                ):
                     return
                 await self._run_db(
                     lambda: self._close_and_advance(
@@ -1826,6 +1824,9 @@ class TutorProcessor(SessionWriter, FrameProcessor):
                     )
                 )
                 await self._advance("", advanced=True)
+                return
+            if not duplicate:
+                await self.speak(decision.text, echo_reference=False, pause_s=0.3)
 
     def _cancel_pending_timer(self) -> None:
         if self._pending_timer:

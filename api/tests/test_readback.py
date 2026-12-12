@@ -538,6 +538,66 @@ def test_a_near_complete_stalled_answer_reveals_and_advances():
     assert tutor.index == 1
 
 
+def test_two_missing_points_reveal_before_the_answer_is_spoken():
+    """The observed live case: 4/6 landed, the model answer is a completion."""
+    tutor, question, progress = _handler_harness("en")
+    question.follow_up = None
+    labels = [str(chunk["label"]) for chunk in question.recall_chunks]
+    progress.landed_labels = labels[:4]
+    progress.chunk_states = {label: "correct" for label in labels[:4]}
+    progress.attempts = 1
+
+    asyncio.run(
+        tutor.handle_student_text(
+            "Make their make their own food. Using carbon dioxide, water, sunlight."
+        )
+    )
+
+    reveal = next(payload for payload in tutor.sent if payload["type"] == "answer.reveal")
+    assert reveal["answer"] == question.expected_answer
+    assert reveal["mode"] == "show"
+    assert tutor.revealed == [question.expected_answer]
+    assert tutor._readback_mode is False
+    assert tutor._readback_target == ""
+    assert tutor._advance_after_reveal == "next"
+    assert tutor.index == 1
+
+
+def test_a_failed_answer_opens_the_readback_after_the_reveal():
+    """A mostly missing answer models the answer and waits for the repeat."""
+    tutor, question, _progress = _handler_harness("en")
+    question.follow_up = None
+
+    asyncio.run(
+        tutor.handle_student_text(
+            "I think it is a process that helps the plant and it is important for life."
+        )
+    )
+
+    reveal = next(payload for payload in tutor.sent if payload["type"] == "answer.reveal")
+    assert reveal["answer"] == question.expected_answer
+    assert reveal["mode"] == "say"
+    assert tutor.revealed == [question.expected_answer]
+    assert tutor._readback_mode is True
+    assert tutor._readback_target == question.expected_answer
+    assert tutor.index == 0
+
+
+def test_a_too_short_fragment_names_a_point_not_the_whole_answer():
+    tutor, question, _progress = _handler_harness("en")
+    question.follow_up = None
+
+    asyncio.run(tutor.handle_student_text("blue sky", source="typed"))
+
+    assert not [payload for payload in tutor.sent if payload["type"] == "answer.reveal"]
+    assert tutor.spoken
+    line = tutor.spoken[0][0]
+    assert line != question.expected_answer
+    assert line in question.expected_answer
+    assert tutor.revealed == []
+    assert tutor._readback_mode is False
+
+
 def test_a_duplicate_main_answer_does_not_close_the_follow_up():
     tutor, question, progress = _handler_harness("en")
     progress.stage = "followup"
@@ -793,8 +853,10 @@ def test_silence_models_the_full_answer_at_the_last_rung():
 
     tutor._run_db = run_db  # type: ignore[method-assign]
 
-    async def speak(text, *, parts=None, echo_reference=True, pause_s=0.0):
-        tutor.spoken.append((text, echo_reference))
+    async def speak(text, **kwargs):
+        tutor.spoken.append((text, kwargs.get("echo_reference", True)))
+        if kwargs.get("reveal"):
+            tutor.revealed.append(text)
 
     tutor.speak = speak  # type: ignore[method-assign]
     tutor._close_and_advance = lambda *args, **kwargs: advanced.append(True)
@@ -807,9 +869,12 @@ def test_silence_models_the_full_answer_at_the_last_rung():
     asyncio.run(tutor._coach_on_silence_body())
 
     assert tutor.spoken == [("Plants make food.", False)]
-    assert len(advanced) == 2
-    assert tutor._readback_mode is False
-    assert tutor._awaiting_echo is False
+    assert tutor.revealed == ["Plants make food."]
+    assert [payload["type"] for payload in tutor.sent] == ["answer.reveal"]
+    assert tutor.sent[0]["mode"] == "say"
+    assert advanced == []
+    assert tutor._readback_mode is True
+    assert tutor._awaiting_echo is True
     assert tutor._coach_steps[question.id] == 3
 
 

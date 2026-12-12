@@ -291,6 +291,106 @@ def test_websocket_short_prefix_continues_the_model_answer(client, auth):
             pass
 
 
+def test_websocket_two_missing_answer_reveals_before_it_speaks(client, auth):
+    """The live completion contract: 4/6 landed speaks with a reveal card."""
+    from app.seed import QUESTIONS
+
+    created = client.post(
+        "/api/sessions",
+        headers={"Authorization": f"Bearer {auth['access_token']}"},
+        json={"chapter_id": "chp-nutrition", "language": "en"},
+    )
+    assert created.status_code == 200, created.text
+    session_id = created.json()["session_id"]
+    data = next(question for question in QUESTIONS if question["id"] == "q-photosynthesis")
+
+    url = f"/ws/pipecat/sessions/{session_id}?token={auth['access_token']}"
+    with client.websocket_connect(url) as socket:
+        assert socket.receive_json()["type"] == "ready"
+        socket.send_json({"type": "ready"})
+        assert socket.receive_json()["type"] == "question"
+        assert socket.receive_json()["type"] == "assistant"
+
+        socket.send_json(
+            {
+                "type": "transcript",
+                "text": (
+                    "Make their make their own food. "
+                    "Using carbon dioxide, water, sunlight."
+                ),
+                "final": True,
+                "source": "typed",
+            }
+        )
+        events = []
+        for _ in range(40):
+            event = socket.receive_json()
+            events.append(event)
+            if event["type"] == "assistant" and any(
+                item["type"] == "answer.reveal" for item in events
+            ):
+                break
+
+        types = [event["type"] for event in events]
+        assert "answer.reveal" in types
+        assert types.index("answer.reveal") < types.index("assistant")
+        reveal = next(event for event in events if event["type"] == "answer.reveal")
+        assert reveal["answer"] == data["expected_answer"]
+        assert reveal["mode"] == "show"
+
+        socket.send_json({"type": "end"})
+        while socket.receive_json()["type"] != "summary":
+            pass
+
+
+def test_websocket_failed_answer_reveals_and_asks_for_a_readback(client, auth):
+    """A mostly missing answer models the full answer in readback mode."""
+    from app.seed import QUESTIONS
+
+    created = client.post(
+        "/api/sessions",
+        headers={"Authorization": f"Bearer {auth['access_token']}"},
+        json={"chapter_id": "chp-nutrition", "language": "en"},
+    )
+    assert created.status_code == 200, created.text
+    session_id = created.json()["session_id"]
+    data = next(question for question in QUESTIONS if question["id"] == "q-photosynthesis")
+
+    url = f"/ws/pipecat/sessions/{session_id}?token={auth['access_token']}"
+    with client.websocket_connect(url) as socket:
+        assert socket.receive_json()["type"] == "ready"
+        socket.send_json({"type": "ready"})
+        assert socket.receive_json()["type"] == "question"
+        assert socket.receive_json()["type"] == "assistant"
+
+        socket.send_json(
+            {
+                "type": "transcript",
+                "text": (
+                    "I think it is a process that helps the plant "
+                    "and it is important for life."
+                ),
+                "final": True,
+                "source": "typed",
+            }
+        )
+        events = []
+        for _ in range(20):
+            event = socket.receive_json()
+            events.append(event)
+            if event["type"] == "answer.reveal":
+                break
+
+        reveal = events[-1]
+        assert reveal["type"] == "answer.reveal"
+        assert reveal["answer"] == data["expected_answer"]
+        assert reveal["mode"] == "say"
+
+        socket.send_json({"type": "end"})
+        while socket.receive_json()["type"] != "summary":
+            pass
+
+
 def test_websocket_correct_chlorophyll_answer_does_not_emit_trap(client, auth):
     """The reported regression, exercised through the real browser socket.
 

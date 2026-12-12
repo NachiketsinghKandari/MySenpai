@@ -17,7 +17,6 @@ from app.tutor.pedagogy.coaching import (
     is_next_request,
     is_stop_request,
     is_too_short,
-    model_sentence_for,
     nudge_budget,
     remaining_message,
     silence_may_advance,
@@ -281,10 +280,13 @@ def test_a_two_word_fragment_does_not_start_the_ladder():
     )
     assert result.meta["coach_step"] == 0
     assert result.meta.get("coach_reason") is None
-    # A fragment is still a deviation; it gets a complete model sentence, not
-    # a new cue question.
+    # A fragment is still a deviation; it gets the point's own words, never
+    # the one-sentence model answer read out in full.
     assert result.stage == "collect"
-    assert result.assistant_text == q.expected_answer
+    assert result.advance is False
+    assert result.assistant_text == "make their own food"
+    assert result.assistant_text != q.expected_answer
+    assert count_words(result.assistant_text) <= MAX_LINE_WORDS
 
 
 def test_a_prefix_of_the_expected_answer_gets_the_next_words():
@@ -433,9 +435,11 @@ def test_a_repeat_gets_one_line_then_the_next_rung():
         previous_text=sentence,
     )
     assert repeat.meta["coach_reason"] == "repeated"
-    assert repeat.assistant_text == q.expected_answer
+    assert repeat.assistant_text == "carbon dioxide"
+    assert repeat.assistant_text != q.expected_answer
     assert "You said that twice" not in repeat.assistant_text
     assert repeat.meta["coach_step"] == 1
+    assert repeat.advance is False
 
     again = evaluate_answer(
         q,
@@ -446,7 +450,21 @@ def test_a_repeat_gets_one_line_then_the_next_rung():
         coach_step=repeat.meta["coach_step"],
         previous_text=sentence,
     )
-    assert again.assistant_text == q.expected_answer
+    assert again.assistant_text == "water"
+    assert again.advance is False
+
+    capped = evaluate_answer(
+        q,
+        sentence,
+        landed=again.landed,
+        stage="collect",
+        attempts=3,
+        coach_step=nudge_budget(repeat.missing),
+        previous_text=sentence,
+    )
+    assert capped.advance is True
+    assert capped.assistant_text == q.expected_answer
+    assert capped.completion is not None
 
 
 def test_a_near_complete_single_sentence_answer_closes_with_the_model():
@@ -471,6 +489,47 @@ def test_a_near_complete_single_sentence_answer_closes_with_the_model():
     assert result.assistant_text == q.expected_answer
     assert result.completion is not None
     assert result.completion.answer == q.expected_answer
+
+
+def test_two_missing_single_sentence_answer_also_closes_with_the_model():
+    """Two missing points must not turn the answer into a plain nudge.
+
+    The live session that exposed the bug had four of six points landed. The
+    ladder chose the one-sentence model answer, but only the one-missing case
+    was promoted to a completion, so the answer was spoken without a reveal.
+    """
+    q = question()
+    result = evaluate_answer(
+        q,
+        "Make their make their own food. Using carbon dioxide, water, sunlight.",
+        landed=labels()[:4],
+        stage="collect",
+        attempts=1,
+        coach_step=0,
+    )
+    assert result.advance is True
+    assert result.assistant_text == q.expected_answer
+    assert result.completion is not None
+    assert result.completion.reason == "answer"
+    assert result.completion.ask_repeat is False
+
+
+def test_a_failed_single_sentence_answer_closes_for_practice():
+    """>half missing models the answer and asks for a repeat."""
+    q = question()
+    result = evaluate_answer(
+        q,
+        "I think it is a process that helps the plant and it is important for life.",
+        landed=[],
+        stage="collect",
+        attempts=0,
+        coach_step=0,
+    )
+    assert result.advance is True
+    assert result.assistant_text == q.expected_answer
+    assert result.completion is not None
+    assert result.completion.reason == "practice"
+    assert result.completion.ask_repeat is True
 
 
 # --- no whole-answer retell ------------------------------------------------
@@ -645,11 +704,12 @@ def test_banned_phrases_cover_the_old_silence_copy():
 def test_pause_nudge_names_only_the_next_missing_part():
     q = question()
     line = remaining_message(q, landed=[labels()[0]], missing=labels()[1:])
-    assert line == q.expected_answer
+    assert line == "sunlight"
+    assert line != q.expected_answer
+    assert line in q.expected_answer
     assert "You have" not in line
     assert "What about" not in line
     assert "build it" not in line.lower()
-    assert line == q.expected_answer
 
 
 # --- authored data ---------------------------------------------------------
@@ -1012,9 +1072,16 @@ def test_a_correction_is_the_point_and_never_its_cue():
                     language=language,
                     repeated=spoken,
                 ).text
-                assert repeated == model_sentence_for(
-                    q, chunk["label"], language
-                ), (data["id"], "repeat added a carrier", repeated)
+                assert repeated in q.expected_answer, (
+                    data["id"],
+                    "repeat is not from the answer",
+                    repeated,
+                )
+                assert repeated != q.expected_answer, (
+                    data["id"],
+                    "repeat read the whole answer",
+                    repeated,
+                )
                 assert cue not in repeated, (data["id"], "repeat asked the cue", repeated)
 
                 opening = decide(

@@ -475,14 +475,33 @@ def _target_line(question: Any, label: str, language: str) -> str:
     )
 
 
+def _short_model_line(
+    question: Any, index: dict[str, dict], label: str, language: str
+) -> str:
+    """A point's sentence, or its own words when the sentence is the answer.
+
+    A one-sentence answer has no smaller model sentence. A hint must never
+    read that sentence out in full; only the terminal rung may do that.
+    """
+    line = model_sentence_for(question, label, language)
+    if line and normalize(line) != normalize(model_answer(question)):
+        return line
+    return spoken_of(index, label)
+
+
 def _stall_hint(
     question: Any,
     heard: str,
     index: dict[str, dict],
     label: str,
     target: str,
+    language: str,
+    repeated: str | None,
 ) -> str:
     """Name the point when a partial recitation cannot be continued."""
+    if repeated is not None:
+        # A repeat must hear a point, not the full answer again.
+        return _short_model_line(question, index, label, language)
     if heard and starts_answer(question, heard):
         return spoken_of(index, label)
     return target
@@ -566,7 +585,7 @@ def decide(
             advance=True,
         )
 
-    target = _stall_hint(question, heard, index, target_label, target)
+    target = _stall_hint(question, heard, index, target_label, target, language, repeated)
 
     return CoachDecision(
         text=target,
@@ -593,9 +612,9 @@ def too_short_message(
         # A one-word fragment at the top of the answer gets the point's own
         # words, never a single-sentence model answer read out in full.
         return spoken_of(index, label)
-    # The child has spoken, even if only a fragment. Give the model sentence
-    # that carries the point, not a bare label or a new cue question.
-    return model_sentence_for(question, label, language) or spoken_of(index, label)
+    # The child has spoken, even if only a fragment. Give the point's words,
+    # never a one-sentence model answer read out in full.
+    return _short_model_line(question, index, label, language)
 
 
 def remaining_message(
@@ -621,9 +640,7 @@ def remaining_message(
     if landed or attempts > 0:
         if heard and starts_answer(question, heard):
             return spoken_of(index, missing[0])
-        return model_sentence_for(question, missing[0], language) or spoken_of(
-            index, missing[0]
-        )
+        return _short_model_line(question, index, missing[0], language)
     return prompt_text(question, language)
 
 

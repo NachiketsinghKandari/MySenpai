@@ -136,9 +136,11 @@ choice:
   turn open;
 - otherwise → grade.
 
-A pause nudge is scheduled `pause_nudge_delay_s` (2.0 s) after that decision.
-If the child resumes, the scheduled nudge is cancelled. A thinking pause is
-never graded as a turn.
+A pause nudge is spoken as soon as that decision lands
+(`pause_nudge_delay_s` defaults to 0.0). With the VAD's 0.3 s stop tail, the
+decision lands about 2.2 s after the stop frame, and TTS adds roughly 0.2-0.3 s
+to the first audible word. If the child resumes, the scheduled nudge is
+cancelled. A thinking pause is never graded as a turn.
 
 ## One language registry
 
