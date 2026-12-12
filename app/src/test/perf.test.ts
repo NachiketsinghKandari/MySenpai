@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   flushPerf,
   initPerf,
@@ -114,6 +114,30 @@ describe('perf batching', () => {
       'ended',
     ]);
     expect(samples.every((sample: { kind: string }) => sample.kind === 'tts')).toBe(true);
+  });
+
+  it('flushes a below-threshold batch on the interval', () => {
+    vi.useFakeTimers();
+    try {
+      const sent: Array<{ url: string; body: string }> = [];
+      initPerf({
+        apiBase: '',
+        appVersion: 'sha-test',
+        send: (url, body) => {
+          sent.push({ url, body });
+          return true;
+        },
+      });
+      recordError(new Error('quiet page error'), { route: '/' });
+      expect(sent).toHaveLength(0);
+
+      vi.advanceTimersByTime(20_000);
+
+      expect(sent).toHaveLength(1);
+      expect(perfSnapshot()).toHaveLength(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('drops samples instead of growing without bound', () => {

@@ -324,7 +324,7 @@ function installObservers(): void {
     recordError(event.reason, { route: location.pathname });
   });
   window.setInterval(() => {
-    if (queue.length >= FLUSH_AT) flushPerf();
+    if (queue.length > 0) flushPerf(true);
   }, FLUSH_INTERVAL_MS);
 }
 
