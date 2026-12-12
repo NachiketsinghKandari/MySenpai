@@ -29,7 +29,11 @@ PROFILE = LanguageProfile(
     stt_deepgram="en-IN",
     stt_mode="transcribe",
     align_code="multi",
-    readback_provider="deepgram",
+    # The live tutor already reads English in the Sarvam companion voice. Using
+    # the same provider here is what lets the reading page serve the prewarmed
+    # clip instead of re-synthesizing on every click. Deepgram remains the
+    # fallback when the Sarvam key is absent.
+    readback_provider="sarvam",
     readback_voice="flux-priya-en",
     prompt_field="prompt",
     hint_field="hint",

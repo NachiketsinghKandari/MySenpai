@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { Link } from '../lib/router';
 import { useAuth } from '../lib/auth';
-import { homeRequest, type ApiHome } from '../lib/api';
+import { HOME_CACHE_KEY, homeRequest, readCached, type ApiHome } from '../lib/api';
 import { TUTOR_NAME } from '../lib/tutor';
 import { usePerfReady } from '../lib/usePerfReady';
 import { formatDateIST, hourIST } from '../lib/time';
@@ -31,7 +31,7 @@ function friendlyDate(iso?: string | null): string {
 
 export function StudentHomePage() {
   const { user } = useAuth();
-  const [data, setData] = useState<ApiHome | null>(null);
+  const [data, setData] = useState<ApiHome | null>(() => readCached<ApiHome>(HOME_CACHE_KEY));
   const [error, setError] = useState('');
 
   useEffect(() => {

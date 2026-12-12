@@ -1,3 +1,4 @@
+import { cached, chapterCacheKey, HOME_CACHE_KEY, studyCacheKey } from './cache';
 import { api, withAudioToken } from './client';
 import type {
   ApiChapterDetail,
@@ -10,15 +11,32 @@ import type {
 } from './types';
 
 export function homeRequest() {
-  return api<ApiHome>('/api/home');
+  return cached(
+    HOME_CACHE_KEY,
+    () => api<ApiHome>('/api/home'),
+    30_000,
+  );
 }
 
 export function chapterRequest(chapterId: string) {
-  return api<ApiChapterDetail>(`/api/chapters/${encodeURIComponent(chapterId)}`);
+  return cached(chapterCacheKey(chapterId), () =>
+    api<ApiChapterDetail>(`/api/chapters/${encodeURIComponent(chapterId)}`),
+  );
 }
 
 export function studyRequest(chapterId: string) {
-  return api<ApiChapterStudy>(`/api/chapters/${encodeURIComponent(chapterId)}/study`);
+  return cached(studyCacheKey(chapterId), () =>
+    api<ApiChapterStudy>(`/api/chapters/${encodeURIComponent(chapterId)}/study`),
+  );
+}
+
+/** Warm the other chapter tab without surfacing a prefetch failure. */
+export function prefetchChapter(chapterId: string): void {
+  void chapterRequest(chapterId).catch(() => undefined);
+}
+
+export function prefetchStudy(chapterId: string): void {
+  void studyRequest(chapterId).catch(() => undefined);
 }
 
 export function ttsUrl(text: string, language = 'en'): string {

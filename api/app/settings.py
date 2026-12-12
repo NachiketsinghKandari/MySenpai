@@ -103,9 +103,9 @@ class Settings(BaseSettings):
     firered_vad_model_dir: str | None = None
     deepgram_api_key: str | None = None
     deepgram_stt_model: str = "nova-3-general"
-    # Flux TTS powers the reading page's "Hear the answer". Priya is Deepgram's
-    # Indian English female voice, so the read-back matches the classroom voice
-    # without leaving the browser's inconsistent speechSynthesis.
+    # Flux TTS is the reading page's fallback when Sarvam is not configured.
+    # Priya is Deepgram's Indian English female voice, so the fallback still
+    # sounds like a teacher instead of the browser's speechSynthesis.
     deepgram_tts_model: str = "flux-priya-en"
     deepgram_tts_speed: float = 1.2
     # Devanagari voices are harder to follow at the English classroom pace.

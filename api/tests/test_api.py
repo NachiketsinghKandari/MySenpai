@@ -88,6 +88,28 @@ def test_material_limits_are_exposed_to_the_upload_ui(client, headers):
     assert response.json()["max_pages"] == 20
 
 
+def test_home_recent_session_is_the_card_shape(client, headers):
+    """Home must not pay for progress/audio it never renders."""
+    created = client.post(
+        "/api/sessions",
+        headers=headers,
+        json={"chapter_id": "chp-nutrition", "language": "en"},
+    )
+    assert created.status_code == 200, created.text
+    session_id = created.json()["session_id"]
+    ended = client.post(f"/api/sessions/{session_id}/end", headers=headers)
+    assert ended.status_code == 200, ended.text
+
+    body = client.get("/api/home", headers=headers).json()
+    recent = body["recent_sessions"][0]
+    assert recent["session_id"] == session_id
+    assert recent["chapter"]["id"] == "chp-nutrition"
+    assert recent["summary"]["total_questions"] == 6
+    assert "progress" not in recent
+    assert "audio_segments" not in recent
+    assert "cost" not in recent
+
+
 def test_chapter_study_exposes_answers_but_detail_does_not(client, headers):
     study = client.get("/api/chapters/chp-nutrition/study", headers=headers)
     assert study.status_code == 200, study.text

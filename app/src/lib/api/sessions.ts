@@ -1,3 +1,4 @@
+import { dropCached, HOME_CACHE_KEY } from './cache';
 import { API_BASE, api, getToken } from './client';
 import type { ApiSession, ApiSessionCreated } from './types';
 
@@ -20,10 +21,15 @@ export function sessionRequest(sessionId: string) {
   return api<ApiSession>(`/api/sessions/${encodeURIComponent(sessionId)}`);
 }
 
-export function endSessionRequest(sessionId: string) {
-  return api<ApiSession>(`/api/sessions/${encodeURIComponent(sessionId)}/end`, {
-    method: 'POST',
-  });
+export async function endSessionRequest(sessionId: string) {
+  const result = await api<ApiSession>(
+    `/api/sessions/${encodeURIComponent(sessionId)}/end`,
+    { method: 'POST' },
+  );
+  // The home card shows the newest session and streak; never serve the copy
+  // cached before this session ended.
+  dropCached(HOME_CACHE_KEY);
+  return result;
 }
 
 export function recitationSocketUrl(sessionId: string): string {

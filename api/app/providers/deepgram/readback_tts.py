@@ -1,9 +1,10 @@
-"""Deepgram Flux TTS for the reading page.
+"""Deepgram Flux TTS, the fallback for the reading page.
 
-Hindi and Marathi read-back now uses Sarvam, the same voice as the live
-recitation. This adapter remains for English and as the fallback when the
+The normal read-back path uses Sarvam, the same voice as the live recitation,
+and serves a compiled clip when one exists. This adapter is used only when the
 Sarvam key is absent. Flux TTS ships Indian English voices (Priya, Meena,
-Naveen), which keeps the tutor sounding like the same person.
+Naveen), so the fallback still sounds like a teacher rather than the browser's
+inconsistent speechSynthesis.
 """
 
 from __future__ import annotations

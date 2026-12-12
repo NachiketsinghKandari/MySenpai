@@ -155,15 +155,22 @@ def test_voice_routing_reports_tts_per_language():
     }
 
 
-def test_readback_policy_unchanged():
-    """Readback keeps English on Deepgram and Indic on Sarvam."""
+def test_readback_uses_the_cached_sarvam_voice_when_configured():
+    """Every language uses Sarvam read-back when its key is present.
+
+    English included: its compiled clips are already in storage, so the
+    reading page can serve them instead of paying Deepgram per click.
+    """
     from app.routers.voice_readback import readback_provider
 
     settings = _settings(tts_provider="browser", tts_provider_mr="sarvam")
-    assert readback_provider("en", settings) == "deepgram"
+    assert readback_provider("en", settings) == "sarvam"
     assert readback_provider("hinglish", settings) == "sarvam"
     assert readback_provider("hi", settings) == "sarvam"
     assert readback_provider("mr", settings) == "sarvam"
 
+    # Without the key, every language falls back to Deepgram rather than
+    # failing the read-back.
     no_key = _settings(sarvam_api_key=None, tts_provider_hi="browser")
+    assert readback_provider("en", no_key) == "deepgram"
     assert readback_provider("hi", no_key) == "deepgram"

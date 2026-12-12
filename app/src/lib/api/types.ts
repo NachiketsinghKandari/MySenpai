@@ -346,6 +346,16 @@ export interface TeacherOverview {
   recent_sessions: TeacherSessionSummary[];
 }
 
+export interface ApiHomeRecentSession {
+  session_id: string;
+  status: 'active' | 'completed';
+  chapter: ApiChapter;
+  summary: RecitationSummary | null;
+  xp_earned: number;
+  started_at: string;
+  completed_at: string | null;
+}
+
 export interface ApiHome {
   user: ApiUser;
   classroom: ApiClassroom | null;
@@ -353,7 +363,7 @@ export interface ApiHome {
   subjects: ApiSubject[];
   focus: ApiHomeChapter | null;
   chapters: ApiHomeChapter[];
-  recent_sessions: ApiSession[];
+  recent_sessions: ApiHomeRecentSession[];
 }
 
 export interface ApiHomeChapter {

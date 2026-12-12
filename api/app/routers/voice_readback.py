@@ -25,7 +25,9 @@ router = APIRouter(prefix="/api/voice", tags=["voice"])
 logger = logging.getLogger(__name__)
 
 # Languages whose read-back uses the same Sarvam voice as the live recitation.
-# English stays on Deepgram's Indian English voice.
+# English is included: its compiled clips already exist, so the reading page
+# can serve them instead of paying Deepgram on every click. Deepgram is still
+# the fallback when Sarvam is not configured.
 SARVAM_READBACK_LANGUAGES = frozenset(
     code for code, profile in LANGUAGES.items() if profile.readback_provider == "sarvam"
 )
@@ -47,6 +49,18 @@ def _not_modified(request: Request, marks: WordMarks) -> bool:
         if value.strip()
     }
     return etag in candidates or f"W/{etag}" in candidates
+
+
+def _cached_readback_response(request: Request, clip: TTSClip) -> Response:
+    """Serve a compiled clip, or 304 when the browser already has it."""
+    headers = _audio_headers(clip.words)
+    if _not_modified(request, clip.words):
+        return Response(status_code=304, headers=headers)
+    return Response(
+        content=clip.to_wav(),
+        media_type="audio/wav",
+        headers=headers,
+    )
 
 
 def _validated_marks(clip: TTSClip, *, source: str = "voice") -> WordMarks:
@@ -102,14 +116,14 @@ async def speak(
     if voice.cacheable:
         cached = await lookup_clip(text, language, settings)
         if cached is not None:
-            headers = _audio_headers(cached.words)
-            if _not_modified(request, cached.words):
-                return Response(status_code=304, headers=headers)
-            return Response(
-                content=cached.to_wav(),
-                media_type="audio/wav",
-                headers=headers,
+            logger.info(
+                "readback cache hit language=%s provider=%s key=%s",
+                language,
+                provider,
+                cached.cache_key,
             )
+            return _cached_readback_response(request, cached)
+        logger.info("readback cache miss language=%s provider=%s", language, provider)
 
     try:
         if voice.cacheable:

@@ -10,7 +10,14 @@ import {
 } from 'lucide-react';
 import { ChapterModes } from '../components/ChapterModes';
 import { Link, useLocation } from '../lib/router';
-import { studyRequest, ttsUrl, type ApiChapterStudy, type ApiStudyQuestion } from '../lib/api';
+import {
+  readCached,
+  studyCacheKey,
+  studyRequest,
+  ttsUrl,
+  type ApiChapterStudy,
+  type ApiStudyQuestion,
+} from '../lib/api';
 import { isTtsSupported, speakText, stopSpeaking } from '../lib/speech';
 import { TUTOR_NAME } from '../lib/tutor';
 import { recitationCopy } from '../lib/recitationCopy';
@@ -18,8 +25,15 @@ import { asAnswerLanguage, type AnswerLanguage } from '../lib/languages';
 import { usePerfReady } from '../lib/usePerfReady';
 import { startTtsTiming } from '../lib/perf';
 
+// A compiled clip should start in milliseconds. If the provider is having a
+// bad day, say so and let the browser voice read the answer instead of
+// leaving "Preparing" on screen indefinitely.
+const SERVER_VOICE_TIMEOUT_MS = 8000;
+
 export function LearnPage({ chapterId }: { chapterId: string }) {
-  const [detail, setDetail] = useState<ApiChapterStudy | null>(null);
+  const [detail, setDetail] = useState<ApiChapterStudy | null>(() =>
+    readCached<ApiChapterStudy>(studyCacheKey(chapterId)),
+  );
   const [loadError, setLoadError] = useState('');
   const [speakingId, setSpeakingId] = useState<string | null>(null);
   const [preparingId, setPreparingId] = useState<string | null>(null);
@@ -118,17 +132,26 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
     const timing = startTtsTiming('learn.hear_answer');
     const request = requestRef.current;
 
-    // The server picks the voice: Sarvam Bulbul for Hindi/Marathi, Deepgram
-    // Indian English for English. The <audio> element starts inside the click,
-    // so mobile browsers keep the gesture.
+    // The server picks the voice: Sarvam for every language when configured,
+    // with Deepgram as the fallback. The <audio> element starts inside the
+    // click, so mobile browsers keep the gesture.
     const audio = new Audio();
     audioRef.current = audio;
     audio.src = ttsUrl(question.answer, readbackLanguage());
     let fellBack = false;
     let started = false;
+    let prepareTimer: number | null = null;
+    const clearPrepareTimer = () => {
+      if (prepareTimer !== null) {
+        window.clearTimeout(prepareTimer);
+        prepareTimer = null;
+      }
+    };
     const fallBack = () => {
-      if (fellBack || request !== requestRef.current) return;
+      if (fellBack) return;
       fellBack = true;
+      clearPrepareTimer();
+      if (request !== requestRef.current) return;
       // Silence the server audio before any fallback so the two voices can
       // never overlap. A late abort after playback started is not a reason to
       // read the answer a second time in a different voice.
@@ -147,15 +170,18 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
     };
     audio.onplaying = () => {
       if (request !== requestRef.current) return;
+      clearPrepareTimer();
       started = true;
       timing.playing();
       setPreparingId((current) => (current === question.id ? null : current));
     };
     audio.onended = () => {
+      clearPrepareTimer();
       if (request !== requestRef.current) return;
       timing.ended();
       setSpeakingId((current) => (current === question.id ? null : current));
     };
+    prepareTimer = window.setTimeout(fallBack, SERVER_VOICE_TIMEOUT_MS);
     audio.onerror = fallBack;
     void audio.play().catch(fallBack);
   }

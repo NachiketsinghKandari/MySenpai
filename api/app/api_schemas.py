@@ -309,6 +309,24 @@ class HomeClassroom(BaseModel):
     teacher_name: str
 
 
+class HomeRecentSession(BaseModel):
+    """The slice of a finished session the home card actually renders.
+
+    Home is the cold-start screen. Returning the full ``SessionState`` here
+    made it read progress, audio segments and a per-session question count for
+    every recent session, which is 7 extra HTTP round trips to Turso per row.
+    The report page still owns the full shape.
+    """
+
+    session_id: str
+    status: str
+    chapter: ChapterSummary
+    summary: dict[str, Any] | None = None
+    xp_earned: int
+    started_at: datetime
+    completed_at: datetime | None = None
+
+
 class HomeOut(BaseModel):
     user: UserOut
     classroom: ClassroomOut | None = None
@@ -320,7 +338,7 @@ class HomeOut(BaseModel):
     # Every published chapter, including ones the student uploaded, so the
     # normal subject list is the single place to find a chapter.
     chapters: list[HomeChapter] = Field(default_factory=list)
-    recent_sessions: list[SessionState] = Field(default_factory=list)
+    recent_sessions: list[HomeRecentSession] = Field(default_factory=list)
 
 
 # -- Teacher studio -------------------------------------------------------

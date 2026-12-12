@@ -6,6 +6,7 @@
  * endpoints by the page that owns them. Re-exporting here keeps the imports
  * stable while the internals stay small enough to test.
  */
+export * from './api/cache';
 export * from './api/client';
 export * from './api/types';
 export * from './api/auth';

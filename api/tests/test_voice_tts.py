@@ -145,6 +145,6 @@ def test_readback_uses_sarvam_for_the_chapter_language():
     assert readback_provider("hi", with_sarvam) == "sarvam"
     assert readback_provider("mr", with_sarvam) == "sarvam"
     assert readback_provider("hinglish", with_sarvam) == "sarvam"
-    assert readback_provider("en", with_sarvam) == "deepgram"
+    assert readback_provider("en", with_sarvam) == "sarvam"
     # A missing key falls back to Deepgram rather than failing the read-back.
     assert readback_provider("hi", without_sarvam) == "deepgram"

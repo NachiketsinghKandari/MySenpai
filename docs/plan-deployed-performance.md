@@ -2,7 +2,7 @@
 
 **Branch:** `investigate/slow-load-and-preparing`
 **Surface:** `mysenpai-tutor.vercel.app` (Vercel, `bom1`) + API `mysenpai.nachiketkandari.tech` (Hostinger VPS, Mumbai) + Turso `aws-ap-south-1`
-**Status:** diagnosis complete; Phase 0 and Phase 1 implemented; Phase 2 fixes pending
+**Status:** diagnosis complete; Phases 0–2 implemented; deployment verification pending
 
 ## 1. Verdict
 
@@ -355,6 +355,38 @@ JSON.
 | 6 | Consider local SQLite on the single API container, with Turso as a backup/dump target | Query latency 16–24 ms → sub-ms | M | Migration/ops |
 | 7 | Add `ETag`/`Cache-Control: private, max-age=30, stale-while-revalidate` to catalog JSON | Repeat views avoid a full round trip | S | Low |
 | 8 | Optional: same-origin `/api` rewrite on Vercel to remove cross-origin preflights (keep `/ws` direct) | Saves one RTT per endpoint | S/M | CORS/ops |
+
+### Phase 2 status: implemented on this branch
+
+Done:
+
+- **Read-back cache.** English now follows the same Sarvam read-back policy as
+  the live tutor. `readback_provider("en")` returns `sarvam` when the key is
+  present, so the reading page serves the prewarmed clip (the exact answer clip
+  measured at 63 ms) instead of calling Deepgram. Deepgram remains the fallback
+  when Sarvam is not configured.
+- **Preparing timeout.** `LearnPage` falls back to the browser voice after 8 s
+  and clears the state, so the button can no longer stay on “Preparing”
+  indefinitely.
+- **Shared catalog cache.** `app/src/lib/api/cache.ts` keeps `home`, chapter
+  and study payloads for one page session. Read and Practice now share the same
+  data, and `ChapterModes` warms the sibling tab after 400 ms. The cache is
+  cleared on sign-in, sign-out and 401.
+- **Non-blocking auth.** A cached user renders the shell immediately; `/api/me`
+  revalidates in the background instead of holding the loading screen.
+- **Lighter `/api/home`.** Recent sessions now use `HomeRecentSession` (card
+  fields only) instead of the full `SessionState`. Home went from 27 to 15 SQL
+  statements; the report endpoint still owns the full session shape.
+
+Deferred, because they are deployment/ops decisions rather than code fixes:
+
+- local SQLite on the single API container (fastest possible query path),
+- `ETag`/CDN caching for catalog JSON,
+- same-origin `/api` rewrite on Vercel.
+
+The English read-back voice decision is now explicit: it uses the live tutor’s
+Sarvam voice, not Deepgram Priya. If Priya is required, revert the profile
+change and add a persistent Deepgram asset cache instead.
 
 ## 7. Open decisions
 
