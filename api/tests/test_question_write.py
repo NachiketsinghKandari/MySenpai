@@ -109,6 +109,31 @@ def test_language_round_trip_preserves_the_english_prompt():
         assert question.prompt == english
 
 
+def test_editing_a_non_english_prompt_clears_the_preserved_english():
+    with SessionLocal() as db:
+        question = db.get(Question, "q-photosynthesis")
+        assert question is not None
+        recanonicalize_prompts([question], "hi", "en")
+        assert question.prompt_en
+
+        # An answer-only edit keeps the preserved English question.
+        _apply(
+            db, question, chapter_language="hi", prompt=question.prompt_hi,
+            answer="Edited answer only.",
+        )
+        assert question.prompt_en
+
+        # Editing the Hindi question invalidates the English beside it.
+        _apply(
+            db, question, chapter_language="hi",
+            prompt="पौधे खाना कैसे बनाते हैं?",
+            answer="Edited answer only.",
+        )
+        assert question.prompt_en is None
+        with pytest.raises(ValueError):
+            check_language_switch("hi", "en", [question])
+
+
 def test_a_prompt_change_clears_variants_traps_and_follow_up():
     with SessionLocal() as db:
         question = db.get(Question, "q-photosynthesis")

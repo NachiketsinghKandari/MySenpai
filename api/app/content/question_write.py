@@ -479,6 +479,10 @@ def _apply_variants(
             question.prompt_en = english
         elif language == "en":
             question.prompt_en = question.prompt
+        elif prompt_changed:
+            # A non-English prompt edit invalidates the preserved English
+            # beside it; switching back must not resurrect the old question.
+            question.prompt_en = None
         return
     question.prompt = prompt
     if language == "en":
@@ -488,6 +492,8 @@ def _apply_variants(
     question.prompt_hi = None
     question.prompt_hinglish = None
     question.prompt_mr = None
+    if language != "en":
+        question.prompt_en = None
     if language in _VARIANT_CODES:
         setattr(question, VARIANT_FIELD[language], prompt)
 
