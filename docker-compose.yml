@@ -19,6 +19,8 @@ services:
       # published password.
       APP_ENV: dev
       SEED_DEMO: "true"
+      # The deploy script stamps the commit; local runs fall back to "dev".
+      APP_VERSION: ${APP_VERSION:-dev}
     volumes:
       - mysenpai-data:/app/data
     ports:

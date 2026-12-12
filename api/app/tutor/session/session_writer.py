@@ -61,6 +61,9 @@ class SessionWriter:
         # outlives the coroutine that started it, which is exactly what happens
         # when the socket closes mid-commit.
         self._db_lock = threading.Lock()
+        # The request-scoped close must take the same lock; a worker thread can
+        # still be committing when the websocket handler returns.
+        self.db.info["mysenpai_db_lock"] = self._db_lock
         # Turns and observations are held here and written in batches. One
         # commit per exchange is a Turso round trip in the audio path.
         self._pending_turns: list[dict] = []

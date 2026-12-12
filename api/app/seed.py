@@ -28,7 +28,7 @@ DEMO_PASSWORD = "mysenpai123"
 # Bump this when the authored prompt, hint, answer, points or cues change. The
 # content sync updates seed-owned rows below this revision; teacher edits and
 # uploaded chapters are never touched.
-QUESTION_CONTENT_VERSION = 3
+QUESTION_CONTENT_VERSION = 4
 
 
 def _chunks(*items: tuple) -> list[dict]:
@@ -197,7 +197,7 @@ QUESTIONS: list[dict] = [
             (
                 "tiny pores on leaves",
                 ["tiny pores", "pores", "chhote chhed", "stoma", "stomata"],
-                "the tiny pores",
+                "tiny pores",
                 "What are the small openings on the leaf?",
             ),
             (
@@ -210,13 +210,13 @@ QUESTIONS: list[dict] = [
             (
                 "carbon dioxide in",
                 ["carbon dioxide in", "co2 in", "carbon dioxide enters"],
-                "carbon dioxide going in",
+                "carbon dioxide goes in",
                 "Which gas goes in?",
             ),
             (
                 "oxygen out",
                 ["oxygen out", "oxygen leaves", "oxygen release"],
-                "oxygen going out",
+                "oxygen goes out",
                 "Which gas goes out?",
             ),
             (
@@ -257,25 +257,25 @@ QUESTIONS: list[dict] = [
             (
                 "leaves make food",
                 ["leaves make food", "patte khaana banate", "food is made in leaves"],
-                "food made in the leaves",
+                "leaves make food",
                 "Where does the plant make its food?",
             ),
             (
                 "uses sunlight, carbon dioxide and water",
                 ["sunlight", "carbon dioxide", "water"],
-                "the three ingredients",
+                "sunlight, carbon dioxide and water",
                 "What three things go into the leaf?",
             ),
             (
                 "food goes to stems and roots",
                 ["stems", "roots", "other parts", "tana", "jadein"],
-                "food moving to stems and roots",
+                "the food is sent to stems, roots and other parts",
                 "Where does the food travel next?",
             ),
             (
                 "some food is stored",
                 ["stored", "store", "saved", "bhandar"],
-                "stored food",
+                "some is stored",
                 "What happens to food the leaf does not use?",
             ),
         ),
@@ -309,13 +309,13 @@ QUESTIONS: list[dict] = [
             (
                 "trap insects",
                 ["trap insects", "catch insects", "keede pakadte", "keede phansate"],
-                "trapping insects",
+                "plants trap insects",
                 "What do these plants catch?",
             ),
             (
                 "digest them",
                 ["digest", "digest them", "pachate"],
-                "digesting them",
+                "digest them",
                 "What do they do after catching?",
             ),
             (
@@ -327,13 +327,13 @@ QUESTIONS: list[dict] = [
             (
                 "still make food by photosynthesis",
                 ["make their own food", "photosynthesis", "khaana banate"],
-                "making their own food",
+                "make their own food",
                 "Do they still make food on their own?",
             ),
             (
                 "example pitcher plant or Venus flytrap",
                 ["pitcher plant", "venus flytrap", "ghatpatra"],
-                "an example",
+                "examples are the pitcher plant and Venus flytrap",
                 "Name one such plant.",
             ),
         ),
@@ -368,25 +368,25 @@ QUESTIONS: list[dict] = [
             (
                 "two organisms live together",
                 ["two organisms", "live together", "saath rehte", "ek saath"],
-                "living together",
+                "two organisms live together",
                 "What are the two partners doing?",
             ),
             (
                 "both benefit",
                 ["both benefit", "both get benefit", "dono ko fayda", "help each other"],
-                "both getting a benefit",
+                "both benefit",
                 "Do both partners gain?",
             ),
             (
                 "example lichen",
                 ["lichen", "algae and fungus"],
-                "an example like lichen",
+                "examples are lichen",
                 "Name one pair that lives this way.",
             ),
             (
                 "example Rhizobium in legume roots",
                 ["rhizobium", "legume", "pulses", "dal"],
-                "Rhizobium in the roots",
+                "Rhizobium bacteria in legume roots",
                 "Which bacterium lives in dal roots?",
             ),
         ),
@@ -462,7 +462,7 @@ HINDI_QUESTIONS: list[dict] = [
             (
                 "दादी के हाथ जलते थे",
                 ["दादी के हाथ जलते", "हाथ जल जाते", "रोटी बनाते समय हाथ"],
-                "दादी के हाथ जल जाते थे",
+                "रोटी बनाते समय जल जाते थे",
                 "चिमटा क्यों खरीदा?",
             ),
         ),
@@ -587,7 +587,7 @@ MARATHI_QUESTIONS: list[dict] = [
             (
                 "मोठ्या आवाजाची भीती",
                 ["मोठ्या आवाजाची", "आवाजाची भीती", "मोठा आवाज"],
-                "मोठा आवाज",
+                "मोठ्या आवाजाची",
                 "कोणत्या आवाजाची भीती?",
             ),
             (
@@ -624,7 +624,7 @@ MARATHI_QUESTIONS: list[dict] = [
             (
                 "मुलांना वाचवले",
                 ["मुलांना वाचवले", "मुलांना बाहेर काढले", "लहान मुलांना"],
-                "मुलांना वाचवले",
+                "मुलांना सुरक्षित बाहेर काढले",
                 "भुलूने कुणाला मदत केली?",
             ),
         ),
@@ -655,7 +655,7 @@ MARATHI_QUESTIONS: list[dict] = [
             (
                 "भीती असली तरी धाडस",
                 ["भीती असली तरी", "धाडस", "हिंमत"],
-                "भीती असली तरी धाडस",
+                "योग्य वेळी धाडस दाखवावे",
                 "भीती असताना काय करावे?",
             ),
             (

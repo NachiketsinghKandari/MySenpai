@@ -10,14 +10,26 @@ import {
 } from 'lucide-react';
 import { Link, useLocation } from '../lib/router';
 import { useAuth } from '../lib/auth';
+import { PRIMARY_LANGUAGE_OPTIONS } from '../lib/languages';
+import type { PrimaryLanguage } from '../lib/api';
 import { InstallApp } from './InstallApp';
 
 export function AppHeader() {
-  const { user, signOut } = useAuth();
+  const { user, signOut, updatePrimaryLanguage } = useAuth();
   const { pathname } = useLocation();
   const isTeacher = pathname.startsWith('/teacher');
   const [accountOpen, setAccountOpen] = useState(false);
+  const [languageBusy, setLanguageBusy] = useState(false);
   const accountRef = useRef<HTMLDivElement>(null);
+
+  async function changeLanguage(language: PrimaryLanguage) {
+    setLanguageBusy(true);
+    try {
+      await updatePrimaryLanguage(language);
+    } finally {
+      setLanguageBusy(false);
+    }
+  }
 
   useEffect(() => {
     setAccountOpen(false);
@@ -124,6 +136,32 @@ export function AppHeader() {
                     {user?.role === 'teacher' ? 'Teacher account' : 'Student account'}
                   </span>
                 </div>
+
+                {user?.role !== 'teacher' && (
+                  <label className="account-language">
+                    <span>App language</span>
+                    <select
+                      value={user?.primary_language ?? ''}
+                      disabled={languageBusy}
+                      onChange={(event) => {
+                        if (event.target.value) {
+                          void changeLanguage(event.target.value as PrimaryLanguage);
+                        }
+                      }}
+                    >
+                      {!user?.primary_language && (
+                        <option value="" disabled>
+                          Choose a language
+                        </option>
+                      )}
+                      {PRIMARY_LANGUAGE_OPTIONS.map((option) => (
+                        <option key={option.value} value={option.value}>
+                          {option.nativeLabel}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
 
                 <InstallApp variant="account" />
 

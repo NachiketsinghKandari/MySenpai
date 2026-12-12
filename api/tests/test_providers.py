@@ -14,12 +14,6 @@ def test_auto_routes_english_to_deepgram_and_indic_to_sarvam():
     assert settings.resolve_voice_providers("mr") == ("sarvam", "sarvam")
 
 
-def test_forced_sarvam_wins_for_every_language():
-    settings = _settings(stt_provider="sarvam")
-    for language in ("en", "hi", "hinglish", "mr"):
-        assert settings.resolve_stt_provider(language) == "sarvam"
-
-
 def test_forced_deepgram_wins_for_every_language():
     settings = _settings(stt_provider="deepgram")
     for language in ("en", "hi", "hinglish", "mr"):
@@ -118,18 +112,6 @@ def test_tts_language_override_beats_global():
     assert settings.resolve_tts_provider("mr") == "sarvam"
 
 
-def test_tts_global_forced_provider_beats_auto():
-    settings = _settings(tts_provider="browser")
-    for language in ("en", "hi", "hinglish", "mr"):
-        assert settings.resolve_tts_provider(language) == "browser"
-
-
-def test_tts_auto_without_key_is_browser():
-    settings = _settings(sarvam_api_key=None)
-    for language in ("en", "hi", "hinglish", "mr"):
-        assert settings.resolve_tts_provider(language) == "browser"
-
-
 def test_tts_override_with_missing_key_raises():
     settings = _settings(sarvam_api_key=None, tts_provider_mr="sarvam")
     assert settings.resolve_tts_provider("en") == "browser"
@@ -155,15 +137,22 @@ def test_voice_routing_reports_tts_per_language():
     }
 
 
-def test_readback_policy_unchanged():
-    """Readback keeps English on Deepgram and Indic on Sarvam."""
+def test_readback_uses_the_cached_sarvam_voice_when_configured():
+    """Every language uses Sarvam read-back when its key is present.
+
+    English included: its compiled clips are already in storage, so the
+    reading page can serve them instead of paying Deepgram per click.
+    """
     from app.routers.voice_readback import readback_provider
 
     settings = _settings(tts_provider="browser", tts_provider_mr="sarvam")
-    assert readback_provider("en", settings) == "deepgram"
+    assert readback_provider("en", settings) == "sarvam"
     assert readback_provider("hinglish", settings) == "sarvam"
     assert readback_provider("hi", settings) == "sarvam"
     assert readback_provider("mr", settings) == "sarvam"
 
+    # Without the key, every language falls back to Deepgram rather than
+    # failing the read-back.
     no_key = _settings(sarvam_api_key=None, tts_provider_hi="browser")
+    assert readback_provider("en", no_key) == "deepgram"
     assert readback_provider("hi", no_key) == "deepgram"

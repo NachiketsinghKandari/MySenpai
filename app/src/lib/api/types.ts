@@ -1,4 +1,6 @@
 /** Shared wire types for the MySenpai API. */
+export type PrimaryLanguage = 'en' | 'hinglish' | 'hi' | 'mr';
+
 export interface ApiUser {
   id: string;
   name: string;
@@ -6,6 +8,7 @@ export interface ApiUser {
   role: 'student' | 'teacher';
   avatar_tone: string;
   class_level: string | null;
+  primary_language: PrimaryLanguage | null;
   streak: number;
   xp: number;
 }
@@ -346,6 +349,16 @@ export interface TeacherOverview {
   recent_sessions: TeacherSessionSummary[];
 }
 
+export interface ApiHomeRecentSession {
+  session_id: string;
+  status: 'active' | 'completed';
+  chapter: ApiChapter;
+  summary: RecitationSummary | null;
+  xp_earned: number;
+  started_at: string;
+  completed_at: string | null;
+}
+
 export interface ApiHome {
   user: ApiUser;
   classroom: ApiClassroom | null;
@@ -353,7 +366,7 @@ export interface ApiHome {
   subjects: ApiSubject[];
   focus: ApiHomeChapter | null;
   chapters: ApiHomeChapter[];
-  recent_sessions: ApiSession[];
+  recent_sessions: ApiHomeRecentSession[];
 }
 
 export interface ApiHomeChapter {
@@ -463,4 +476,5 @@ export interface RegisterInput {
   password: string;
   role: 'student' | 'teacher';
   class_level?: string | null;
+  primary_language?: PrimaryLanguage | null;
 }

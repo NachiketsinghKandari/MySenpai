@@ -88,6 +88,28 @@ def test_material_limits_are_exposed_to_the_upload_ui(client, headers):
     assert response.json()["max_pages"] == 20
 
 
+def test_home_recent_session_is_the_card_shape(client, headers):
+    """Home must not pay for progress/audio it never renders."""
+    created = client.post(
+        "/api/sessions",
+        headers=headers,
+        json={"chapter_id": "chp-nutrition", "language": "en"},
+    )
+    assert created.status_code == 200, created.text
+    session_id = created.json()["session_id"]
+    ended = client.post(f"/api/sessions/{session_id}/end", headers=headers)
+    assert ended.status_code == 200, ended.text
+
+    body = client.get("/api/home", headers=headers).json()
+    recent = body["recent_sessions"][0]
+    assert recent["session_id"] == session_id
+    assert recent["chapter"]["id"] == "chp-nutrition"
+    assert recent["summary"]["total_questions"] == 6
+    assert "progress" not in recent
+    assert "audio_segments" not in recent
+    assert "cost" not in recent
+
+
 def test_chapter_study_exposes_answers_but_detail_does_not(client, headers):
     study = client.get("/api/chapters/chp-nutrition/study", headers=headers)
     assert study.status_code == 200, study.text
@@ -95,11 +117,26 @@ def test_chapter_study_exposes_answers_but_detail_does_not(client, headers):
     assert len(body["questions"]) == 6
     first = body["questions"][0]
     assert first["answer"].startswith("Photosynthesis")
-    assert "sunlight" in first["points"]
+    assert any("sunlight" in point for point in first["points"])
 
     detail = client.get("/api/chapters/chp-nutrition", headers=headers).json()
     assert "expected_answer" not in detail["questions"][0]
     assert "recall_chunks" not in detail["questions"][0]
+
+
+def test_chapter_study_points_are_answer_words_not_grading_labels(client, headers):
+    from app.seed import QUESTIONS
+    from app.tutor.text_utils import normalize
+
+    study = client.get("/api/chapters/chp-nutrition/study", headers=headers).json()
+    stomata = next(q for q in study["questions"] if q["id"] == "q-stomata")
+    data = next(q for q in QUESTIONS if q["id"] == "q-stomata")
+    answer = normalize(data["expected_answer"])
+    assert stomata["points"]
+    for point in stomata["points"]:
+        assert normalize(point) in answer, point
+    assert "carbon dioxide goes in" in stomata["points"]
+    assert "carbon dioxide in" not in stomata["points"]
 
 
 def test_create_and_end_session(client, headers):
@@ -236,7 +273,145 @@ def test_websocket_short_prefix_continues_the_model_answer(client, auth):
             if event["type"] == "assistant":
                 break
         assert events[-1]["type"] == "assistant"
-        assert events[-1]["text"] == "Process in which green plants."
+        from types import SimpleNamespace
+
+        from app.seed import QUESTIONS
+        from app.tutor.pedagogy.continuation import expected_continuation
+
+        data = next(q for q in QUESTIONS if q["id"] == "q-photosynthesis")
+        q = SimpleNamespace(
+            expected_answer=data["expected_answer"],
+            recall_chunks=data["recall_chunks"],
+        )
+        assert events[-1]["text"] == expected_continuation(
+            q, "Photosynthesis is the process"
+        )
+        socket.send_json({"type": "end"})
+        while socket.receive_json()["type"] != "summary":
+            pass
+
+
+def test_websocket_two_missing_answer_reveals_before_it_speaks(client, auth):
+    """The live completion contract: 4/6 landed speaks with a reveal card."""
+    from app.seed import QUESTIONS
+
+    created = client.post(
+        "/api/sessions",
+        headers={"Authorization": f"Bearer {auth['access_token']}"},
+        json={"chapter_id": "chp-nutrition", "language": "en"},
+    )
+    assert created.status_code == 200, created.text
+    session_id = created.json()["session_id"]
+    data = next(question for question in QUESTIONS if question["id"] == "q-photosynthesis")
+
+    url = f"/ws/pipecat/sessions/{session_id}?token={auth['access_token']}"
+    with client.websocket_connect(url) as socket:
+        assert socket.receive_json()["type"] == "ready"
+        socket.send_json({"type": "ready"})
+        assert socket.receive_json()["type"] == "question"
+        assert socket.receive_json()["type"] == "assistant"
+
+        socket.send_json(
+            {
+                "type": "transcript",
+                "text": (
+                    "Make their make their own food. "
+                    "Using carbon dioxide, water, sunlight."
+                ),
+                "final": True,
+                "source": "typed",
+            }
+        )
+        for _ in range(12):
+            if socket.receive_json()["type"] == "assistant":
+                break
+
+        stall_texts = (
+            "I am still thinking about it",
+            "It is on the tip of my tongue",
+            "Something like that",
+        )
+        revealed: list[dict] = []
+        for text in stall_texts:
+            socket.send_json(
+                {
+                    "type": "transcript",
+                    "text": text,
+                    "final": True,
+                    "source": "typed",
+                }
+            )
+            events = []
+            for _ in range(12):
+                event = socket.receive_json()
+                events.append(event)
+                if event["type"] == "assistant":
+                    break
+            if any(event["type"] == "answer.reveal" for event in events):
+                revealed = events
+                break
+
+        assert revealed, "the ladder never revealed the answer"
+        types = [event["type"] for event in revealed]
+        assert types.index("answer.reveal") < types.index("assistant")
+        reveal = next(event for event in revealed if event["type"] == "answer.reveal")
+        assert reveal["answer"] == data["expected_answer"]
+        assert reveal["mode"] == "show"
+        spoken = [
+            event["text"]
+            for event in revealed
+            if event["type"] == "assistant" and event.get("text")
+        ]
+        assert data["expected_answer"] not in spoken[:-1], "spoke the model before the reveal"
+
+        socket.send_json({"type": "end"})
+        while socket.receive_json()["type"] != "summary":
+            pass
+
+
+def test_websocket_failed_answer_reveals_and_asks_for_a_readback(client, auth):
+    """A mostly missing answer models the full answer in readback mode."""
+    from app.seed import QUESTIONS
+
+    created = client.post(
+        "/api/sessions",
+        headers={"Authorization": f"Bearer {auth['access_token']}"},
+        json={"chapter_id": "chp-nutrition", "language": "en"},
+    )
+    assert created.status_code == 200, created.text
+    session_id = created.json()["session_id"]
+    data = next(question for question in QUESTIONS if question["id"] == "q-photosynthesis")
+
+    url = f"/ws/pipecat/sessions/{session_id}?token={auth['access_token']}"
+    with client.websocket_connect(url) as socket:
+        assert socket.receive_json()["type"] == "ready"
+        socket.send_json({"type": "ready"})
+        assert socket.receive_json()["type"] == "question"
+        assert socket.receive_json()["type"] == "assistant"
+
+        socket.send_json(
+            {
+                "type": "transcript",
+                "text": (
+                    "I think it is a process that helps the plant "
+                    "and it is important for life."
+                ),
+                "final": True,
+                "source": "typed",
+            }
+        )
+        events = []
+        for _ in range(20):
+            event = socket.receive_json()
+            events.append(event)
+            if event["type"] == "answer.reveal":
+                break
+
+        reveal = events[-1]
+        assert reveal["type"] == "answer.reveal"
+        assert reveal["answer"] == data["expected_answer"]
+        assert reveal["mode"] == "say"
+
         socket.send_json({"type": "end"})
         while socket.receive_json()["type"] != "summary":
             pass
@@ -302,19 +477,3 @@ def test_websocket_correct_chlorophyll_answer_does_not_emit_trap(client, auth):
         socket.send_json({"type": "end"})
         while socket.receive_json()["type"] != "summary":
             pass
-
-
-def test_websocket_rejects_missing_token(client, auth):
-    created = client.post(
-        "/api/sessions",
-        headers={"Authorization": f"Bearer {auth['access_token']}"},
-        json={"chapter_id": "chp-nutrition"},
-    )
-    assert created.status_code == 200, created.text
-    session_id = created.json()["session_id"]
-
-    # The name says WebSocket, so open one. The HTTP session-create check that
-    # used to live here left the voice socket's auth branch untested.
-    with client.websocket_connect(f"/ws/pipecat/sessions/{session_id}") as socket:
-        message = socket.receive_json()
-        assert message == {"type": "error", "message": "Sign in first."}

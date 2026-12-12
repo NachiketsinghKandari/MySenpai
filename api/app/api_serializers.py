@@ -23,6 +23,7 @@ from .api_schemas import (
     HomeChapter,
     HomeClassroom,
     HomeOut,
+    HomeRecentSession,
     ProgressChunk,
     ProgressOut,
     QuestionOut,
@@ -33,6 +34,7 @@ from .api_schemas import (
 )
 from .core import authorization as access
 from .time_utils import to_local
+from .tutor.pedagogy.question_content import display_point, display_points
 
 
 def question_out(question: Question) -> QuestionOut:
@@ -40,11 +42,9 @@ def question_out(question: Question) -> QuestionOut:
 
 
 def study_question_out(question: Question) -> StudyQuestionOut:
-    points: list[str] = []
-    for chunk in question.recall_chunks or []:
-        spoken = str(chunk.get("spoken") or chunk.get("label") or "").strip()
-        if spoken and spoken not in points:
-            points.append(spoken)
+    # A point is a slice of the authored answer, never the conceptual grader
+    # key. The key stays internal so stored progress is not migrated.
+    points = list(dict.fromkeys(point for point in display_points(question) if point))
     return StudyQuestionOut(
         id=question.id,
         number=question.number,
@@ -110,14 +110,10 @@ def progress_out(
             label = str(chunk.get("label", "") or "").strip()
             if not label:
                 continue
-            spoken = str(chunk.get("spoken") or label).strip()
-            group = str(chunk.get("group", "") or "").strip()
-            if group and group.casefold() not in spoken.casefold():
-                spoken = f"{group}: {spoken}"
             chunks.append(
                 ProgressChunk(
                     label=label,
-                    text=spoken,
+                    text=display_point(question, label),
                     state=(
                         "correct"
                         if label in landed
@@ -311,9 +307,60 @@ def assignment_for_chapter(
     return None
 
 
+def home_recent_sessions(
+    db: Session, sessions: list[LearningSession]
+) -> list[HomeRecentSession]:
+    """Serialize the recent-session card with one chapter and one count query.
+
+    The report page still uses ``session_state`` when it needs progress and
+    audio. Home never renders those, so it must not pay for them.
+    """
+    if not sessions:
+        return []
+    chapter_ids = {session.chapter_id for session in sessions}
+    chapters = {
+        chapter.id: chapter
+        for chapter in db.scalars(
+            select(Chapter).where(Chapter.id.in_(chapter_ids))
+        ).all()
+    }
+    counts = dict(
+        db.execute(
+            select(Question.chapter_id, func.count(Question.id))
+            .where(Question.chapter_id.in_(chapter_ids))
+            .group_by(Question.chapter_id)
+        ).all()
+    )
+    recent: list[HomeRecentSession] = []
+    for session in sessions:
+        chapter = chapters.get(session.chapter_id)
+        if chapter is None:
+            continue
+        recent.append(
+            HomeRecentSession(
+                session_id=session.id,
+                status=session.status,
+                chapter=chapter_summary(
+                    db, chapter, question_count=counts.get(chapter.id, 0)
+                ),
+                summary=session.summary,
+                xp_earned=session.xp_earned,
+                started_at=to_local(session.started_at) or session.started_at,
+                completed_at=to_local(session.completed_at),
+            )
+        )
+    return recent
+
+
+def _visible_chapter_filters(db: Session, user: User) -> list:
+    # The app-language preference changes labels, not the chapter catalog.
+    return [Chapter.published.is_(True), access.content_clause(db, user)]
+
+
 def home_out(db: Session, user: User) -> HomeOut:
     classrooms = enrolled_classrooms(db, user)
     classroom = classrooms[0] if classrooms else None
+    chapter_filters = _visible_chapter_filters(db, user)
     subjects = db.scalars(select(Subject).order_by(Subject.sort_order, Subject.name)).all()
 
     # The newest assignment across every class the student is in decides the
@@ -329,14 +376,13 @@ def home_out(db: Session, user: User) -> HomeOut:
         focus_chapter = db.scalar(
             select(Chapter).where(
                 Chapter.id == focus_assignment.chapter_id,
-                Chapter.published.is_(True),
-                access.content_clause(db, user),
+                *chapter_filters,
             )
         )
     if not focus_chapter:
         focus_chapter = db.scalar(
             select(Chapter)
-            .where(Chapter.published.is_(True), access.content_clause(db, user))
+            .where(*chapter_filters)
             .order_by(Chapter.sort_order)
             .limit(1)
         )
@@ -395,7 +441,7 @@ def home_out(db: Session, user: User) -> HomeOut:
     chapter_rows = list(
         db.scalars(
             select(Chapter)
-            .where(Chapter.published.is_(True), access.content_clause(db, user))
+            .where(*chapter_filters)
             .order_by(Chapter.sort_order, Chapter.title)
         ).all()
     )
@@ -477,5 +523,5 @@ def home_out(db: Session, user: User) -> HomeOut:
         subjects=[subject_out(subject) for subject in subjects],
         focus=focus,
         chapters=chapters,
-        recent_sessions=[session_state(db, session) for session in recent],
+        recent_sessions=home_recent_sessions(db, recent),
     )

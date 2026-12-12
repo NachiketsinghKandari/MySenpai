@@ -23,6 +23,7 @@ echo "==> syncing $REPO_DIR to origin/main"
 git fetch --prune -q origin main
 git checkout -q -f -B main origin/main
 COMMIT="$(git rev-parse --short HEAD)"
+export APP_VERSION="$COMMIT"
 
 echo "==> building mysenpai-api at $COMMIT"
 docker compose build api

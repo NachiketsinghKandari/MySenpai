@@ -8,11 +8,19 @@ from types import SimpleNamespace
 
 from app.providers.deepgram.word_alignment import ALIGNMENT_VERSION, ENVELOPE_VERSION
 from app.tutor.engine.tutor_processor import TutorProcessor
+from app.tutor.pedagogy.continuation import (
+    advances_answer,
+    continuation_span,
+    expected_continuation,
+)
 from app.tutor.text_utils import normalize
 from app.voice.speech_assets import SAMPLE_RATE, TTSClip
 from app.voice.word_marks import WordMarks
 
-ANSWER = "Photosynthesis is the process in which green plants make food."
+ANSWER = (
+    "Photosynthesis is the process in which green plants use sunlight, "
+    "carbon dioxide and water to make food."
+)
 
 
 def _clip(answer: str, source: str = ALIGNMENT_VERSION) -> TTSClip:
@@ -46,7 +54,7 @@ def _question(answer: str = ANSWER) -> SimpleNamespace:
                 "label": "photosynthesis is the process",
                 "spoken": "photosynthesis is the process",
             },
-            {"label": "green plants make food", "spoken": "green plants make food"},
+            {"label": "green plants use sunlight", "spoken": "green plants use sunlight"},
         ],
         prompt="What is photosynthesis?",
     )
@@ -87,8 +95,12 @@ def _tutor(question: SimpleNamespace, *, text: str = "") -> TutorProcessor:
     tutor._run_db = run_db
     tutor._record_pause_nudge = lambda *args, **kwargs: None
 
-    async def speak(line: str, **kwargs) -> None:
+    async def speak(line: str, **kwargs) -> bool:
+        # Mirror the real sink: a spoken line is remembered so the next nudge
+        # does not repeat it verbatim.
         tutor.spoken.append(line)
+        tutor._said_lines.add(normalize(line))
+        return True
 
     async def grade(line: str, source: str = "sarvam") -> None:
         tutor.graded.append((line, source))
@@ -117,8 +129,57 @@ def test_a_mid_answer_pause_is_nudged_not_graded(monkeypatch):
     handled = asyncio.run(tutor._run_pause_nudge_body(tutor._pending_stt))
 
     assert handled is True
-    assert tutor.spoken == ["Process in which green plants."]
+    assert tutor.spoken == [
+        expected_continuation(_question(), "Photosynthesis is the process")
+    ]
     assert tutor.graded == []
+
+
+def test_a_filler_inside_the_answer_still_gets_the_continuation(monkeypatch):
+    """A spoken "uh" is not a new word; it must not break the pause nudge."""
+    _patch_settings(monkeypatch)
+    heard = "Photosynthesis is the process, uh, in which"
+    tutor = _tutor(_question(), text=heard)
+
+    handled = asyncio.run(tutor._run_pause_nudge_body(tutor._pending_stt))
+
+    line = expected_continuation(_question(), heard)
+    assert line
+    assert handled is True
+    assert tutor.spoken == [line]
+    assert line != _question().expected_answer
+    assert tutor.graded == []
+
+
+def test_only_words_that_advance_the_answer_restart_the_pause():
+    q = _question()
+    assert not advances_answer(
+        q,
+        "Photosynthesis is the process",
+        "Photosynthesis is the process, uh",
+    )
+    assert not advances_answer(
+        q,
+        "Photosynthesis is the process",
+        "Photosynthesis is the process, uh, in which",
+    )
+    assert advances_answer(
+        q,
+        "Photosynthesis is the process",
+        "Photosynthesis is the process in which green plants",
+    )
+
+
+def test_a_filler_does_not_restart_the_tutor_timer():
+    tutor = _tutor(_question())
+    assert tutor._transcript_advanced(
+        "Photosynthesis is the process",
+        "Photosynthesis is the process, uh",
+    ) is False
+    assert tutor._transcript_advanced(
+        "Photosynthesis is the process",
+        "Photosynthesis is the process in which green plants",
+    ) is True
 
 
 def test_a_complete_answer_is_graded_not_nudged(monkeypatch):
@@ -131,31 +192,31 @@ def test_a_complete_answer_is_graded_not_nudged(monkeypatch):
     assert tutor.graded == [(ANSWER, "sarvam")]
 
 
-def test_a_later_fragment_returns_to_the_answer_opening(monkeypatch):
+def test_a_later_fragment_is_not_continued(monkeypatch):
     _patch_settings(monkeypatch)
-    tutor = _tutor(_question(), text="green plants make food")
+    tutor = _tutor(_question(), text="green plants use sunlight")
 
-    asyncio.run(tutor._run_pause_nudge_body(tutor._pending_stt))
+    handled = asyncio.run(tutor._run_pause_nudge_body(tutor._pending_stt))
 
-    assert tutor.spoken == ["Photosynthesis is the process in which."]
+    # Restarting at the answer's opening is not a continuation. The caller
+    # grades the turn, and the ladder names the next point.
+    assert handled is False
+    assert tutor.spoken == []
     assert tutor.graded == []
 
 
-def test_the_same_gap_is_nudged_twice_then_graded(monkeypatch):
+def test_the_same_gap_is_nudged_once_then_graded(monkeypatch):
     _patch_settings(monkeypatch)
     tutor = _tutor(_question(), text="Photosynthesis is the process")
 
     first = asyncio.run(tutor._run_pause_nudge_body(tutor._pending_stt))
     second = asyncio.run(tutor._run_pause_nudge_body(tutor._pending_stt))
-    third = asyncio.run(tutor._run_pause_nudge_body(tutor._pending_stt))
 
     assert first is True
-    assert second is True
-    assert third is False
-    assert tutor.spoken == [
-        "Process in which green plants.",
-        "Process in which green plants.",
-    ]
+    # The same clause is never repeated verbatim; the next deadline grades.
+    assert second is False
+    expected = expected_continuation(_question(), "Photosynthesis is the process")
+    assert tutor.spoken == [expected]
 
 
 def test_sarvam_and_deepgram_share_the_decision(monkeypatch):
@@ -188,20 +249,22 @@ def test_an_aligned_answer_clip_is_sliced_instead_of_synthesized(monkeypatch):
 
     handled = asyncio.run(tutor._run_pause_nudge_body(tutor._pending_stt))
 
+    span = continuation_span(_question(), "Photosynthesis is the process")
+    assert span is not None
     assert handled is True
     assert tutor.spoken == []
     assert len(played) == 1
     clip, text = played[0]
-    assert text == "Process in which green plants."
+    assert text == span.text
     # The slice bypasses the TTS sink, so the tutor text must be sent here or
     # the child hears the line with nothing on screen.
     assert tutor.sent == [{"type": "assistant", "text": text, "streaming": True}]
     # A delayed final may grade the same continuation; the duplicate guard
     # must know the slice already spoke it.
     assert normalize(text) in tutor._said_lines
-    # The slice covers the echoed word through the last continuation word.
+    # The slice covers the computed span exactly, not a hard-coded pair.
     marks = answer_clip.words.words
-    expected_ms = marks[7].end_ms - marks[3].start_ms
+    expected_ms = marks[span.end - 1].end_ms - marks[span.start].start_ms
     assert abs(clip.duration_ms - expected_ms) <= 2
 
 
@@ -221,11 +284,13 @@ def test_envelope_marks_fall_back_to_live_speech(monkeypatch):
     tutor.clip_for = clip_for
     tutor.play_clip = play_clip
 
+    span = continuation_span(_question(), "Photosynthesis is the process")
+    assert span is not None
     handled = asyncio.run(tutor._run_pause_nudge_body(tutor._pending_stt))
 
     assert handled is True
     assert played == []
-    assert tutor.spoken == ["Process in which green plants."]
+    assert tutor.spoken == [span.text]
 
 
 def test_a_nudge_keeps_the_words_for_the_eventual_grade(monkeypatch):

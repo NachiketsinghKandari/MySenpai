@@ -12,7 +12,7 @@ from app.settings import Settings
 from app.database import SessionLocal, init_db
 from app.database_models import Chapter, Question, Subject, TTSAsset
 from app.providers.deepgram.word_alignment import ALIGNMENT_VERSION, Alignment
-from app.tutor.pedagogy.coaching import decide, remaining_message, too_short_message
+from app.tutor.pedagogy.coaching import decide, remaining_message
 from app.platform.object_storage import LocalObjectStorage
 from app.voice.speech_assets import (
     SAMPLE_RATE,
@@ -204,14 +204,15 @@ def test_a_correction_is_only_the_point_words():
     )
     compiled = set(spoken_lines(question, "en"))
 
-    # Mid-answer, the tutor completes the model's own sentence.
+    # Mid-answer, the tutor names the point, never the whole sentence.
     line = remaining_message(
         question,
         landed=["uses sunlight"],
         missing=["makes food"],
         language="en",
     )
-    assert line == "Plants use sunlight and water to make food."
+    assert line == "makes food"
+    assert line != question.expected_answer
     assert "What about" not in line
     assert "You have" not in line
     assert line in compiled
@@ -242,7 +243,10 @@ def test_the_ladder_and_the_short_answer_line_are_words_only():
     )
     compiled = set(spoken_lines(question, "en"))
     answer = "Plants use sunlight and water to make food."
-    assert too_short_message(question, missing=["makes food"]) == answer
+    assert decide(
+        question, landed=[], missing=["makes food"], stage="collect", step=0
+    ).text == "makes food"
+    # Each rung names the point; only the spent ladder models the sentence.
     for step in (0, 1):
         decision = decide(
             question,
@@ -252,9 +256,21 @@ def test_the_ladder_and_the_short_answer_line_are_words_only():
             step=step,
             language="en",
         )
-        assert decision.text == answer
+        assert decision.text == "makes food"
+        assert decision.advance is False
         assert "?" not in decision.text
         assert decision.text in compiled
+    answer_decision = decide(
+        question,
+        landed=[],
+        missing=["makes food"],
+        stage="collect",
+        step=2,
+        language="en",
+    )
+    assert answer_decision.text == answer
+    assert answer_decision.advance is True
+    assert answer_decision.text in compiled
     help_decision = decide(
         question,
         landed=[],

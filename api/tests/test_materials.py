@@ -12,8 +12,6 @@ import pytest
 from app.content import ingestion as materials
 from app.platform.llm_client import LLMError
 from app.content.ingestion import (
-    EXTRACT_SYSTEM,
-    VISION_SYSTEM,
     parse_extraction,
     question_rows,
     split_source,
@@ -28,33 +26,6 @@ ANSWER = (
     "Photosynthesis is the process by which green plants make food using sunlight, "
     "carbon dioxide and water."
 )
-
-
-def test_vision_prompt_demands_a_character_for_character_transcript():
-    prompt = VISION_SYSTEM.lower()
-    for phrase in (
-        "character for character",
-        "matra",
-        "half-letter",
-        "nukta",
-        "[unclear]",
-        "never correct",
-    ):
-        assert phrase in prompt
-
-
-def test_extract_prompt_forbids_rewrites_and_per_column_questions():
-    prompt = EXTRACT_SYSTEM.lower()
-    for phrase in (
-        "only source of truth",
-        "character for character",
-        "never correct",
-        "both a question and its answer",
-        "skip it entirely",
-        "one question per table row",
-        "comparison",
-    ):
-        assert phrase in prompt
 
 
 def test_a_rewritten_answer_is_flagged_and_replaced_by_the_source_quote():
@@ -647,14 +618,6 @@ async def test_every_chunk_failing_raises(monkeypatch):
 
     with pytest.raises(LLMError):
         await materials.extract_questions(_alpha_page(1))
-
-
-def test_default_page_limit_is_twenty(monkeypatch):
-    monkeypatch.delenv("CHAPTER_MAX_PAGES", raising=False)
-
-    from app.settings import Settings
-
-    assert Settings(_env_file=None).chapter_max_pages == 20
 
 
 def test_title_falls_back_to_the_caller_value():

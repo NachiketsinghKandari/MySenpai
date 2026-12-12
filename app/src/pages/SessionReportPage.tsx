@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { Link } from '../lib/router';
 import { sessionRequest, withAudioToken, type ApiAudioSegment, type ApiSession } from '../lib/api';
+import { useUiCopy } from '../lib/useUiCopy';
 import { TUTOR_NAME } from '../lib/tutor';
 import { formatDateTimeIST } from '../lib/time';
 
@@ -32,6 +33,7 @@ export function SessionReportPage({ sessionId }: { sessionId: string }) {
   const [session, setSession] = useState<ApiSession | null>(null);
   const [error, setError] = useState('');
   const [playingId, setPlayingId] = useState<string | null>(null);
+  const uiCopy = useUiCopy();
   const playerRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
@@ -84,7 +86,7 @@ export function SessionReportPage({ sessionId }: { sessionId: string }) {
         <h1>We could not open that summary</h1>
         <p className="muted">{error}</p>
         <Link to="/" className="button button-primary">
-          Back home
+          {uiCopy.backHome}
         </Link>
       </section>
     );
@@ -115,7 +117,7 @@ export function SessionReportPage({ sessionId }: { sessionId: string }) {
           Continue practice <ArrowRight size={17} />
         </Link>
         <Link to="/" className="text-link">
-          <ArrowLeft size={15} /> Back home
+          <ArrowLeft size={15} /> {uiCopy.backHome}
         </Link>
       </section>
     );
@@ -149,7 +151,7 @@ export function SessionReportPage({ sessionId }: { sessionId: string }) {
   return (
     <div className="page summary-page">
       <Link to="/" className="back-link">
-        <ArrowLeft size={17} /> Back home
+        <ArrowLeft size={17} /> {uiCopy.backHome}
       </Link>
 
       <section className="summary-hero">
@@ -343,7 +345,7 @@ export function SessionReportPage({ sessionId }: { sessionId: string }) {
                       <div className="summary-chips">
                         {question.landed.map((item) => (
                           <span key={item} className="summary-chip is-landed">
-                            {item}
+                            {chunkTextByLabel.get(item) ?? item}
                           </span>
                         ))}
                       </div>
@@ -386,7 +388,7 @@ export function SessionReportPage({ sessionId }: { sessionId: string }) {
           <Mic size={19} /> Recite it again <ArrowRight size={18} />
         </Link>
         <Link to="/" className="button button-secondary button-large">
-          Back to home
+          {uiCopy.backHome}
         </Link>
       </div>
     </div>

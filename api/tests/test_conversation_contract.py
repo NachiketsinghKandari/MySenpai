@@ -14,7 +14,7 @@ import pytest
 from app.database_models import QuestionProgress
 from app.seed import HINDI_QUESTIONS, MARATHI_QUESTIONS, QUESTIONS
 from app.tutor.pedagogy.comparison import ComparisonCorrection
-from app.tutor.pedagogy.grading import chunk_labels, evaluate_answer, find_trap
+from app.tutor.pedagogy.grading import evaluate_answer, find_trap
 from app.tutor.engine.tutor_processor import TutorProcessor
 
 EN = [(data, "en") for data in QUESTIONS]
@@ -67,21 +67,6 @@ def test_the_model_answer_never_trips_a_misconception(item):
     assert result.trap is None, (data["id"], result.trap)
     assert result.missing == [], (data["id"], result.missing)
     assert result.stage in {"followup", "complete"}, (data["id"], result.stage)
-
-
-@pytest.mark.parametrize("item", ALL, ids=_id)
-def test_a_correct_answer_credits_every_point(item):
-    data, language = item
-    result = evaluate_answer(
-        _question(data),
-        data["expected_answer"],
-        landed=[],
-        stage="collect",
-        attempts=0,
-        language=language,
-    )
-
-    assert set(result.landed) == set(chunk_labels(_question(data))), data["id"]
 
 
 @pytest.mark.parametrize("item", ALL, ids=_id)

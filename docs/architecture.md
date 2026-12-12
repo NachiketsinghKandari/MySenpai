@@ -14,7 +14,8 @@ browser mic (AEC on)
   → TutorProcessor                      api/app/tutor/engine/tutor_processor.py
       ├─ SessionWriter (DB shell)       api/app/tutor/session/session_writer.py
       ├─ grading.evaluate_answer        api/app/tutor/pedagogy/grading.py
-      ├─ coaching ladder/continuation   api/app/tutor/pedagogy/coaching.py
+      ├─ coaching ladder              api/app/tutor/pedagogy/coaching.py
+      ├─ continuation span            api/app/tutor/pedagogy/continuation.py
       └─ lesson policy / completion     api/app/tutor/pedagogy/lesson_policy.py
   → CachedSpeechMixin (L1 PCM cache)    api/app/voice/cached_speech.py
   → WebSocketTTSSink → browser          api/app/tutor/engine/tutor_processor.py
@@ -102,7 +103,8 @@ import the engine, DB session, or a provider from a pedagogy module.
   coaching line, and the completion plan. The plan measures coverage on the
   authored points: none missing is a clean close, half or fewer missing gets
   the model answer once, and more than half missing becomes the read-along.
-- **The ladder and the continuation** are pure and live in `coaching.py`.
+- **The ladder and the continuation** are pure. The ladder lives in
+  `coaching.py`; the continuation lives in `continuation.py`.
   `continuation_span(question, heard)` is the only place a stall inside the
   model answer becomes words; it returns token indices, not a re-tokenised
   string. A missing point is spoken as the authored model sentence that
@@ -134,9 +136,11 @@ choice:
   turn open;
 - otherwise → grade.
 
-A pause nudge is scheduled `pause_nudge_delay_s` (2.0 s) after that decision.
-If the child resumes, the scheduled nudge is cancelled. A thinking pause is
-never graded as a turn.
+A pause nudge is spoken as soon as that decision lands
+(`pause_nudge_delay_s` defaults to 0.0). With the VAD's 0.3 s stop tail, the
+decision lands about 2.2 s after the stop frame, and TTS adds roughly 0.2-0.3 s
+to the first audible word. If the child resumes, the scheduled nudge is
+cancelled. A thinking pause is never graded as a turn.
 
 ## One language registry
 
@@ -182,8 +186,14 @@ The compiler stores both a point and its finished sentence form (`food` and
 is exact after whitespace normalization.
 
 A continuation is **not** a new line. `TutorProcessor` slices the already-warm
-answer clip from the echoed word's `start_ms` to the last continuation word's
-`end_ms`, and `CachedSpeechMixin.play_clip` queues that PCM directly. A sliced
+answer clip from the first echoed word's `start_ms` to the last continuation
+word's `end_ms`, and `CachedSpeechMixin.play_clip` queues that PCM directly.
+The two counts use different units on purpose: the echo is
+`CONTINUATION_OVERLAP_TOKENS = 3` surface tokens, while the new part is
+`CONTINUATION_CONTENT_WORDS = 2` meaningful words with glue included. Two
+*tokens* would end on "in which"; two *content words* give "in which green
+plants". The content-word test is a local lookup table, not a model call; the
+pause path stays instant and offline. A sliced
 line is recorded in `_said_lines`, so a delayed final cannot re-speak it through
 live TTS; a graded continuation takes the same slice path. A missing clip,
 envelope-only marks, or a token mismatch falls back to ordinary synthesis.

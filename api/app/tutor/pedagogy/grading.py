@@ -9,16 +9,15 @@ from .coaching import (
     decide,
     find_repetition,
     is_explicit_help,
-    is_too_short,
     model_chunk_message,
     model_sentence_for,
     needs_practice_message,
     recast_chunk_message,
-    too_short_message,
 )
 from .lesson_policy import CompletionPlan, plan_completion
 from .question_content import (
     chunk_labels,
+    display_point,
     hint_text,
     prompt_text as question_text,
 )
@@ -165,18 +164,8 @@ def _in_pair_order(question: Any, labels: list[str]) -> list[str]:
 
 
 def _chunk_display(question: Any, label: str) -> str:
-    """The child-facing sentence for one point, with its comparison side."""
-    for chunk in question.recall_chunks or []:
-        if not isinstance(chunk, dict):
-            continue
-        if str(chunk.get("label", "")).strip() != label:
-            continue
-        text = str(chunk.get("spoken") or label).strip()
-        group = _chunk_group(chunk)
-        if group and normalize(group) not in normalize(text):
-            return f"{group}: {text}"
-        return text
-    return label
+    """The child-facing words for one point, taken from the model answer."""
+    return display_point(question, label)
 
 
 def _phrase_tokens(phrase: str) -> list[str]:
@@ -1119,25 +1108,10 @@ def evaluate_answer(
         )
 
     newly = [label for label in correct if label not in landed]
-    # A cough, a single word, or a fragment is not a stall. Answer gently and
-    # leave the ladder where it was.
-    if not newly and is_too_short(text):
-        return DialogueResult(
-            assistant_text=too_short_message(
-                question, missing=unseen, language=language, heard=text
-            ),
-            stage="collect",
-            landed=correct,
-            missing=missing,
-            complete=False,
-            chunk_states=states,
-            meta={
-                "attempts": attempts,
-                "coach_step": coach_step,
-                "chunk_states": states,
-                "correction_tries": tries,
-            },
-        )
+    # A cough, a single word, or a fragment is still a turn: the ladder names
+    # the next point and advances its rung. A separate too-short branch used to
+    # leave the rung unchanged, so a child repeating "I'm thinking" heard the
+    # same point forever and the question never closed.
 
     repeated = None if newly else find_repetition(text, previous_text)
     # A new point resets the ladder: the child is making progress, not stuck.

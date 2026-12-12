@@ -51,6 +51,9 @@ class Settings(BaseSettings):
     )
 
     app_name: str = "MySenpai API"
+    # The deploy script stamps the commit here so API and browser logs can be
+    # matched to the running release.
+    app_version: str = "dev"
     tutor_name: str = "Tara"
     # Every human-facing timestamp is rendered in this zone. The database keeps
     # UTC; only labels, transcripts and API payloads are converted.
@@ -100,9 +103,9 @@ class Settings(BaseSettings):
     firered_vad_model_dir: str | None = None
     deepgram_api_key: str | None = None
     deepgram_stt_model: str = "nova-3-general"
-    # Flux TTS powers the reading page's "Hear the answer". Priya is Deepgram's
-    # Indian English female voice, so the read-back matches the classroom voice
-    # without leaving the browser's inconsistent speechSynthesis.
+    # Flux TTS is the reading page's fallback when Sarvam is not configured.
+    # Priya is Deepgram's Indian English female voice, so the fallback still
+    # sounds like a teacher instead of the browser's speechSynthesis.
     deepgram_tts_model: str = "flux-priya-en"
     deepgram_tts_speed: float = 1.2
     # Devanagari voices are harder to follow at the English classroom pace.
@@ -164,8 +167,11 @@ class Settings(BaseSettings):
     # speaking plus a tail long enough for endpointing, instead of for the whole
     # session. The stage is local Silero VAD, so barge-in still works.
     stt_gate_enabled: bool = True
-    stt_preroll_ms: int = 400
-    stt_tail_ms: int = 2400
+    stt_preroll_ms: int = 800
+    # Must cover endpointing (2000 ms) plus the local grace (500 ms) plus one
+    # provider round trip. At 2400 ms the gate stopped feeding silence 0.2 s
+    # after the app's own decision, so Deepgram never got to endpoint a turn.
+    stt_tail_ms: int = 3200
 
     # Rupee rates for the session cost ledger. Defaults are pay-as-you-go
     # rates checked in December 2026; override them when a contract changes.
@@ -202,9 +208,10 @@ class Settings(BaseSettings):
     # child has said enough for the pause to be a stall rather than a breath.
     pause_nudge_min_words: int = 3
     pause_nudge_cooldown_s: float = 4.0
-    # After the turn deadline decides the child is stalled, wait this long
-    # before speaking the nudge. A child who resumes in the gap keeps the turn.
-    pause_nudge_delay_s: float = 2.0
+    # The turn deadline already waits for the pause. Speak the nudge as soon
+    # as it decides the child is stalled; a second wait made the tutor feel
+    # unresponsive. A child who resumes still cancels the nudge.
+    pause_nudge_delay_s: float = 0.0
 
     # Optional semantic coverage used by experiments. The recitation grader
     # does not credit a point through the model: the chunk must be exact or an

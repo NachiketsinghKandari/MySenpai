@@ -5,6 +5,7 @@ import base64
 import logging
 import time
 from collections.abc import Awaitable, Callable
+from types import SimpleNamespace
 from typing import Any
 
 from pipecat.frames.frames import (
@@ -40,7 +41,6 @@ from ..pedagogy.coaching import (
     advance_message,
     continuation_span,
     copy_for,
-    decide,
     is_next_request,
     is_stop_request,
     needs_practice_message,
@@ -48,6 +48,7 @@ from ..pedagogy.coaching import (
     silence_may_advance,
 )
 from ..pedagogy.comparison import check_comparison_mistake
+from ..pedagogy.continuation import advances_answer
 from ..pedagogy.grading import (
     chunk_labels,
     hint_text,
@@ -57,7 +58,10 @@ from ..pedagogy.grading import (
     spoken_points,
 )
 from ..pedagogy.completion import finalize_lesson
+from ..pedagogy.lesson_policy import plan_completion
+from ..pedagogy.terminal import decide_with_terminal
 from .continuation import play_continuation_span
+from .graded_line import speak_graded_line
 from ..session.control_frames import (
     TutorEndFrame,
     TutorHintFrame,
@@ -66,7 +70,7 @@ from ..session.control_frames import (
     TutorRepeatFrame,
     TutorSilenceFrame,
 )
-from ..pedagogy.question_content import model_answer
+from ..pedagogy.question_content import display_points, model_answer
 from ..pedagogy.readback import settle_readback
 from app.tutor.text_utils import (
     append_segment,
@@ -288,9 +292,9 @@ class TutorProcessor(SessionWriter, FrameProcessor):
         self._pending_timer: asyncio.Task | None = None
         self._pending_deadline = 0.0
         self._pending_armed_at = 0.0
-        # Deepgram can hold a speech_final while the VAD still hears the child.
-        # Remember it so the eventual VAD stop commits immediately instead of
-        # charging a second full silence window.
+        self._pending_armed_text = ""
+        # Deepgram can hold speech_final while the VAD hears the child; remember
+        # it so the VAD stop commits instead of charging a second silence window.
         self._pending_speech_final = False
         self._nudge_task: asyncio.Task | None = None
         # One id per turned-over transcript. A grade bumps the epoch; a
@@ -376,6 +380,11 @@ class TutorProcessor(SessionWriter, FrameProcessor):
     def coach_step(self, question_id: str) -> int:
         return int(self._coach_steps.get(question_id, 0))
 
+    def _silence_ms(self, now: float) -> int:
+        """Silence since the child's last word, not since the last STT frame."""
+        started = getattr(self, "_last_speech_end_at", 0.0) or self._last_interim_at
+        return max(0, int((now - started) * 1000))
+
     def live_heard(self, text: str) -> list[str]:
         """Which expected points the current partial already covers."""
         current = self._current()
@@ -412,10 +421,10 @@ class TutorProcessor(SessionWriter, FrameProcessor):
         repeatable: bool = False,
         reveal: bool = False,
         record: bool = True,
-    ) -> None:
+    ) -> bool:
         text = (text or "").strip()
         if not text:
-            return
+            return False
         self._last_assistant_text = text
         # Questions and greetings are the lines most likely to bleed back
         # through the speakers. Nudges and hints are repeated by the child, so
@@ -427,7 +436,7 @@ class TutorProcessor(SessionWriter, FrameProcessor):
             key = normalize(text)
             if key in self._said_lines and not repeatable:
                 logger.info("Skipped repeated coach line: %r", text[:60])
-                return
+                return False
             self._said_lines.add(key)
             self._last_coach_line = text
         if getattr(self, "voice_provider", "sarvam") == "browser":
@@ -448,31 +457,38 @@ class TutorProcessor(SessionWriter, FrameProcessor):
                 # sturdier than matching the text against the reveal event.
                 payload["reveal"] = True
             await self.send(payload)
-            # Queue the audio before the write. One Turso round trip in front
-            # of every line is audible; the transcript row can land later.
-            segments = parts or (pause_parts(text) if pause_s > 0 else [text])
-            segments = [segment for segment in segments if segment.strip()]
-            epoch = self._speech_epoch
-            for index, segment in enumerate(segments):
-                if index and pause_s > 0:
-                    # The next frame is not queued yet, so this gap survives
-                    # even when the provider synthesizes faster than real time.
-                    await asyncio.sleep(pause_s)
-                if epoch != self._speech_epoch:
-                    # The child interrupted during the gap. Queueing the rest
-                    # of the line now would start a fresh clip over their answer.
-                    logger.info("Stopped remaining parts after a barge-in.")
-                    return
-                await self.push_frame(
-                    TTSSpeakFrame(text=segment, append_to_context=False),
-                    FrameDirection.DOWNSTREAM,
-                )
+            if not await self._queue_speech(text, parts, pause_s):
+                return True
         if record:
             try:
                 await self._run_db(lambda: self._record_assistant_turn(text))
             except Exception:
                 # A missing transcript line is better than a silent tutor.
                 logger.exception("Could not record the assistant turn")
+        return True
+
+    async def _queue_speech(
+        self, text: str, parts: list[str] | None, pause_s: float
+    ) -> bool:
+        """Queue the audio segments; False when a barge-in cut the line short."""
+        segments = parts or (pause_parts(text) if pause_s > 0 else [text])
+        segments = [segment for segment in segments if segment.strip()]
+        epoch = self._speech_epoch
+        for index, segment in enumerate(segments):
+            if index and pause_s > 0:
+                # The next frame is not queued yet, so this gap survives even
+                # when the provider synthesizes faster than real time.
+                await asyncio.sleep(pause_s)
+            if epoch != self._speech_epoch:
+                # The child interrupted during the gap. Queueing the rest now
+                # would start a fresh clip over their answer.
+                logger.info("Stopped remaining parts after a barge-in.")
+                return False
+            await self.push_frame(
+                TTSSpeakFrame(text=segment, append_to_context=False),
+                FrameDirection.DOWNSTREAM,
+            )
+        return True
 
     async def _deliver_completion(
         self,
@@ -516,7 +532,7 @@ class TutorProcessor(SessionWriter, FrameProcessor):
             "type": "answer.reveal",
             "question_id": question.id,
             "answer": plan.answer,
-            "points": spoken_points(question),
+            "points": display_points(question),
             "mode": mode,
         }
         reveal.update(await self._answer_marks(plan.answer))
@@ -901,7 +917,7 @@ class TutorProcessor(SessionWriter, FrameProcessor):
             self._last_coach_line
         ):
             return
-        pause_ms = max(0, int((now - self._last_interim_at) * 1000))
+        pause_ms = self._silence_ms(now)
         self._last_coach_line = line
         self._pause_nudge_at = now
         # The correction answers this pause, so the delayed Deepgram commit
@@ -972,6 +988,10 @@ class TutorProcessor(SessionWriter, FrameProcessor):
         if span is None:
             return False
         line = span.text
+        if normalize(line) in self._said_lines:
+            # This exact clause has already been said. Repeating it is dead
+            # air: grade the turn so the ladder names the next point instead.
+            return False
         if count_words(heard) < get_settings().pause_nudge_min_words:
             # A breath or a single word is not a stall; grade it normally so
             # the too-short path gives the child the point's own words.
@@ -981,21 +1001,14 @@ class TutorProcessor(SessionWriter, FrameProcessor):
         # The span, not just the point, identifies the stall. A child who
         # stalls twice at the same word hears the same continuation once more;
         # a third deadline on it is graded instead of nagged.
-        first_key = (missing[0], len(landed), span.start)
         now = time.monotonic()
-        count = getattr(self, "_nudge_count", 0)
-        if self._nudge_key == first_key and now - self._nudge_at < 20:
-            if count >= 2:
-                return False
-        else:
-            count = 0
+        count = self._begin_nudge((missing[0], len(landed), span.start), now)
+        if count is None:
+            return False
         if self._vad_speaking or self._assistant_speaking or self.lock.locked():
             return False
 
-        pause_ms = max(0, int((time.monotonic() - self._last_interim_at) * 1000))
-        self._nudge_key = first_key
-        self._nudge_at = time.monotonic()
-        self._nudge_count = count + 1
+        pause_ms = self._silence_ms(now)
         delay = max(
             0.0,
             float(getattr(get_settings(), "pause_nudge_delay_s", 0.0) or 0.0),
@@ -1050,13 +1063,6 @@ class TutorProcessor(SessionWriter, FrameProcessor):
             return
         self._last_coach_at = time.monotonic()
         self._last_coach_line = line
-        self._pause_nudge_at = time.monotonic()
-        await self._run_db(lambda: self._record_pause_nudge(question, line, pause_ms))
-        if self._vad_speaking or self._assistant_speaking or self.lock.locked():
-            # The child resumed, or a reply started, during the DB round trip.
-            # Do not talk over them; let the grade path take the turn.
-            logger.info("Skipped pause nudge: speech resumed.")
-            return
         logger.info(
             "pause nudge question=%s pause=%dms say=%r",
             question.id,
@@ -1071,12 +1077,31 @@ class TutorProcessor(SessionWriter, FrameProcessor):
         if span is not None:
             played = await self._play_continuation_span(question, span, line)
         if not played:
-            await self.speak(
-                line,
-                echo_reference=False,
-                pause_s=0.3,
-                repeatable=self._nudge_count >= 2,
-            )
+            played = await self.speak(line, echo_reference=False, pause_s=0.3)
+        if not played:
+            # Nothing was heard, so the child must not get a "pause" row that
+            # claims the tutor spoke. Arm the idle coach so the question can
+            # still close instead of holding a turn whose reply never played.
+            logger.info("Skipped pause nudge: line already said.")
+            idle = float(getattr(self, "idle_coach_s", 0.0) or 0.0)
+            if idle > 0:
+                self._arm_idle(idle)
+            return
+        self._pause_nudge_at = time.monotonic()
+        await self._run_db(lambda: self._record_pause_nudge(question, line, pause_ms))
+
+    def _begin_nudge(self, first_key: tuple, now: float) -> int | None:
+        """Claim a nudge slot, or return None when the same stall is spent."""
+        count = getattr(self, "_nudge_count", 0)
+        if self._nudge_key == first_key and now - self._nudge_at < 20:
+            if count >= 2:
+                return None
+        else:
+            count = 0
+        self._nudge_key = first_key
+        self._nudge_at = now
+        self._nudge_count = count + 1
+        return self._nudge_count
 
     def _cancel_pause_nudge(self) -> None:
         task = getattr(self, "_nudge_task", None)
@@ -1270,48 +1295,17 @@ class TutorProcessor(SessionWriter, FrameProcessor):
                 # child's repeat. Do not also speak the short verdict line.
                 return
 
-            same_as_last = (
-                normalize(result.assistant_text) in self._said_lines
-                and not repeat_attempt
-            )
-            if same_as_last:
-                logger.info("Skipped repeated line: %r", result.assistant_text[:60])
-            elif result.assistant_text:
-                if result.stage == "followup" and result.meta.get("follow_up"):
-                    # Speak two compiled clips instead of one uncached
-                    # concatenation: the verdict and the follow-up intro.
-                    copy = copy_for(self.session.language)
-                    intro = copy["followup_intro"].format(
-                        follow_up=result.meta["follow_up"]
-                    )
-                    await self.speak(
-                        result.assistant_text,
-                        echo_reference=False,
-                        pause_s=0.35,
-                        parts=[copy["complete"], intro],
-                        repeatable=repeat_attempt,
-                    )
-                else:
-                    # A graded continuation is the same span the pause nudge
-                    # already slices from the stored answer. Play the slice
-                    # here too instead of synthesizing the line again.
-                    span = continuation_span(
-                        question, text, language=self.session.language
-                    )
-                    played = False
-                    if span is not None and normalize(span.text) == normalize(
-                        result.assistant_text
-                    ):
-                        played = await self._play_continuation_span(
-                            question, span, result.assistant_text
-                        )
-                    if not played:
-                        await self.speak(
-                            result.assistant_text,
-                            echo_reference=False,
-                            pause_s=0.3,
-                            repeatable=repeat_attempt,
-                        )
+            if not await speak_graded_line(
+                self,
+                question,
+                result,
+                text,
+                repeat_attempt=repeat_attempt,
+            ) and not (result.complete or result.advance):
+                # Nothing was heard. Arm the idle coach so the question can
+                # still close instead of sitting in silence until the child
+                # gives up (the failure that froze a live session for 29 s).
+                self._arm_idle_after_silence()
 
             if result.complete or result.advance:
                 # Every point landed (or the correction budget is spent). Close
@@ -1489,6 +1483,12 @@ class TutorProcessor(SessionWriter, FrameProcessor):
             return
         self._arm_idle(self.idle_coach_s)
 
+    def _arm_idle_after_silence(self) -> None:
+        """Arm the idle coach after a turn whose reply was not heard."""
+        idle = float(getattr(self, "idle_coach_s", 0.0) or 0.0)
+        if idle > 0:
+            self._arm_idle(idle)
+
     def _arm_idle(self, delay: float | None = None) -> None:
         self._cancel_idle()
         if (
@@ -1597,7 +1597,7 @@ class TutorProcessor(SessionWriter, FrameProcessor):
             "type": "answer.reveal",
             "question_id": question.id,
             "answer": answer,
-            "points": spoken_points(question),
+            "points": display_points(question),
             "mode": "say",
         }
         reveal.update(await self._answer_marks(answer))
@@ -1777,8 +1777,9 @@ class TutorProcessor(SessionWriter, FrameProcessor):
                 # The pause nudge already named this point in a longer line.
                 # Escalate instead of saying the same ask in fewer words.
                 step = max(step, 2)
-            decision = decide(
+            decision = decide_with_terminal(
                 question,
+                states=dict(getattr(progress, "chunk_states", None) or {}),
                 landed=landed,
                 missing=missing,
                 stage=progress.stage,
@@ -1798,26 +1799,21 @@ class TutorProcessor(SessionWriter, FrameProcessor):
             self._last_coach_line = decision.text
             await self._run_db(lambda: self._record_coach(question, decision))
             logger.info(
-                "coach question=%s step=%d reason=%s missing=%d landed=%d (silence)",
-                question.id,
-                decision.step,
-                decision.reason,
-                len(missing),
-                len(landed),
+                "coach q=%s step=%d reason=%s missing=%d landed=%d (silence)",
+                question.id, decision.step, decision.reason, len(missing), len(landed),
             )
-            if not duplicate:
-                await self.speak(decision.text, echo_reference=False, pause_s=0.3)
-            if decision.complete:
-                await self._run_db(
-                    lambda: self._close_and_advance(
-                        question, progress, complete=True
-                    )
-                )
-                await self._advance("", advanced=True)
-            elif decision.advance:
+            if decision.advance:
                 if not silence_may_advance(progress.attempts):
-                    # Nothing was attempted, so there is nothing to close.
                     self._awaiting_echo = False
+                    return
+                plan = plan_completion(question,
+                    states=dict(getattr(progress, "chunk_states", None) or {}),
+                    correction_tries=dict(getattr(progress, "correction_tries", None) or {}),
+                    missing=missing)
+                if plan and await self._deliver_completion(
+                    question, progress,
+                    SimpleNamespace(completion=plan, complete=False),
+                ):
                     return
                 await self._run_db(
                     lambda: self._close_and_advance(
@@ -1825,6 +1821,9 @@ class TutorProcessor(SessionWriter, FrameProcessor):
                     )
                 )
                 await self._advance("", advanced=True)
+                return
+            if not duplicate:
+                await self.speak(decision.text, echo_reference=False, pause_s=0.3)
 
     def _cancel_pending_timer(self) -> None:
         if self._pending_timer:
@@ -1861,19 +1860,35 @@ class TutorProcessor(SessionWriter, FrameProcessor):
             await asyncio.gather(*pending, return_exceptions=True)
         await super().cleanup()
 
+    def _transcript_advanced(self, before: str, after: str) -> bool:
+        """True when new words move the child further into the answer."""
+        if not str(after or "").strip():
+            return False
+        current = self._current()
+        if not current:
+            return normalize(after) != normalize(before)
+        question, _ = current
+        return advances_answer(
+            question, before, after, language=self.session.language
+        )
+
     def _reset_pending_timer(self, *, started_at: float | None = None) -> None:
+        current = merge_transcript(self._pending_stt, self._last_interim)
+        if not current:
+            return
         if self._pending_timer and not self._pending_timer.done():
-            # Already waiting on this turn.
-            return
+            if not self._transcript_advanced(self._pending_armed_text, current):
+                # A duplicate final, a filler or a repeated fragment must not
+                # buy another full silence window.
+                return
         self._cancel_pending_timer()
-        if not merge_transcript(self._pending_stt, self._last_interim):
-            return
         now = time.monotonic()
         if started_at is not None and started_at <= 0:
             started_at = None
         start = now if started_at is None else min(started_at, now)
         self._pending_epoch = self._grade_epoch
         self._pending_armed_at = now
+        self._pending_armed_text = current
         self._pending_deadline = max(now, start + self.turn_silence_s)
         self._pending_timer = asyncio.create_task(self._flush_pending_stt())
 
@@ -1908,6 +1923,23 @@ class TutorProcessor(SessionWriter, FrameProcessor):
         if not pending or text.strip().startswith(pending):
             self._pending_stt = ""
         self._last_interim = ""
+
+    def _arm_confirmation_after_final(self) -> None:
+        current = merge_transcript(self._pending_stt, self._last_interim)
+        if not self._pending_timer or self._transcript_advanced(
+            self._pending_armed_text, current
+        ):
+            self._reset_pending_timer()
+
+    def _restart_pending_if_advanced(self) -> bool:
+        """Restart the pause only when later words advance the answer."""
+        if self._last_interim_at <= self._pending_armed_at:
+            return False
+        current = merge_transcript(self._pending_stt, self._last_interim)
+        if not self._transcript_advanced(self._pending_armed_text, current):
+            return False
+        self._reset_pending_timer()
+        return True
 
     async def _flush_pending_stt(self) -> None:
         window = self.turn_silence_s
@@ -1950,10 +1982,7 @@ class TutorProcessor(SessionWriter, FrameProcessor):
             logger.info("Turn backstop held: the child is still speaking.")
             self._reset_pending_timer()
             return
-        if self._last_interim_at > self._pending_armed_at:
-            # New words arrived after the timer was armed. They belong to the
-            # same answer, so the pause starts again from the newer speech.
-            self._reset_pending_timer()
+        if self._restart_pending_if_advanced():
             return
         # The provider's own final for the last segment can land after this
         # window. The live partial is the only record of those words.
@@ -2122,10 +2151,10 @@ class TutorProcessor(SessionWriter, FrameProcessor):
                             "heard": self.live_heard(partial),
                         }
                     )
-                    # Only arm the confirmation window while the child is not
-                    # speaking; VAD start cancels it otherwise.
+                    # A final that adds no forward words must not extend a
+                    # pause; VAD start cancels the window while speaking.
                     if not self._vad_speaking:
-                        self._reset_pending_timer()
+                        self._arm_confirmation_after_final()
                 return
 
             source = frame.user_id if frame.user_id in {"typed", "browser"} else self.stt_provider

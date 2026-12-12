@@ -15,6 +15,12 @@ from dataclasses import dataclass
 from typing import Any
 
 from ..language import copy_for
+from .continuation import (
+    ContinuationSpan,
+    continuation_span,
+    expected_continuation,
+    starts_answer,
+)
 from .question_content import (
     chunk_index,
     model_answer,
@@ -26,7 +32,6 @@ from app.tutor.text_utils import (
     STOPWORDS,
     content_words,
     normalize,
-    same_word,
 )
 
 # No spoken line may need more than one breath. The chunk handed back is
@@ -37,6 +42,9 @@ MAX_LINE_WORDS = 18
 # capped so a stuck child is never interrogated.
 MIN_NUDGES = 2
 MAX_NUDGES = 4
+# Hard backstop. A child who keeps landing one point resets the ladder; the
+# question must still close, or the same turn can be replayed forever.
+MAX_TURNS_PER_QUESTION = 8
 
 
 def nudge_budget(missing: list[str]) -> int:
@@ -463,6 +471,55 @@ def model_sentence_for(question: Any, label: str, language: str = "en") -> str:
     return best if score else answer
 
 
+def _target_line(question: Any, label: str, language: str) -> str:
+    """A point's authored sentence, or its own words when that is the answer."""
+    return _short_model_line(question, chunk_index(question), label, language)
+
+
+def _capped_decision(
+    question: Any, index: dict[str, dict], missing: list[str], budget: int
+) -> CoachDecision:
+    """The terminal rung: model the answer once and close the question."""
+    return CoachDecision(
+        text=model_answer(question) or spoken_of(index, missing[0]),
+        step=budget + 1,
+        reason="capped",
+        advance=True,
+    )
+
+
+def _short_model_line(
+    question: Any, index: dict[str, dict], label: str, language: str
+) -> str:
+    """A point's sentence, or its own words when the sentence is the answer.
+
+    A one-sentence answer has no smaller model sentence. A hint must never
+    read that sentence out in full; only the terminal rung may do that.
+    """
+    line = model_sentence_for(question, label, language)
+    if line and normalize(line) != normalize(model_answer(question)):
+        return line
+    return spoken_of(index, label)
+
+
+def _stall_hint(
+    question: Any,
+    heard: str,
+    index: dict[str, dict],
+    label: str,
+    target: str,
+    language: str,
+    repeated: str | None,
+) -> str:
+    """Name the point when a partial recitation cannot be continued."""
+    if repeated is not None:
+        # A repeat must hear a point, not the full answer again.
+        return _short_model_line(question, index, label, language)
+    if heard and starts_answer(question, heard):
+        return spoken_of(index, label)
+    return target
+
+
 def decide(
     question: Any,
     *,
@@ -501,14 +558,11 @@ def decide(
         )
 
     budget = nudge_budget(missing)
-    answer = model_answer(question)
     first = model_sentence_for(question, missing[0], language) or spoken_of(
         index, missing[0]
     )
     target_label = missing[step % len(missing)]
-    target = model_sentence_for(question, target_label, language) or spoken_of(
-        index, target_label
-    )
+    target = _target_line(question, target_label, language)
 
     # Help is the strongest signal: say the exact point. The child repeats it,
     # not the whole answer; the rest is already tracked.
@@ -520,12 +574,16 @@ def decide(
             chunk=missing[0],
         )
 
-    # The child is reciting the model answer, from its opening or from a
-    # later part of it. Carry their sentence, or take them back to the top
-    # when they started in the middle, instead of naming a point phrase. A
-    # turn the child repeated is handled by the ladder: saying the same
-    # continuation again would be dropped as a duplicate line.
-    line = expected_continuation(question, heard, language=language) if repeated is None else ""
+    # The child is reciting the model answer from its opening. Carry the
+    # authored clause they are inside; a child who quoted a later part is not
+    # continuable, and gets the ladder's point instead. Only the first rung
+    # continues: saying the same clause twice would teach nothing, so the next
+    # rung names a point.
+    line = (
+        expected_continuation(question, heard, language=language)
+        if repeated is None and step == 0
+        else ""
+    )
     if line:
         return CoachDecision(
             text=line,
@@ -533,149 +591,20 @@ def decide(
             reason=reason,
         )
 
-    if step >= budget:
+    if step >= budget or attempts >= MAX_TURNS_PER_QUESTION:
         # The nudge budget is spent. Model the whole answer once and close the
-        # question; there is no value in another bare point label.
-        return CoachDecision(
-            text=answer or spoken_of(index, missing[0]),
-            step=budget + 1,
-            reason="capped",
-            advance=True,
-        )
+        # question; there is no value in another bare point label. The attempt
+        # cap is the backstop: a question must always terminate, even when a
+        # child keeps landing a point and resetting the ladder.
+        return _capped_decision(question, index, missing, budget)
+
+    target = _stall_hint(question, heard, index, target_label, target, language, repeated)
 
     return CoachDecision(
         text=target,
         step=max(1, step + 1) if step > 0 or repeated is not None or landed else 1,
         reason="repeated" if repeated is not None else reason,
     )
-
-
-# How many words of the model answer to hand back after the child's own words.
-# Four is roughly one breath and enough to restart a stalled sentence.
-CONTINUATION_WORDS = 4
-
-
-@dataclass(frozen=True, slots=True)
-class ContinuationSpan:
-    """Where the continuation sits in the model answer's token list.
-
-    ``start`` is the echoed word and ``end`` is exclusive. The indices address
-    the same whitespace tokens as the stored clip's word marks, so the caller
-    can slice the preloaded audio instead of synthesizing the text again.
-    """
-
-    start: int
-    end: int
-    text: str
-
-
-def _answer_position(expected: list[str], heard: str) -> int:
-    """Where in the model answer the child is, or ``-1`` when they are off it.
-
-    Only content words count. The result indexes ``expected``, not ``heard``.
-    ``0`` means a later fragment, so the tutor restarts at the answer opening.
-    """
-    spoken = content_words(heard)
-    first = next((index for index, token in enumerate(expected) if token not in STOPWORDS), -1)
-    if first < 0 or not spoken:
-        return -1
-
-    def walk(start: int) -> int:
-        position = -1
-        reach = start
-        for token in spoken:
-            found = -1
-            for index in range(reach, len(expected)):
-                if same_word(expected[index], token):
-                    found = index
-                    break
-            if found < 0:
-                return -1
-            position = found
-            reach = found + 1
-        return position
-
-    if same_word(expected[first], spoken[0]):
-        return walk(0)
-    # Not from the start. If every word is on the answer's track, the child
-    # is quoting a later part and should be taken back to the opening.
-    return 0 if walk(0) >= 0 else -1
-
-
-def continuation_span(
-    question: Any,
-    heard: str,
-    *,
-    language: str = "en",
-    next_words: int = CONTINUATION_WORDS,
-) -> ContinuationSpan | None:
-    """The model answer from the child's last word onward, one breath long.
-
-    The child's words match on content only, so fillers and skipped glue do not
-    break the run. Indices address the same whitespace tokens as the clip's
-    word marks, so the caller can slice stored audio.
-    """
-    answer = model_answer(question)
-    if not answer or not str(heard or "").strip():
-        return None
-    expected = normalize(answer).split()
-    # The authored surface keeps commas and capitals; fall back to the
-    # normalized tokens when normalisation changed the token count.
-    surface = answer.split()
-    if len(surface) != len(expected):
-        surface = expected
-    if len(content_words(heard)) < 2:
-        return None
-    start = _answer_position(expected, heard)
-    if start < 0 or start >= len(expected) - 1:
-        return None
-    # Echo the child's last word, then give the next few of the answer.
-    end = min(len(expected), start + 1 + max(1, int(next_words)))
-    # Do not stop the model on "and" or "in"; carry the phrase to the next
-    # content word so the child hears a usable run.
-    while end < len(expected) and expected[end - 1] in STOPWORDS:
-        end += 1
-    return ContinuationSpan(
-        start=start,
-        end=end,
-        text=finish_line(" ".join(surface[start:end]), language),
-    )
-
-
-def expected_continuation(
-    question: Any,
-    heard: str,
-    *,
-    language: str = "en",
-    next_words: int = CONTINUATION_WORDS,
-) -> str:
-    """The continuation line, or ``""`` when there is nothing to continue."""
-    span = continuation_span(
-        question,
-        heard,
-        language=language,
-        next_words=next_words,
-    )
-    return span.text if span else ""
-
-
-def too_short_message(
-    question: Any,
-    *,
-    missing: list[str],
-    language: str = "en",
-    heard: str = "",
-) -> str:
-    line = expected_continuation(question, heard, language=language)
-    if line:
-        return line
-    index = chunk_index(question)
-    label = missing[0] if missing else ""
-    if not label:
-        return ""
-    # The child has spoken, even if only a fragment. Give the model sentence
-    # that carries the point, not a bare label or a new cue question.
-    return model_sentence_for(question, label, language) or spoken_of(index, label)
 
 
 def remaining_message(
@@ -699,9 +628,9 @@ def remaining_message(
         return line
     index = chunk_index(question)
     if landed or attempts > 0:
-        return model_sentence_for(question, missing[0], language) or spoken_of(
-            index, missing[0]
-        )
+        if heard and starts_answer(question, heard):
+            return spoken_of(index, missing[0])
+        return _short_model_line(question, index, missing[0], language)
     return prompt_text(question, language)
 
 
@@ -836,5 +765,4 @@ __all__ = [
     "silence_may_advance",
     "spoken_chunk_lines",
     "spoken_of",
-    "too_short_message",
 ]

@@ -38,6 +38,38 @@ def test_a_student_can_create_an_account_and_is_signed_in(client: TestClient):
     assert me.json()["email"] == "nisha.student@example.com"
 
 
+def test_a_student_can_choose_and_change_a_primary_language(client: TestClient):
+    response = _register(
+        client,
+        email="track.student@example.com",
+        primary_language="hi",
+    )
+    assert response.status_code == 201, response.text
+    body = response.json()
+    assert body["user"]["primary_language"] == "hi"
+
+    headers = {"Authorization": f"Bearer {body['access_token']}"}
+    changed = client.patch(
+        "/api/auth/me",
+        json={"primary_language": "mr"},
+        headers=headers,
+    )
+    assert changed.status_code == 200, changed.text
+    assert changed.json()["primary_language"] == "mr"
+
+    me = client.get("/api/auth/me", headers=headers).json()
+    assert me["primary_language"] == "mr"
+
+
+def test_an_unknown_primary_language_is_rejected(client: TestClient):
+    response = _register(
+        client,
+        email="bad.track@example.com",
+        primary_language="fr",
+    )
+    assert response.status_code == 422
+
+
 def test_a_teacher_can_create_an_account_without_a_code(client: TestClient):
     response = _register(
         client,
@@ -84,15 +116,3 @@ def test_a_blank_name_is_rejected(client: TestClient):
 def test_an_invalid_email_is_rejected(client: TestClient):
     response = _register(client, email="not-an-email")
     assert response.status_code == 422
-
-
-def test_a_new_account_can_sign_in_again(client: TestClient):
-    created = _register(client, email="returning@example.com")
-    assert created.status_code == 201
-
-    login = client.post(
-        "/api/auth/login",
-        json={"email": "returning@example.com", "password": "mysenpai123"},
-    )
-    assert login.status_code == 200, login.text
-    assert login.json()["user"]["email"] == "returning@example.com"

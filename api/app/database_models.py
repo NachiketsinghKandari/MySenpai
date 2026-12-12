@@ -38,6 +38,9 @@ class User(Base):
     role: Mapped[str] = mapped_column(String(20), default="student")  # student | teacher
     avatar_tone: Mapped[str] = mapped_column(String(20), default="teal")
     class_level: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    # The student's content track: en, hinglish, hi or mr. Null means the
+    # account predates the preference and still sees every visible chapter.
+    primary_language: Mapped[str | None] = mapped_column(String(20), nullable=True)
     streak: Mapped[int] = mapped_column(Integer, default=0)
     xp: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
