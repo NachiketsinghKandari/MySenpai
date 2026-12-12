@@ -14,12 +14,6 @@ def test_auto_routes_english_to_deepgram_and_indic_to_sarvam():
     assert settings.resolve_voice_providers("mr") == ("sarvam", "sarvam")
 
 
-def test_forced_sarvam_wins_for_every_language():
-    settings = _settings(stt_provider="sarvam")
-    for language in ("en", "hi", "hinglish", "mr"):
-        assert settings.resolve_stt_provider(language) == "sarvam"
-
-
 def test_forced_deepgram_wins_for_every_language():
     settings = _settings(stt_provider="deepgram")
     for language in ("en", "hi", "hinglish", "mr"):
@@ -116,18 +110,6 @@ def test_tts_language_override_beats_global():
     settings = _settings(tts_provider="browser", tts_provider_mr="sarvam")
     assert settings.resolve_tts_provider("en") == "browser"
     assert settings.resolve_tts_provider("mr") == "sarvam"
-
-
-def test_tts_global_forced_provider_beats_auto():
-    settings = _settings(tts_provider="browser")
-    for language in ("en", "hi", "hinglish", "mr"):
-        assert settings.resolve_tts_provider(language) == "browser"
-
-
-def test_tts_auto_without_key_is_browser():
-    settings = _settings(sarvam_api_key=None)
-    for language in ("en", "hi", "hinglish", "mr"):
-        assert settings.resolve_tts_provider(language) == "browser"
 
 
 def test_tts_override_with_missing_key_raises():

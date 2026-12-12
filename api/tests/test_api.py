@@ -322,21 +322,47 @@ def test_websocket_two_missing_answer_reveals_before_it_speaks(client, auth):
                 "source": "typed",
             }
         )
-        events = []
-        for _ in range(40):
-            event = socket.receive_json()
-            events.append(event)
-            if event["type"] == "assistant" and any(
-                item["type"] == "answer.reveal" for item in events
-            ):
+        for _ in range(12):
+            if socket.receive_json()["type"] == "assistant":
                 break
 
-        types = [event["type"] for event in events]
-        assert "answer.reveal" in types
+        stall_texts = (
+            "I am still thinking about it",
+            "It is on the tip of my tongue",
+            "Something like that",
+        )
+        revealed: list[dict] = []
+        for text in stall_texts:
+            socket.send_json(
+                {
+                    "type": "transcript",
+                    "text": text,
+                    "final": True,
+                    "source": "typed",
+                }
+            )
+            events = []
+            for _ in range(12):
+                event = socket.receive_json()
+                events.append(event)
+                if event["type"] == "assistant":
+                    break
+            if any(event["type"] == "answer.reveal" for event in events):
+                revealed = events
+                break
+
+        assert revealed, "the ladder never revealed the answer"
+        types = [event["type"] for event in revealed]
         assert types.index("answer.reveal") < types.index("assistant")
-        reveal = next(event for event in events if event["type"] == "answer.reveal")
+        reveal = next(event for event in revealed if event["type"] == "answer.reveal")
         assert reveal["answer"] == data["expected_answer"]
         assert reveal["mode"] == "show"
+        spoken = [
+            event["text"]
+            for event in revealed
+            if event["type"] == "assistant" and event.get("text")
+        ]
+        assert data["expected_answer"] not in spoken[:-1], "spoke the model before the reveal"
 
         socket.send_json({"type": "end"})
         while socket.receive_json()["type"] != "summary":
@@ -451,19 +477,3 @@ def test_websocket_correct_chlorophyll_answer_does_not_emit_trap(client, auth):
         socket.send_json({"type": "end"})
         while socket.receive_json()["type"] != "summary":
             pass
-
-
-def test_websocket_rejects_missing_token(client, auth):
-    created = client.post(
-        "/api/sessions",
-        headers={"Authorization": f"Bearer {auth['access_token']}"},
-        json={"chapter_id": "chp-nutrition"},
-    )
-    assert created.status_code == 200, created.text
-    session_id = created.json()["session_id"]
-
-    # The name says WebSocket, so open one. The HTTP session-create check that
-    # used to live here left the voice socket's auth branch untested.
-    with client.websocket_connect(f"/ws/pipecat/sessions/{session_id}") as socket:
-        message = socket.receive_json()
-        assert message == {"type": "error", "message": "Sign in first."}

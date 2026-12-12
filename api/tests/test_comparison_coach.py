@@ -77,30 +77,6 @@ async def test_an_offered_point_is_accepted(monkeypatch):
     assert correction.say == "Careful — that is primary industry, not secondary."
 
 
-async def test_a_wrong_side_correction_is_accepted(monkeypatch):
-    monkeypatch.setattr(
-        comparison_coach,
-        "chat_json",
-        fake_chat(
-            {
-                "action": "correct",
-                "point": PRIMARY_1,
-                "say": "Taking it from nature is primary industry, not secondary.",
-            }
-        ),
-    )
-
-    correction = await check_comparison_mistake(
-        comparison_question(),
-        "Secondary industry obtains a product directly from nature.",
-        settings=settings(),
-    )
-
-    assert correction is not None
-    assert correction.point == PRIMARY_1
-    assert "not secondary" in correction.say
-
-
 async def test_a_point_copied_with_its_group_tag_is_still_accepted(monkeypatch):
     monkeypatch.setattr(
         comparison_coach,

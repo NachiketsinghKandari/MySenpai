@@ -13,149 +13,38 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from app.tutor.text_utils import STOPWORDS, content_words, normalize, same_word
+from app.tutor.text_utils import content_words, normalize, same_word
 
 from .question_content import model_answer
 from .recast import finish_line
 
-# Counting rule — these are deliberately different units:
-#   CONTINUATION_OVERLAP_TOKENS = 3  -> surface tokens echoed verbatim
-#   CONTINUATION_CONTENT_WORDS = 2   -> meaningful new words; glue between
-#                                       them is included, so the line never
-#                                       ends on "which" or "because".
-# Do not swap the two counts: two *tokens* would say "In which."; two
-# *content words* say "In which green plants."
-CONTINUATION_OVERLAP_TOKENS = 3
-CONTINUATION_CONTENT_WORDS = 2
-# Hindi and Marathi postpositions are separate tokens. Starting a continuation
-# on one ("से खरीदा") sounds like a fragment, so step past a leading particle.
-_INDIC_LEADING_GLUE = frozenset(
-    {
-        "और",
-        "आणि",
-        "का",
-        "की",
-        "के",
-        "को",
-        "ला",
-        "ना",
-        "ने",
-        "से",
-        "में",
-        "मध्ये",
-        "पर",
-        "वर",
-        "तून",
-        "पासून",
-        "चा",
-        "ची",
-        "चे",
-        "साठी",
-        "बरोबर",
-        "नंतर",
-        "आधी",
-    }
-)
-# Words that must not end a continuation. The list is deliberately small and
-# local to the continuation: it is not a general part-of-speech tagger.
-_ENGLISH_FUNCTION = STOPWORDS | {
-    "they",
-    "we",
-    "you",
-    "he",
-    "she",
-    "it",
-    "i",
-    "me",
-    "him",
-    "her",
-    "us",
-    "them",
-    "my",
-    "your",
-    "his",
-    "its",
-    "our",
-    "this",
-    "these",
-    "those",
-    "which",
-    "who",
-    "whom",
-    "whose",
-    "where",
-    "when",
-    "why",
-    "how",
-    "if",
-    "then",
-    "than",
-    "so",
-    "but",
-    "because",
-    "while",
-    "as",
-    "until",
-    "before",
-    "after",
-    "since",
-    "though",
-    "although",
-    "yet",
-    "nor",
-    "either",
-    "neither",
-    "both",
-    "each",
-    "few",
-    "more",
-    "most",
-    "other",
-    "some",
-    "such",
-    "no",
-    "not",
-    "only",
-    "own",
-    "same",
-    "too",
-    "very",
-    "can",
-    "will",
-    "just",
-    "should",
-    "now",
-    "using",
-}
-_INDIC_FUNCTION = _INDIC_LEADING_GLUE | {
-    "क्योंकि",
-    "कारण",
-    "म्हणून",
-    "तरी",
-    "पण",
-    "तथा",
-    "जो",
-    "जे",
-    "ज्या",
-    "म्हणजे",
-    "आहे",
-    "होते",
-    "होती",
-    "होता",
-    "होतो",
-    "होतं",
-    "किंवा",
-    "वा",
-}
+# One authored clause is one breath. A longer clause falls through to the
+# ladder, which names one point instead of reading half a sentence.
+CONTINUATION_MAX_WORDS = 14
+# Authored sentence punctuation. A continuation may only end where the author
+# ended a clause; adding a stop mid-phrase is what produced "in which green."
+_CLAUSE_MARKS = (",", ".", ";", ":", "!", "?", "।")
 
 
-def _is_function(word: str, language: str) -> bool:
-    """True for glue that must not end a continuation.
+def _ends_clause(token: str) -> bool:
+    """True when the authored token closes a clause."""
+    return token.endswith(_CLAUSE_MARKS)
 
-    Deterministic lookup; no model, provider or network call.
+
+def _clause_bounds(surface: list[str], index: int) -> tuple[int, int]:
+    """The authored clause around ``index``, as half-open token indices.
+
+    Starting and ending on authored punctuation is the whole point: it keeps
+    the subject in the line and stops ``finish_line`` from inventing a full
+    stop in the middle of a noun phrase.
     """
-    words = _INDIC_FUNCTION if language in {"hi", "mr"} else _ENGLISH_FUNCTION
-    return word.casefold() in words
+    start = index
+    while start > 0 and not _ends_clause(surface[start - 1]):
+        start -= 1
+    end = index + 1
+    while end < len(surface) and not _ends_clause(surface[end - 1]):
+        end += 1
+    return start, end
 
 
 @dataclass(frozen=True, slots=True)
@@ -172,40 +61,43 @@ class ContinuationSpan:
     text: str
 
 
-def _answer_position(expected: list[str], heard: str) -> int:
-    """Where in the model answer the child is, or ``-1`` when they are off it.
+def _match_run(expected: list[str], heard: str) -> tuple[int, int] | None:
+    """The answer token range the child's words match, in order.
 
-    Only content words count. The result indexes ``expected``, not ``heard``.
-    ``0`` means a later fragment, so the tutor restarts at the answer opening.
+    Returns ``(first, last)`` indices into ``expected``, or ``None`` when the
+    child's content words are not a forward run through the answer. Only
+    content words count, so fillers and skipped glue do not break the run.
     """
     spoken = content_words(heard)
-    first = next(
-        (index for index, token in enumerate(expected) if token not in STOPWORDS),
-        -1,
-    )
-    if first < 0 or not spoken:
-        return -1
+    if not spoken:
+        return None
+    reach = 0
+    first = -1
+    last = -1
+    for token in spoken:
+        found = -1
+        for index in range(reach, len(expected)):
+            if same_word(expected[index], token):
+                found = index
+                break
+        if found < 0:
+            return None
+        if first < 0:
+            first = found
+        last = found
+        reach = found + 1
+    return first, last
 
-    def walk(start: int) -> int:
-        position = -1
-        reach = start
-        for token in spoken:
-            found = -1
-            for index in range(reach, len(expected)):
-                if same_word(expected[index], token):
-                    found = index
-                    break
-            if found < 0:
-                return -1
-            position = found
-            reach = found + 1
-        return position
 
-    if same_word(expected[first], spoken[0]):
-        return walk(0)
-    # Not from the start. If every word is on the answer's track, the child
-    # is quoting a later part and should be taken back to the opening.
-    return 0 if walk(0) >= 0 else -1
+def _answer_position(expected: list[str], heard: str) -> int:
+    """The last answer token the child reached, or ``-1`` when off-track.
+
+    A child who quotes a later part of the answer has still reached that part;
+    returning ``0`` here made ``advances_answer`` think two different points
+    were the same position, so a thinking pause was never extended.
+    """
+    run = _match_run(expected, heard)
+    return run[1] if run is not None else -1
 
 
 def continuation_span(
@@ -213,19 +105,20 @@ def continuation_span(
     heard: str,
     *,
     language: str = "en",
-    next_content_words: int = CONTINUATION_CONTENT_WORDS,
-    overlap_tokens: int = CONTINUATION_OVERLAP_TOKENS,
 ) -> ContinuationSpan | None:
-    """The model answer from the child's last words onward, one breath long.
+    """The authored clause the child is inside, or ``None``.
 
-    The child's words match on content only, so fillers and skipped glue do not
-    break the run. ``overlap_tokens`` counts whitespace tokens echoed from the
-    answer; ``next_content_words`` counts meaningful words added, with the glue
-    between them included. Indices address the same whitespace tokens as the
-    clip's word marks, so the caller can slice stored audio.
+    A continuation is only offered when the child started at the answer's
+    opening and is still moving forward. A child who quotes a later part gets
+    the ladder's point instead: replaying the opening would be a restart, not a
+    continuation, and it repeated the same line every turn.
     """
     answer = model_answer(question)
     if not answer or not str(heard or "").strip():
+        return None
+    if len(content_words(heard)) < 2:
+        return None
+    if not starts_answer(question, heard):
         return None
     expected = normalize(answer).split()
     # The authored surface keeps commas and capitals; fall back to the
@@ -233,32 +126,28 @@ def continuation_span(
     surface = answer.split()
     if len(surface) != len(expected):
         surface = expected
-    if len(content_words(heard)) < 2:
+    run = _match_run(expected, heard)
+    if run is None:
         return None
-    start = _answer_position(expected, heard)
-    if start < 0 or start >= len(expected) - 1:
+    _first, last = run
+    if last >= len(surface) - 1:
+        # The child already reached the end of the answer.
         return None
-    # Re-speak the child's last words, then give the next content words.
-    echo = max(0, start - (max(1, int(overlap_tokens)) - 1))
-    if language in {"hi", "mr"}:
-        while echo < start and surface[echo] in _INDIC_LEADING_GLUE:
-            echo += 1
-    end = start + 1
-    wanted = max(1, int(next_content_words))
-    added = 0
-    while end < len(expected) and added < wanted:
-        if not _is_function(expected[end], language):
-            added += 1
-        end += 1
-    # Carry the run past a trailing function word so the child never hears a
-    # line that ends on "which", "because" or a postposition.
-    while end < len(expected) and _is_function(expected[end - 1], language):
-        end += 1
-    return ContinuationSpan(
-        start=echo,
-        end=end,
-        text=finish_line(" ".join(surface[echo:end]), language),
-    )
+    if _ends_clause(surface[last]):
+        # The child finished this clause. Echoing it back would repeat their
+        # own words; carry the next authored clause instead.
+        start, end = _clause_bounds(surface, last + 1)
+    else:
+        start, end = _clause_bounds(surface, last)
+    if end - start > CONTINUATION_MAX_WORDS:
+        # Longer than one breath: name a point instead of reading a paragraph.
+        return None
+    text = finish_line(" ".join(surface[start:end]), language)
+    if not text or normalize(text) == normalize(answer):
+        # A one-clause answer has no smaller clause to model. The ladder's
+        # terminal rung owns the full answer, and it sends `answer.reveal`.
+        return None
+    return ContinuationSpan(start=start, end=end, text=text)
 
 
 def answer_position(question: Any, heard: str, *, language: str = "en") -> int:
@@ -303,21 +192,14 @@ def expected_continuation(
     heard: str,
     *,
     language: str = "en",
-    next_content_words: int = CONTINUATION_CONTENT_WORDS,
 ) -> str:
     """The continuation line, or ``""`` when there is nothing to continue."""
-    span = continuation_span(
-        question,
-        heard,
-        language=language,
-        next_content_words=next_content_words,
-    )
+    span = continuation_span(question, heard, language=language)
     return span.text if span else ""
 
 
 __all__ = [
-    "CONTINUATION_CONTENT_WORDS",
-    "CONTINUATION_OVERLAP_TOKENS",
+    "CONTINUATION_MAX_WORDS",
     "ContinuationSpan",
     "advances_answer",
     "answer_position",

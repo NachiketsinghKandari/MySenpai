@@ -167,8 +167,11 @@ class Settings(BaseSettings):
     # speaking plus a tail long enough for endpointing, instead of for the whole
     # session. The stage is local Silero VAD, so barge-in still works.
     stt_gate_enabled: bool = True
-    stt_preroll_ms: int = 400
-    stt_tail_ms: int = 2400
+    stt_preroll_ms: int = 800
+    # Must cover endpointing (2000 ms) plus the local grace (500 ms) plus one
+    # provider round trip. At 2400 ms the gate stopped feeding silence 0.2 s
+    # after the app's own decision, so Deepgram never got to endpoint a turn.
+    stt_tail_ms: int = 3200
 
     # Rupee rates for the session cost ledger. Defaults are pay-as-you-go
     # rates checked in December 2026; override them when a contract changes.

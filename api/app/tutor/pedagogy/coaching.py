@@ -42,6 +42,9 @@ MAX_LINE_WORDS = 18
 # capped so a stuck child is never interrogated.
 MIN_NUDGES = 2
 MAX_NUDGES = 4
+# Hard backstop. A child who keeps landing one point resets the ladder; the
+# question must still close, or the same turn can be replayed forever.
+MAX_TURNS_PER_QUESTION = 8
 
 
 def nudge_budget(missing: list[str]) -> int:
@@ -469,9 +472,19 @@ def model_sentence_for(question: Any, label: str, language: str = "en") -> str:
 
 
 def _target_line(question: Any, label: str, language: str) -> str:
-    """The authored sentence for a point, or the point's own words."""
-    return model_sentence_for(question, label, language) or spoken_of(
-        chunk_index(question), label
+    """A point's authored sentence, or its own words when that is the answer."""
+    return _short_model_line(question, chunk_index(question), label, language)
+
+
+def _capped_decision(
+    question: Any, index: dict[str, dict], missing: list[str], budget: int
+) -> CoachDecision:
+    """The terminal rung: model the answer once and close the question."""
+    return CoachDecision(
+        text=model_answer(question) or spoken_of(index, missing[0]),
+        step=budget + 1,
+        reason="capped",
+        advance=True,
     )
 
 
@@ -545,7 +558,6 @@ def decide(
         )
 
     budget = nudge_budget(missing)
-    answer = model_answer(question)
     first = model_sentence_for(question, missing[0], language) or spoken_of(
         index, missing[0]
     )
@@ -562,12 +574,16 @@ def decide(
             chunk=missing[0],
         )
 
-    # The child is reciting the model answer, from its opening or from a
-    # later part of it. Carry their sentence, or take them back to the top
-    # when they started in the middle, instead of naming a point phrase. A
-    # turn the child repeated is handled by the ladder: saying the same
-    # continuation again would be dropped as a duplicate line.
-    line = expected_continuation(question, heard, language=language) if repeated is None else ""
+    # The child is reciting the model answer from its opening. Carry the
+    # authored clause they are inside; a child who quoted a later part is not
+    # continuable, and gets the ladder's point instead. Only the first rung
+    # continues: saying the same clause twice would teach nothing, so the next
+    # rung names a point.
+    line = (
+        expected_continuation(question, heard, language=language)
+        if repeated is None and step == 0
+        else ""
+    )
     if line:
         return CoachDecision(
             text=line,
@@ -575,15 +591,12 @@ def decide(
             reason=reason,
         )
 
-    if step >= budget:
+    if step >= budget or attempts >= MAX_TURNS_PER_QUESTION:
         # The nudge budget is spent. Model the whole answer once and close the
-        # question; there is no value in another bare point label.
-        return CoachDecision(
-            text=answer or spoken_of(index, missing[0]),
-            step=budget + 1,
-            reason="capped",
-            advance=True,
-        )
+        # question; there is no value in another bare point label. The attempt
+        # cap is the backstop: a question must always terminate, even when a
+        # child keeps landing a point and resetting the ladder.
+        return _capped_decision(question, index, missing, budget)
 
     target = _stall_hint(question, heard, index, target_label, target, language, repeated)
 
@@ -592,29 +605,6 @@ def decide(
         step=max(1, step + 1) if step > 0 or repeated is not None or landed else 1,
         reason="repeated" if repeated is not None else reason,
     )
-
-
-def too_short_message(
-    question: Any,
-    *,
-    missing: list[str],
-    language: str = "en",
-    heard: str = "",
-) -> str:
-    line = expected_continuation(question, heard, language=language)
-    if line:
-        return line
-    index = chunk_index(question)
-    label = missing[0] if missing else ""
-    if not label:
-        return ""
-    if heard and starts_answer(question, heard):
-        # A one-word fragment at the top of the answer gets the point's own
-        # words, never a single-sentence model answer read out in full.
-        return spoken_of(index, label)
-    # The child has spoken, even if only a fragment. Give the point's words,
-    # never a one-sentence model answer read out in full.
-    return _short_model_line(question, index, label, language)
 
 
 def remaining_message(
@@ -775,5 +765,4 @@ __all__ = [
     "silence_may_advance",
     "spoken_chunk_lines",
     "spoken_of",
-    "too_short_message",
 ]

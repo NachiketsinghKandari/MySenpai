@@ -9,12 +9,10 @@ from .coaching import (
     decide,
     find_repetition,
     is_explicit_help,
-    is_too_short,
     model_chunk_message,
     model_sentence_for,
     needs_practice_message,
     recast_chunk_message,
-    too_short_message,
 )
 from .lesson_policy import CompletionPlan, plan_completion
 from .question_content import (
@@ -1110,25 +1108,10 @@ def evaluate_answer(
         )
 
     newly = [label for label in correct if label not in landed]
-    # A cough, a single word, or a fragment is not a stall. Answer gently and
-    # leave the ladder where it was.
-    if not newly and is_too_short(text):
-        return DialogueResult(
-            assistant_text=too_short_message(
-                question, missing=unseen, language=language, heard=text
-            ),
-            stage="collect",
-            landed=correct,
-            missing=missing,
-            complete=False,
-            chunk_states=states,
-            meta={
-                "attempts": attempts,
-                "coach_step": coach_step,
-                "chunk_states": states,
-                "correction_tries": tries,
-            },
-        )
+    # A cough, a single word, or a fragment is still a turn: the ladder names
+    # the next point and advances its rung. A separate too-short branch used to
+    # leave the rung unchanged, so a child repeating "I'm thinking" heard the
+    # same point forever and the question never closed.
 
     repeated = None if newly else find_repetition(text, previous_text)
     # A new point resets the ladder: the child is making progress, not stuck.

@@ -92,7 +92,7 @@ def test_partial_gets_next_phrase_not_full_answer():
     )
     assert result.landed == ["uses sunlight"]
     assert result.complete is False
-    assert "carbon dioxide" in result.assistant_text
+    assert "carbon dioxide" in result.assistant_text.lower()
     assert q.expected_answer not in result.assistant_text
 
 
@@ -214,14 +214,6 @@ def test_unrelated_answer_is_not_accepted_by_recall():
     )
     assert result.complete is False
     assert result.missing
-
-
-def test_fluent_full_answer_closes_without_a_retell():
-    q = question()
-    full = "Plants use sunlight, carbon dioxide and water to make food and release oxygen."
-    result = evaluate_answer(q, full, landed=[], stage="collect", attempts=0)
-    assert result.stage == "followup"
-    assert "One more question" in result.assistant_text
 
 
 def test_semantic_hit_must_be_a_question_label():

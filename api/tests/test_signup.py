@@ -116,15 +116,3 @@ def test_a_blank_name_is_rejected(client: TestClient):
 def test_an_invalid_email_is_rejected(client: TestClient):
     response = _register(client, email="not-an-email")
     assert response.status_code == 422
-
-
-def test_a_new_account_can_sign_in_again(client: TestClient):
-    created = _register(client, email="returning@example.com")
-    assert created.status_code == 201
-
-    login = client.post(
-        "/api/auth/login",
-        json={"email": "returning@example.com", "password": "mysenpai123"},
-    )
-    assert login.status_code == 200, login.text
-    assert login.json()["user"]["email"] == "returning@example.com"

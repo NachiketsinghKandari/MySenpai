@@ -42,6 +42,7 @@ class SpeechGateProcessor(FrameProcessor):
         *,
         preroll_ms: int = 400,
         tail_ms: int = 2800,
+        reopen_ms: int = 800,
         ledger: SessionLedger | None = None,
         forward_all: bool = False,
         **kwargs,
@@ -49,6 +50,7 @@ class SpeechGateProcessor(FrameProcessor):
         super().__init__(**kwargs)
         self._preroll_ms = max(0, int(preroll_ms))
         self._tail_s = max(0.0, float(tail_ms) / 1000.0)
+        self._reopen_s = max(0.0, float(reopen_ms) / 1000.0)
         self._ledger = ledger
         # `forward_all` keeps the old always-streaming behaviour, but still
         # counts the audio so the cost ledger stays honest in that mode.
@@ -61,11 +63,13 @@ class SpeechGateProcessor(FrameProcessor):
 
     def set_assistant_speaking(self, speaking: bool) -> None:
         """Called by the tutor when playback starts, ends or is interrupted."""
+        was_speaking = self._assistant_speaking
         self._assistant_speaking = bool(speaking)
-        if speaking and not self._vad_speaking:
-            # Playback starts: close the gate even if an endpointing tail was
-            # still open, or the first echo of the tutor would be transcribed.
-            self._open_until = 0.0
+        if not speaking and was_speaking and not self._vad_speaking:
+            # Playback just ended. Re-open a short tail so an utterance that
+            # the nudge interrupted can still reach the provider's endpointing;
+            # zeroing it at playback *start* amputated exactly that turn.
+            self._open_until = max(self._open_until, self._now() + self._reopen_s)
 
     def _now(self) -> float:
         return asyncio.get_running_loop().time()

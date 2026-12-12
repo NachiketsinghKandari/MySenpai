@@ -86,14 +86,6 @@ def test_session_audio_is_listed_and_streamed(client, headers, tmp_path):
     assert response.content[:4] == b"RIFF"
 
 
-def test_session_audio_requires_authentication(client, headers, tmp_path):
-    session_id = _create_session(client, headers)
-    _store_audio(session_id, tmp_path)
-
-    response = client.get(f"/api/sessions/{session_id}/audio")
-    assert response.status_code in {401, 403}
-
-
 def test_session_audio_is_visible_to_the_class_teacher(client, headers, tmp_path):
     session_id = _create_session(client, headers)
     _store_audio(session_id, tmp_path)

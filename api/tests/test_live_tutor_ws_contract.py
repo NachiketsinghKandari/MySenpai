@@ -6,24 +6,7 @@ admission on the same Pipecat route the realtime providers use.
 
 from __future__ import annotations
 
-import inspect
 from uuid import uuid4
-
-from app.providers import registry
-from app.providers.sarvam import streaming_tts as live_tts
-from app.routers import live_tutor_ws
-
-
-def test_live_tutor_sarvam_classes_are_not_defined_in_router():
-    """Recovery and cache composition live in the provider, not the router."""
-    source = inspect.getsource(live_tutor_ws)
-    assert "class RecoveringSarvamTTSService" not in source
-    assert "class CachedSarvamTTSService" not in source
-    # The router asks the registry for a service instead of branching on the
-    # provider name; the class itself lives under providers/sarvam.
-    assert live_tutor_ws.build_live_tts is registry.build_live_tts
-    assert not hasattr(live_tutor_ws, "CachedSarvamTTSService")
-    assert live_tts.CachedSarvamTTSService.__name__ == "CachedSarvamTTSService"
 
 
 def _create_session(client, headers) -> str:

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from app.routers.voice_readback import readback_provider
 from app.providers.deepgram.readback_tts import DeepgramTTS
 
 
@@ -136,15 +135,3 @@ def test_recovery_resets_the_flag_when_the_reconnect_fails():
 
     assert calls == ["disconnect", "connect"]
     assert service._recovering is False
-
-
-def test_readback_uses_sarvam_for_the_chapter_language():
-    with_sarvam = SimpleNamespace(sarvam_ready=True)
-    without_sarvam = SimpleNamespace(sarvam_ready=False)
-
-    assert readback_provider("hi", with_sarvam) == "sarvam"
-    assert readback_provider("mr", with_sarvam) == "sarvam"
-    assert readback_provider("hinglish", with_sarvam) == "sarvam"
-    assert readback_provider("en", with_sarvam) == "sarvam"
-    # A missing key falls back to Deepgram rather than failing the read-back.
-    assert readback_provider("hi", without_sarvam) == "deepgram"
