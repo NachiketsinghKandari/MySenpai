@@ -2,7 +2,7 @@
 
 **Branch:** `investigate/slow-load-and-preparing`
 **Surface:** `mysenpai-tutor.vercel.app` (Vercel, `bom1`) + API `mysenpai.nachiketkandari.tech` (Hostinger VPS, Mumbai) + Turso `aws-ap-south-1`
-**Status:** diagnosis complete; Phase 0 instrumentation implemented; Phase 2 fixes pending
+**Status:** diagnosis complete; Phase 0 and Phase 1 implemented; Phase 2 fixes pending
 
 ## 1. Verdict
 
@@ -316,6 +316,32 @@ Final gate on this branch:
    route, and network type.
 4. If logs need to be in one place, ship the API JSON lines to a hosted drain.
    Until then, `docker logs` plus the request id is enough for one container.
+
+### Phase 1 status: implemented on this branch, two dashboard toggles required
+
+- `@vercel/analytics` and `@vercel/speed-insights` are wired in
+  `app/src/main.tsx` for production builds. Set `VITE_VERCEL_ANALYTICS=0` in a
+  preview if you want to keep it quiet without a code change.
+- Browser errors now arrive through the same `POST /api/client-metrics` pipe as
+  `kind:"error"`. `recordError` strips query strings from the message and
+  attaches the last `X-Request-ID` plus the current route.
+- The full error stack is deliberately not sent yet. It would ship source paths
+  and URLs to the API; add source maps + a vendor SDK only if the route and
+  message are not enough to reproduce a failure.
+
+Manual steps that need access I do not have:
+
+1. Vercel project → **Analytics** → Enable Web Analytics.
+2. Vercel project → **Speed Insights** → Enable.
+3. On every deploy, Vercel serves the analytics endpoints. If either feature is
+   still disabled, the browser receives a 404 for the SDK script; the app still
+   works, but no RUM data appears.
+
+A hosted log drain is still optional. `docker logs` + the request id covers one
+container. If you want the API and browser lines in one place, point the VPS
+Docker log driver (or a small shipper) at the provider of your choice; no
+application code changes are needed because both events are already one-line
+JSON.
 
 ### Phase 2 — fixes, in impact order
 

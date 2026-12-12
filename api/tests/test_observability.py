@@ -106,6 +106,7 @@ def test_client_metrics_accepts_text_plain_and_logs_each_sample(client, caplog):
                 "request_id": "req-123",
             },
             {"kind": "tts", "name": "learn.hear_answer", "duration_ms": 5700, "detail": "playing"},
+            {"kind": "error", "name": "TypeError", "detail": "boom @ /learn"},
         ],
     }
     response = client.post(
@@ -114,7 +115,7 @@ def test_client_metrics_accepts_text_plain_and_logs_each_sample(client, caplog):
         headers={"Content-Type": "text/plain;charset=UTF-8"},
     )
     assert response.status_code == 202, response.text
-    assert response.json() == {"accepted": 2}
+    assert response.json() == {"accepted": 3}
 
     messages = [
         record.getMessage()
@@ -122,7 +123,7 @@ def test_client_metrics_accepts_text_plain_and_logs_each_sample(client, caplog):
         if record.name == "app.client_metrics"
     ]
     parsed = [json.loads(message) for message in messages]
-    assert {item["kind"] for item in parsed} == {"api", "tts"}
+    assert {item["kind"] for item in parsed} == {"api", "tts", "error"}
     assert all(item["session_id"] == "page-1" for item in parsed)
     assert all(item["app_version"] == "test-sha" for item in parsed)
     assert all(item["ingest_request_id"] for item in parsed)

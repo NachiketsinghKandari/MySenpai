@@ -17,7 +17,8 @@ export type PerfKind =
   | 'navigation'
   | 'web-vital'
   | 'long-task'
-  | 'tts';
+  | 'tts'
+  | 'error';
 
 export interface PerfSample {
   kind: PerfKind;
@@ -45,6 +46,8 @@ let config: PerfConfig | null = null;
 let initialized = false;
 let queue: PerfSample[] = [];
 let routeStartedAt = now();
+// Attach the last server request id to a browser error when one is available.
+let lastRequestId: string | undefined;
 
 function now(): number {
   return typeof performance !== 'undefined' ? performance.now() : Date.now();
@@ -71,6 +74,21 @@ export function sanitizePath(path: string, limit = 80): string {
     pathname = pathname.split(/[?#]/, 1)[0];
   }
   return pathname.slice(0, limit) || '/';
+}
+
+/** Strip URLs to origin + pathname and remove any remaining query/fragment. */
+export function sanitizeMessage(text: string, limit = 180): string {
+  const cleaned = String(text || '')
+    .replace(/https?:\/\/[^\s"'<>]+/g, (value) => {
+      try {
+        const url = new URL(value);
+        return `${url.origin}${url.pathname}`;
+      } catch {
+        return value.split(/[?#]/, 1)[0];
+      }
+    })
+    .replace(/[?#][^\s"'<>]*/g, '');
+  return cleaned.slice(0, limit);
 }
 
 function enqueue(sample: PerfSample): void {
@@ -189,6 +207,7 @@ export function recordApi(input: {
   requestId?: string | null;
   detail?: string;
 }): void {
+  if (input.requestId) lastRequestId = input.requestId;
   enqueue({
     kind: 'api',
     name: sanitizePath(input.path),
@@ -196,6 +215,19 @@ export function recordApi(input: {
     duration_ms: input.durationMs,
     request_id: input.requestId ?? undefined,
     detail: input.detail,
+  });
+}
+
+/** One uncaught browser error, with the route and the last request id. */
+export function recordError(error: unknown, context: { route?: string } = {}): void {
+  const name = error instanceof Error ? error.name : 'Error';
+  const message = error instanceof Error ? error.message : String(error);
+  const route = context.route ? ` @ ${sanitizePath(context.route)}` : '';
+  enqueue({
+    kind: 'error',
+    name: name.slice(0, 80),
+    detail: sanitizeMessage(`${message}${route}`, 200),
+    request_id: lastRequestId,
   });
 }
 
@@ -283,6 +315,14 @@ function installObservers(): void {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') flushPerf(true);
   });
+  window.addEventListener('error', (event) => {
+    // Resource load failures have a target other than window and no Error.
+    if (event.target && event.target !== window) return;
+    recordError(event.error ?? event.message, { route: location.pathname });
+  });
+  window.addEventListener('unhandledrejection', (event) => {
+    recordError(event.reason, { route: location.pathname });
+  });
   window.setInterval(() => {
     if (queue.length >= FLUSH_AT) flushPerf();
   }, FLUSH_INTERVAL_MS);
@@ -309,4 +349,5 @@ export function resetPerfForTests(): void {
   initialized = false;
   queue = [];
   routeStartedAt = now();
+  lastRequestId = undefined;
 }

@@ -26,7 +26,9 @@ MAX_INGEST_PER_WINDOW = 240
 class ClientMetricSample(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    kind: Literal["api", "route", "screen", "navigation", "web-vital", "long-task", "tts"]
+    kind: Literal[
+        "api", "route", "screen", "navigation", "web-vital", "long-task", "tts", "error"
+    ]
     name: str = Field(min_length=1, max_length=80)
     duration_ms: float | None = Field(default=None, ge=0, le=600_000)
     status: int | None = Field(default=None, ge=0, le=599)
