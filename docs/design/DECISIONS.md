@@ -55,6 +55,7 @@ implementation detail.
 | D18 | **Copy**: Indian classroom English, sentence case, plain and specific, no praise, no filler, no exclamation marks, no emoji. | Locked | `stitch-global.md` §2.3, §2.13 | No “Great job”, no “Awesome”, no emoji in copy or alt text. |
 | D19 | **Light only**: the paper stays warm; there is no dark mode in this scope. A night reading mode may dim the ground later but must keep the same accent roles. | Locked | `foundation-brief.md`; `stitch-global.md` | No black/blue second brand. |
 | D20 | **Design system**: the Stitch DESIGN.md card must mirror D2–D8. The live card is stale (§4); the screens are the current implementation. | Locked decision, **open operation** | This register; `audit-design-system.md` | A newly generated screen from the system must produce the square mic and the audio controls. |
+| D21 | **Chrome and mark**: every top-level screen opens with a 56px sticky brand bar — surface fill, 1px hairline under, the 28px green/white leaf mark at left, the account control at right when the page already has one. The text wordmark is retired; the mark stands in for it. The recitation focus bar keeps no logo, and no page carries two bars. The leaf mark is temporary until the identity is finalised. | Locked layout, **temporary mark** | `student-screens.md` §1; `stitch-global.md` §2.4 | No visible “MySenpai” wordmark on a screen; no page carries two bars; no logo while reciting. |
 
 ## 4. Superseded and stale
 
@@ -66,9 +67,10 @@ implementation detail.
 | `stitch-global.md` §3 global prompt | “Senpai companion is the one authored blob”; “waveform … same orb”; “Senpai speaking jade ring” | No character; six-state square mic; waveform in the status line |
 | `stitch-global.md` §7 | “Senpai is the one authored companion” | “Senpai is the tutor's voice; there is no character” |
 | `stitch-global.md` §2.17 | Percentile line on My Progress | D10: no percentile for children |
+| “MySenpai” set as type on sign-in and in the teacher bar | The text wordmark is retired | D21: the 28px leaf mark stands in |
 | `student-screens.md` | 72px orb, five-bar waveform, 1.5px hairline, “remove the orb when off” | D6: 88/20 square, six states |
 | `screen-map.md` | “38 unique frames” | 75 frames (37 mobile, 38 desktop) |
-| `paper-surface.md` body | Grain, margin rule, `.clear` masks, 0.085, “Ship b” | D5: one `.02` rule; body is research |
+| `paper-surface.md` body | Grain, margin rule, `.clear` masks, 0.085, “Ship b” | D5: one `.055` rule; body is research |
 | `docs/design/research/duolingo-analysis.md` | “The Daily Leaf”, “Tara's voice”, Lamp & Leaf | Research record; D2 naming |
 | `docs/design/research/senpai-*`, `mascot-mechanics.md` | Mascot as a product element | Archived; D12 |
 | Stitch design system `designMd` | Kokeshi mic, seven mascot states, no audio, no ruling | D6–D7; replace the card |
@@ -76,18 +78,19 @@ implementation detail.
 
 ## 5. Pass/fail gates
 
-A screen passes only when all ten are true.
+A screen passes only when all eleven are true.
 
 1. **Token gate** — only D3 values; no raw hex outside the set; marigold is a fill.
 2. **Action gate** — one gold primary, or zero on a read-only/state screen; no duplicate links.
 3. **Mic gate** — D6 geometry, state, glyph, and label; never a pill, orb, or mascot.
 4. **Audio gate** — D7 sound toggle or inline replay; every replay has an icon; no text-only replay.
-5. **Paper gate** — one `.02` ruling at 28px/18px; no strong variant, grain, or clear masks.
+5. **Paper gate** — one `.055` ruling at 28px/18px, visible on every paper screen; no second strength, grain, or clear masks.
 6. **Copy gate** — D10 and D18; no aggregate child percentage, rank, percentile, praise, or emoji.
 7. **State gate** — D14; loading, empty, error, disabled, focus, offline where they apply.
 8. **Mascot gate** — D12; zero kokeshi/Senpai Companion elements.
 9. **Accessibility gate** — D17; 44px targets, focus ring, contrast, 320px, 200% text, reduced motion.
 10. **Inventory gate** — the frame is in the 75 and the design system card matches D2–D8.
+11. **Chrome gate** — D21; top-level screens carry the 56px brand bar with the leaf mark, focus screens carry no logo, and no screen shows a text wordmark or two bars.
 
 ## 6. Known implementation gaps (12 Dec 2026)
 
