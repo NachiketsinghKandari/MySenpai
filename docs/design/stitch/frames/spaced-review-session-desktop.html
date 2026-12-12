@@ -1,0 +1,100 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Spaced review — Question 2 of 5 — MySenpai</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="75c5191b332f7ed4===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'paper': '#F6EFDF',
+        'paper-deep': '#EFE5D2',
+        'surface': '#FFFDF7',
+        'ink': '#1C1B18',
+        'ink-soft': '#3E3A33',
+        'muted': '#5E5A50',
+        'action': '#F2B134',
+        'action-hover': '#E6A52A',
+        'action-pressed': '#D99A1F',
+        'action-disabled': '#EFD9A6',
+        'action-ink': '#1C1B18',
+        'action-text': '#7A4E00',
+        'progress': '#2F6B4F',
+        'partial': '#C98A00',
+        'error': '#B3402E',
+        'line': '#1C1B1824',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'button': '13px',
+        'card': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'gutter': '20px',
+        'xl': '24px',
+        '2xl': '32px',
+        '3xl': '48px',
+      },
+      fontFamily: {
+        'headline': ['"Crimson Pro"', 'sans-serif'],
+        'numeral': ['"Crimson Pro"', 'sans-serif'],
+        'body': ['"Nunito"', 'sans-serif'],
+        'label': ['"Nunito"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['26px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'numeral': ['18px', { lineHeight: '24px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', fontWeight: '600' }],
+        'body-md': ['15px', { lineHeight: '22px', fontWeight: '500' }],
+        'body-sm': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'label-md': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-sm': ['13px', { lineHeight: '18px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'press': '100ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'press': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'press': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@500;600;700&amp;family=Nunito:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+<style id="paper-ruling">
+  body.bg-paper{
+    background-color:#F6EFDF;
+    background-image:repeating-linear-gradient(to bottom, rgba(28,27,24,.055) 0 1px, transparent 1px 28px);
+    background-position:0 18px;
+    background-attachment:fixed;
+  }
+</style>
+</head><body class="bg-paper text-ink font-body min-h-screen"><div class="min-h-screen w-full px-gutter py-xl flex flex-col items-center"><div class="w-full max-w-[932px] flex flex-col gap-2xl"><header class="flex items-center justify-between gap-md"><button type="button" aria-label="Close review" class="min-w-[44px] min-h-[44px] text-ink rounded-sm inline-flex items-center justify-center hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-paper"><i data-lucide="x" class="w-5 h-5" aria-hidden="true"></i></button><span class="font-body text-label-sm text-ink-soft tabular-nums">Review · 2 of 5</span><button id="sound-toggle" type="button" aria-label="Toggle sound" aria-pressed="true" onclick="toggleSound()" class="min-w-[44px] min-h-[44px] text-ink rounded-sm inline-flex items-center justify-center hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-paper"><i id="sound-icon" data-lucide="volume-2" class="w-5 h-5" aria-hidden="true"></i></button></header><main class="grid grid-cols-1 lg:grid-cols-[600px_300px] gap-2xl items-start"><section class="w-full flex flex-col gap-xl"><article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface border border-line rounded-card shadow-[0_2px_8px_rgba(28,27,24,0.05)] rounded-card p-xl flex flex-col gap-lg"><header class="flex flex-col gap-xs"><p class="font-body text-label-sm text-muted">Science · Nutrition in plants</p><p class="font-headline text-[28px] leading-snug text-ink text-pretty">What is chlorophyll?</p><p class="font-body text-label-sm text-muted">Answer in one or two sentences.</p></header><div class="pt-lg border-t border-line flex flex-col gap-md"><p class="font-body text-label-sm text-muted">Last practised 3 days ago · landed once before</p><p class="font-body text-body-lg text-ink-soft">It is the green colour in the leaf…</p><span class="inline-flex self-start items-center gap-xs bg-paper-deep rounded-full px-sm py-xs font-body text-label-sm text-ink"><i data-lucide="mic" class="w-4 h-4" aria-hidden="true"></i>Listening</span></div></article><div class="flex flex-col items-center gap-md"><div class="flex flex-wrap items-center gap-sm"><button type="button" class="min-h-[44px] px-sm text-ink font-body text-label-md inline-flex items-center justify-center rounded-sm hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-paper"><i data-lucide="volume-2" class="w-5 h-5" aria-hidden="true"></i><span>Hear it again</span></button><button type="button" class="min-h-[44px] px-sm text-ink font-body text-label-md inline-flex items-center justify-center rounded-sm hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-paper"><span>Ask what this means</span></button><button type="button" class="min-h-[44px] px-sm text-ink font-body text-label-md inline-flex items-center justify-center rounded-sm hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-paper"><span>Type instead</span></button></div><button type="button" aria-label="Listening, tap to stop" class="w-[72px] h-[72px] rounded-[16px] bg-error border border-[#8C2F21] border-b-[3px] inline-flex items-center justify-center hover:bg-[#A63A2A] active:translate-y-[2px] active:border-b transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-paper"><span class="w-[18px] h-[18px] bg-surface rounded-[3px]" aria-hidden="true"></span></button><p class="font-body text-label-sm text-ink-soft">Listening</p></div></section><aside class="w-full flex flex-col gap-md"><div class="bg-surface border border-line rounded-card shadow-[0_2px_8px_rgba(28,27,24,0.05)] rounded-card p-gutter flex flex-col gap-lg"><div class="flex flex-col gap-xs"><p class="font-body text-label-sm text-muted">Spaced review</p><h2 class="font-headline text-headline-md text-ink">Due for review</h2><p class="font-body text-label-sm text-muted tabular-nums">5 questions · session length 5 minutes</p></div><div class="pt-md border-t border-line flex flex-col gap-sm"><div class="flex flex-col gap-xs"><div class="flex items-center gap-sm max-w-full" role="img" aria-label="Question 1 complete, 2 in progress, 3 to 5 unasked"><span class="w-6 h-6 rounded-full font-body text-label-sm tabular-nums inline-flex items-center justify-center shrink-0 bg-progress text-surface">1</span><span class="w-6 h-6 rounded-full font-body text-label-sm tabular-nums inline-flex items-center justify-center shrink-0 bg-surface ring-2 ring-progress ring-offset-1 ring-offset-paper text-ink">2</span><span class="w-6 h-6 rounded-full font-body text-label-sm tabular-nums inline-flex items-center justify-center shrink-0 bg-surface border border-line text-ink">3</span><span class="w-6 h-6 rounded-full font-body text-label-sm tabular-nums inline-flex items-center justify-center shrink-0 bg-surface border border-line text-ink">4</span><span class="w-6 h-6 rounded-full font-body text-label-sm tabular-nums inline-flex items-center justify-center shrink-0 bg-surface border border-line text-ink">5</span></div><span class="font-body text-label-sm text-muted tabular-nums">Question 2 of 5 - 100%</span></div></div><p class="pt-md border-t border-line font-body text-label-sm text-muted">Senpai picked these from your past answers.</p></div></aside></main></div></div><script>
+    let isSoundOn = true;
+    function toggleSound() {
+      isSoundOn = !isSoundOn;
+      const btn = document.getElementById('sound-toggle');
+      btn.setAttribute('aria-pressed', String(isSoundOn));
+      const icon = document.getElementById('sound-icon');
+      icon.setAttribute('data-lucide', isSoundOn ? 'volume-2' : 'volume-x');
+      if (window.lucide) { lucide.createIcons(); }
+    }
+  </script></body></html>

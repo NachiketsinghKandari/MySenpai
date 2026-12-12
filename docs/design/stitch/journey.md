@@ -1,6 +1,6 @@
 # Journey playbook
 
-The exact click-through order for the 81 Stitch frames (41 unique screens). Use it to review a flow
+The exact click-through order for the 87 Stitch frames (44 unique screens). Use it to review a flow
 screen by screen, or to connect the frames in Stitch's prototype mode.
 
 Project: `https://stitch.google.com/projects/7293747258423088128`
@@ -57,6 +57,17 @@ expired code goes to Join Your Class — Expired Invite → `Try this code`.
 | 4 | My Doubts | a row | Doubt Detail — Answered by Senpai |
 | 5 | Doubt Detail | `Ask another question` | Ask Senpai — Bottom Sheet |
 | 6 | Class leaderboard (if enabled by the teacher) | `Back` | Student Home |
+
+## Student: spaced review
+
+| Step | Frame | Tap | Goes to |
+|---|---|---|---|
+| 1 | Student Home | `Spaced review` | Spaced review — Due for review |
+| 2 | Spaced review — Due for review | `Start review: 5 questions` | Spaced review — Question 2 of 5 |
+| 3 | Spaced review — Question 2 of 5 | speak through the set | Spaced review — Complete |
+| 4 | Spaced review — Complete | `See my summary` | Your Recitation — Session Report |
+
+Nothing due stays on Due for review with the nothing-due lines; the mark still goes home.
 
 ## Teacher: first run
 

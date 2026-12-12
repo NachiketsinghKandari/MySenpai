@@ -104,6 +104,9 @@ a faded gold fill.
 | **S3** | **L7 Held completion** | `/recite/:chapterId` (end state) | Mark the chapter, hold, one next step | Last question, early end | `/report/session/:id` |
 | **S3** | **L7a Held completion, all six (variant)** | `/recite/:chapterId` (end state) | Close a clean chapter | Last question, all six complete | `/report/session/:id` |
 | **S4** | **E1 Report** | `/report/session/:id` | Show what landed and what is pending | L7, home recent row | `/recite/:chapterId`, `/` |
+| **SR** | **SR1 Spaced review picker** | `/review` **proposed** | Pick due questions by mix, subject, or chapter for a 5–10 minute spoken session | Home, whether assigned or not | SR2 (live session) |
+| **SR** | **SR2 Spaced review session** | Live session (L2 shell) | Speak due questions in Senpai's voice, one at a time | SR1 | SR3 at set end; L3–L6 states as usual |
+| **SR** | **SR3 Spaced review complete** | Live session end state | Mark the review set, hold, one next step | SR2, last question | `/report/session/:id` (tagged “Senpai recommended”) |
 | **D** | **D1 Doubt sheet** | Overlay on `/recite/:chapterId` | Ask Senpai in context; she answers from the chapter, and the teacher is the escalation | `Ask what this means` | Back to L2 or L3, `/doubts` |
 | **D** | **D2 Doubts list** | `/doubts` **proposed** | See every doubt and its state | Home footer, D1 | D3 |
 | **D** | **D3 Doubt detail** | `/doubts/:id` **proposed** | Read the answer and who gave it, ask another question, delete your own doubt | D2 | D2 |
@@ -112,6 +115,7 @@ Flow, in one line:
 
 `/login → /join → / → /recite/:chapterId → L2 … L7 → /report/session/:id`
 `/ → /upload → R1 → /recite/:chapterId`
+`/ → SR1 → SR2 → SR3 → /report/session/:id` (Senpai recommended; works with or without an assignment)
 `L2 or L3 → D1 → /doubts → /doubts/:id`
 
 There is **no class chat**, no peer reply, no reaction, and no public profile anywhere in this set.
@@ -1060,6 +1064,109 @@ One line at 16px ink-soft: "Four definitions came out in order. Two need another
 Full-width marigold button "See my summary", and a text link "Back to home".
 No confetti, no leaf, no mascot, no illustration, no second gold.
 ```
+
+---
+
+### SR · Spaced review
+
+Senpai brings questions back when they are due (D23). The flow is available whether or not a chapter is
+assigned, and home carries one quiet entry to it in both states (H1, H2). A review session is a normal
+session in every count that matters — questions practised, words said, and the streak day — and it is
+tagged “Senpai recommended” wherever sessions are listed, including the teacher's student view. There is
+no XP.
+
+#### SR1 — Spaced review picker
+
+| | |
+|---|---|
+| Route | `/review` **proposed** |
+| Purpose | Choose which due questions Senpai asks now, and for how long. |
+| Entered from | Home (H1 or H2) |
+| Exits to | SR2 |
+| Primary action | Gold `Start review: N questions` |
+
+**Mobile, top to bottom**
+
+1. Brand bar (D21): sprout mark left (home), account chip right.
+2. Muted `Spaced review`, then serif `Due for review`, then `6 questions are ready to say again.`
+3. Surface card headed `What to review` with one radio group, 44px+ rows:
+   - `Mix everything` — `5 questions · Science and Maths` (default selected)
+   - group label `By subject`: `Science` (`4 due`), `Mathematics` (`2 due`)
+   - group label `By chapter`: `Nutrition in plants` (`Science · 3 due`),
+     `Respiration in organisms` (`Science · 2 due`), `Fractions` (`Mathematics · 1 due`)
+4. `How long`: two segmented buttons `5 minutes` (default) and `10 minutes`, then the caption
+   `5 minutes takes 5 questions. 10 minutes takes all 6 due.` The caption and the gold label follow the
+   selection: 5 minutes caps the set at 5 questions, 10 minutes takes up to 10.
+5. Muted line: `Senpai picked these from your past answers. Your teacher can see this session.`
+6. Gold `Start review: 5 questions`, full width. Nothing else is marigold.
+
+**Nothing due:** the heading stays, the meta becomes `Nothing is due right now.`, the card, length
+choice and gold are gone (zero primaries on a state screen), and one muted line remains: `Senpai will
+bring the next question back here when it is due.` The mark still goes home. (Designed here; no separate
+frame yet.)
+
+**Desktop 1440:** same content in one centred 640px column under the full-width brand bar; the account
+chip gains the name.
+
+**States:** loading — skeleton card at final size, gold quiet-outlined: `Finding what is due…`; error —
+`Senpai could not load your due questions.` with quiet `Try again`, card retained; focus — radio rows and
+segmented buttons carry the 2px ink ring; 320px — rows wrap, gold stays reachable; muted/reduced motion
+as L2.
+
+#### SR2 — Spaced review session
+
+| | |
+|---|---|
+| Route | Live session, same shell as L2 |
+| Purpose | Speak due questions one at a time, in Senpai's voice. |
+| Entered from | SR1 |
+| Exits to | SR3 at the end of the set; L3, L4, L5, L6 as usual |
+| Primary action | The mic. No gold button (as L2). |
+
+SR2 **is** L2 with four label changes; every state (loading, checking, partial, model, read-back,
+typing, mic denied) and every rule (D6, D7, D13, D22) is inherited unchanged:
+
+1. App-bar centre reads `Review · 2 of 5` (position in set), not the chapter count.
+2. The node rail has as many nodes as the set (5 here): 1 jade complete, 2 current with the jade ring,
+   3–5 unasked. Under it: `Question 2 of 5 - 100%`.
+3. The card eyebrow names the source: `Science · Nutrition in plants`; under the prompt, after
+   `Answer in one or two sentences.`, SR2 adds the due line
+   `Last practised 3 days ago · landed once before`.
+4. Desktop right rail is the review summary, not the chapter summary: `Spaced review`,
+   `Due for review`, `5 questions · session length 5 minutes`, the rail, and
+   `Senpai picked these from your past answers.`
+
+The frames show the listening state (brick square, `Listening` pill and label, live transcript).
+Feedback states L3, L4a and L4b apply verbatim; nothing about grading changes with the source.
+
+#### SR3 — Spaced review complete
+
+| | |
+|---|---|
+| Route | Live session end state, as L7 |
+| Purpose | Mark the review set once, hold it, and give one next action. |
+| Entered from | SR2, last question |
+| Exits to | `/report/session/:id` (tagged “Senpai recommended”), `/` |
+| Primary action | Gold `See my summary` |
+
+SR3 is the L7 held card with review labels; motion, the D13 completion cue, focus behaviour, and
+hold-not-redirect are inherited:
+
+1. Muted `Review complete` instead of `Chapter complete`.
+2. Serif headline keeps the L7 shape with the set size: `Five questions. Said out loud.`
+3. Ink line names the scopes covered: `Spaced review · Science and Maths`; muted stats gain the words
+   said: `5 of 5 answered · 128 words said`.
+4. Rail nodes equal the set size; an all-landed set is all jade with `5 complete · 100% of words`;
+   mixed sets band exactly as L7 (jade complete, mustard one more pass).
+5. Week card as L7 (the session lights today like any practice). Desktop: one centred 420px surface
+   card, as L7.
+6. Gold `See my summary` opens the E1 report for this session, tagged “Senpai recommended”;
+   `Back to home` stays a text link.
+
+**Counting (D23):** the set adds to questions practised and words said everywhere they are shown (home
+recent row, My Progress, teacher student detail), and the day counts toward the streak (D11). The report
+and teacher session lists carry the “Senpai recommended” tag. No XP, no percentile, no rank, and no
+copy about missed days.
 
 ---
 
