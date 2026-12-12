@@ -99,15 +99,15 @@ A screen passes only when all eleven are true.
 | Gap | Where | Action |
 |---|---|---|
 | Stitch design-system card is stale: it still describes the kokeshi mic and has no audio controls. | Stitch project `7293747258423088128`, card `node_17470088254566006005` | O1: replace the card from `design-md-new.md` in the UI; do not apply the old card to screens. |
-| “Top 25% of speakers” is a percentile. | `my-progress` mobile/desktop | Remove; replace with a plain words-practised line. |
-| Top-three podium with 22/24/18 questions is a rank. | `class-board` mobile/desktop | Keep the alphabetical “everyone who practised” list; drop the podium. |
+| “Top 25% of speakers” was a percentile. | `my-progress` mobile/desktop | **Fixed**: line removed; both frames verified on canvas 12 Dec 2026 (plain words-spoken line remains). |
+| Top-three podium with 22/24/18 questions was a rank. | `class-board` mobile/desktop | **Fixed**: podium removed; alphabetical “Everyone who practised this week” list verified on canvas 12 Dec 2026. |
 | Desktop primer had no mic illustration. | `first-run-mic-primer-desktop` | **Fixed** 12 Dec 2026; 88/20/34 illustration + caption now live. |
 | Model-answer desktop had an empty `senpai-speaking` slot and a dangling label. | `question-3-of-6-model-answer-desktop` | **Fixed** 12 Dec 2026; a volume icon + “Senpai is reading” status. |
 | `REQUIRED.md` lists leaderboard, profile, and achievements as “building now”. | `research/duolingo-required` | Mark reference-only; the contract bans child rank and XP. |
 | App code still carries `--lamp-*` and the old type stack. | `app/src/learn.css` | O5: migrate to D3/D4; do not copy its values into new work. |
-| `question-3-of-6-partial-feedback` (mobile + desktop) shows a three-turn `Senpai / You / Senpai` exchange inside the question card and a `Next` affordance. | Stitch frames | Spec L3 allows neither, and D22 keeps one history surface. Strip both on the next frame pass; do not port them to the app. |
+| `question-3-of-6-partial-feedback` showed a three-turn `Senpai / You / Senpai` exchange inside the question card and no sentence strip. | Stitch frames | **Fixed** 12 Dec 2026: rebuilt mobile + desktop to L3 — serif sentence strip (jade prefix, next words jade-underlined, remainder dashed), status and coverage lines, `Show the words` dock. The inline exchange is gone; D22's one history surface holds. |
 | Reading and check-answers states were spec-only, and the S6 voice row was a disabled mic. | Upload frames (U2, U3, S6 reading) | **Fixed** 12 Dec 2026: framed mobile + desktop; review screens carry a 44px mic per question (say it or type it). |
-| Chrome coverage is uneven: 26 of 93 frames carry the brand bar and only 5 carry the account control. `doubts-board` has neither. | Stitch frames | Add the bar + account to top-level frames; keep recitation, sign-in, join, and loading exempt. |
+| Chrome coverage is uneven: a 12 Dec 2026 recount finds the 56px brand bar on 31 of 93 frames and an account control on 23. `doubts-board` gained its account control 12 Dec 2026. | Stitch frames | Add the bar + account to the remaining top-level frames; keep recitation, sign-in, join, and loading exempt. |
 
 ## 7. Open decisions
 

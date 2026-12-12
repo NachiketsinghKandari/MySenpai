@@ -1,0 +1,266 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Doubts — Class 7B — MySenpai</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="75c5191b332f7ed4===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'paper': '#F6EFDF',
+        'paper-deep': '#EFE5D2',
+        'surface': '#FFFDF7',
+        'ink': '#1C1B18',
+        'ink-soft': '#3E3A33',
+        'muted': '#5E5A50',
+        'action': '#F2B134',
+        'action-hover': '#E6A52A',
+        'action-pressed': '#D99A1F',
+        'action-disabled': '#EFD9A6',
+        'action-ink': '#1C1B18',
+        'action-text': '#7A4E00',
+        'progress': '#2F6B4F',
+        'partial': '#C98A00',
+        'error': '#B3402E',
+        'line': '#1C1B1824',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'button': '13px',
+        'card': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'gutter': '20px',
+        'xl': '24px',
+        '2xl': '32px',
+        '3xl': '48px',
+      },
+      fontFamily: {
+        'headline': ['"Crimson Pro"', 'sans-serif'],
+        'numeral': ['"Crimson Pro"', 'sans-serif'],
+        'body': ['"Nunito"', 'sans-serif'],
+        'label': ['"Nunito"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['26px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'numeral': ['18px', { lineHeight: '24px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', fontWeight: '600' }],
+        'body-md': ['15px', { lineHeight: '22px', fontWeight: '500' }],
+        'body-sm': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'label-md': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-sm': ['13px', { lineHeight: '18px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'press': '100ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'press': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'press': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@500;600;700&amp;family=Nunito:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+<style id="paper-ruling">
+  body.bg-paper{
+    background-color:#F6EFDF;
+    background-image:repeating-linear-gradient(to bottom, rgba(28,27,24,.055) 0 1px, transparent 1px 28px);
+    background-position:0 18px;
+    background-attachment:fixed;
+  }
+</style></head>
+<body class="bg-paper text-ink font-body min-h-screen">
+
+  <header class="sticky top-0 z-40 bg-surface border-b border-line">
+    <div class="mx-auto w-full max-w-[640px] px-gutter h-14 flex items-center justify-between">
+      <a href="#home" aria-label="MySenpai home" class="inline-flex items-center min-h-[44px] -ml-sm pl-sm rounded-sm hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface"><svg viewBox="0 0 64 64" class="w-7 h-7 shrink-0" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="14" fill="#17251f"></rect><path d="M32 52V33" stroke="#F6EFDF" stroke-width="4" stroke-linecap="round"></path><path d="M32 41C23.5 41 18 35 18 25.5 27.5 25.5 32 31.5 32 41Z" fill="#F6EFDF"></path><path d="M32 34C32 24.5 37.5 18 47 18 47 27.5 41.5 34 32 34Z" fill="#F2B134"></path></svg></a>
+      <a href="#account" aria-label="Sunita Rao account" class="min-h-[44px] -mr-xs inline-flex items-center gap-sm rounded-full hover:opacity-90 transition-opacity duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface shrink-0">
+        <span class="font-body text-label-sm text-muted" data-design-text-token="label-sm">Sunita Rao</span>
+        <span class="w-9 h-9 rounded-full bg-paper-deep border-[1.5px] border-ink text-ink font-headline text-numeral inline-flex items-center justify-center" aria-hidden="true">S</span>
+      </a>
+    </div>
+  </header>
+
+
+
+  <div class="max-w-[640px] mx-auto w-full min-h-screen px-gutter py-xl flex flex-col gap-xl">
+
+    <!-- Header -->
+    <header class="flex flex-col items-start gap-md">
+      <div class="flex flex-col items-start gap-sm">
+        <h1 class="font-headline text-headline-lg text-ink" data-design-text-token="headline-lg">Doubts</h1>
+        <p class="font-body text-label-sm text-muted tabular-nums text-pretty" data-design-text-token="label-sm">
+          3 open - 1 on the board - Class 7B
+        </p>
+      </div>
+
+    <!-- Sticky Filter Dropdowns -->
+    <div class="sticky top-14 z-30 w-full bg-paper/95 border-b border-line py-sm grid grid-cols-2 gap-md" role="region" aria-label="Filter doubts">
+      <div class="relative">
+        <label for="filter-class" class="sr-only">Filter by class</label>
+        <select id="filter-class" class="w-full min-h-[44px] pl-md pr-2xl bg-none bg-surface border border-line rounded-button font-body text-label-sm text-ink appearance-none focus:outline-none focus:ring-2 focus:ring-ink focus:border-ink">
+          <option selected>Class 7B</option>
+          <option>Class 8A</option>
+          <option>All classes</option>
+        </select>
+        <i data-lucide="chevron-down" class="w-4 h-4 text-muted pointer-events-none absolute right-md top-1/2 -translate-y-1/2" aria-hidden="true"></i>
+      </div>
+
+      <div class="relative">
+        <label for="filter-chapter" class="sr-only">Filter by chapter</label>
+        <select id="filter-chapter" class="w-full min-h-[44px] pl-md pr-2xl bg-none bg-surface border border-line rounded-button font-body text-label-sm text-ink appearance-none focus:outline-none focus:ring-2 focus:ring-ink focus:border-ink">
+          <option selected>Nutrition in plants</option>
+          <option>All chapters</option>
+        </select>
+        <i data-lucide="chevron-down" class="w-4 h-4 text-muted pointer-events-none absolute right-md top-1/2 -translate-y-1/2" aria-hidden="true"></i>
+      </div>
+    </div>
+    </header>
+
+    <main class="flex flex-col gap-xl">
+
+      <!-- Section: Open - 3 -->
+      <section class="flex flex-col gap-md">
+        <h2 class="font-headline text-headline-md text-ink tabular-nums" data-design-text-token="headline-md">Open - 3</h2>
+
+        <div class="flex flex-col gap-md">
+
+          <!-- Card 1: Meera -->
+          <!-- COMPONENT: card-elevated -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface border border-line rounded-card p-lg shadow-[0_2px_8px_rgba(28,27,24,0.05)] flex flex-col gap-md">
+            <div class="flex flex-wrap items-center justify-between gap-sm">
+              <span class="font-body text-label-sm text-muted" data-design-text-token="label-sm">Meera - Class 7B</span>
+              <span class="px-sm py-xs bg-paper-deep border border-line rounded-sm font-body text-label-sm text-ink-soft" data-design-text-token="label-sm">
+                Nutrition in plants
+              </span>
+            </div>
+
+            <h3 class="font-headline text-numeral text-ink text-balance" data-design-text-token="numeral">
+              Why do stomata close at night?
+            </h3>
+
+            <div class="flex items-center justify-between gap-md pt-xs">
+              <div class="flex items-center gap-sm">
+                <span class="font-body text-label-sm text-muted tabular-nums" data-design-text-token="label-sm">2 days ago</span>
+                <span class="font-body text-label-sm text-error" data-design-text-token="label-sm">Open</span>
+              </div>
+
+              <button type="button" class="min-h-[44px] px-md bg-surface border border-line rounded-button font-body text-label-md text-ink inline-flex items-center justify-center shrink-0 hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface">
+                <span data-design-text-token="label-md">Answer and pin</span>
+              </button>
+            </div>
+          </article>
+
+          <!-- Card 2: Aryan -->
+          <!-- COMPONENT: card-elevated -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface border border-line rounded-card p-lg shadow-[0_2px_8px_rgba(28,27,24,0.05)] flex flex-col gap-md">
+            <div class="flex flex-wrap items-center justify-between gap-sm">
+              <span class="font-body text-label-sm text-muted" data-design-text-token="label-sm">Aryan - Class 7B</span>
+              <span class="px-sm py-xs bg-paper-deep border border-line rounded-sm font-body text-label-sm text-ink-soft" data-design-text-token="label-sm">
+                Nutrition in plants
+              </span>
+            </div>
+
+            <h3 class="font-headline text-numeral text-ink text-balance" data-design-text-token="numeral">
+              How do pitcher plants get nitrogen from insects?
+            </h3>
+
+            <div class="flex items-center justify-between gap-md pt-xs">
+              <div class="flex items-center gap-sm">
+                <span class="font-body text-label-sm text-muted tabular-nums" data-design-text-token="label-sm">1 day ago</span>
+                <span class="font-body text-label-sm text-error" data-design-text-token="label-sm">Open</span>
+              </div>
+
+              <button type="button" class="min-h-[44px] px-md bg-surface border border-line rounded-button font-body text-label-md text-ink inline-flex items-center justify-center shrink-0 hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface">
+                <span data-design-text-token="label-md">Answer and pin</span>
+              </button>
+            </div>
+          </article>
+
+          <!-- Card 3: Ishan -->
+          <!-- COMPONENT: card-elevated -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface border border-line rounded-card p-lg shadow-[0_2px_8px_rgba(28,27,24,0.05)] flex flex-col gap-md">
+            <div class="flex flex-wrap items-center justify-between gap-sm">
+              <span class="font-body text-label-sm text-muted" data-design-text-token="label-sm">Ishan - Class 7B</span>
+              <span class="px-sm py-xs bg-paper-deep border border-line rounded-sm font-body text-label-sm text-ink-soft" data-design-text-token="label-sm">
+                Nutrition in plants
+              </span>
+            </div>
+
+            <h3 class="font-headline text-numeral text-ink text-balance" data-design-text-token="numeral">
+              Why do leaves lose starch if kept in the dark?
+            </h3>
+
+            <div class="flex items-center justify-between gap-md pt-xs">
+              <div class="flex items-center gap-sm">
+                <span class="font-body text-label-sm text-muted tabular-nums" data-design-text-token="label-sm">6 hours ago</span>
+                <span class="font-body text-label-sm text-error" data-design-text-token="label-sm">Open</span>
+              </div>
+
+              <button type="button" class="min-h-[44px] px-md bg-surface border border-line rounded-button font-body text-label-md text-ink inline-flex items-center justify-center shrink-0 hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface">
+                <span data-design-text-token="label-md">Answer and pin</span>
+              </button>
+            </div>
+          </article>
+
+        </div>
+      </section>
+
+      <!-- Section: On the board - 1 -->
+      <section class="flex flex-col gap-md">
+        <h2 class="font-headline text-headline-md text-ink tabular-nums" data-design-text-token="headline-md">On the board - 1</h2>
+
+        <article class="bg-paper-deep border border-line rounded-card p-lg flex flex-col gap-md">
+          <div class="flex flex-wrap items-center justify-between gap-sm">
+            <span class="font-body text-label-sm text-muted" data-design-text-token="label-sm">A student - Class 7B</span>
+            <span class="px-sm py-xs bg-surface border border-line rounded-sm font-body text-label-sm text-ink-soft" data-design-text-token="label-sm">
+              Nutrition in plants
+            </span>
+          </div>
+
+          <p class="font-body text-body-md text-ink text-pretty" data-design-text-token="body-md">
+            Stomata close to save water at night.
+          </p>
+
+          <div class="flex items-center justify-between gap-md pt-xs">
+            <span class="font-body text-label-sm text-muted tabular-nums" data-design-text-token="label-sm">Pinned 2 days ago</span>
+
+            <button type="button" class="min-h-[44px] px-md bg-surface border border-line rounded-button font-body text-label-md text-ink inline-flex items-center justify-center shrink-0 hover:bg-paper transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-paper-deep">
+              <span data-design-text-token="label-md">Unpin</span>
+            </button>
+          </div>
+        </article>
+      </section>
+
+      <!-- Footer note -->
+      <footer class="pb-lg">
+        <p class="font-body text-label-sm text-muted text-pretty" data-design-text-token="label-sm">
+          Names are removed from the board. Open doubts still show you who asked.
+        </p>
+      </footer>
+
+    </main>
+
+  </div>
+
+
+
+</body></html>
