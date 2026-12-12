@@ -4,6 +4,7 @@ import { ConfigNotice } from './components/ConfigNotice';
 import { ToastProvider } from './components/Toast';
 import { AuthProvider, useAuth } from './lib/auth';
 import { Link, navigate, useLocation } from './lib/router';
+import { recordRouteCommit } from './lib/perf';
 import { primeVoices } from './lib/speech';
 import { appHeightFromViewport, shouldUpdateAppHeight } from './lib/viewport';
 import { readPendingJoin } from './lib/join';
@@ -112,6 +113,10 @@ function AppRoutes() {
   useEffect(() => {
     primeVoices();
   }, []);
+
+  useEffect(() => {
+    recordRouteCommit(pathname);
+  }, [pathname]);
 
   if (loading) return <LoadingScreen />;
 

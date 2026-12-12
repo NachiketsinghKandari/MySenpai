@@ -51,6 +51,9 @@ class Settings(BaseSettings):
     )
 
     app_name: str = "MySenpai API"
+    # The deploy script stamps the commit here so API and browser logs can be
+    # matched to the running release.
+    app_version: str = "dev"
     tutor_name: str = "Tara"
     # Every human-facing timestamp is rendered in this zone. The database keeps
     # UTC; only labels, transcripts and API payloads are converted.

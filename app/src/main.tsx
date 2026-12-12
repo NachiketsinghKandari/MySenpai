@@ -1,5 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import App from './App';
+import { API_BASE } from './lib/api';
+import { initPerf } from './lib/perf';
 import './styles.css';
 import './learn.css';
 import './mobile.css';
@@ -11,6 +13,7 @@ import './teacher-mobile.css';
 const root = document.getElementById('root');
 if (!root) throw new Error('Root element is missing');
 
+initPerf({ apiBase: API_BASE, appVersion: __APP_VERSION__ });
 createRoot(root).render(<App />);
 
 if ('serviceWorker' in navigator) {

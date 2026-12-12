@@ -1,10 +1,14 @@
 import { useSyncExternalStore } from 'react';
 import type { AnchorHTMLAttributes } from 'react';
+import { markRouteStart } from './perf';
 
 let currentLocation = `${window.location.pathname}${window.location.search}`;
 const listeners = new Set<() => void>();
+// The first render has no click or popstate to open the stopwatch.
+markRouteStart();
 
 function publishLocation() {
+  markRouteStart();
   currentLocation = `${window.location.pathname}${window.location.search}`;
   listeners.forEach((listener) => listener());
 }

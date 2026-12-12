@@ -13,6 +13,7 @@ from .routers import (
     auth,
     chapter_catalog,
     classrooms,
+    client_metrics,
     live_tutor_ws,
     materials,
     sessions,
@@ -20,6 +21,13 @@ from .routers import (
     voice_readback,
 )
 from .api_schemas import VoiceConfig
+from .observability import (
+    REQUEST_ID_HEADER,
+    SERVER_TIMING_HEADER,
+    install_access_log_redaction,
+    install_engine_timing,
+    observe_request,
+)
 from .seed import seed_demo_data
 from .voice.audio_maintenance import maintain_audio_store
 
@@ -29,6 +37,8 @@ logging.basicConfig(level=logging.WARNING)
 logging.getLogger("app").setLevel(
     getattr(logging, (settings.log_level or "INFO").upper(), logging.INFO)
 )
+install_access_log_redaction()
+install_engine_timing(engine)
 
 logger = logging.getLogger(__name__)
 
@@ -103,6 +113,9 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    # The browser reads the request id from an API response to attach it to a
+    # client timing sample. Without this, a cross-origin fetch cannot see it.
+    expose_headers=[REQUEST_ID_HEADER, SERVER_TIMING_HEADER],
 )
 
 
@@ -118,6 +131,12 @@ async def security_headers(request: Request, call_next):
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     return response
 
+
+@app.middleware("http")
+async def request_observability(request: Request, call_next):
+    return await observe_request(request, call_next)
+
+
 app.include_router(auth.router)
 app.include_router(chapter_catalog.router)
 app.include_router(sessions.router)
@@ -127,6 +146,7 @@ app.include_router(classrooms.teacher_router)
 app.include_router(materials.router)
 app.include_router(voice_readback.router)
 app.include_router(live_tutor_ws.router)
+app.include_router(client_metrics.router)
 
 
 @app.get("/api/health")

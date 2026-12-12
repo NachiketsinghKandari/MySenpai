@@ -15,6 +15,7 @@ import { Link } from '../lib/router';
 import { useAuth } from '../lib/auth';
 import { homeRequest, type ApiHome } from '../lib/api';
 import { TUTOR_NAME } from '../lib/tutor';
+import { usePerfReady } from '../lib/usePerfReady';
 import { formatDateIST, hourIST } from '../lib/time';
 import { TaraAvatar } from '../components/TaraAvatar';
 
@@ -46,6 +47,7 @@ export function StudentHomePage() {
       cancelled = true;
     };
   }, []);
+  usePerfReady('home', Boolean(data || error));
 
   if (error) {
     return (

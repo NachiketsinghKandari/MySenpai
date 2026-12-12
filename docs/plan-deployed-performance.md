@@ -2,7 +2,7 @@
 
 **Branch:** `investigate/slow-load-and-preparing`
 **Surface:** `mysenpai-tutor.vercel.app` (Vercel, `bom1`) + API `mysenpai.nachiketkandari.tech` (Hostinger VPS, Mumbai) + Turso `aws-ap-south-1`
-**Status:** diagnosis complete; no product code changed yet
+**Status:** diagnosis complete; Phase 0 instrumentation implemented; Phase 2 fixes pending
 
 ## 1. Verdict
 
@@ -240,6 +240,70 @@ That is the first thing the plan below fixes.
 **Acceptance:** a slow report can be traced from a screen to a request id, to
 server duration, to SQL count, to provider time. No token or answer text appears
 in logs.
+
+### Phase 0 status: implemented on this branch
+
+Backend:
+
+- `api/app/observability.py` owns the request id, `Server-Timing`, per-request
+  SQL count/timing and the redacted access-log filter.
+- `api/app/main.py` installs the middleware, exposes the headers through CORS
+  and includes `api/app/routers/client_metrics.py` at
+  `POST /api/client-metrics`.
+- Every response now carries `X-Request-ID` and
+  `Server-Timing: app;dur=…;db;dur=…;desc="N queries"`.
+- Each request logs one JSON line:
+  `{"event":"http_request","request_id":…,"method":…,"path":…,"status":…,
+  "duration_ms":…,"db_ms":…,"db_queries":…,"user_id":…,"app_version":…}`.
+- Uvicorn's access log is filtered so `/api/voice/tts?text=…&token=…` logs only
+  `/api/voice/tts`.
+- The deploy script stamps `APP_VERSION` with the short commit; Vite stamps the
+  browser bundle with `VERCEL_GIT_COMMIT_SHA`.
+
+Frontend:
+
+- `app/src/lib/perf.ts` batches API, route, screen-ready, navigation, LCP,
+  long-task and read-back samples, strips every query string before sending,
+  and flushes with `sendBeacon` on hide.
+- `app/src/lib/usePerfReady.ts` records the first render with real data for
+  Home and Read.
+- `app/src/lib/api/client.ts` records every API call with the response
+  `X-Request-ID`.
+- `app/src/pages/LearnPage.tsx` records the read-back lifecycle:
+  click → `playing` → `ended` / `failed`.
+- `?debug=perf` prints samples and exposes `window.__mysenpaiPerf.snapshot()`.
+
+Read the server side with:
+
+```bash
+docker logs -f mysenpai-api-1 | grep '"event":"http_request"'
+docker logs -f mysenpai-api-1 | grep '"event":"client_metric"'
+```
+
+Read the browser side with `?debug=perf` in the URL, then compare its
+`request_id` with the server line. A client `tts` sample with
+`detail:"playing"` is the number that replaces "it felt like 20 seconds".
+
+Tests added:
+
+- `api/tests/test_observability.py` — headers, inbound id, query-count
+  attribution, log redaction, client-metrics ingestion, 400/413.
+- `app/src/test/perf.test.ts` — path sanitization, batching, TTS lifecycle,
+  bounded queue.
+
+While validating Phase 0 the suite exposed a pre-existing websocket teardown
+race: the request-scoped `get_db` close could run while a `SessionWriter`
+worker was still committing. `app/database.py` now takes the same lock the
+session already owns before closing. The race was reproducible on
+`origin/main` and is gone after the fix.
+
+Final gate on this branch:
+
+- API: `621 passed` (`pytest -q --timeout=60`), `ruff check --select E9,F .`
+  clean.
+- Frontend: `46 passed` (`npm test`), `tsc --noEmit` clean, `npm run build`
+  clean.
+- Clarity: `PASS`.
 
 ### Phase 1 — managed real-user monitoring (once Phase 0 lands)
 

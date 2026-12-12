@@ -15,6 +15,8 @@ import { isTtsSupported, speakText, stopSpeaking } from '../lib/speech';
 import { TUTOR_NAME } from '../lib/tutor';
 import { recitationCopy } from '../lib/recitationCopy';
 import { asAnswerLanguage, type AnswerLanguage } from '../lib/languages';
+import { usePerfReady } from '../lib/usePerfReady';
+import { startTtsTiming } from '../lib/perf';
 
 export function LearnPage({ chapterId }: { chapterId: string }) {
   const [detail, setDetail] = useState<ApiChapterStudy | null>(null);
@@ -76,6 +78,7 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
       stopSpeaking();
     };
   }, []);
+  usePerfReady('learn', Boolean(detail || loadError));
 
   // A Hindi-medium chapter's answer must be read in Hindi; the one-shot voice
   // and the browser fallback both follow the chapter, not the UI language.
@@ -112,6 +115,7 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
     setVoiceError('');
     setSpeakingId(question.id);
     setPreparingId(question.id);
+    const timing = startTtsTiming('learn.hear_answer');
     const request = requestRef.current;
 
     // The server picks the voice: Sarvam Bulbul for Hindi/Marathi, Deepgram
@@ -132,20 +136,24 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
       audio.src = '';
       audioRef.current = null;
       if (started) {
+        timing.failed('stopped');
         setPreparingId(null);
         setSpeakingId(null);
         setVoiceError(copy.learnVoiceStopped);
         return;
       }
+      timing.failed('fallback');
       playBrowserVoice(question);
     };
     audio.onplaying = () => {
       if (request !== requestRef.current) return;
       started = true;
+      timing.playing();
       setPreparingId((current) => (current === question.id ? null : current));
     };
     audio.onended = () => {
       if (request !== requestRef.current) return;
+      timing.ended();
       setSpeakingId((current) => (current === question.id ? null : current));
     };
     audio.onerror = fallBack;

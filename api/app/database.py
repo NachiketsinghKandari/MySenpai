@@ -72,12 +72,28 @@ def _enable_sqlite_foreign_keys(dbapi_connection, _connection_record) -> None:
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False, expire_on_commit=False)
 
 
+def _close_session(db: Session) -> None:
+    """Close a session without racing a worker thread's commit.
+
+    A live voice session runs its writes through a threading lock owned by
+    ``SessionWriter``. That worker may outlive the websocket handler for one
+    commit, so the request-scoped close has to wait on the same lock. Without
+    this, SQLAlchemy can raise ``IllegalStateChangeError`` during teardown.
+    """
+    lock = db.info.get("mysenpai_db_lock")
+    if lock is None:
+        db.close()
+        return
+    with lock:
+        db.close()
+
+
 def get_db() -> Generator[Session, None, None]:
     db = SessionLocal()
     try:
         yield db
     finally:
-        db.close()
+        _close_session(db)
 
 
 ALEMBIC_INI = Path(__file__).resolve().parents[1] / "alembic.ini"
