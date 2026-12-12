@@ -243,6 +243,12 @@ class Settings(BaseSettings):
     # EDIT_BY_INSTRUCTION_TIMEOUT_S.
     edit_by_instruction_enabled: bool = True
     edit_by_instruction_timeout_s: float = 30.0
+    # Derived-field enrichment (prompt variants and chunk accepts) at import
+    # and from the backfill CLI. Off skips every enrichment call; the stored
+    # canonical content is never changed by enrichment either way.
+    # Env: ENRICHMENT_ENABLED and ENRICHMENT_TIMEOUT_S.
+    enrichment_enabled: bool = True
+    enrichment_timeout_s: float = 30.0
 
     # How long after Senpai stops speaking the mic is treated as echoing it.
     echo_guard_ms: int = 1500

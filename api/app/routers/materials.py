@@ -8,6 +8,7 @@ Two steps so the student can review before anything is saved:
 
 from __future__ import annotations
 
+import asyncio
 import logging
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
@@ -15,7 +16,10 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 
 from ..dependencies import CurrentUser, DbSession
+from ..database import SessionLocal
 from ..database_models import Chapter, MaterialImage, Question, Subject
+from ..settings import get_settings
+from ..content.enrichment import enrich_question
 from ..api_schemas import ComparisonOut, ComparisonSideOut, ExtractedQuestionOut
 from ..platform.llm_client import LLMError
 from ..content.ingestion import (
@@ -202,6 +206,60 @@ def _import_question(
     return question
 
 
+async def _enrich_imported_questions(
+    chapter: Chapter, questions: list[Question]
+) -> None:
+    """Fill derived fields on freshly imported questions, best-effort."""
+    settings = get_settings()
+    if not settings.enrichment_enabled or not settings.llm_ready:
+        logger.info(
+            "Skipping enrichment for chapter %s: disabled or LLM not ready",
+            chapter.id,
+        )
+        return
+    chapter_id = chapter.id
+    question_ids = [question.id for question in questions if question.id]
+    if not question_ids:
+        return
+    semaphore = asyncio.Semaphore(3)
+
+    async def run_one(question_id: str):
+        async with semaphore:
+            with SessionLocal() as db:
+                question = db.get(Question, question_id)
+                fresh_chapter = db.get(Chapter, chapter_id)
+                if question is None or fresh_chapter is None:
+                    return None
+                return await enrich_question(
+                    db, question, fresh_chapter, settings=settings
+                )
+
+    results = await asyncio.gather(
+        *(run_one(question_id) for question_id in question_ids),
+        return_exceptions=True,
+    )
+    admitted = {"variants": 0, "accepts": 0, "traps": 0, "implied_by": 0}
+    rejected = {"variants": 0, "accepts": 0, "traps": 0, "implied_by": 0}
+    failures = 0
+    for result in results:
+        if isinstance(result, Exception):
+            failures += 1
+            logger.warning(
+                "Import enrichment failed for chapter %s: %r", chapter_id, result
+            )
+        elif result is not None:
+            for key in admitted:
+                admitted[key] += int(result.admitted.get(key, 0))
+                rejected[key] += int(result.rejected.get(key, 0))
+    logger.info(
+        "Import enrichment for chapter %s: admitted=%s rejected=%s failed=%d",
+        chapter_id,
+        admitted,
+        rejected,
+        failures,
+    )
+
+
 @router.get("/limits", response_model=MaterialLimitsOut)
 def material_limits(user: CurrentUser) -> MaterialLimitsOut:
     """One source of truth for the upload UI; the env sets the number."""
@@ -335,7 +393,7 @@ def _detect_import_language(
 
 
 @router.post("/import", response_model=ImportOut)
-def import_material(
+async def import_material(
     payload: ImportRequest,
     user: CurrentUser,
     db: DbSession,
@@ -373,8 +431,9 @@ def import_material(
     db.add(chapter)
     db.flush()
 
+    created: list[Question] = []
     for number, q_in in enumerate(payload.questions, start=1):
-        _import_question(db, chapter, q_in, language, number)
+        created.append(_import_question(db, chapter, q_in, language, number))
 
     # The photos were stored before extraction; attach them to the chapter now
     # so a retry or a teacher review can find the original pages.
@@ -407,6 +466,7 @@ def import_material(
             subject.name,
             language,
         )
+    await _enrich_imported_questions(chapter, created)
     return ImportOut(
         chapter_id=chapter.id,
         title=chapter.title,

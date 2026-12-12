@@ -1,0 +1,760 @@
+"""Enrichment: additive variants and accepts, fill-missing only."""
+
+from __future__ import annotations
+
+import copy
+import importlib.util
+import itertools
+import json
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, select
+from sqlalchemy.orm import sessionmaker
+
+from app.content import enrichment
+from app.content.enrichment import (
+    enrich_question,
+    enrichment_system_for,
+    validate_accepts,
+    validate_variants,
+)
+from app.database import Base, SessionLocal
+from app.database_models import Chapter, Question
+from app.tutor.pedagogy.slot_correction import merge_required_words
+from factories import settings as make_settings
+
+_spec = importlib.util.spec_from_file_location(
+    "enrich_questions_cli",
+    Path(__file__).resolve().parents[1] / "scripts" / "enrich_questions.py",
+)
+cli = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(cli)
+
+PROMPT = "What do plants use to make food?"
+ANSWER = "Plants use sunlight and water to make food in leaves."
+KEY_POINTS = ["sunlight", "food"]
+HI_VARIANT = "पौधे खाना बनाने के लिए किस चीज़ का उपयोग करते हैं?"
+HINGLISH_VARIANT = "Plants khana banane ke liye kis cheez ka upyog karte hain?"
+MR_VARIANT = "वनस्पती अन्न बनवण्यासाठी कशाचा वापर करतात?"
+_counter = itertools.count(1)
+
+
+def _chunks() -> list[dict]:
+    return [
+        {"label": "uses sunlight", "spoken": "sunlight", "accepts": ["sunlight"]},
+        {"label": "makes food", "spoken": "food", "accepts": ["food"]},
+    ]
+
+
+def _ready_settings(**overrides):
+    overrides.setdefault("llm_base_url", "https://llm.test")
+    overrides.setdefault("llm_api_key", "llm-test-key")
+    settings = make_settings(**overrides)
+    assert settings.llm_ready
+    return settings
+
+
+def _install_fake(monkeypatch, reply):
+    calls: list[dict] = []
+
+    async def fake_chat_json(system, user, **kwargs):
+        calls.append({"system": system, "user": user, "kwargs": kwargs})
+        return reply(system, user) if callable(reply) else reply
+
+    monkeypatch.setattr("app.content.enrichment.chat_json", fake_chat_json)
+    return calls
+
+
+def _make_row(
+    *,
+    language: str = "en",
+    prompt: str = PROMPT,
+    answer: str = ANSWER,
+    chunks: list[dict] | None = None,
+    key_points: list[str] | None = None,
+    traps: list | None = None,
+    follow_up: str | None = None,
+    required_words="derived",
+    variants: dict | None = None,
+    kind: str = "recall",
+    origin: str = "upload",
+    content_version: int = 7,
+) -> tuple[str, str]:
+    number = next(_counter)
+    chapter_id = f"chp-enrich-test-{number}"
+    question_id = f"q-enrich-test-{number}"
+    stored_chunks = chunks if chunks is not None else _chunks()
+    stored_points = (
+        key_points
+        if key_points is not None
+        else [str(chunk.get("spoken") or chunk.get("label")) for chunk in stored_chunks]
+    )
+    if required_words == "derived":
+        bag = merge_required_words(answer, stored_points, ["make food"], language)
+    elif required_words is None:
+        bag = None
+    else:
+        bag = list(required_words)
+    variants = variants or {}
+    with SessionLocal() as db:
+        db.add(
+            Chapter(
+                id=chapter_id,
+                subject_id="sub-science-7",
+                class_level="Class 7",
+                title="An enrichment chapter",
+                summary="",
+                language=language,
+                published=True,
+                visibility="class",
+                sort_order=90 + number,
+            )
+        )
+        db.add(
+            Question(
+                id=question_id,
+                chapter_id=chapter_id,
+                number=1,
+                kind=kind,
+                prompt=prompt,
+                prompt_hi=variants.get("hi"),
+                prompt_hinglish=variants.get("hinglish"),
+                prompt_mr=variants.get("mr"),
+                expected_answer=answer,
+                recall_chunks=copy.deepcopy(stored_chunks),
+                key_points=list(stored_points),
+                required_words=bag,
+                traps=traps if traps is not None else [],
+                follow_up=follow_up,
+                origin=origin,
+                content_version=content_version,
+            )
+        )
+        db.commit()
+    return chapter_id, question_id
+
+
+def _row(question_id: str) -> dict:
+    with SessionLocal() as db:
+        question = db.get(Question, question_id)
+        assert question is not None
+        return {
+            "prompt": question.prompt,
+            "prompt_hi": question.prompt_hi,
+            "prompt_hinglish": question.prompt_hinglish,
+            "prompt_mr": question.prompt_mr,
+            "expected_answer": question.expected_answer,
+            "recall_chunks": copy.deepcopy(question.recall_chunks),
+            "key_points": copy.deepcopy(question.key_points),
+            "required_words": copy.deepcopy(question.required_words),
+            "traps": copy.deepcopy(question.traps),
+            "follow_up": question.follow_up,
+            "origin": question.origin,
+            "content_version": question.content_version,
+            "kind": question.kind,
+        }
+
+
+async def _run(question_id: str, chapter_id: str, settings):
+    with SessionLocal() as db:
+        question = db.get(Question, question_id)
+        chapter = db.get(Chapter, chapter_id)
+        assert question is not None and chapter is not None
+        return await enrich_question(db, question, chapter, settings=settings)
+
+
+# --- System prompt -----------------------------------------------------------
+
+
+def test_system_off_is_core_and_on_appends_fragment_and_overlay():
+    assert enrichment_system_for("hi", "SCI", enabled=False) is enrichment._ENRICH_SYSTEM
+    system = enrichment_system_for("hi", "SCI", enabled=True)
+    assert "never translate it into English or Marathi" in system
+    assert "style only; the verbatim rules above win" in system
+    assert "accepts_by_chunk" in system
+    assert enrichment._ENRICH_TRAPS_SECTION == ""
+
+
+# --- Variant validators --------------------------------------------------------
+
+
+def test_variant_digit_lost_is_rejected():
+    admitted, rejected = validate_variants(
+        {"hinglish": "Plants mein panch kitne hote hain?"},
+        canonical_prompt="What is 5 plus 3 in plants?",
+        chapter_language="en",
+        missing_languages=["hinglish"],
+    )
+    assert admitted == {}
+    assert rejected == 1
+
+
+def test_variant_wrong_script_is_rejected():
+    admitted, rejected = validate_variants(
+        {"hi": "Plants khana banane ke liye kya use karte hain?"},
+        canonical_prompt=PROMPT,
+        chapter_language="en",
+        missing_languages=["hi"],
+    )
+    assert admitted == {} and rejected == 1
+    admitted, rejected = validate_variants(
+        {"hinglish": HI_VARIANT},
+        canonical_prompt=PROMPT,
+        chapter_language="en",
+        missing_languages=["hinglish"],
+    )
+    assert admitted == {} and rejected == 1
+
+
+def test_variant_for_chapter_language_or_present_language_is_rejected():
+    admitted, rejected = validate_variants(
+        {"en": "What do green plants use to make food?", "hi": HI_VARIANT},
+        canonical_prompt=PROMPT,
+        chapter_language="en",
+        missing_languages=["hinglish", "mr"],
+    )
+    assert admitted == {}
+    assert rejected == 2
+
+
+def test_variant_identical_to_canonical_is_rejected():
+    admitted, rejected = validate_variants(
+        {"hinglish": PROMPT},
+        canonical_prompt=PROMPT,
+        chapter_language="en",
+        missing_languages=["hinglish"],
+    )
+    assert admitted == {} and rejected == 1
+
+
+def test_variant_missing_capitalized_name_for_hinglish_is_rejected():
+    canonical = "What does Photosynthesis do in green plants?"
+    admitted, rejected = validate_variants(
+        {"hinglish": "Paudhe hariyali mein kya karte hain?"},
+        canonical_prompt=canonical,
+        chapter_language="en",
+        missing_languages=["hinglish"],
+    )
+    assert admitted == {} and rejected == 1
+    admitted, rejected = validate_variants(
+        {"hinglish": "Photosynthesis hariyali mein kya karti hai?"},
+        canonical_prompt=canonical,
+        chapter_language="en",
+        missing_languages=["hinglish"],
+    )
+    assert rejected == 0
+    assert admitted["hinglish"].startswith("Photosynthesis")
+
+
+def test_en_variant_is_admitted_when_it_is_missing():
+    admitted, rejected = validate_variants(
+        {"en": "What does Photosynthesis do in green plants?"},
+        canonical_prompt="What does Photosynthesis do in plants?",
+        chapter_language="hi",
+        missing_languages=["en"],
+    )
+    assert rejected == 0
+    assert admitted == {"en": "What does Photosynthesis do in green plants?"}
+    assert validate_variants(
+        None,
+        canonical_prompt=PROMPT,
+        chapter_language="en",
+        missing_languages=["hi"],
+    ) == ({}, 0)
+
+
+# --- Accept validators ---------------------------------------------------------
+
+
+def test_accept_unknown_label_rejects_every_proposed_accept():
+    admitted, rejected = validate_accepts(
+        [{"label": "nope", "accepts": ["sunlight rays", "bright sunlight"]}],
+        chunks=_chunks(),
+        chapter_language="en",
+    )
+    assert admitted == {}
+    assert rejected == 2
+
+
+def test_accept_dedup_against_label_spoken_existing_and_admitted():
+    chunks = _chunks()
+    chunks[0]["accepts"] = ["sunlight", "bright rays"]
+    admitted, rejected = validate_accepts(
+        [
+            {
+                "label": "uses sunlight",
+                "accepts": [
+                    "uses sunlight",
+                    "sunlight",
+                    "bright rays",
+                    "sunlight rays",
+                    "sunlight rays",
+                ],
+            }
+        ],
+        chunks=chunks,
+        chapter_language="en",
+    )
+    assert admitted == {"uses sunlight": ["sunlight rays"]}
+    assert rejected == 4
+
+
+def test_accept_colliding_with_another_chunk_is_rejected():
+    chunks = _chunks()
+    chunks[1]["accepts"] = ["food", "glucose"]
+    admitted, rejected = validate_accepts(
+        [{"label": "uses sunlight", "accepts": ["makes food", "glucose"]}],
+        chunks=chunks,
+        chapter_language="en",
+    )
+    assert admitted == {}
+    assert rejected == 2
+
+
+def test_accept_without_token_share_is_rejected_in_english():
+    admitted, rejected = validate_accepts(
+        [{"label": "uses sunlight", "accepts": ["oxygen gas"]}],
+        chunks=_chunks(),
+        chapter_language="en",
+    )
+    assert admitted == {} and rejected == 1
+
+
+def test_romanized_accept_is_admitted_for_hindi_but_not_english():
+    chunks = [
+        {"label": "चिमटे का उपयोग", "spoken": "चिमटा", "accepts": ["चिमटा"]}
+    ]
+    items = [{"label": "चिमटे का उपयोग", "accepts": ["chimta"]}]
+    admitted, rejected = validate_accepts(items, chunks=chunks, chapter_language="hi")
+    assert admitted == {"चिमटे का उपयोग": ["chimta"]}
+    assert rejected == 0
+    admitted, rejected = validate_accepts(items, chunks=chunks, chapter_language="en")
+    assert admitted == {} and rejected == 1
+
+
+def test_accept_cap_word_limit_and_none_spoken():
+    chunks = [
+        {
+            "label": "uses sunlight",
+            "spoken": None,
+            "accepts": ["sunlight", "sun rays", "solar light", "bright light", "daylight"],
+        }
+    ]
+    admitted, rejected = validate_accepts(
+        [
+            {
+                "label": "uses sunlight",
+                "accepts": [
+                    "sunlight rays",
+                    "sunlight energy",
+                    "sunlight heat",
+                    "uses sunlight rays every single day morning",
+                ],
+            }
+        ],
+        chunks=chunks,
+        chapter_language="en",
+    )
+    assert admitted == {"uses sunlight": ["sunlight rays"]}
+    assert rejected == 3
+
+
+def test_accept_duplicate_chunk_labels_and_malformed_items():
+    chunks = [
+        {"label": "Uses Sunlight", "spoken": None, "accepts": ["sunlight"]},
+        {"label": "uses sunlight", "spoken": None, "accepts": ["sunlight"]},
+    ]
+    admitted, rejected = validate_accepts(
+        [{"label": "uses sunlight", "accepts": ["sunlight rays"]}],
+        chunks=chunks,
+        chapter_language="en",
+    )
+    assert admitted == {} and rejected == 1
+    admitted, rejected = validate_accepts(
+        [{"label": "uses sunlight", "accepts": "sunlight rays"}, 42],
+        chunks=_chunks(),
+        chapter_language="en",
+    )
+    assert admitted == {} and rejected == 2
+    assert validate_accepts(None, chunks=_chunks(), chapter_language="en") == ({}, 0)
+
+
+# --- Service -------------------------------------------------------------------
+
+
+def _happy_reply(system, user):
+    return {
+        "variants": {"hi": HI_VARIANT, "hinglish": HINGLISH_VARIANT, "mr": MR_VARIANT},
+        "accepts_by_chunk": [{"label": "uses sunlight", "accepts": ["sunlight rays"]}],
+        "prompt": "A prompt enrichment must ignore.",
+        "answer": "An answer enrichment must ignore.",
+        "follow_up": "A follow-up enrichment must ignore.",
+        "traps": [{"wrong_claim": "ignore", "correction": "ignore"}],
+    }
+
+
+async def test_service_happy_path_only_fills_derived_fields(monkeypatch):
+    traps = [{"wrong_claim": "Plants eat soil.", "correction": "Plants make food."}]
+    chapter_id, question_id = _make_row(traps=traps, follow_up="Why are leaves green?")
+    before = _row(question_id)
+    assert "make food" in (before["required_words"] or [])
+    _install_fake(monkeypatch, _happy_reply)
+
+    outcome = await _run(question_id, chapter_id, _ready_settings())
+
+    assert outcome.skipped is None
+    assert outcome.admitted == {"variants": 3, "accepts": 1, "traps": 0, "implied_by": 0}
+    assert outcome.rejected == {"variants": 0, "accepts": 0, "traps": 0, "implied_by": 0}
+    after = _row(question_id)
+    assert after["prompt_hi"] == HI_VARIANT
+    assert after["prompt_hinglish"] == HINGLISH_VARIANT
+    assert after["prompt_mr"] == MR_VARIANT
+    assert after["prompt"] == before["prompt"]
+    assert after["expected_answer"] == before["expected_answer"]
+    assert after["key_points"] == before["key_points"]
+    assert after["required_words"] == before["required_words"]
+    assert after["traps"] == before["traps"]
+    assert after["follow_up"] == before["follow_up"]
+    assert after["origin"] == before["origin"]
+    assert after["content_version"] == before["content_version"]
+    first = after["recall_chunks"][0]
+    assert first["accepts"] == ["sunlight", "sunlight rays"]
+    assert after["recall_chunks"][1] == before["recall_chunks"][1]
+
+
+async def test_service_compare_question_gets_variants_and_accepts(monkeypatch):
+    chunks = [
+        {
+            "label": "Primary industry: obtains natural products",
+            "spoken": "obtains natural products",
+            "accepts": ["obtains natural products"],
+            "group": "Primary industry",
+            "side": "left",
+            "pair": 1,
+        },
+        {
+            "label": "Secondary industry: makes new products",
+            "spoken": "makes new products",
+            "accepts": ["makes new products"],
+            "group": "Secondary industry",
+            "side": "right",
+            "pair": 1,
+        },
+    ]
+    chapter_id, question_id = _make_row(
+        prompt="Distinguish between primary industry and secondary industry.",
+        answer="Primary industry: obtains natural products. Secondary industry: makes new products.",
+        chunks=chunks,
+        required_words=None,
+        kind="compare",
+    )
+    before = _row(question_id)
+
+    def reply(system, user):
+        return {
+            "variants": {"hinglish": "Primary aur secondary industry mein antar batao."},
+            "accepts_by_chunk": [
+                {
+                    "label": "Secondary industry: makes new products",
+                    "accepts": ["makes new products goods"],
+                }
+            ],
+        }
+
+    _install_fake(monkeypatch, reply)
+    outcome = await _run(question_id, chapter_id, _ready_settings())
+
+    assert outcome.admitted["variants"] == 1
+    assert outcome.admitted["accepts"] == 1
+    after = _row(question_id)
+    assert after["prompt_hinglish"] == "Primary aur secondary industry mein antar batao."
+    assert after["prompt"] == before["prompt"]
+    assert after["expected_answer"] == before["expected_answer"]
+    assert after["key_points"] == before["key_points"]
+    assert after["required_words"] is None
+    assert after["kind"] == "compare"
+    second = after["recall_chunks"][1]
+    assert second["side"] == "right" and second["pair"] == 1
+    assert "makes new products goods" in second["accepts"]
+
+
+async def test_service_non_dict_reply_leaves_the_row_untouched(monkeypatch):
+    chapter_id, question_id = _make_row()
+    before = _row(question_id)
+    _install_fake(monkeypatch, None)
+
+    outcome = await _run(question_id, chapter_id, _ready_settings())
+
+    assert outcome.skipped is None
+    assert outcome.admitted == {"variants": 0, "accepts": 0, "traps": 0, "implied_by": 0}
+    assert outcome.rejected == {"variants": 0, "accepts": 0, "traps": 0, "implied_by": 0}
+    assert _row(question_id) == before
+
+
+async def test_service_model_error_leaves_the_row_untouched(monkeypatch):
+    chapter_id, question_id = _make_row()
+    before = _row(question_id)
+
+    def boom(system, user):
+        raise RuntimeError("model down")
+
+    _install_fake(monkeypatch, boom)
+    outcome = await _run(question_id, chapter_id, _ready_settings())
+
+    assert outcome.skipped == "error"
+    assert outcome.admitted["variants"] == 0
+    assert _row(question_id) == before
+
+
+async def test_service_kill_switch_and_unready_llm_never_call_the_model(monkeypatch):
+    chapter_id, question_id = _make_row()
+    before = _row(question_id)
+    calls = _install_fake(monkeypatch, _happy_reply)
+
+    disabled = await _run(
+        question_id, chapter_id, _ready_settings(enrichment_enabled=False)
+    )
+    assert disabled.skipped == "disabled"
+    unready = make_settings(llm_base_url="", llm_api_key="")
+    outcome = await _run(question_id, chapter_id, unready)
+    assert outcome.skipped == "llm_not_ready"
+    assert calls == []
+    assert _row(question_id) == before
+
+
+# --- Import endpoint ------------------------------------------------------------
+
+
+def _login(client: TestClient) -> dict[str, str]:
+    response = client.post(
+        "/api/auth/login",
+        json={"email": "meera@mysenpai.app", "password": "mysenpai123"},
+    )
+    assert response.status_code == 200, response.text
+    return {"Authorization": f"Bearer {response.json()['access_token']}"}
+
+
+def _import_fake(monkeypatch):
+    def reply(system, user):
+        payload = json.loads(user)
+        if "Alpha" not in payload.get("prompt", ""):
+            return None
+        first_label = payload["chunks"][0]["label"]
+        return {
+            "variants": {"hi": HI_VARIANT},
+            "accepts_by_chunk": [{"label": first_label, "accepts": ["sunlight rays"]}],
+        }
+
+    calls = _install_fake(monkeypatch, reply)
+    monkeypatch.setattr(
+        "app.routers.materials.get_settings", lambda: _ready_settings()
+    )
+    return calls
+
+
+def _import_payload(questions: list[dict]) -> dict:
+    return {"title": "Enrichment notes", "subject_id": "sub-science-7", "questions": questions}
+
+
+def test_import_enriches_questions_and_keeps_the_response_shape(client, monkeypatch):
+    _import_fake(monkeypatch)
+    response = client.post(
+        "/api/materials/import",
+        headers=_login(client),
+        json=_import_payload(
+            [
+                {
+                    "question": "What is Alpha used for in plants?",
+                    "answer": ANSWER,
+                    "key_points": KEY_POINTS,
+                }
+            ]
+        ),
+    )
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert set(body) == {
+        "chapter_id",
+        "title",
+        "question_count",
+        "image_count",
+        "language",
+        "warning",
+    }
+    assert body["question_count"] == 1
+    assert body["language"] == "en"
+    with SessionLocal() as db:
+        stored = db.scalars(
+            select(Question).where(Question.chapter_id == body["chapter_id"])
+        ).one()
+        assert stored.prompt_hi == HI_VARIANT
+        assert stored.prompt == "What is Alpha used for in plants?"
+        assert "sunlight rays" in stored.recall_chunks[0]["accepts"]
+
+
+def test_import_survives_garbage_enrichment_for_one_question(client, monkeypatch):
+    _import_fake(monkeypatch)
+    response = client.post(
+        "/api/materials/import",
+        headers=_login(client),
+        json=_import_payload(
+            [
+                {
+                    "question": "What is Alpha used for in plants?",
+                    "answer": ANSWER,
+                    "key_points": KEY_POINTS,
+                },
+                {
+                    "question": "What is Beta used for in plants?",
+                    "answer": ANSWER,
+                    "key_points": KEY_POINTS,
+                },
+            ]
+        ),
+    )
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["question_count"] == 2
+    with SessionLocal() as db:
+        stored = list(
+            db.scalars(
+                select(Question)
+                .where(Question.chapter_id == body["chapter_id"])
+                .order_by(Question.number)
+            )
+        )
+    assert stored[0].prompt_hi == HI_VARIANT
+    assert not stored[1].prompt_hi
+    assert stored[1].prompt == "What is Beta used for in plants?"
+
+
+# --- CLI ------------------------------------------------------------------------
+
+
+@pytest.fixture
+def tmp_factory(tmp_path):
+    engine = create_engine(f"sqlite:///{tmp_path.as_posix()}/enrich.db")
+    Base.metadata.create_all(engine)
+    factory = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+    yield factory
+    engine.dispose()
+
+
+def _tmp_row(factory, chapter_id, question_id, prompt, *, complete=False):
+    with factory() as db:
+        if db.get(Chapter, chapter_id) is None:
+            db.add(
+                Chapter(
+                    id=chapter_id,
+                    subject_id="sub-cli",
+                    class_level="Class 7",
+                    title="CLI chapter",
+                    summary="",
+                    language="en",
+                    published=True,
+                    sort_order=1,
+                )
+            )
+            db.flush()
+        db.add(
+            Question(
+                id=question_id,
+                chapter_id=chapter_id,
+                number=1,
+                kind="recall",
+                prompt=prompt,
+                prompt_hi=HI_VARIANT if complete else None,
+                prompt_hinglish=HINGLISH_VARIANT if complete else None,
+                prompt_mr=MR_VARIANT if complete else None,
+                expected_answer=ANSWER,
+                recall_chunks=_chunks(),
+                key_points=list(KEY_POINTS),
+                required_words=[],
+                traps=[],
+            )
+        )
+        db.commit()
+
+
+def _cli_variant_reply(system, user):
+    payload = json.loads(user)
+    texts = {"hi": HI_VARIANT, "hinglish": HINGLISH_VARIANT, "mr": MR_VARIANT}
+    return {
+        "variants": {code: texts[code] for code in payload["missing_variant_languages"]},
+        "accepts_by_chunk": [],
+    }
+
+
+async def test_cli_dry_run_counts_only_missing_and_never_calls(tmp_factory, monkeypatch):
+    _tmp_row(tmp_factory, "chp-cli-1", "q-cli-1", PROMPT)
+    _tmp_row(tmp_factory, "chp-cli-2", "q-cli-2", "What do roots absorb?", complete=True)
+    calls = _install_fake(monkeypatch, _cli_variant_reply)
+    settings = _ready_settings()
+
+    summary = await cli.run_enrichment(
+        apply=False, session_factory=tmp_factory, settings=settings
+    )
+
+    assert summary["targets"] == 1
+    assert summary["applied"] == 0
+    assert summary["failed"] == 0
+    assert summary["dry_run"] is True
+    assert summary["est_inr"] == pytest.approx(1 * settings.llm_inr_per_call)
+    assert calls == []
+    everything = await cli.run_enrichment(
+        apply=False, all_rows=True, session_factory=tmp_factory, settings=settings
+    )
+    assert everything["targets"] == 2
+    assert everything["est_inr"] == pytest.approx(2 * settings.llm_inr_per_call)
+    with tmp_factory() as db:
+        assert db.get(Question, "q-cli-1").prompt_hi is None
+
+
+async def test_cli_apply_writes_admitted_variants(tmp_factory, monkeypatch):
+    _tmp_row(tmp_factory, "chp-cli-1", "q-cli-1", PROMPT)
+    _install_fake(monkeypatch, _cli_variant_reply)
+
+    summary = await cli.run_enrichment(
+        apply=True, session_factory=tmp_factory, settings=_ready_settings()
+    )
+
+    assert summary["targets"] == 1
+    assert summary["applied"] == 1
+    assert summary["failed"] == 0
+    assert summary["admitted"]["variants"] == 3
+    with tmp_factory() as db:
+        stored = db.get(Question, "q-cli-1")
+        assert stored.prompt_hi == HI_VARIANT
+        assert stored.prompt_hinglish == HINGLISH_VARIANT
+        assert stored.prompt_mr == MR_VARIANT
+        assert stored.prompt == PROMPT
+
+
+async def test_cli_apply_counts_a_failing_row_and_continues(tmp_factory, monkeypatch):
+    _tmp_row(tmp_factory, "chp-cli-1", "q-cli-1", PROMPT)
+    _tmp_row(tmp_factory, "chp-cli-1", "q-cli-2", "What does Boomword do?")
+
+    def reply(system, user):
+        if "Boomword" in user:
+            raise RuntimeError("model down")
+        return _cli_variant_reply(system, user)
+
+    _install_fake(monkeypatch, reply)
+    with tmp_factory() as db:
+        db.get(Question, "q-cli-2").number = 2
+        db.commit()
+
+    summary = await cli.run_enrichment(
+        apply=True, session_factory=tmp_factory, settings=_ready_settings()
+    )
+
+    assert summary["targets"] == 2
+    assert summary["applied"] == 1
+    assert summary["failed"] >= 1
+    with tmp_factory() as db:
+        assert db.get(Question, "q-cli-1").prompt_hi == HI_VARIANT
+        assert db.get(Question, "q-cli-2").prompt_hi is None
