@@ -68,11 +68,4 @@ def test_marathi_prompt_is_selected_over_english():
     assert question_text(question, "en") == "What is it?"
 
 
-def test_marathi_greeting_is_marathi():
-    from app.tutor.pedagogy.coaching import copy_for
 
-    greet = copy_for("mr")["greet"].format(
-        name="Aryan", tutor="Tara", chapter="भित्रा कुत्रा"
-    )
-    assert "नमस्कार" in greet
-    assert "भित्रा कुत्रा" in greet

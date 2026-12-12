@@ -5,10 +5,6 @@ from __future__ import annotations
 from .profile import LanguageProfile
 
 COPY = {
-    "greet": (
-        "Hi {name}. Main {tutor} hoon. Chalo {chapter} dohrate hain. "
-        "Aaram se bolo, main madad karungi."
-    ),
     "model_chunk": "{model}",
     "needs_practice": "Ise abhyas ke liye rakh lete hain. Agla sawaal.",
     "complete": "Sahi hai — aapne poora samjhaya.",
@@ -41,12 +37,14 @@ PROFILE = LanguageProfile(
             "apne",
             "apni",
             "aur",
+            "evam",
             "hai",
             "hain",
             "hoga",
             "hogi",
             "honge",
             "is",
+            "jo",
             "ka",
             "ke",
             "ki",
@@ -59,6 +57,7 @@ PROFILE = LanguageProfile(
             "par",
             "se",
             "tha",
+            "tatha",
             "thi",
             "us",
             "woh",

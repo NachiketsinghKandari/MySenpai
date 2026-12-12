@@ -40,7 +40,7 @@ import {
   type RecitationSummary,
 } from '../lib/api';
 import {
-  createRecognizer,
+  browserRate, createRecognizer,
   isTtsSupported,
   languageLabel,
   speakText,
@@ -1485,7 +1485,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     setStatus('speaking');
     // Browser fallback follows the same rule as the server voice: English
     // keeps its faster classroom pace, Hindi/Marathi speak at natural speed.
-    const fallbackRate = language === 'hi' || language === 'mr' ? 1.0 : 1.2;
+    const fallbackRate = browserRate(language);
     speakText(
       text,
       asAnswerLanguage(language),

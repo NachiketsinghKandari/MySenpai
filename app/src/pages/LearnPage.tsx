@@ -18,7 +18,7 @@ import {
   type ApiChapterStudy,
   type ApiStudyQuestion,
 } from '../lib/api';
-import { isTtsSupported, speakText, stopSpeaking } from '../lib/speech';
+import { browserRate, isTtsSupported, speakText, stopSpeaking } from '../lib/speech';
 import { TUTOR_NAME } from '../lib/tutor';
 import { recitationCopy } from '../lib/recitationCopy';
 import { asAnswerLanguage, type AnswerLanguage } from '../lib/languages';
@@ -112,7 +112,7 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
     speakText(
       question.answer,
       readbackLanguage(),
-      readbackLanguage() === 'en' ? 0.95 : 1.0,
+      browserRate(readbackLanguage()),
       () => setSpeakingId((current) => (current === question.id ? null : current)),
       () => {
         setSpeakingId(null);
@@ -220,7 +220,9 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
       ? copy.answerHindi
       : chapter.language === 'mr'
         ? copy.answerMarathi
-        : copy.answerEnglish;
+        : chapter.language === 'hinglish'
+          ? copy.answerHinglish
+          : copy.answerEnglish;
 
   return (
     <div className="page learn-page">
@@ -264,7 +266,9 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
                     ? question.prompt_mr
                     : chapter.language === 'hi' && question.prompt_hi
                       ? question.prompt_hi
-                      : question.prompt;
+                      : chapter.language === 'hinglish' && question.prompt_hinglish
+                        ? question.prompt_hinglish
+                        : question.prompt;
                 return (
                 <li
                   className={`learn-sheet${targetQuestionId === question.id ? ' is-target' : ''}`}

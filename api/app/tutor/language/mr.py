@@ -5,16 +5,12 @@ from __future__ import annotations
 from .profile import LanguageProfile
 
 COPY = {
-    "greet": (
-        "नमस्कार {name}. मी {tutor} आहे. चला {chapter} वाचूया. "
-        "घाई नको, मी मदत करते."
-    ),
     "model_chunk": "{model}",
-    "needs_practice": "हे सरावासाठी ठेवूया. पुढचा प्रश्न.",
-    "complete": "बरोबर — तुम्ही पूर्ण समजावून सांगितले.",
-    "stop": "ठीक आहे. इथे थांबूया.",
-    "try_again": "चला, पुन्हा प्रयत्न करूया.",
-    "next_question": "पुढचा प्रश्न.",
+    "needs_practice": "हे सरावासाठी ठेवूया. पुढचा प्रश्न।",
+    "complete": "बरोबर — तुम्ही पूर्ण समजावून सांगितले।",
+    "stop": "ठीक आहे. इथे थांबूया।",
+    "try_again": "चला, पुन्हा प्रयत्न करूया।",
+    "next_question": "पुढचा प्रश्न।",
 }
 
 PROFILE = LanguageProfile(
@@ -52,6 +48,7 @@ PROFILE = LanguageProfile(
             "ती",
             "ते",
             "तो",
+            "कडे",
             "कारण",
             "मध्ये",
             "पासून",
@@ -60,6 +57,8 @@ PROFILE = LanguageProfile(
             "ला",
             "वर",
             "स्वतःचे",
+            "साठी",
+            "शिवाय",
             "हा",
             "होता",
             "होती",

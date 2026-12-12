@@ -192,9 +192,9 @@ def test_an_off_track_correction_is_the_prompt_not_the_answer():
         prompt="What is photosynthesis?",
         expected_answer="Plants use sunlight and water to make food.",
         recall_chunks=[
-            {"label": "uses sunlight", "cue": "What do plants catch from the sun?"},
-            {"label": "makes food", "cue": ""},
-            {"label": "releases oxygen", "cue": ""},
+            {"label": "uses sunlight"},
+            {"label": "makes food"},
+            {"label": "releases oxygen"},
         ],
         key_points=[],
         traps=[],
@@ -215,8 +215,7 @@ def test_an_off_track_correction_is_the_prompt_not_the_answer():
     assert "You have" not in line
     assert line in compiled
 
-    # Before anything is said, the tutor repeats the question. A cue question
-    # is not a correction and is no longer compiled.
+    # Before anything is said, the tutor repeats the question.
     opening = remaining_message(
         question,
         landed=[],

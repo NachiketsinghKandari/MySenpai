@@ -217,6 +217,7 @@ vi.mock('../lib/speech', () => ({
   },
   isTtsSupported: () => false,
   languageLabel: () => 'English',
+  browserRate: () => 1.15,
   speakText: vi.fn(() => 0),
   stopSpeaking: vi.fn(),
 }));

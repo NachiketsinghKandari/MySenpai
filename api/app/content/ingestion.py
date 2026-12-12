@@ -163,7 +163,6 @@ class ExtractedQuestion:
     required_words: list[str] = field(default_factory=list)
     source_question: str = ""
     source_answer: str = ""
-    needs_question: bool = False
     needs_review: bool = False
     comparison: Comparison | None = None
 
@@ -468,6 +467,7 @@ def _merge_question(target: ExtractedQuestion, extra: ExtractedQuestion) -> None
         or answer_review
         or source_review
     )
+    target.required_words = _merge_unique(target.required_words, extra.required_words, limit=15)
     if target.comparison is None and extra.comparison is not None:
         target.comparison = extra.comparison
     if target.comparison is not None:
@@ -503,6 +503,7 @@ def _parse_item(item: dict[str, Any], source_norm: str) -> ExtractedQuestion | N
         comparison_ok = comparison is None or _comparison_supported(comparison, source_norm)
         if comparison is not None and not comparison_ok:
             needs_review = True
+            comparison = None
         answer_comparison = comparison if comparison_ok else None
 
         claimed_question_ok = bool(claimed_question) and _question_supported(
@@ -560,7 +561,6 @@ def _parse_item(item: dict[str, Any], source_norm: str) -> ExtractedQuestion | N
         source_answer = (
             claimed_answer if claimed_answer_ok else (model_answer if model_answer_ok else "")
         )
-        needs_question = False
     else:
         # A pasted-text fallback has nothing to validate against, so the
         # model's own review flag is the only signal we can keep.
@@ -568,7 +568,6 @@ def _parse_item(item: dict[str, Any], source_norm: str) -> ExtractedQuestion | N
         answer = model_answer or claimed_answer
         source_question = claimed_question or question
         source_answer = claimed_answer or answer
-        needs_question = False
         needs_review = bool(item.get("needs_review"))
 
     # The product only asks about printed questions. An answer-only section is
@@ -586,7 +585,6 @@ def _parse_item(item: dict[str, Any], source_norm: str) -> ExtractedQuestion | N
         key_points=_key_points(item.get("key_points"), answer, comparison),
         source_question=source_question,
         source_answer=source_answer,
-        needs_question=needs_question,
         needs_review=needs_review,
         comparison=comparison, required_words=_string_list(item.get("required_words"), limit=15, max_chars=120),
     )
@@ -826,7 +824,7 @@ def chunk_for(
     accepts = [text]
     if group:
         accepts.append(_clean(f"{group} {text}", 200))
-    chunk: dict[str, Any] = {"label": label, "accepts": accepts, "spoken": text, "cue": ""}
+    chunk: dict[str, Any] = {"label": label, "accepts": accepts, "spoken": text}
     if group:
         chunk["group"] = group
     if side:

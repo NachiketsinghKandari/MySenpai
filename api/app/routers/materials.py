@@ -40,9 +40,9 @@ class QuestionIn(BaseModel):
     question: str = Field(min_length=3, max_length=500)
     answer: str = Field(min_length=3, max_length=8000)
     key_points: list[str] = Field(default_factory=list, max_length=8)
+    required_words: list[str] = Field(default_factory=list, max_length=15)
     source_question: str = Field(default="", max_length=500)
     source_answer: str = Field(default="", max_length=8000)
-    needs_question: bool = False
     needs_review: bool = False
     comparison: ComparisonOut | None = None
 
@@ -107,12 +107,40 @@ def _question_out(item: ExtractedQuestion) -> ExtractedQuestionOut:
         question=item.question,
         answer=item.answer,
         key_points=item.key_points,
+        required_words=item.required_words,
         source_question=item.source_question,
         source_answer=item.source_answer,
-        needs_question=item.needs_question,
         needs_review=item.needs_review,
         comparison=_comparison_out(item.comparison),
     )
+
+
+def _validate_import_question(question: QuestionIn, index: int) -> None:
+    # A blank prompt passes Pydantic's length check when it is only spaces.
+    # The UI asks the teacher to write it; this is the server-side backstop.
+    if not question.question.strip():
+        raise HTTPException(
+            status_code=400,
+            detail=f"Question {index} has no written question. Write it before saving.",
+        )
+    if not question.answer.strip():
+        raise HTTPException(
+            status_code=400,
+            detail=f"Question {index} has no answer. Add the answer before saving.",
+        )
+    if question.comparison is not None and (
+        not question.comparison.left.label.strip()
+        or not question.comparison.right.label.strip()
+        or not any(point.strip() for point in question.comparison.left.points)
+        or not any(point.strip() for point in question.comparison.right.points)
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                f"Question {index} has an incomplete comparison. "
+                "Name both sides and give each side at least one point."
+            ),
+        )
 
 
 @router.get("/limits", response_model=MaterialLimitsOut)
@@ -206,19 +234,8 @@ def import_material(
     if not subject:
         raise HTTPException(status_code=404, detail="That subject does not exist.")
 
-    # A blank prompt passes Pydantic's length check when it is only spaces.
-    # The UI asks the teacher to write it; this is the server-side backstop.
     for index, question in enumerate(payload.questions, start=1):
-        if not question.question.strip():
-            raise HTTPException(
-                status_code=400,
-                detail=f"Question {index} has no written question. Write it before saving.",
-            )
-        if not question.answer.strip():
-            raise HTTPException(
-                status_code=400,
-                detail=f"Question {index} has no answer. Add the answer before saving.",
-            )
+        _validate_import_question(question, index)
 
     next_order = (
         db.scalar(
@@ -261,9 +278,9 @@ def import_material(
                 question=q.question.strip(),
                 answer=q.answer.strip(),
                 key_points=[point.strip() for point in q.key_points if point.strip()][:8],
+                required_words=q.required_words,
                 source_question=q.source_question.strip(),
                 source_answer=q.source_answer.strip(),
-                needs_question=q.needs_question,
                 needs_review=q.needs_review,
                 comparison=_comparison_in(q.comparison),
             )

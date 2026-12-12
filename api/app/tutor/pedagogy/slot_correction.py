@@ -32,6 +32,35 @@ _EN_SLOT_EXTRAS = {"own", "them", "when", "where"}
 
 _DEVANAGARI = re.compile(r"[\u0900-\u097F]")
 
+# Postpositions fused onto the previous word (Hindi + Marathi, longest
+# first). An exact match needs no stem; a fused match needs a stem of at
+# least four codepoints, so short words ("लड़की") stay content.
+_FUSED_SUFFIXES = (
+    "द्वारा",
+    "पासून",
+    "मध्ये",
+    "शिवाय",
+    "बिना",
+    "साठी",
+    "लिए",
+    "में",
+    "कडे",
+    "तक",
+    "की",
+    "का",
+    "के",
+    "को",
+    "से",
+    "पर",
+    "ने",
+    "ची",
+    "चा",
+    "चे",
+    "ला",
+    "वर",
+    "त",
+)
+
 # A recast line is one breath: at most seven surface tokens.
 _MAX_SPAN_TOKENS = 7
 
@@ -73,6 +102,22 @@ def _has_digit(token: str) -> bool:
 def _is_content(token: str) -> bool:
     """Content for alignment: real words, plus digit tokens like ``co2``."""
     return bool(content_words(token)) or _has_digit(token)
+
+
+def _is_slot_stop(token: str, stops: set[str]) -> bool:
+    """Exact glue, or a Devanagari token fused with a postposition suffix."""
+    parts = normalize(token or "").split()
+    if not parts:
+        return False
+    normalized = parts[0]
+    if normalized in stops:
+        return True
+    if not _DEVANAGARI.search(normalized):
+        return False
+    return any(
+        normalized.endswith(suffix) and len(normalized) - len(suffix) >= 4
+        for suffix in _FUSED_SUFFIXES
+    )
 
 
 def _occurrences(
@@ -123,7 +168,7 @@ def derive_required_words(
         key=lambda phrase: (-len(phrase), -len(" ".join(phrase))),
     )
     for phrase_tokens in phrases:
-        if len(phrase_tokens) < 2 or not any(token not in stops for token in phrase_tokens):
+        if len(phrase_tokens) < 2 or not any(not _is_slot_stop(token, stops) for token in phrase_tokens):
             continue
         for span_start, span_end in _occurrences(phrase_tokens, tokens):
             if any(index in covered for index in range(span_start, span_end)):
@@ -134,7 +179,7 @@ def derive_required_words(
                 seen.add(entry)
                 entries.append((span_start, entry))
     for index, token in enumerate(tokens):
-        if index in covered or token in stops or token in seen or not _is_content(token):
+        if index in covered or _is_slot_stop(token, stops) or token in seen or not _is_content(token):
             continue
         seen.add(token)
         entries.append((index, token))
@@ -165,7 +210,7 @@ def merge_required_words(
         positions[entry] = spans[0][0] if spans else len(tokens)
     for phrase in extra_phrases or []:
         phrase_tokens = normalize(str(phrase)).split()
-        if not phrase_tokens or any(token in stops for token in phrase_tokens):
+        if not phrase_tokens or any(_is_slot_stop(token, stops) for token in phrase_tokens):
             continue
         spans = _occurrences(phrase_tokens, tokens)
         if not spans:

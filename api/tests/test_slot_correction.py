@@ -15,8 +15,11 @@ from sqlalchemy.orm import sessionmaker
 
 from app.database_models import Question
 from app.tutor.pedagogy.slot_correction import (
+    _FUSED_SUFFIXES,
+    _is_slot_stop,
     derive_required_words,
     detect_slot_correction,
+    merge_required_words,
     required_words_for,
     slot_stopwords_for,
 )
@@ -208,6 +211,114 @@ def test_language_auto_detects_devanagari_glue():
     assert "भोजन" in bag
     for excluded in ["के", "से", "अपना", "हैं"]:
         assert excluded not in bag
+
+
+def test_fused_suffix_list_is_combined_and_longest_first():
+    assert _FUSED_SUFFIXES == (
+        "द्वारा",
+        "पासून",
+        "मध्ये",
+        "शिवाय",
+        "बिना",
+        "साठी",
+        "लिए",
+        "में",
+        "कडे",
+        "तक",
+        "की",
+        "का",
+        "के",
+        "को",
+        "से",
+        "पर",
+        "ने",
+        "ची",
+        "चा",
+        "चे",
+        "ला",
+        "वर",
+        "त",
+    )
+
+
+def test_is_slot_stop_exact_match_uses_module_normalization():
+    # Explicit stops sets: these cases do not depend on profile glue.
+    assert _is_slot_stop("का", {"का"})
+    assert _is_slot_stop("The", {"the"})
+    # Punctuation is stripped by the same normalize() derive applies.
+    assert _is_slot_stop("आवाजाची।", set())
+    assert not _is_slot_stop("plants", {"the"})
+
+
+def test_is_slot_stop_fused_suffixes_with_a_stem_of_at_least_four():
+    for token in [
+        "आवाजाची",
+        "कुत्र्याचे",
+        "शब्दासाठी",
+        "शब्दापासून",
+        "किताबद्वारा",
+        "किताबकी",
+        "शब्दात",
+    ]:
+        assert _is_slot_stop(token, set()), token
+
+
+def test_is_slot_stop_keeps_short_stems_and_suffix_free_words():
+    # लड़की is ल + ड + ़ + क + ी (5 codepoints); the stem लड़ before the
+    # की suffix is 3 codepoints, below the four-codepoint floor, so the
+    # word stays content even when की itself is a stop.
+    assert not _is_slot_stop("लड़की", {"की"})
+    # भारत is भ + ा + र + त (4 codepoints); the stem before त is 3.
+    assert not _is_slot_stop("भारत", set())
+    assert not _is_slot_stop("पाणी", set())
+    assert not _is_slot_stop("आवाज", set())
+    # A bare suffix has a zero-length stem: not fused, only exact glue.
+    assert not _is_slot_stop("द्वारा", set())
+
+
+def test_derive_excludes_fused_tokens_but_keeps_short_stem_words():
+    answer = "आवाजाची कुत्र्याचे लड़की पाणी भोजन"
+
+    for language in (None, "hi", "mr"):
+        bag = derive_required_words(answer, [], language)
+        assert "आवाजाची" not in bag
+        assert "कुत्र्याचे" not in bag
+        assert "लड़की" in bag
+        assert "पाणी" in bag
+        assert "भोजन" in bag
+
+
+def test_derive_excludes_plain_postpositions_and_fused_tokens():
+    bag = derive_required_words(
+        "लड़की का कुत्र्याचे पाणी की आवाजाची भोजन में खाती से है को",
+        [],
+        None,
+    )
+
+    assert bag == ["लड़की", "पाणी", "भोजन", "खाती"]
+
+
+def test_derive_drops_keypoint_phrase_made_only_of_fused_tokens():
+    bag = derive_required_words(
+        "आवाजाची कुत्र्याचे लड़की पाणी",
+        ["आवाजाची कुत्र्याचे"],
+        None,
+    )
+
+    assert bag == ["लड़की", "पाणी"]
+
+
+def test_merge_required_words_excludes_phrase_ending_in_fused_token():
+    merged = merge_required_words(
+        "लड़की पाणी आवाजाची सुनो भोजन खाती है",
+        [],
+        ["पाणी आवाजाची", "भोजन खाती"],
+        None,
+    )
+
+    assert "पाणी आवाजाची" not in merged
+    assert "आवाजाची" not in merged
+    assert "भोजन खाती" in merged
 
 
 def test_slot_stopwords_per_language_without_mutating_stopwords():

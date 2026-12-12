@@ -56,8 +56,26 @@ def test_finish_line_uses_the_profile_terminal():
 
 
 def test_every_profile_has_the_same_copy_keys():
-    expected = set(LANGUAGES["en"].copy)
+    expected = {
+        "model_chunk",
+        "needs_practice",
+        "complete",
+        "stop",
+        "try_again",
+        "next_question",
+    }
     for code, profile in LANGUAGES.items():
         assert set(profile.copy) == expected, code
         assert all(value.strip() for value in profile.copy.values()), code
     assert len({profile.prompt_field for profile in LANGUAGES.values()}) == len(LANGUAGES)
+
+
+def test_marathi_copy_uses_danda_not_period_terminal():
+    for key, value in LANGUAGES["mr"].copy.items():
+        assert not value.endswith("."), key
+
+
+def test_dangling_glue_includes_added_tokens():
+    assert {"तक", "लिए", "बिना", "द्वारा"} <= LANGUAGES["hi"].dangling_glue
+    assert {"कडे", "साठी", "शिवाय"} <= LANGUAGES["mr"].dangling_glue
+    assert {"jo", "evam", "tatha"} <= LANGUAGES["hinglish"].dangling_glue

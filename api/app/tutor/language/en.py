@@ -5,10 +5,6 @@ from __future__ import annotations
 from .profile import LanguageProfile
 
 COPY = {
-    "greet": (
-        "Hi {name}. I am {tutor}. Let's recite {chapter}. "
-        "Take your time. I will help you build the answer."
-    ),
     "model_chunk": "{model}",
     "needs_practice": "Let's keep this point for practice. Next question.",
     "complete": "That's right — you explained it fully.",

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { CLASS_LEVELS, DEFAULT_CLASS_LEVEL } from '../lib/classes';
 import { messageOf } from '../lib/errors';
 import { ANSWER_LANGUAGES, asAnswerLanguage } from '../lib/languages';
+import { browserRate } from '../lib/speech';
 
 describe('shared frontend units', () => {
   it('keeps the language list aligned with the backend registry', () => {
@@ -17,6 +18,13 @@ describe('shared frontend units', () => {
   it('returns an error message only when there is one', () => {
     expect(messageOf(new Error('Nope.'), 'Fallback.')).toBe('Nope.');
     expect(messageOf('not an error', 'Fallback.')).toBe('Fallback.');
+  });
+
+  it('gives the browser voice one rate rule per language', () => {
+    expect(browserRate('en')).toBe(1.15);
+    expect(browserRate('hinglish')).toBe(1.15);
+    expect(browserRate('hi')).toBe(1.0);
+    expect(browserRate('mr')).toBe(1.0);
   });
 
   it('has one class-level list with a valid default', () => {

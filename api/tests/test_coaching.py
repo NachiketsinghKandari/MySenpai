@@ -692,12 +692,10 @@ def test_pause_without_heard_words_gives_the_prompt_not_a_point():
 # --- authored data ---------------------------------------------------------
 
 
-def test_every_seeded_point_has_a_spoken_form_and_a_cue():
+def test_every_seeded_point_has_a_spoken_form():
     for data in QUESTIONS:
         for chunk in data["recall_chunks"]:
             assert chunk.get("spoken"), (data["id"], chunk["label"])
-            assert chunk.get("cue"), (data["id"], chunk["label"])
-            assert count_words(chunk["cue"]) <= 12, chunk["cue"]
 
 
 def test_signals_are_cheap_and_explicit():
@@ -790,9 +788,7 @@ def test_a_repeated_answer_gets_the_prompt_not_a_point():
         step=0,
         repeated="chlorophyll",
     ).text
-    chunk = data["recall_chunks"][0]
     assert line == "What is chlorophyll and why is it important?"
-    assert chunk["cue"] not in line
     assert line != q.expected_answer
 
 
@@ -831,7 +827,7 @@ def test_a_completed_recitation_succeeds_in_the_chapter_language():
         (
             next(q for q in MARATHI_QUESTIONS if q["id"] == "q-marathi-bhitra-rain"),
             "mr",
-            "बरोबर — तुम्ही पूर्ण समजावून सांगितले.",
+            "बरोबर — तुम्ही पूर्ण समजावून सांगितले।",
         ),
     )
     for data, language, expected_complete in cases:
@@ -944,7 +940,7 @@ def test_natural_list_uses_the_chapter_language_conjunction():
     assert natural_list(["sunlight", "water"], "en") == "sunlight and water"
 
 
-def test_ordinary_help_is_the_prompt_never_a_point_or_its_cue():
+def test_ordinary_help_is_the_prompt_never_a_point():
     """Across every authored question: prompt off-track, model only at the cap."""
     fields = {
         "en": "prompt",
@@ -966,8 +962,7 @@ def test_ordinary_help_is_the_prompt_never_a_point_or_its_cue():
             expected_off_track = expected_prompt
             for chunk in data["recall_chunks"]:
                 spoken = chunk.get("spoken") or ""
-                cue = chunk.get("cue") or ""
-                if not spoken or not cue:
+                if not spoken:
                     continue
                 landed = [label for label in all_labels if label != chunk["label"]]
                 if not landed:
@@ -981,7 +976,6 @@ def test_ordinary_help_is_the_prompt_never_a_point_or_its_cue():
                     language=language,
                 ).text
                 assert name == expected_off_track, (data["id"], "off-track help", name)
-                assert cue not in name, (data["id"], "name asked the cue", name)
 
                 model = decide(
                     q,
@@ -1017,8 +1011,6 @@ def test_ordinary_help_is_the_prompt_never_a_point_or_its_cue():
                     "repeat read the whole answer",
                     repeated,
                 )
-                assert cue not in repeated, (data["id"], "repeat asked the cue", repeated)
-
                 opening = decide(
                     q,
                     landed=[],
@@ -1034,7 +1026,6 @@ def test_ordinary_help_is_the_prompt_never_a_point_or_its_cue():
                     "silent opening lost the question",
                     opening,
                 )
-                assert cue not in opening, (data["id"], "opening asked the cue", opening)
 
 
 def test_hindi_and_marathi_coaching_lines_are_not_english():
@@ -1131,13 +1122,12 @@ def test_silence_alone_cannot_close_a_question():
     assert silence_may_advance(1) is True
 
 
-def test_uploaded_chapter_without_a_cue_gets_the_prompt():
-    """Uploaded chapters have no cue; ordinary help is the prompt."""
+def test_uploaded_chapter_gets_the_prompt():
+    """Uploaded chapters: ordinary help is the prompt."""
     chunk = {
         "label": "do not produce light",
         "accepts": ["do not produce light"],
         "spoken": "do not produce light",
-        "cue": "",
     }
     q = SimpleNamespace(
         id="q-upload",
@@ -1167,13 +1157,11 @@ def test_the_prompt_is_spoken_as_is_for_a_later_missing_point():
             "label": "do not produce light",
             "accepts": [],
             "spoken": "do not produce light",
-            "cue": "",
         },
         {
             "label": "no light of their own",
             "accepts": [],
             "spoken": "no light of their own",
-            "cue": "",
         },
     ]
     q = SimpleNamespace(
@@ -1201,7 +1189,6 @@ def test_every_copy_key_is_reachable():
     from app.tutor.pedagogy.coaching import copy_for
 
     expected = {
-        "greet",
         "model_chunk",
         "needs_practice",
         "complete",

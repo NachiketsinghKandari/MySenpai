@@ -8,14 +8,20 @@ from being reworded, corrected, or invented.
 from __future__ import annotations
 
 import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import select
 
 from app.content import ingestion as materials
-from app.platform.llm_client import LLMError
 from app.content.ingestion import (
+    ExtractedQuestion,
     parse_extraction,
     question_rows,
     split_source,
 )
+from app.database import SessionLocal
+from app.database_models import Question
+from app.platform.llm_client import LLMError
+from app.routers.materials import _question_out
 
 SOURCE = (
     "Q1. What is photosynthesis?\n"
@@ -47,7 +53,6 @@ def test_a_rewritten_answer_is_flagged_and_replaced_by_the_source_quote():
     question = result.questions[0]
     assert question.answer == ANSWER
     assert question.needs_review is True
-    assert question.needs_question is False
 
 
 @pytest.mark.parametrize("invented", ["", "What is bhakti?"])
@@ -245,6 +250,31 @@ def test_two_identical_prompts_merge_into_one_question():
 
     assert len(result.questions) == 1
     assert result.questions[0].key_points == ["green plants", "food", "sunlight"]
+
+
+def test_duplicate_prompts_merge_required_words():
+    item = {
+        "question": "What is photosynthesis?",
+        "answer": ANSWER,
+        "source_question": "What is photosynthesis?",
+        "source_answer": ANSWER,
+        "key_points": ["green plants", "sunlight"],
+    }
+    data = {
+        "questions": [
+            {**item, "required_words": ["green plants", "sunlight"]},
+            {**item, "required_words": ["sunlight", "carbon dioxide"]},
+        ]
+    }
+
+    result = parse_extraction(data, source=SOURCE)
+
+    assert len(result.questions) == 1
+    assert result.questions[0].required_words == [
+        "green plants",
+        "sunlight",
+        "carbon dioxide",
+    ]
 
 
 TABLE_SOURCE = (
@@ -496,6 +526,42 @@ def test_parse_extraction_ignores_malformed_comparisons(comparison):
     assert result.questions[0].comparison is None
 
 
+def test_an_unsupported_comparison_falls_back_to_recall():
+    data = {
+        "questions": [
+            {
+                "question": "What is photosynthesis?",
+                "answer": ANSWER,
+                "source_question": "What is photosynthesis?",
+                "source_answer": ANSWER,
+                "key_points": ["green plants", "sunlight", "carbon dioxide"],
+                "required_words": ["carbon dioxide"],
+                "comparison": {
+                    "left": {
+                        "label": "Plants",
+                        "points": ["make food using sunlight"],
+                    },
+                    "right": {
+                        "label": "Invented side",
+                        "points": ["quantum flux"],
+                    },
+                },
+            }
+        ]
+    }
+
+    result = parse_extraction(data, source=SOURCE)
+
+    assert len(result.questions) == 1
+    question = result.questions[0]
+    assert question.comparison is None
+    assert question.needs_review is True
+    rows = question_rows(result)
+    assert rows[0]["kind"] == "recall"
+    assert "carbon dioxide" in rows[0]["required_words"]
+    assert "sunlight" in rows[0]["required_words"]
+
+
 def test_split_source_keeps_page_blocks_intact():
     page_one = ("--- Page 1 ---\n" + "alpha " * 10).strip()
     page_two = ("--- Page 2 ---\n" + "beta " * 10).strip()
@@ -697,3 +763,81 @@ def test_a_non_list_required_words_is_ignored_not_fatal():
 
     assert result.questions[0].required_words == []
     assert "carbon dioxide" in rows[0]["required_words"]
+
+
+def _login(client: TestClient) -> dict[str, str]:
+    response = client.post(
+        "/api/auth/login",
+        json={"email": "meera@mysenpai.app", "password": "mysenpai123"},
+    )
+    assert response.status_code == 200, response.text
+    return {"Authorization": f"Bearer {response.json()['access_token']}"}
+
+
+def test_required_words_survive_extract_out_to_imported_question(client: TestClient):
+    item = ExtractedQuestion(
+        question="What is photosynthesis?",
+        answer=ANSWER,
+        key_points=["green plants", "sunlight", "carbon dioxide", "water"],
+        required_words=["carbon dioxide"],
+        source_question="What is photosynthesis?",
+        source_answer=ANSWER,
+    )
+    extracted = _question_out(item)
+
+    assert extracted.required_words == ["carbon dioxide"]
+    assert "needs_question" not in extracted.model_dump()
+
+    response = client.post(
+        "/api/materials/import",
+        headers=_login(client),
+        json={
+            "title": "Photosynthesis notes",
+            "subject_id": "sub-science-7",
+            "questions": [extracted.model_dump()],
+        },
+    )
+
+    assert response.status_code == 200, response.text
+    chapter_id = response.json()["chapter_id"]
+    with SessionLocal() as db:
+        stored = db.scalars(
+            select(Question).where(Question.chapter_id == chapter_id)
+        ).all()
+    assert len(stored) == 1
+    assert "carbon dioxide" in (stored[0].required_words or [])
+
+
+@pytest.mark.parametrize(
+    "comparison",
+    [
+        {
+            "left": {"label": "", "points": ["stays the same"]},
+            "right": {"label": "Variable", "points": ["changes"]},
+        },
+        {
+            "left": {"label": "Control", "points": ["stays the same"]},
+            "right": {"label": "Variable", "points": []},
+        },
+    ],
+)
+def test_import_rejects_an_incomplete_comparison(client: TestClient, comparison):
+    response = client.post(
+        "/api/materials/import",
+        headers=_login(client),
+        json={
+            "title": "Control notes",
+            "subject_id": "sub-science-7",
+            "questions": [
+                {
+                    "question": "Distinguish between a control and a variable.",
+                    "answer": "Control: stays the same. Variable: changes.",
+                    "key_points": ["stays the same", "changes"],
+                    "comparison": comparison,
+                }
+            ],
+        },
+    )
+
+    assert response.status_code == 400, response.text
+    assert "Question 1" in response.json()["detail"]

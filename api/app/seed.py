@@ -26,7 +26,7 @@ from .tutor.pedagogy.slot_correction import derive_required_words
 
 DEMO_PASSWORD = "mysenpai123"
 
-# Bump this when the authored prompt, answer, points or cues change. The
+# Bump this when the authored prompt, answer or points change. The
 # content sync updates seed-owned rows below this revision; teacher edits and
 # uploaded chapters are never touched.
 QUESTION_CONTENT_VERSION = 6
@@ -36,10 +36,9 @@ def _chunks(*items: tuple) -> list[dict]:
     """Build recall chunks.
 
     Each item is `(label, accepts)`, optionally
-    `(label, accepts, spoken, cue, implied_by)`. `spoken` is the short noun
-    phrase used in Senpai's sentences ("water"), `cue` is the one question that
-    prompts the child towards that point, and `implied_by` lists points that
-    already cover it ("gas exchange" is covered by both gas directions).
+    `(label, accepts, spoken, implied_by)`. `spoken` is the short noun
+    phrase used in Senpai's sentences ("water"), and `implied_by` lists points
+    that already cover it ("gas exchange" is covered by both gas directions).
     """
     chunks: list[dict] = []
     for item in items:
@@ -47,9 +46,7 @@ def _chunks(*items: tuple) -> list[dict]:
         if len(item) > 2 and item[2]:
             chunk["spoken"] = item[2]
         if len(item) > 3 and item[3]:
-            chunk["cue"] = item[3]
-        if len(item) > 4 and item[4]:
-            chunk["implied_by"] = list(item[4])
+            chunk["implied_by"] = list(item[3])
         chunks.append(chunk)
     return chunks
 
@@ -71,37 +68,31 @@ QUESTIONS: list[dict] = [
                 "plants make their own food",
                 ["plants make food", "make their own food", "khaana banate", "food banate"],
                 "make their own food",
-                "What do plants make for themselves?",
             ),
             (
                 "uses sunlight",
                 ["sunlight", "sun light", "suraj ki roshni", "dhoop", "roshni"],
                 "sunlight",
-                "What do plants catch from the sun?",
             ),
             (
                 "takes in carbon dioxide",
                 ["carbon dioxide", "co2", "carbon di oxide", "carbon dioxide gas"],
                 "carbon dioxide",
-                "Which gas goes into the leaf?",
             ),
             (
                 "takes in water",
                 ["water", "paani", "jal"],
                 "water",
-                "What comes up from the roots?",
             ),
             (
                 "makes glucose or food",
                 ["glucose", "food", "khaana", "starch", "sugar"],
                 "glucose",
-                "What sugar do the leaves make?",
             ),
             (
                 "releases oxygen",
                 ["oxygen", "o2", "oxygen gas"],
                 "oxygen",
-                "Which gas comes out of the leaf?",
             ),
         ),
         "key_points": [
@@ -140,25 +131,21 @@ QUESTIONS: list[dict] = [
                 "green pigment",
                 ["green pigment", "green colour", "green color", "hara rang", "hari rangat"],
                 "the green pigment",
-                "What colour is it inside the leaf?",
             ),
             (
                 "found in chloroplasts",
                 ["chloroplast", "chloroplasts", "patte ke andar"],
                 "chloroplasts",
-                "Where inside the leaf does it sit?",
             ),
             (
                 "traps sunlight",
                 ["traps sunlight", "absorbs sunlight", "catch sunlight", "suraj ki roshni pakadta"],
                 "sunlight",
-                "What does the green colour catch?",
             ),
             (
                 "helps make food",
                 ["make food", "food banane", "photosynthesis"],
                 "food",
-                "What does that trapped light make?",
             ),
         ),
         "key_points": ["green pigment", "chloroplasts", "traps sunlight", "food-making"],
@@ -190,32 +177,27 @@ QUESTIONS: list[dict] = [
                 "tiny pores on leaves",
                 ["tiny pores", "pores", "chhote chhed", "stoma", "stomata"],
                 "tiny pores",
-                "What are the small openings on the leaf?",
             ),
             (
                 "gas exchange",
                 ["gas exchange", "gases exchange", "gas"],
                 "gas exchange",
-                "What passes in and out of them?",
                 ["carbon dioxide in", "oxygen out"],
             ),
             (
                 "carbon dioxide in",
                 ["carbon dioxide in", "co2 in", "carbon dioxide enters"],
                 "carbon dioxide goes in",
-                "Which gas goes in?",
             ),
             (
                 "oxygen out",
                 ["oxygen out", "oxygen leaves", "oxygen release"],
                 "oxygen goes out",
-                "Which gas goes out?",
             ),
             (
                 "releases water vapour",
                 ["water vapour", "water vapor", "transpiration"],
                 "water vapour",
-                "What else leaves the leaf as vapour?",
             ),
         ),
         "key_points": ["tiny pores", "gas exchange", "carbon dioxide in", "oxygen out", "water vapour"],
@@ -247,25 +229,21 @@ QUESTIONS: list[dict] = [
                 "leaves make food",
                 ["leaves make food", "patte khaana banate", "food is made in leaves"],
                 "leaves make food",
-                "Where does the plant make its food?",
             ),
             (
                 "uses sunlight, carbon dioxide and water",
                 ["sunlight", "carbon dioxide", "water"],
                 "sunlight, carbon dioxide and water",
-                "What three things go into the leaf?",
             ),
             (
                 "food goes to stems and roots",
                 ["stems", "roots", "other parts", "tana", "jadein"],
                 "the food is sent to stems, roots and other parts",
-                "Where does the food travel next?",
             ),
             (
                 "some food is stored",
                 ["stored", "store", "saved", "bhandar"],
                 "some is stored",
-                "What happens to food the leaf does not use?",
             ),
         ),
         "key_points": ["food-making", "sunlight + CO2 + water", "distribution", "storage"],
@@ -296,31 +274,26 @@ QUESTIONS: list[dict] = [
                 "trap insects",
                 ["trap insects", "catch insects", "keede pakadte", "keede phansate"],
                 "plants trap insects",
-                "What do these plants catch?",
             ),
             (
                 "digest them",
                 ["digest", "digest them", "pachate"],
                 "digest them",
-                "What do they do after catching?",
             ),
             (
                 "absorb nitrogen",
                 ["nitrogen", "absorb nitrogen", "nitrogen lete"],
                 "nitrogen",
-                "Which nutrient do the insects give?",
             ),
             (
                 "still make food by photosynthesis",
                 ["make their own food", "photosynthesis", "khaana banate"],
                 "make their own food",
-                "Do they still make food on their own?",
             ),
             (
                 "example pitcher plant or Venus flytrap",
                 ["pitcher plant", "venus flytrap", "ghatpatra"],
                 "examples are the pitcher plant and Venus flytrap",
-                "Name one such plant.",
             ),
         ),
         "key_points": ["trap insects", "digest", "nitrogen", "still photosynthesise", "example"],
@@ -352,25 +325,21 @@ QUESTIONS: list[dict] = [
                 "two organisms live together",
                 ["two organisms", "live together", "saath rehte", "ek saath"],
                 "two organisms live together",
-                "What are the two partners doing?",
             ),
             (
                 "both benefit",
                 ["both benefit", "both get benefit", "dono ko fayda", "help each other"],
                 "both benefit",
-                "Do both partners gain?",
             ),
             (
                 "example lichen",
                 ["lichen", "algae and fungus"],
                 "examples are lichen",
-                "Name one pair that lives this way.",
             ),
             (
                 "example Rhizobium in legume roots",
                 ["rhizobium", "legume", "pulses", "dal"],
                 "Rhizobium bacteria in legume roots",
-                "Which bacterium lives in dal roots?",
             ),
         ),
         "key_points": ["two organisms", "both benefit", "lichen or Rhizobium example"],
@@ -406,13 +375,11 @@ HINDI_QUESTIONS: list[dict] = [
                 "हामिद",
                 ["हामिद", "हामिद है", "haamid"],
                 "हामिद",
-                "कहानी का बच्चा कौन है?",
             ),
             (
                 "दादी अमीना",
                 ["दादी अमीना", "अमीना", "दादी"],
                 "दादी अमीना",
-                "हामिद के साथ कौन रहती है?",
             ),
         ),
         "key_points": ["हामिद", "दादी अमीना", "मुख्य पात्र"],
@@ -434,13 +401,11 @@ HINDI_QUESTIONS: list[dict] = [
                 "चिमटा खरीदा",
                 ["चिमटा", "चिमटा खरीदा", "chimta"],
                 "चिमटा",
-                "हामिद ने क्या खरीदा?",
             ),
             (
                 "दादी के हाथ जलते थे",
                 ["दादी के हाथ जलते", "हाथ जल जाते", "रोटी बनाते समय हाथ"],
                 "रोटी बनाते समय जल जाते थे",
-                "चिमटा क्यों खरीदा?",
             ),
         ),
         "key_points": ["चिमटा", "दादी के लिए", "हाथ जलना"],
@@ -468,13 +433,11 @@ HINDI_QUESTIONS: list[dict] = [
                 "खिलौने",
                 ["खिलौने", "खिलौना", "khilone"],
                 "खिलौने",
-                "साथी क्या खरीदते हैं?",
             ),
             (
                 "मिठाई",
                 ["मिठाई", "मिठाइयाँ", "mithai"],
                 "मिठाई",
-                "साथी और क्या खरीदते हैं?",
             ),
         ),
         "key_points": ["खिलौने", "मिठाई", "मेला"],
@@ -502,13 +465,11 @@ HINDI_QUESTIONS: list[dict] = [
                     "अपनों का ख्याल",
                 ],
                 "बड़ों का ख्याल",
-                "हामिद किसका ख्याल रखता है?",
             ),
             (
                 "अपनों के लिए त्याग",
                 ["त्याग", "कुर्बानी", "अपने लिए कुछ नहीं"],
                 "अपनों के लिए त्याग",
-                "हामिद क्या करता है?",
             ),
         ),
         "key_points": ["बड़ों का ख्याल", "त्याग", "अपनों के लिए प्यार"],
@@ -533,7 +494,6 @@ MARATHI_QUESTIONS: list[dict] = [
                 "कुत्र्याचे नाव भुलू",
                 ["भुलू", "भूलू", "भुल", "नाव भुलू", "नाव भूलू", "bhulu"],
                 "भुलू",
-                "कुत्र्याला काय म्हणतात?",
             ),
         ),
         "key_points": ["भुलू", "कुत्र्याचे नाव"],
@@ -553,13 +513,11 @@ MARATHI_QUESTIONS: list[dict] = [
                 "मोठ्या आवाजाची भीती",
                 ["मोठ्या आवाजाची", "आवाजाची भीती", "मोठा आवाज"],
                 "मोठ्या आवाजाची",
-                "कोणत्या आवाजाची भीती?",
             ),
             (
                 "वादळाची भीती",
                 ["वादळ", "वादळाची भीती", "पाऊस"],
                 "वादळ",
-                "हवामान कसे होते?",
             ),
         ),
         "key_points": ["मोठा आवाज", "वादळ", "भीती"],
@@ -581,13 +539,11 @@ MARATHI_QUESTIONS: list[dict] = [
                 "ओढ्याकडे धावला",
                 ["ओढ्याकडे", "धावला", "पाण्याकडे गेला"],
                 "ओढ्याकडे धावला",
-                "भुलू कुठे गेला?",
             ),
             (
                 "मुलांना वाचवले",
                 ["मुलांना वाचवले", "मुलांना बाहेर काढले", "लहान मुलांना"],
                 "मुलांना सुरक्षित बाहेर काढले",
-                "भुलूने कुणाला मदत केली?",
             ),
         ),
         "key_points": ["ओढा", "पूर", "मुलांना वाचवणे"],
@@ -615,13 +571,11 @@ MARATHI_QUESTIONS: list[dict] = [
                 "भीती असली तरी धाडस",
                 ["भीती असली तरी", "धाडस", "हिंमत"],
                 "योग्य वेळी धाडस दाखवावे",
-                "भीती असताना काय करावे?",
             ),
             (
                 "दुसऱ्यांना मदत",
                 ["दुसऱ्यांना मदत", "मदत करावी", "मदत"],
                 "दुसऱ्यांना मदत",
-                "कुणाला मदत करावी?",
             ),
         ),
         "key_points": ["धाडस", "मदत", "भीतीवर मात"],

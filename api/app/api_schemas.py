@@ -165,9 +165,9 @@ class ExtractedQuestionOut(BaseModel):
     question: str = ""
     answer: str
     key_points: list[str] = Field(default_factory=list, max_length=8)
+    required_words: list[str] = Field(default_factory=list, max_length=15)
     source_question: str = ""
     source_answer: str = ""
-    needs_question: bool = False
     needs_review: bool = False
     comparison: ComparisonOut | None = None
 

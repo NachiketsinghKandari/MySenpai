@@ -386,12 +386,11 @@ export interface ApiExtractedQuestion {
   question: string;
   answer: string;
   key_points: string[];
+  required_words?: string[];
   /** The question as printed on the page. Empty when the page has none. */
   source_question?: string;
   /** The answer as printed on the page. */
   source_answer?: string;
-  /** True when the extraction could not find a printed question. */
-  needs_question?: boolean;
   /** True when the extraction is unsure of the wording. */
   needs_review?: boolean;
   comparison?: ApiComparison | null;
