@@ -1,4 +1,4 @@
-"""Fill missing derived fields (prompt variants, chunk accepts) by LLM.
+"""Fill missing derived fields (variants, accepts, traps, implied_by) by LLM.
 
     python scripts/enrich_questions.py             # dry run (default)
     python scripts/enrich_questions.py --apply     # write admitted fields
@@ -6,8 +6,9 @@
     python scripts/enrich_questions.py --chapter-id chp-... --apply
 
 By default only questions missing at least one storable variant for a
-language other than their chapter language are targeted. ``--all`` targets
-every question. Canonical prompt, answer and key points are never changed.
+language other than their chapter language, or recall questions with no
+traps yet, are targeted. ``--all`` targets every question. Canonical
+prompt, answer and key points are never changed.
 """
 
 from __future__ import annotations
@@ -53,6 +54,9 @@ def _needs_enrichment(row: Question, language: str | None, *, all_rows: bool) ->
         value = getattr(row, VARIANT_FIELD[code], None)
         if not value or not str(value).strip():
             return True
+    # Recall questions without traps can still gain traps/implied_by.
+    if getattr(row, "kind", None) != "compare" and not getattr(row, "traps", None):
+        return True
     return False
 
 
@@ -128,7 +132,7 @@ async def run_enrichment(
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Fill missing prompt variants and chunk accepts via the LLM."
+        description="Fill missing derived fields via the LLM."
     )
     parser.add_argument(
         "--apply",

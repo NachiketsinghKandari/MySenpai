@@ -338,7 +338,8 @@ def _merge_chunks(
             accepts = _clean_accepts(
                 list(matched.get("accepts") or []) + list(chunk.get("accepts") or [])
             )
-            implied_sources.append(matched.get("implied_by") or [])
+            # implied_by unions old and base; the pass below filters/dedups.
+            implied_sources.append(list(matched.get("implied_by") or []) + list(chunk.get("implied_by") or []))
         else:
             spoken = _spoken_of(chunk)
             accepts = _clean_accepts(chunk.get("accepts") or [])

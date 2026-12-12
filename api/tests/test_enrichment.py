@@ -18,10 +18,14 @@ from app.content.enrichment import (
     enrich_question,
     enrichment_system_for,
     validate_accepts,
+    validate_implied_by,
+    validate_traps,
     validate_variants,
 )
+from app.content.ingestion import _normalize_source, _source_contains
 from app.database import Base, SessionLocal
 from app.database_models import Chapter, Question
+from app.tutor.pedagogy.grading import find_trap
 from app.tutor.pedagogy.slot_correction import merge_required_words
 from factories import settings as make_settings
 
@@ -174,7 +178,11 @@ def test_system_off_is_core_and_on_appends_fragment_and_overlay():
     assert "never translate it into English or Marathi" in system
     assert "style only; the verbatim rules above win" in system
     assert "accepts_by_chunk" in system
-    assert enrichment._ENRICH_TRAPS_SECTION == ""
+    # E2: the traps section is non-empty but only appended for full calls.
+    assert enrichment._ENRICH_TRAPS_SECTION
+    full_system = enrichment_system_for("hi", "SCI", enabled=True, full=True)
+    assert "implied_by_by_chunk" in full_system
+    assert "implied_by_by_chunk" not in system
 
 
 # --- Variant validators --------------------------------------------------------
@@ -381,6 +389,209 @@ def test_accept_duplicate_chunk_labels_and_malformed_items():
     assert validate_accepts(None, chunks=_chunks(), chapter_language="en") == ({}, 0)
 
 
+# --- Trap validators -----------------------------------------------------------
+
+_EN_CORRECTION = "Plants use sunlight and water to make food in leaves."
+HI_ANSWER = "पौधे सूर्य के प्रकाश का उपयोग करके पत्तियों में भोजन बनाते हैं।"
+HI_CHUNKS = [
+    {"label": "सूर्य के प्रकाश का उपयोग", "spoken": "सूर्य का प्रकाश", "accepts": ["सूर्य का प्रकाश"]},
+    {"label": "पत्तियों में भोजन बनाना", "spoken": "भोजन", "accepts": ["भोजन"]},
+]
+HI_KEY_POINTS = ["सूर्य का प्रकाश", "भोजन"]
+
+
+def _en_trap(**overrides):
+    trap = {
+        "wrong_claim": "Plants eat soil every day",
+        "accepts": ["plants eat soil"],
+        "correction": _EN_CORRECTION,
+    }
+    trap.update(overrides)
+    return trap
+
+
+def _validate_en_traps(traps):
+    return validate_traps(
+        traps, answer=ANSWER, chunks=_chunks(), key_points=KEY_POINTS,
+        chapter_language="en",
+    )
+
+
+def _hi_trap(**overrides):
+    trap = {
+        "wrong_claim": "पौधे मिट्टी से भोजन खाते हैं",
+        "accepts": ["मिट्टी से भोजन"],
+        "correction": HI_ANSWER,
+    }
+    trap.update(overrides)
+    return trap
+
+
+def _validate_hi_traps(traps):
+    return validate_traps(
+        traps, answer=HI_ANSWER, chunks=HI_CHUNKS, key_points=HI_KEY_POINTS,
+        chapter_language="hi",
+    )
+
+
+def test_trap_supported_wrong_claim_is_rejected():
+    admitted, rejected = _validate_en_traps(
+        [_en_trap(wrong_claim="Plants use sunlight and water to make food in leaves.")]
+    )
+    assert admitted == [] and rejected == 1
+    assert _validate_en_traps(None) == ([], 0)
+
+
+def test_trap_supported_accept_is_dropped_but_trap_admitted():
+    admitted, rejected = _validate_en_traps(
+        [_en_trap(accepts=["sunlight", "plants eat soil"])]
+    )
+    assert rejected == 1
+    assert len(admitted) == 1
+    assert admitted[0]["accepts"] == ["plants eat soil"]
+
+
+def test_trap_unanchored_correction_is_rejected():
+    admitted, rejected = _validate_en_traps(
+        [_en_trap(correction="Green things swallow dirt underground daily")]
+    )
+    assert admitted == [] and rejected == 1
+
+
+def test_trap_script_rules_by_chapter_language():
+    admitted, rejected = _validate_hi_traps(
+        [_hi_trap(correction="Paudhe suraj ki roshni se patton mein khana banate hain")]
+    )
+    assert admitted == [] and rejected == 1
+    admitted, rejected = _validate_hi_traps(
+        [_hi_trap(wrong_claim="Paudhe mitti khaate hain roz")]
+    )
+    assert admitted == [] and rejected == 1
+    devanagari = "पौधे सूर्य के प्रकाश से भोजन बनाते हैं पत्तियों में"
+    admitted, rejected = _validate_en_traps([_en_trap(correction=devanagari)])
+    assert admitted == [] and rejected == 1
+    admitted, rejected = validate_traps(
+        [_en_trap(correction=devanagari)], answer=ANSWER, chunks=_chunks(),
+        key_points=KEY_POINTS, chapter_language="hinglish",
+    )
+    assert admitted == [] and rejected == 1
+
+
+def test_trap_hi_devanagari_anchored_is_admitted():
+    admitted, rejected = _validate_hi_traps([_hi_trap()])
+    assert rejected == 0
+    assert len(admitted) == 1
+    assert set(admitted[0]) == {"wrong_claim", "accepts", "correction"}
+    assert "सूर्य के प्रकाश का उपयोग" in admitted[0]["correction"]
+
+
+def test_trap_accepts_cap_dedup_and_word_limit():
+    admitted, rejected = _validate_en_traps(
+        [_en_trap(accepts=["eat soil", "soil food", "dirt eating", "ground food", "earth meal"])]
+    )
+    assert admitted[0]["accepts"] == ["eat soil", "soil food", "dirt eating", "ground food"]
+    assert rejected == 1
+    admitted, rejected = _validate_en_traps(
+        [_en_trap(accepts=["plants eat soil every single day now daily", "eat soil"])]
+    )
+    assert admitted[0]["accepts"] == ["eat soil"] and rejected == 1
+    admitted, rejected = _validate_en_traps(
+        [_en_trap(accepts=["Plants eat soil every day", "eat soil", "eat soil"])]
+    )
+    assert admitted[0]["accepts"] == ["eat soil"] and rejected == 2
+
+
+def test_trap_duplicate_wrong_claim_and_max_two_traps():
+    admitted, rejected = _validate_en_traps([_en_trap(), _en_trap()])
+    assert len(admitted) == 1 and rejected == 1
+    admitted, rejected = _validate_en_traps(
+        [
+            _en_trap(),
+            _en_trap(wrong_claim="Plants drink muddy water daily", accepts=[]),
+            _en_trap(wrong_claim="Leaves breathe dust all day long", accepts=[]),
+        ]
+    )
+    assert len(admitted) == 2 and rejected == 1
+
+
+def test_admitted_hi_trap_is_unsupported_and_findable_offline():
+    admitted, rejected = _validate_hi_traps([_hi_trap()])
+    assert rejected == 0 and len(admitted) == 1
+    trap = admitted[0]
+    assert not _source_contains(trap["wrong_claim"], _normalize_source(HI_ANSWER))
+    assert find_trap(admitted, trap["wrong_claim"]) is not None
+    assert enrichment._script_ok(trap["correction"], "hi")
+    assert any("\u0900" <= char <= "\u097f" for char in trap["correction"])
+
+
+# --- Implied-by validators -----------------------------------------------------
+
+def _point_chunks(labels, implied=None):
+    implied = implied or {}
+    return [
+        {
+            "label": label,
+            "spoken": label,
+            "accepts": [label],
+            **({"implied_by": implied[label]} if label in implied else {}),
+        }
+        for label in labels
+    ]
+
+
+def test_implied_self_unknown_and_duplicate_targets_are_rejected():
+    chunks = _point_chunks(["alpha point", "beta point"])
+    assert validate_implied_by(
+        [{"label": "alpha point", "implied_by": ["alpha point"]}], chunks=chunks
+    ) == ({}, 1)
+    assert validate_implied_by(
+        [{"label": "alpha point", "implied_by": ["nope point"]}], chunks=chunks
+    ) == ({}, 1)
+    merged, rejected = validate_implied_by(
+        [{"label": "alpha point", "implied_by": ["beta point", "beta point"]}],
+        chunks=chunks,
+    )
+    assert merged == {"alpha point": ["beta point"]} and rejected == 1
+
+
+def test_implied_cap_keeps_existing_plus_one_new_target():
+    labels = ["alpha point", "beta point", "gamma point", "delta point", "epsilon point", "zeta point"]
+    chunks = _point_chunks(labels, {"alpha point": ["beta point", "gamma point"]})
+    merged, rejected = validate_implied_by(
+        [{"label": "alpha point", "implied_by": ["delta point", "epsilon point", "zeta point"]}],
+        chunks=chunks,
+    )
+    assert merged == {"alpha point": ["beta point", "gamma point", "delta point"]}
+    assert rejected == 2
+
+
+def test_implied_cycle_is_rejected_atomically():
+    chunks = _point_chunks(
+        ["alpha point", "beta point"], {"alpha point": ["beta point"]}
+    )
+    merged, rejected = validate_implied_by(
+        [{"label": "beta point", "implied_by": ["alpha point"]}], chunks=chunks
+    )
+    assert merged == {} and rejected == 1
+    assert chunks[0]["implied_by"] == ["beta point"]
+
+
+def test_implied_chain_without_a_cycle_is_admitted():
+    chunks = _point_chunks(["alpha point", "beta point", "gamma point"])
+    merged, rejected = validate_implied_by(
+        [
+            {"label": "alpha point", "implied_by": ["beta point"]},
+            {"label": "beta point", "implied_by": ["gamma point"]},
+        ],
+        chunks=chunks,
+    )
+    assert merged == {
+        "alpha point": ["beta point"],
+        "beta point": ["gamma point"],
+    }
+    assert rejected == 0
+
+
 # --- Service -------------------------------------------------------------------
 
 
@@ -406,7 +617,8 @@ async def test_service_happy_path_only_fills_derived_fields(monkeypatch):
 
     assert outcome.skipped is None
     assert outcome.admitted == {"variants": 3, "accepts": 1, "traps": 0, "implied_by": 0}
-    assert outcome.rejected == {"variants": 0, "accepts": 0, "traps": 0, "implied_by": 0}
+    # The row already has traps, so the proposed trap is ignored and counted.
+    assert outcome.rejected == {"variants": 0, "accepts": 0, "traps": 1, "implied_by": 0}
     after = _row(question_id)
     assert after["prompt_hi"] == HI_VARIANT
     assert after["prompt_hinglish"] == HINGLISH_VARIANT
@@ -478,6 +690,119 @@ async def test_service_compare_question_gets_variants_and_accepts(monkeypatch):
     second = after["recall_chunks"][1]
     assert second["side"] == "right" and second["pair"] == 1
     assert "makes new products goods" in second["accepts"]
+
+
+async def test_service_recall_gains_traps_and_implied_by(monkeypatch):
+    chapter_id, question_id = _make_row()
+    before = _row(question_id)
+
+    def reply(system, user):
+        return {
+            "variants": {"hi": HI_VARIANT, "hinglish": HINGLISH_VARIANT, "mr": MR_VARIANT},
+            "accepts_by_chunk": [{"label": "uses sunlight", "accepts": ["sunlight rays"]}],
+            "traps": [_en_trap()],
+            "implied_by_by_chunk": [
+                {"label": "makes food", "implied_by": ["uses sunlight"]}
+            ],
+            "follow_up": "A follow-up enrichment must ignore.",
+        }
+
+    calls = _install_fake(monkeypatch, reply)
+    outcome = await _run(question_id, chapter_id, _ready_settings())
+
+    assert outcome.admitted == {"variants": 3, "accepts": 1, "traps": 1, "implied_by": 1}
+    assert outcome.rejected == {"variants": 0, "accepts": 0, "traps": 0, "implied_by": 0}
+    assert calls[0]["kwargs"]["max_tokens"] == 3000
+    after = _row(question_id)
+    assert after["prompt"] == before["prompt"]
+    assert after["expected_answer"] == before["expected_answer"]
+    assert after["key_points"] == before["key_points"]
+    assert after["prompt_hi"] == HI_VARIANT
+    assert after["recall_chunks"][0]["accepts"] == ["sunlight", "sunlight rays"]
+    assert after["recall_chunks"][1]["implied_by"] == ["uses sunlight"]
+    assert len(after["traps"]) == 1
+    assert set(after["traps"][0]) == {"wrong_claim", "accepts", "correction"}
+    assert after["traps"][0]["wrong_claim"] == "Plants eat soil every day"
+    assert after["follow_up"] == before["follow_up"]
+
+
+async def test_service_existing_traps_are_preserved_when_proposal_ignored(monkeypatch):
+    existing = [
+        {
+            "wrong_claim": "Plants get their food from the soil.",
+            "accepts": ["food from soil"],
+            "correction": "Plants make food in their leaves.",
+        }
+    ]
+    chapter_id, question_id = _make_row(traps=existing)
+
+    def reply(system, user):
+        return {
+            "variants": {"hi": HI_VARIANT},
+            "accepts_by_chunk": [],
+            "traps": [_en_trap(wrong_claim="Plants soak food through roots daily")],
+        }
+
+    _install_fake(monkeypatch, reply)
+    outcome = await _run(question_id, chapter_id, _ready_settings())
+
+    assert outcome.admitted["traps"] == 0 and outcome.rejected["traps"] == 1
+    after = _row(question_id)
+    assert after["prompt_hi"] == HI_VARIANT
+    assert after["traps"] == existing
+
+
+async def test_service_compare_ignores_traps_and_implied_by(monkeypatch):
+    chunks = [
+        {
+            "label": "Primary industry: obtains natural products",
+            "spoken": "obtains natural products",
+            "accepts": ["obtains natural products"],
+            "group": "Primary industry",
+            "side": "left",
+            "pair": 1,
+        },
+        {
+            "label": "Secondary industry: makes new products",
+            "spoken": "makes new products",
+            "accepts": ["makes new products"],
+            "group": "Secondary industry",
+            "side": "right",
+            "pair": 1,
+        },
+    ]
+    chapter_id, question_id = _make_row(
+        prompt="Distinguish between primary industry and secondary industry.",
+        answer="Primary industry: obtains natural products. Secondary industry: makes new products.",
+        chunks=chunks,
+        required_words=None,
+        kind="compare",
+    )
+    before = _row(question_id)
+
+    def reply(system, user):
+        return {
+            "variants": {"hinglish": "Primary aur secondary industry mein antar batao."},
+            "accepts_by_chunk": [],
+            "traps": [_en_trap()],
+            "implied_by_by_chunk": [
+                {
+                    "label": "Primary industry: obtains natural products",
+                    "implied_by": ["Secondary industry: makes new products"],
+                }
+            ],
+        }
+
+    calls = _install_fake(monkeypatch, reply)
+    outcome = await _run(question_id, chapter_id, _ready_settings())
+
+    assert outcome.admitted["traps"] == 0 and outcome.admitted["implied_by"] == 0
+    assert outcome.rejected["traps"] == 1 and outcome.rejected["implied_by"] == 1
+    assert calls[0]["kwargs"]["max_tokens"] == 2000
+    after = _row(question_id)
+    assert after["prompt_hinglish"] == "Primary aur secondary industry mein antar batao."
+    assert after["traps"] == []
+    assert after["recall_chunks"] == before["recall_chunks"]
 
 
 async def test_service_non_dict_reply_leaves_the_row_untouched(monkeypatch):
@@ -644,7 +969,10 @@ def tmp_factory(tmp_path):
     engine.dispose()
 
 
-def _tmp_row(factory, chapter_id, question_id, prompt, *, complete=False):
+_EXISTING_TRAP = {"wrong_claim": "Plants eat soil every day", "accepts": ["plants eat soil"], "correction": _EN_CORRECTION}
+
+
+def _tmp_row(factory, chapter_id, question_id, prompt, *, complete=False, kind="recall", traps=None):
     with factory() as db:
         if db.get(Chapter, chapter_id) is None:
             db.add(
@@ -665,7 +993,7 @@ def _tmp_row(factory, chapter_id, question_id, prompt, *, complete=False):
                 id=question_id,
                 chapter_id=chapter_id,
                 number=1,
-                kind="recall",
+                kind=kind,
                 prompt=prompt,
                 prompt_hi=HI_VARIANT if complete else None,
                 prompt_hinglish=HINGLISH_VARIANT if complete else None,
@@ -674,7 +1002,7 @@ def _tmp_row(factory, chapter_id, question_id, prompt, *, complete=False):
                 recall_chunks=_chunks(),
                 key_points=list(KEY_POINTS),
                 required_words=[],
-                traps=[],
+                traps=traps if traps is not None else ([_EXISTING_TRAP] if complete else []),
             )
         )
         db.commit()
@@ -712,6 +1040,22 @@ async def test_cli_dry_run_counts_only_missing_and_never_calls(tmp_factory, monk
     assert everything["est_inr"] == pytest.approx(2 * settings.llm_inr_per_call)
     with tmp_factory() as db:
         assert db.get(Question, "q-cli-1").prompt_hi is None
+
+
+async def test_cli_targets_trapless_recall_not_compare(tmp_factory, monkeypatch):
+    _tmp_row(tmp_factory, "chp-cli-sel-1", "q-cli-sel-1", PROMPT, complete=True, traps=[])
+    _tmp_row(tmp_factory, "chp-cli-sel-2", "q-cli-sel-2", "Compare two things.", complete=True, kind="compare", traps=[])
+    _tmp_row(tmp_factory, "chp-cli-sel-3", "q-cli-sel-3", "What do roots absorb?", complete=True)
+    settings = _ready_settings()
+
+    summary = await cli.run_enrichment(
+        apply=False, session_factory=tmp_factory, settings=settings
+    )
+    assert summary["targets"] == 1
+    everything = await cli.run_enrichment(
+        apply=False, all_rows=True, session_factory=tmp_factory, settings=settings
+    )
+    assert everything["targets"] == 3
 
 
 async def test_cli_apply_writes_admitted_variants(tmp_factory, monkeypatch):

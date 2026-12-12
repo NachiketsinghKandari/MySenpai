@@ -250,6 +250,62 @@ def test_authored_chunks_derive_key_points_and_filter_dead_implied_by():
             _apply(db, question, key_points=None, recall_chunks=[])
 
 
+def test_matched_chunk_implied_by_unions_base_and_old():
+    with SessionLocal() as db:
+        chapter = Chapter(
+            id="chp-funnel-implied",
+            subject_id="sub-science-7",
+            class_level="Class 7",
+            title="Implied union chapter",
+            summary="",
+            language="en",
+            sort_order=98,
+        )
+        question = Question(
+            id="q-funnel-implied",
+            chapter_id=chapter.id,
+            number=1,
+            kind="recall",
+            prompt="What do plants do?",
+            expected_answer="Alpha beta gamma points.",
+            recall_chunks=[],
+            key_points=[],
+            traps=[],
+        )
+        db.add(chapter)
+        db.add(question)
+        db.commit()
+
+        def authored(alpha_implied):
+            return [
+                {
+                    "label": "alpha point",
+                    "accepts": ["alpha"],
+                    "spoken": "alpha spoken",
+                    "implied_by": alpha_implied,
+                },
+                {"label": "beta point", "accepts": ["beta"], "spoken": "beta spoken"},
+                {"label": "gamma point", "accepts": ["gamma"], "spoken": "gamma spoken"},
+            ]
+
+        _apply(db, question, key_points=None, recall_chunks=authored(["beta point"]))
+        assert _chunk(question, "alpha point")["implied_by"] == ["beta point"]
+
+        _apply(
+            db,
+            question,
+            key_points=None,
+            recall_chunks=authored(["gamma point", "dead label", "alpha point"]),
+        )
+        # Existing-first union; dead targets and self are filtered by the funnel.
+        assert _chunk(question, "alpha point")["implied_by"] == [
+            "beta point",
+            "gamma point",
+        ]
+        assert "implied_by" not in _chunk(question, "beta point")
+        assert "implied_by" not in _chunk(question, "gamma point")
+
+
 def test_zero_and_duplicate_points_are_rejected():
     with SessionLocal() as db:
         question = db.get(Question, "q-photosynthesis")

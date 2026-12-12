@@ -1,10 +1,11 @@
 """Additive derived-field enrichment for one stored question.
 
-Enrichment proposes prompt variants and chunk accepts only. It never
-proposes a new prompt, answer, key points or follow-up: the canonical
-content is passed through the question-write funnel unchanged, with the
-stored required-word bag riding along as extras, so authored traps and
-accepts survive and only the missing derived fields are filled.
+Enrichment proposes prompt variants, chunk accepts, and (recall only)
+traps plus chunk implied_by edges. It never proposes a new prompt,
+answer, key points or follow-up: the canonical content is passed through
+the question-write funnel unchanged, with the stored required-word bag
+riding along as extras, so authored traps and accepts survive and only
+the missing derived fields are filled.
 """
 
 from __future__ import annotations
@@ -17,6 +18,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 from typing import Any
 
+from app.content.ingestion import _normalize_source, _source_contains
 from app.content.language_detect import VARIANT_FIELD
 from app.content.question_write import apply_question_content
 from app.content.subject_prompts import subject_overlay
@@ -30,6 +32,9 @@ logger = logging.getLogger(__name__)
 
 _STORABLE_VARIANTS = ("hi", "hinglish", "mr")
 _MAX_ACCEPTS_PER_CHUNK = 6
+_MAX_TRAPS = 2
+_MAX_TRAP_ACCEPTS = 4
+_MAX_IMPLIED_BY = 3
 _DEVANAGARI_RE = re.compile(r"[\u0900-\u097F]")
 _LATIN_RE = re.compile(r"[A-Za-z]")
 
@@ -50,9 +55,17 @@ Rules:
 - Return only JSON, no prose outside it.
 """
 
-# Phase E2 fills this delimited section (traps and implied_by); it stays
-# empty in E1 so the E1 schema above carries variants and accepts only.
-_ENRICH_TRAPS_SECTION = ""
+# Appended only when full=True (recall questions). Compare questions keep
+# the E1 schema above: variants and accepts only.
+_ENRICH_TRAPS_SECTION = """Additional derived fields for this recall question:
+- traps: at most 2 entries {"wrong_claim": "...", "accepts": ["..."], "correction": "..."}.
+  Each trap is one plausible wrong claim a child might say about this answer; accepts are
+  short alternative wordings for the same wrong claim; correction must reuse wording copied
+  from the answer. Never state the correct answer itself as a wrong claim.
+- implied_by_by_chunk: [{"label": "...", "implied_by": ["..."]}] by exact chunk labels.
+  Include an entry only when the listed points fully cover this chunk's point.
+Return traps and implied_by_by_chunk alongside variants and accepts_by_chunk in one JSON.
+"""
 
 
 @dataclass(slots=True)
@@ -121,6 +134,13 @@ def _clean_text(value: Any, limit: int) -> str | None:
     if not text or len(text) > limit:
         return None
     return text
+
+
+_src = _normalize_source
+
+
+def _supported(value: Any, norm_source: str) -> bool:
+    return _source_contains(value, norm_source)
 
 
 def _capitalized_tokens(canonical_prompt: str) -> list[str]:
@@ -306,6 +326,195 @@ def validate_accepts(
     return admitted, rejected
 
 
+def _trap_accepts(raw_accepts: Any, *, wrong_norm: str, answer_norm: str):
+    if not isinstance(raw_accepts, list):
+        return [], 0
+    kept: list[str] = []
+    kept_norms: set[str] = set()
+    rejected = 0
+    for raw in raw_accepts:
+        cleaned = _clean_text(raw, 80)
+        norm = normalize(cleaned) if cleaned else ""
+        invalid = (
+            cleaned is None or len(cleaned.split()) > 6 or len(norm) < 2
+            or norm == wrong_norm or norm in kept_norms
+            or _supported(cleaned, answer_norm) or len(kept) >= _MAX_TRAP_ACCEPTS
+        )
+        if invalid:
+            rejected += 1
+            continue
+        kept.append(cleaned)
+        kept_norms.add(norm)
+    return kept, rejected
+
+
+def _anchor_candidates(chunks: list[Any], key_points: Any) -> list[str]:
+    raw: list[Any] = [
+        value
+        for chunk in chunks or []
+        for value in (_chunk_label(chunk), _chunk_spoken(chunk))
+    ]
+    raw.extend(list(key_points or []))
+    return [
+        " ".join(v.split())
+        for v in raw
+        if isinstance(v, str) and v.strip()
+    ]
+
+
+def validate_traps(
+    data_traps: Any, *, answer: str, chunks: list[Any], key_points: Any,
+    chapter_language: str,
+) -> tuple[list[dict[str, Any]], int]:
+    """Admit plausible wrong claims anchored in the answer; count rejects."""
+    if not isinstance(data_traps, list):
+        return [], 0
+    answer_norm = _src(answer)
+    candidates = _anchor_candidates(chunks, key_points)
+    admitted: list[dict[str, Any]] = []
+    admitted_norms: set[str] = set()
+    rejected = 0
+    for trap in data_traps:
+        if not isinstance(trap, dict):
+            rejected += 1
+            continue
+        wrong = _clean_text(trap.get("wrong_claim"), 160)
+        correction = _clean_text(trap.get("correction"), 320)
+        if (wrong is None or correction is None
+                or not 2 <= len(wrong.split()) <= 20 or len(correction) < 10):
+            rejected += 1
+            continue
+        if _supported(wrong, answer_norm):
+            rejected += 1
+            continue
+        kept, accept_rejected = _trap_accepts(
+            trap.get("accepts"), wrong_norm=normalize(wrong), answer_norm=answer_norm)
+        rejected += accept_rejected
+        correction_norm = _src(correction)
+        anchored = any(
+            len(_src(p)) >= 4 and _supported(p, answer_norm)
+            and _supported(p, correction_norm) for p in candidates)
+        if not anchored:
+            rejected += 1
+            continue
+        if not (_script_ok(correction, chapter_language)
+                and _script_ok(wrong, chapter_language)):
+            rejected += 1
+            continue
+        wrong_norm = normalize(wrong)
+        if wrong_norm in admitted_norms or len(admitted) >= _MAX_TRAPS:
+            rejected += 1
+            continue
+        admitted.append({"wrong_claim": wrong, "accepts": kept, "correction": correction})
+        admitted_norms.add(wrong_norm)
+    return admitted, rejected
+
+
+def _chunk_labels(chunks: list[Any]) -> list[str]:
+    labels: list[str] = []
+    for chunk in chunks or []:
+        label = _chunk_label(chunk).strip()
+        if label:
+            labels.append(label)
+    return labels
+
+
+def _existing_implied_graph(chunks: list[Any], label_set: set[str]):
+    graph: dict[str, list[str]] = {}
+    for chunk in chunks or []:
+        if not isinstance(chunk, dict):
+            continue
+        label = _chunk_label(chunk).strip()
+        if not label or label in graph:
+            continue
+        kept: list[str] = []
+        raw = chunk.get("implied_by")
+        for target in raw if isinstance(raw, (list, tuple)) else []:
+            text = target.strip() if isinstance(target, str) else ""
+            if text in label_set and text != label and text not in kept:
+                kept.append(text)
+        graph[label] = kept
+    return graph
+
+
+def _has_cycle(graph: dict[str, list[str]]) -> bool:
+    state: dict[str, int] = {}
+
+    def visit(node: str) -> bool:
+        state[node] = 1
+        for nxt in graph.get(node, []):
+            if state.get(nxt, 0) == 1:
+                return True
+            if state.get(nxt, 0) == 0 and visit(nxt):
+                return True
+        state[node] = 2
+        return False
+
+    return any(state.get(node, 0) == 0 and visit(node) for node in graph)
+
+
+def _proposed_target_count(items: Any) -> int:
+    if not isinstance(items, list):
+        return 0
+    total = 0
+    for item in items:
+        targets = item.get("implied_by") if isinstance(item, dict) else None
+        total += len(targets) if isinstance(targets, list) else 1
+    return total
+
+
+def validate_implied_by(data_items: Any, *, chunks: list[Any]):
+    """Merge proposed implied_by edges; count every rejected target."""
+    if not isinstance(data_items, list):
+        return {}, 0
+    labels = _chunk_labels(chunks)
+    label_set = set(labels)
+    duplicates = _duplicate_chunk_labels(chunks)
+    merged = _existing_implied_graph(chunks, label_set)
+    for label in label_set:
+        merged.setdefault(label, [])
+    if _has_cycle(merged):
+        return {}, _proposed_target_count(data_items)
+    changed: dict[str, list[str]] = {}
+    rejected = 0
+    for item in data_items:
+        if not isinstance(item, dict):
+            rejected += 1
+            continue
+        raw_label = item.get("label")
+        label = raw_label.strip() if isinstance(raw_label, str) else ""
+        raw_targets = item.get("implied_by")
+        if label not in label_set or normalize(label) in duplicates:
+            rejected += len(raw_targets) if isinstance(raw_targets, list) else 1
+            continue
+        if not isinstance(raw_targets, list):
+            rejected += 1
+            continue
+        new_targets: list[str] = []
+        for raw in raw_targets:
+            target = raw.strip() if isinstance(raw, str) else ""
+            invalid = (
+                not isinstance(raw, str) or target not in label_set
+                or target == label or target in merged[label]
+                or target in new_targets or normalize(target) in duplicates
+                or len(merged[label]) + len(new_targets) >= _MAX_IMPLIED_BY
+            )
+            if invalid:
+                rejected += 1
+                continue
+            new_targets.append(target)
+        if not new_targets:
+            continue
+        tentative = {key: list(values) for key, values in merged.items()}
+        tentative[label] = [*merged[label], *new_targets]
+        if _has_cycle(tentative):
+            rejected += len(new_targets)
+            continue
+        merged[label] = tentative[label]
+        changed[label] = list(tentative[label])
+    return changed, rejected
+
+
 def _existing_variants(question: Any) -> dict[str, str | None]:
     existing: dict[str, str | None] = {}
     for code in _STORABLE_VARIANTS:
@@ -324,11 +533,23 @@ def _missing_languages(
     ]
 
 
+def _is_compare_snapshot(question: Any, chunks: list[Any]) -> bool:
+    if str(getattr(question, "kind", "") or "recall") == "compare":
+        return True
+    return any(
+        isinstance(chunk, dict) and bool(chunk.get("side") or chunk.get("pair"))
+        for chunk in chunks
+    )
+
+
 def _snapshot(db: Any, question: Any, chapter: Any) -> dict[str, Any]:
     chapter_language = (str(getattr(chapter, "language", "") or "en")).strip().lower()
     subject_id = getattr(chapter, "subject_id", None)
     subject = db.get(Subject, subject_id) if subject_id else None
     existing = _existing_variants(question)
+    chunks = copy.deepcopy(list(getattr(question, "recall_chunks", None) or []))
+    existing_traps = copy.deepcopy(list(getattr(question, "traps", None) or []))
+    is_compare = _is_compare_snapshot(question, chunks)
     return {
         "chapter_language": chapter_language or "en",
         "subject_code": subject.code if subject is not None else None,
@@ -336,11 +557,14 @@ def _snapshot(db: Any, question: Any, chapter: Any) -> dict[str, Any]:
         "expected_answer": str(getattr(question, "expected_answer", "") or ""),
         "kind": str(getattr(question, "kind", "") or "recall"),
         "key_points": list(getattr(question, "key_points", None) or []),
-        "chunks": copy.deepcopy(list(getattr(question, "recall_chunks", None) or [])),
+        "chunks": chunks,
         "existing_variants": existing,
         "missing_languages": _missing_languages(existing, chapter_language or "en"),
         "stored_bag": list(getattr(question, "required_words", None) or []),
-        "traps_present": bool(getattr(question, "traps", None)),
+        "traps_present": bool(existing_traps),
+        "existing_traps": existing_traps,
+        "is_compare": is_compare,
+        "needs_traps": not is_compare and len(existing_traps) == 0,
     }
 
 
@@ -353,6 +577,7 @@ def _chunk_payload(chunks: list[Any]) -> list[dict[str, Any]]:
         if chunk.get("spoken"):
             row["spoken"] = str(chunk.get("spoken"))
         row["accepts"] = _chunk_accepts(chunk)
+        row["implied_by"] = list(chunk.get("implied_by") or [])
         for key in ("side", "pair", "group"):
             if chunk.get(key):
                 row[key] = chunk.get(key)
@@ -374,29 +599,32 @@ def _user_block(snapshot: dict[str, Any], *, fragments_on: bool) -> str:
         "key_points": list(snapshot["key_points"]),
         "chunks": _chunk_payload(snapshot["chunks"]),
         "missing_variant_languages": list(snapshot["missing_languages"]),
+        "needs_traps": bool(snapshot.get("needs_traps", False)),
     }
     return json.dumps(payload, ensure_ascii=False)
 
 
-def _augment_chunks(
-    chunks: list[Any], admitted: dict[str, list[str]]
-) -> list[Any]:
+def _augment_chunks(chunks: list[Any], admitted: dict[str, list[str]],
+                    implied_by: dict[str, list[str]] | None = None) -> list[Any]:
     augmented = copy.deepcopy(chunks)
+    implied_by = implied_by or {}
     for chunk in augmented:
         if not isinstance(chunk, dict):
             continue
         extras = admitted.get(_chunk_label(chunk)) or []
-        if not extras:
-            continue
-        merged: list[str] = []
-        seen: set[str] = set()
-        for value in [*_chunk_accepts(chunk), *extras]:
-            key = normalize(value)
-            if not value.strip() or not key or key in seen:
-                continue
-            seen.add(key)
-            merged.append(value)
-        chunk["accepts"] = merged
+        if extras:
+            merged: list[str] = []
+            seen: set[str] = set()
+            for value in [*_chunk_accepts(chunk), *extras]:
+                key = normalize(value)
+                if not value.strip() or not key or key in seen:
+                    continue
+                seen.add(key)
+                merged.append(value)
+            chunk["accepts"] = merged
+        label = _chunk_label(chunk).strip()
+        if label in implied_by:
+            chunk["implied_by"] = list(implied_by[label])
     return augmented
 
 
@@ -405,85 +633,109 @@ def _outcome(
     admitted_accepts: int = 0,
     rejected_variants: int = 0,
     rejected_accepts: int = 0,
+    admitted_traps: int = 0,
+    rejected_traps: int = 0,
+    admitted_implied_by: int = 0,
+    rejected_implied_by: int = 0,
     *,
     skipped: str | None = None,
 ) -> EnrichmentOutcome:
-    return EnrichmentOutcome(
-        admitted={
-            "variants": admitted_variants,
-            "accepts": admitted_accepts,
-            "traps": 0,
-            "implied_by": 0,
-        },
-        rejected={
-            "variants": rejected_variants,
-            "accepts": rejected_accepts,
-            "traps": 0,
-            "implied_by": 0,
-        },
-        skipped=skipped,
-    )
+    admitted = {"variants": admitted_variants, "accepts": admitted_accepts,
+                "traps": admitted_traps, "implied_by": admitted_implied_by}
+    rejected = {"variants": rejected_variants, "accepts": rejected_accepts,
+                "traps": rejected_traps, "implied_by": rejected_implied_by}
+    return EnrichmentOutcome(admitted=admitted, rejected=rejected, skipped=skipped)
 
 
 async def _request_enrichment(snapshot: dict[str, Any], settings: Any) -> Any:
     fragments_on = bool(getattr(settings, "llm_prompt_fragments_enabled", True))
+    full = not snapshot.get("is_compare", False)
     system = enrichment_system_for(
         snapshot["chapter_language"],
         snapshot["subject_code"],
         enabled=fragments_on,
-        full=False,
+        full=full,
     )
     return await chat_json(
         system,
         _user_block(snapshot, fragments_on=fragments_on),
-        max_tokens=2000,
+        max_tokens=3000 if full else 2000,
         temperature=0.0,
         timeout_s=getattr(settings, "enrichment_timeout_s", 30.0),
         settings=settings,
     )
 
 
-def _validate_reply(
-    data: dict[str, Any], snapshot: dict[str, Any]
-) -> tuple[dict[str, str], int, dict[str, list[str]], int]:
+def _trap_outcome(data: dict[str, Any], snapshot: dict[str, Any]):
+    raw = data.get("traps")
+    if not snapshot.get("needs_traps", False):
+        return [], len(raw) if isinstance(raw, list) else 0
+    return validate_traps(raw, answer=snapshot["expected_answer"],
+                          chunks=snapshot["chunks"], key_points=snapshot["key_points"],
+                          chapter_language=snapshot["chapter_language"])
+
+
+def _new_implied_count(merged: dict[str, list[str]], existing: dict[str, list[str]]):
+    return sum(1 for label, targets in merged.items() for t in targets
+               if t not in existing.get(label, []))
+
+
+def _implied_outcome(data: dict[str, Any], snapshot: dict[str, Any]):
+    raw = data.get("implied_by_by_chunk")
+    if snapshot.get("is_compare", False):
+        return {}, _proposed_target_count(raw), 0
+    merged, rejected = validate_implied_by(raw, chunks=snapshot["chunks"])
+    if not merged:
+        return merged, rejected, 0
+    existing = _existing_implied_graph(snapshot["chunks"],
+                                       set(_chunk_labels(snapshot["chunks"])))
+    return merged, rejected, _new_implied_count(merged, existing)
+
+
+def _validate_reply(data: dict[str, Any], snapshot: dict[str, Any]):
     variants, variants_rejected = validate_variants(
-        data.get("variants"),
-        canonical_prompt=snapshot["canonical_prompt"],
+        data.get("variants"), canonical_prompt=snapshot["canonical_prompt"],
         chapter_language=snapshot["chapter_language"],
-        missing_languages=snapshot["missing_languages"],
-    )
+        missing_languages=snapshot["missing_languages"])
     accepts, accepts_rejected = validate_accepts(
-        data.get("accepts_by_chunk"),
-        chunks=snapshot["chunks"],
-        chapter_language=snapshot["chapter_language"],
-    )
-    return variants, variants_rejected, accepts, accepts_rejected
+        data.get("accepts_by_chunk"), chunks=snapshot["chunks"],
+        chapter_language=snapshot["chapter_language"])
+    traps, traps_rejected = _trap_outcome(data, snapshot)
+    implied, implied_rejected, implied_admitted = _implied_outcome(data, snapshot)
+    return (variants, variants_rejected, accepts, accepts_rejected, traps,
+            traps_rejected, implied, implied_rejected, implied_admitted)
 
 
-def _persist_enrichment(db, question, snapshot, variants, accepts) -> None:
+def _persist_enrichment(db, question, snapshot, variants, accepts, traps=(), implied_by=None):
     variants_full = {
         code: variants.get(code) or snapshot["existing_variants"].get(code)
         for code in _STORABLE_VARIANTS
     }
-    # traps and follow_up stay UNSET so unchanged content keeps them.
+    # traps are passed only when newly admitted for a trap-less recall
+    # question; otherwise they stay UNSET so unchanged content keeps them.
+    # follow_up always stays UNSET: enrichment never generates one.
+    traps_kw: dict[str, Any] = {}
+    if snapshot.get("needs_traps", False) and traps:
+        traps_kw["traps"] = list(traps)
     apply_question_content(
         db,
         question,
         chapter_language=snapshot["chapter_language"],
         prompt=snapshot["canonical_prompt"],
         answer=snapshot["expected_answer"],
-        recall_chunks=_augment_chunks(snapshot["chunks"], accepts),
+        recall_chunks=_augment_chunks(snapshot["chunks"], accepts, implied_by),
         required_words_extras=list(snapshot["stored_bag"]),
         variants=variants_full,
         origin=None,
         content_version=None,
+        **traps_kw,
     )
     # No await between the funnel flush above and this commit.
     db.commit()
 
 
 async def enrich_question(db, question, chapter, *, settings=None) -> EnrichmentOutcome:
-    """Fill missing variants and accepts for one question; never raise."""
+    """Fill missing derived fields for one question; never raise."""
     settings = settings or get_settings()
     if not getattr(settings, "enrichment_enabled", True):
         return _outcome(skipped="disabled")
@@ -495,21 +747,27 @@ async def enrich_question(db, question, chapter, *, settings=None) -> Enrichment
         data = await _request_enrichment(snapshot, settings)
         if not isinstance(data, dict):
             return _outcome()
-        variants, variants_rejected, accepts, accepts_rejected = _validate_reply(
-            data, snapshot
-        )
+        (variants, variants_rejected, accepts, accepts_rejected, traps,
+         traps_rejected, implied, implied_rejected, implied_admitted) = (
+            _validate_reply(data, snapshot))
         accepts_count = sum(len(values) for values in accepts.values())
-        if not variants and accepts_count == 0:
+        if not variants and accepts_count == 0 and not traps and not implied_admitted:
             return _outcome(
                 rejected_variants=variants_rejected,
                 rejected_accepts=accepts_rejected,
+                rejected_traps=traps_rejected,
+                rejected_implied_by=implied_rejected,
             )
-        _persist_enrichment(db, question, snapshot, variants, accepts)
+        _persist_enrichment(db, question, snapshot, variants, accepts, traps, implied)
         return _outcome(
             admitted_variants=len(variants),
             admitted_accepts=accepts_count,
             rejected_variants=variants_rejected,
             rejected_accepts=accepts_rejected,
+            admitted_traps=len(traps),
+            rejected_traps=traps_rejected,
+            admitted_implied_by=implied_admitted,
+            rejected_implied_by=implied_rejected,
         )
     except Exception:  # noqa: BLE001 - enrichment must never break its caller
         db.rollback()
@@ -522,5 +780,7 @@ __all__ = [
     "enrich_question",
     "enrichment_system_for",
     "validate_accepts",
+    "validate_implied_by",
+    "validate_traps",
     "validate_variants",
 ]
