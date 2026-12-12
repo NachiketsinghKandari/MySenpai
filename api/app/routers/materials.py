@@ -11,7 +11,7 @@ from __future__ import annotations
 import asyncio
 import logging
 
-from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, BackgroundTasks, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 
@@ -207,18 +207,21 @@ def _import_question(
 
 
 async def _enrich_imported_questions(
-    chapter: Chapter, questions: list[Question]
+    chapter_id: str, question_ids: list[str]
 ) -> None:
-    """Fill derived fields on freshly imported questions, best-effort."""
+    """Fill derived fields on freshly imported questions, best-effort.
+
+    Runs as a background task after the import response: enrichment is
+    optional polish and must not hold the Save response (or invite a
+    duplicate retry) for minutes of LLM calls.
+    """
     settings = get_settings()
     if not settings.enrichment_enabled or not settings.llm_ready:
         logger.info(
             "Skipping enrichment for chapter %s: disabled or LLM not ready",
-            chapter.id,
+            chapter_id,
         )
         return
-    chapter_id = chapter.id
-    question_ids = [question.id for question in questions if question.id]
     if not question_ids:
         return
     semaphore = asyncio.Semaphore(3)
@@ -397,6 +400,7 @@ async def import_material(
     payload: ImportRequest,
     user: CurrentUser,
     db: DbSession,
+    background_tasks: BackgroundTasks,
 ) -> ImportOut:
     subject = db.get(Subject, payload.subject_id)
     if not subject:
@@ -466,7 +470,11 @@ async def import_material(
             subject.name,
             language,
         )
-    await _enrich_imported_questions(chapter, created)
+    background_tasks.add_task(
+        _enrich_imported_questions,
+        chapter.id,
+        [question.id for question in created if question.id],
+    )
     return ImportOut(
         chapter_id=chapter.id,
         title=chapter.title,
