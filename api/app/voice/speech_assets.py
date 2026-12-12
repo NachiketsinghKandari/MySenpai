@@ -465,10 +465,9 @@ async def ensure_asset(
 
 def spoken_lines(question, language: str) -> list[str]:
     """Every static line a question needs, split the way the tutor speaks it."""
-    from app.tutor.pedagogy.coaching import copy_for, fixed_lines, spoken_chunk_lines
+    from app.tutor.pedagogy.coaching import fixed_lines, spoken_chunk_lines
     from app.tutor.pedagogy.question_content import (
         chunk_labels,
-        hint_text,
         model_answer,
         prompt_text,
     )
@@ -477,9 +476,6 @@ def spoken_lines(question, language: str) -> list[str]:
     lines: list[str] = []
     prompt = prompt_text(question, language)
     lines.extend(pause_parts(prompt))
-    hint = hint_text(question, language)
-    if hint and hint != prompt:
-        lines.extend(pause_parts(hint))
     answer = getattr(question, "expected_answer", "") or ""
     if answer:
         lines.append(answer)
@@ -513,9 +509,6 @@ def spoken_lines(question, language: str) -> list[str]:
         if finished:
             lines.append(finished)
     lines.extend(fixed_lines(language))
-    follow_up = getattr(question, "follow_up", "") or ""
-    if follow_up:
-        lines.append(copy_for(language)["followup_intro"].format(follow_up=follow_up))
     cleaned = [normalize_text(item) for item in lines]
     return list(dict.fromkeys(line for line in cleaned if line))
 

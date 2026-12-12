@@ -1,9 +1,10 @@
 import { api } from './client';
 import type {
-  ApiComparison,
+  ApiEditProposal,
   ApiTeacherChapter,
   ApiTeacherChapterDetail,
   ApiTeacherChapterQuestion,
+  ApiTeacherQuestionUpdate,
   TeacherClassDetail,
   TeacherOverview,
   TeacherSessionDetail,
@@ -56,17 +57,46 @@ export function updateTeacherChapterRequest(
 export function updateTeacherQuestionRequest(
   chapterId: string,
   questionId: string,
-  input: {
-    prompt: string;
-    answer: string;
-    key_points: string[];
-    comparison: ApiComparison | null;
-  },
+  input: ApiTeacherQuestionUpdate,
 ) {
   return api<ApiTeacherChapterQuestion>(
     `/api/teacher/chapters/${encodeURIComponent(chapterId)}/questions/${encodeURIComponent(questionId)}`,
     {
       method: 'PUT',
+      body: JSON.stringify(input),
+    },
+  );
+}
+
+export function proposeEditByInstructionRequest(
+  chapterId: string,
+  questionId: string,
+  input: { instruction: string },
+) {
+  return api<ApiEditProposal>(
+    `/api/teacher/chapters/${encodeURIComponent(chapterId)}/questions/${encodeURIComponent(questionId)}/edit-by-instruction`,
+    {
+      method: 'POST',
+      body: JSON.stringify(input),
+    },
+  );
+}
+
+export function applyEditByInstructionRequest(
+  chapterId: string,
+  questionId: string,
+  input: {
+    proposal: ApiTeacherQuestionUpdate;
+    instruction: string;
+    input_kind: 'text' | 'dictated';
+    answer_override: boolean;
+    base_fingerprint: string;
+  },
+) {
+  return api<ApiTeacherChapterQuestion>(
+    `/api/teacher/chapters/${encodeURIComponent(chapterId)}/questions/${encodeURIComponent(questionId)}/apply`,
+    {
+      method: 'POST',
       body: JSON.stringify(input),
     },
   );

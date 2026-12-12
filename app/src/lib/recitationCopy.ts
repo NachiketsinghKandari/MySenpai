@@ -122,6 +122,7 @@ export interface RecitationCopy {
   answerHindi: string;
   answerMarathi: string;
   answerEnglish: string;
+  answerHinglish: string;
 
   // Navigation, errors and the end-of-practice modal
   notices: {
@@ -276,6 +277,7 @@ const en: RecitationCopy = {
   answerHindi: 'Hindi',
   answerMarathi: 'Marathi',
   answerEnglish: 'English',
+  answerHinglish: 'Hinglish',
 
   notices: {
     chapterNotFound: 'Chapter not found.',
@@ -445,6 +447,7 @@ const hi: RecitationCopy = {
   answerHindi: 'हिन्दी',
   answerMarathi: 'मराठी',
   answerEnglish: 'अंग्रेज़ी',
+  answerHinglish: 'हिंग्लिश',
 
   notices: {
     chapterNotFound: 'अध्याय नहीं मिला।',
@@ -612,6 +615,7 @@ const mr: RecitationCopy = {
   answerHindi: 'हिंदी',
   answerMarathi: 'मराठी',
   answerEnglish: 'इंग्रजी',
+  answerHinglish: 'हिंग्लिश',
 
   notices: {
     chapterNotFound: 'धडा सापडला नाही.',

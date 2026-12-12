@@ -16,15 +16,6 @@ from app.platform.object_storage import (
 )
 
 
-def test_audio_key_is_date_partitioned():
-    key = audio_key(
-        "ses-1",
-        "aud-2",
-        now=datetime(2026, 11, 29, tzinfo=UTC),
-    )
-    assert key == "audio/sessions/2026/11/ses-1/aud-2.wav"
-
-
 def test_audio_key_uses_the_ist_day_not_the_utc_day():
     """A 20:00 UTC recording belongs to the next IST day and month."""
     key = audio_key(

@@ -47,11 +47,11 @@ A grammar slip is not a correction. *"Plants makes their own food"* lands the po
 
 A stall inside the model answer is not a missing point. When the child is reciting the answer — from its opening or from a later part of it — Tara continues the answer instead of restarting on a point phrase:
 
-- Child: *"Photosynthesis is the process"* → Tara: **"Process in which green plants."** She echoes the child's last word, then gives the next few authored words.
-- An inserted filler (*"Photosynthesis is, like, the process"*) or a word of glue the child skipped does not break the match. *"Photosynthesis is the process green plants use sunlight"* (with *"in which"* dropped) → **"Sunlight, carbon dioxide and water."**
-- A later part of the answer is taken back to the opening. *"Plants use sunlight."* is a point, not the answer's start, so Tara says **"Photosynthesis is the process in which."** Naming the next missing point would not make the answer correct. The point ladder is used only when the child's words are not in the answer at all.
+- Child: *"Photosynthesis is the process"* → Tara: **"Is the process in which green plants."** She echoes the child's last three words (whitespace tokens), then gives the next two content words (glue between them is included).
+- An inserted filler (*"Photosynthesis is, like, the process"*) or a word of glue the child skipped does not break the match. *"Photosynthesis is the process green plants use sunlight"* (with *"in which"* dropped) → **"Plants use sunlight, carbon dioxide."**
+- A later part of the answer is taken back to the opening. *"Plants use sunlight."* is a point, not the answer's start, so Tara says **"Photosynthesis is the process in which green."** Naming the next missing point would not make the answer correct. The point ladder is used only when the child's words are not in the answer at all.
 
-Continuations are taken from the preloaded answer clip: the echoed word through the next few words is a byte slice of the stored PCM, so a stall costs no provider call. If the answer clip is missing or its marks are the local envelope rather than the aligned pass, the same line is synthesized live.
+Continuations are taken from the preloaded answer clip: the first echoed word through the last continuation word is a byte slice of the stored PCM, so a stall costs no provider call. If the answer clip is missing or its marks are the local envelope rather than the aligned pass, the same line is synthesized live.
 
 ### Pause
 

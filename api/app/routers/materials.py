@@ -8,28 +8,33 @@ Two steps so the student can review before anything is saved:
 
 from __future__ import annotations
 
+import asyncio
 import logging
 
-from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, BackgroundTasks, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 
 from ..dependencies import CurrentUser, DbSession
+from ..database import SessionLocal
 from ..database_models import Chapter, MaterialImage, Question, Subject
+from ..settings import get_settings
+from ..content.enrichment import enrich_question
 from ..api_schemas import ComparisonOut, ComparisonSideOut, ExtractedQuestionOut
 from ..platform.llm_client import LLMError
 from ..content.ingestion import (
     Comparison,
     ExtractedQuestion,
-    ExtractionResult,
     detect_language,
     extract_questions,
     max_images,
     parse_comparison,
-    question_rows,
     store_images,
     transcribe_images,
 )
+from ..content.question_write import apply_question_content
+from ..tutor.language.registry import profile_for
+from ..tutor.text_utils import normalize
 
 logger = logging.getLogger(__name__)
 
@@ -40,9 +45,9 @@ class QuestionIn(BaseModel):
     question: str = Field(min_length=3, max_length=500)
     answer: str = Field(min_length=3, max_length=8000)
     key_points: list[str] = Field(default_factory=list, max_length=8)
+    required_words: list[str] = Field(default_factory=list, max_length=15)
     source_question: str = Field(default="", max_length=500)
     source_answer: str = Field(default="", max_length=8000)
-    needs_question: bool = False
     needs_review: bool = False
     comparison: ComparisonOut | None = None
 
@@ -75,6 +80,8 @@ class ImportOut(BaseModel):
     title: str
     question_count: int
     image_count: int = 0
+    language: str
+    warning: str = ""
 
 
 class MaterialLimitsOut(BaseModel):
@@ -107,11 +114,152 @@ def _question_out(item: ExtractedQuestion) -> ExtractedQuestionOut:
         question=item.question,
         answer=item.answer,
         key_points=item.key_points,
+        required_words=item.required_words,
         source_question=item.source_question,
         source_answer=item.source_answer,
-        needs_question=item.needs_question,
         needs_review=item.needs_review,
         comparison=_comparison_out(item.comparison),
+    )
+
+
+def _validate_import_question(question: QuestionIn, index: int) -> None:
+    # A blank prompt passes Pydantic's length check when it is only spaces.
+    # The UI asks the teacher to write it; this is the server-side backstop.
+    if not question.question.strip():
+        raise HTTPException(
+            status_code=400,
+            detail=f"Question {index} has no written question. Write it before saving.",
+        )
+    if not question.answer.strip():
+        raise HTTPException(
+            status_code=400,
+            detail=f"Question {index} has no answer. Add the answer before saving.",
+        )
+    if question.comparison is not None and (
+        not question.comparison.left.label.strip()
+        or not question.comparison.right.label.strip()
+        or not any(point.strip() for point in question.comparison.left.points)
+        or not any(point.strip() for point in question.comparison.right.points)
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                f"Question {index} has an incomplete comparison. "
+                "Name both sides and give each side at least one point."
+            ),
+        )
+    if question.comparison is not None:
+        for side in (question.comparison.left, question.comparison.right):
+            seen: set[str] = set()
+            for point in side.points:
+                text = point.strip()
+                if not text:
+                    continue
+                if normalize(text) in seen:
+                    raise HTTPException(
+                        status_code=400,
+                        detail=(
+                            f"Question {index} repeats the point '{text}' on one "
+                            "side of the comparison. Write each point once."
+                        ),
+                    )
+                seen.add(normalize(text))
+        return
+    points = [point.strip() for point in question.key_points if point.strip()]
+    if not points:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Question {index} has no key points. Add at least one.",
+        )
+    seen_points: set[str] = set()
+    for point in points:
+        if normalize(point) in seen_points:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Question {index} repeats the key point '{point}'.",
+            )
+        seen_points.add(normalize(point))
+
+
+def _import_question(
+    db, chapter: Chapter, q_in: QuestionIn, language: str, number: int
+) -> Question:
+    question = Question(chapter_id=chapter.id, number=number, origin="upload")
+    db.add(question)
+    try:
+        apply_question_content(
+            db,
+            question,
+            chapter_language=language,
+            prompt=q_in.question.strip(),
+            answer=q_in.answer.strip(),
+            key_points=[point.strip() for point in q_in.key_points if point.strip()][:8],
+            comparison=_comparison_in(q_in.comparison),
+            required_words_extras=q_in.required_words,
+            traps=[],
+            follow_up=None,
+            variants={},
+            origin="upload",
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return question
+
+
+async def _enrich_imported_questions(
+    chapter_id: str, question_ids: list[str]
+) -> None:
+    """Fill derived fields on freshly imported questions, best-effort.
+
+    Runs as a background task after the import response: enrichment is
+    optional polish and must not hold the Save response (or invite a
+    duplicate retry) for minutes of LLM calls.
+    """
+    settings = get_settings()
+    if not settings.enrichment_enabled or not settings.llm_ready:
+        logger.info(
+            "Skipping enrichment for chapter %s: disabled or LLM not ready",
+            chapter_id,
+        )
+        return
+    if not question_ids:
+        return
+    semaphore = asyncio.Semaphore(3)
+
+    async def run_one(question_id: str):
+        async with semaphore:
+            with SessionLocal() as db:
+                question = db.get(Question, question_id)
+                fresh_chapter = db.get(Chapter, chapter_id)
+                if question is None or fresh_chapter is None:
+                    return None
+                return await enrich_question(
+                    db, question, fresh_chapter, settings=settings
+                )
+
+    results = await asyncio.gather(
+        *(run_one(question_id) for question_id in question_ids),
+        return_exceptions=True,
+    )
+    admitted = {"variants": 0, "accepts": 0, "traps": 0, "implied_by": 0}
+    rejected = {"variants": 0, "accepts": 0, "traps": 0, "implied_by": 0}
+    failures = 0
+    for result in results:
+        if isinstance(result, Exception):
+            failures += 1
+            logger.warning(
+                "Import enrichment failed for chapter %s: %r", chapter_id, result
+            )
+        elif result is not None:
+            for key in admitted:
+                admitted[key] += int(result.admitted.get(key, 0))
+                rejected[key] += int(result.rejected.get(key, 0))
+    logger.info(
+        "Import enrichment for chapter %s: admitted=%s rejected=%s failed=%d",
+        chapter_id,
+        admitted,
+        rejected,
+        failures,
     )
 
 
@@ -121,12 +269,28 @@ def material_limits(user: CurrentUser) -> MaterialLimitsOut:
     return MaterialLimitsOut(max_pages=max_images())
 
 
+async def _read_image_uploads(
+    files: list[UploadFile],
+) -> tuple[list[tuple[bytes, str]], list[tuple[bytes, str, str]]]:
+    images: list[tuple[bytes, str]] = []
+    originals: list[tuple[bytes, str, str]] = []
+    for upload in files:
+        if not (upload.content_type or "").startswith("image/"):
+            raise HTTPException(status_code=400, detail="Only image files can be read as photos.")
+        data = await upload.read()
+        mime = upload.content_type or "image/jpeg"
+        images.append((data, mime))
+        originals.append((data, mime, upload.filename or ""))
+    return images, originals
+
+
 @router.post("/extract", response_model=ExtractOut)
 async def extract_material(
     user: CurrentUser,
     db: DbSession,
     text: str = Form(default=""),
     title: str = Form(default=""),
+    subject_id: str = Form(default=""),
     files: list[UploadFile] = File(default_factory=list),  # noqa: B008
 ) -> ExtractOut:
     if not text.strip() and not files:
@@ -137,15 +301,7 @@ async def extract_material(
             status_code=400, detail=f"Add at most {limit} photos at a time."
         )
 
-    images: list[tuple[bytes, str]] = []
-    originals: list[tuple[bytes, str, str]] = []
-    for upload in files:
-        if not (upload.content_type or "").startswith("image/"):
-            raise HTTPException(status_code=400, detail="Only image files can be read as photos.")
-        data = await upload.read()
-        mime = upload.content_type or "image/jpeg"
-        images.append((data, mime))
-        originals.append((data, mime, upload.filename or ""))
+    images, originals = await _read_image_uploads(files)
 
     # Persist the pages before the model sees them: if extraction or the
     # network fails, the child's notebook is still in R2/local storage.
@@ -168,13 +324,18 @@ async def extract_material(
     # Commit even when no images were stored: this ends the auth read
     # transaction before the vision/extraction calls, which can take minutes.
     db.commit()
+    language_hint, subject_code = _extract_hints(db, subject_id)
 
     source = text.strip()
     try:
         if images:
-            source = f"{source}\n\n{await transcribe_images(images)}".strip()
+            transcript = await transcribe_images(images, language=language_hint)
+            source = f"{source}\n\n{transcript}".strip()
         result = await extract_questions(
-            source, fallback_title=title.strip() or "Uploaded chapter"
+            source,
+            fallback_title=title.strip() or "Uploaded chapter",
+            language=language_hint,
+            subject_code=subject_code,
         )
     except LLMError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
@@ -196,29 +357,57 @@ async def extract_material(
     )
 
 
+_SUBJECT_LANGUAGE_BY_CODE = {"ENG": "en", "HIN": "hi", "MAR": "mr"}
+
+
+def _extract_hints(db, subject_id: str) -> tuple[str | None, str | None]:
+    """Prompt hints from the chosen subject; an unknown id is ignored, never fatal."""
+    if not (subject_id or "").strip():
+        return None, None
+    subject = db.get(Subject, subject_id)
+    if not subject:
+        logger.warning("Unknown subject_id %s on extract; continuing without hints", subject_id)
+        return None, None
+    language = _SUBJECT_LANGUAGE_BY_CODE.get(subject.code) if subject.is_language else None
+    return language, subject.code
+
+
+def _detect_import_language(
+    subject: Subject, questions: list[QuestionIn]
+) -> tuple[str, str]:
+    """Detect the chapter language and warn when it fights the subject.
+
+    The detected language still wins for the chapter; the warning only tells
+    the teacher the subject and the copied text disagree.
+    """
+    language = detect_language(
+        "\n".join(f"{question.question} {question.answer}" for question in questions)
+    )
+    implied = _SUBJECT_LANGUAGE_BY_CODE.get(subject.code) if subject.is_language else None
+    if implied is None or implied == language:
+        return language, ""
+    label = profile_for(language).label
+    warning = (
+        f"These questions look like {label}, but the subject is {subject.name}. "
+        f"The chapter was saved as {label}; change the subject or the chapter "
+        "language if that is wrong."
+    )
+    return language, warning
+
+
 @router.post("/import", response_model=ImportOut)
-def import_material(
+async def import_material(
     payload: ImportRequest,
     user: CurrentUser,
     db: DbSession,
+    background_tasks: BackgroundTasks,
 ) -> ImportOut:
     subject = db.get(Subject, payload.subject_id)
     if not subject:
         raise HTTPException(status_code=404, detail="That subject does not exist.")
 
-    # A blank prompt passes Pydantic's length check when it is only spaces.
-    # The UI asks the teacher to write it; this is the server-side backstop.
     for index, question in enumerate(payload.questions, start=1):
-        if not question.question.strip():
-            raise HTTPException(
-                status_code=400,
-                detail=f"Question {index} has no written question. Write it before saving.",
-            )
-        if not question.answer.strip():
-            raise HTTPException(
-                status_code=400,
-                detail=f"Question {index} has no answer. Add the answer before saving.",
-            )
+        _validate_import_question(question, index)
 
     next_order = (
         db.scalar(
@@ -227,15 +416,7 @@ def import_material(
         or 0
     ) + 1
 
-    # The chapter's language decides which voice reads the questions during
-    # recitation. Detect it from the copied text instead of defaulting to
-    # English, or Hindi answers get an English voice.
-    language = detect_language(
-        "\n".join(
-            f"{question.question} {question.answer}"
-            for question in payload.questions
-        )
-    )
+    language, warning = _detect_import_language(subject, payload.questions)
 
     chapter = Chapter(
         subject_id=subject.id,
@@ -254,24 +435,9 @@ def import_material(
     db.add(chapter)
     db.flush()
 
-    result = ExtractionResult(
-        title=chapter.title,
-        questions=[
-            ExtractedQuestion(
-                question=q.question.strip(),
-                answer=q.answer.strip(),
-                key_points=[point.strip() for point in q.key_points if point.strip()][:8],
-                source_question=q.source_question.strip(),
-                source_answer=q.source_answer.strip(),
-                needs_question=q.needs_question,
-                needs_review=q.needs_review,
-                comparison=_comparison_in(q.comparison),
-            )
-            for q in payload.questions
-        ],
-    )
-    for row in question_rows(result):
-        db.add(Question(chapter_id=chapter.id, origin="upload", **row))
+    created: list[Question] = []
+    for number, q_in in enumerate(payload.questions, start=1):
+        created.append(_import_question(db, chapter, q_in, language, number))
 
     # The photos were stored before extraction; attach them to the chapter now
     # so a retry or a teacher review can find the original pages.
@@ -296,11 +462,26 @@ def import_material(
         len(payload.questions),
         image_count,
     )
+    if warning:
+        logger.warning(
+            "Import language mismatch on chapter %s: subject %s (%s) vs detected %s",
+            chapter.id,
+            subject.code,
+            subject.name,
+            language,
+        )
+    background_tasks.add_task(
+        _enrich_imported_questions,
+        chapter.id,
+        [question.id for question in created if question.id],
+    )
     return ImportOut(
         chapter_id=chapter.id,
         title=chapter.title,
         question_count=len(payload.questions),
         image_count=image_count,
+        language=language,
+        warning=warning,
     )
 
 

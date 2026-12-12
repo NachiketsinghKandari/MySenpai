@@ -47,6 +47,14 @@ export const ANSWER_LANGUAGES: readonly AnswerLanguage[] = LANGUAGE_OPTIONS.map(
   (option) => option.value,
 );
 
+/** The app-language options, in the order a child meets them. */
+export const PRIMARY_LANGUAGE_OPTIONS: readonly LanguageOption[] = [
+  LANGUAGE_OPTIONS.find((option) => option.value === 'en')!,
+  LANGUAGE_OPTIONS.find((option) => option.value === 'hinglish')!,
+  LANGUAGE_OPTIONS.find((option) => option.value === 'hi')!,
+  LANGUAGE_OPTIONS.find((option) => option.value === 'mr')!,
+];
+
 export function asAnswerLanguage(value: string | undefined): AnswerLanguage {
   return ANSWER_LANGUAGES.includes(value as AnswerLanguage)
     ? (value as AnswerLanguage)

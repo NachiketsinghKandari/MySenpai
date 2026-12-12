@@ -3,14 +3,57 @@ present or both absent.
 
 The deployment table in the README promises `auto` per provider; these tests
 pin the partial-key cases and the forced-TTS failure.
+
+``.env.example`` must not drift from the ``Settings`` defaults either: the
+example file is what a fresh clone copies to ``.env``, so a stale value there
+silently overrides the code default. Documented (commented or active) knobs
+are parsed the same way, so comments cannot hide a wrong value.
 """
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
-from app.settings import VoiceConfigError
+from app.settings import Settings, VoiceConfigError
 from factories import settings as _settings
+
+ENV_EXAMPLE = Path(__file__).resolve().parents[1] / ".env.example"
+
+FIXED_KEYS = (
+    "STT_PREROLL_MS",
+    "STT_TAIL_MS",
+    "R2_BUCKET",
+    "SEED_DEMO",
+    "LLM_PROMPT_FRAGMENTS_ENABLED",
+    "ENRICHMENT_ENABLED",
+    "ENRICHMENT_TIMEOUT_S",
+)
+
+DOCUMENTED_PREFIXES = (
+    "CONTINUATION_",
+    "SLOT_CORRECTION_",
+    "TTS_ALIGNMENT_",
+    "TTS_PROVIDER_",
+)
+
+EXPECTED_DOCUMENTED = {
+    "CONTINUATION_OVERLAP_TOKENS",
+    "CONTINUATION_NEW_TOKENS",
+    "CONTINUATION_MAX_NEW_TOKENS",
+    "SLOT_CORRECTION_ENABLED",
+    "SLOT_CORRECTION_SHADOW",
+    "SLOT_CORRECTION_DELAY_S",
+    "SLOT_CORRECTION_MAX_BUDGET_USED",
+    "TTS_ALIGNMENT_ENABLED",
+    "TTS_ALIGNMENT_MIN_RATIO",
+    "TTS_ALIGNMENT_CONCURRENCY",
+    "TTS_PROVIDER_EN",
+    "TTS_PROVIDER_HI",
+    "TTS_PROVIDER_HINGLISH",
+    "TTS_PROVIDER_MR",
+}
 
 
 def test_the_test_environment_does_not_read_the_developer_dotenv():
@@ -49,3 +92,63 @@ def test_a_bad_per_language_override_names_its_variable():
     settings = _settings(stt_provider_hi="whisper")
     with pytest.raises(VoiceConfigError, match="STT_PROVIDER_HI"):
         settings.resolve_stt_provider("hi")
+
+
+def _parse_env_example() -> dict[str, str]:
+    parsed: dict[str, str] = {}
+    for raw_line in ENV_EXAMPLE.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if line.startswith("#"):
+            line = line[1:].strip()
+        if "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip()
+        if not key or not key.replace("_", "").isalnum():
+            continue
+        value = value.strip().split(" #", 1)[0].strip().strip("'\"")
+        parsed[key] = value
+    return parsed
+
+
+def _matches_default(env_value: str, default: object) -> bool:
+    if default is None:
+        return env_value == ""
+    if isinstance(default, bool):
+        return env_value.lower() in {"true", "1", "yes", "on"} and default or (
+            env_value.lower() in {"false", "0", "no", "off"} and not default
+        )
+    if isinstance(default, int):
+        try:
+            return int(env_value) == default
+        except ValueError:
+            return False
+    if isinstance(default, float):
+        try:
+            return float(env_value) == default
+        except ValueError:
+            return False
+    return env_value == str(default)
+
+
+def _field_default(env_name: str) -> object:
+    return Settings.model_fields[env_name.lower()].default
+
+
+def test_env_example_fixed_values_match_settings_defaults():
+    parsed = _parse_env_example()
+    for key in FIXED_KEYS:
+        assert key in parsed, key
+        assert _matches_default(parsed[key], _field_default(key)), key
+
+
+def test_documented_knobs_are_real_settings_fields():
+    parsed = _parse_env_example()
+    documented = {
+        key for key in parsed if key.startswith(DOCUMENTED_PREFIXES)
+    }
+    assert EXPECTED_DOCUMENTED <= documented
+    for key in sorted(documented):
+        field = key.lower()
+        assert field in Settings.model_fields, key
+        assert _matches_default(parsed[key], _field_default(key)), key

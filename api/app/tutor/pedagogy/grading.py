@@ -4,26 +4,26 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from app.database_models import Question
+from app.tutor.text_utils import STOPWORDS, content_words, natural_list, normalize, same_word
+
 from .coaching import (
     copy_for,
     decide,
     find_repetition,
     is_explicit_help,
-    is_too_short,
-    model_chunk_message,
-    model_sentence_for,
     needs_practice_message,
     recast_chunk_message,
-    too_short_message,
+    super_wrong_line,
 )
 from .lesson_policy import CompletionPlan, plan_completion
+from .mastery import ASSISTANCE_BUDGET
 from .question_content import (
     chunk_labels,
-    hint_text,
-    prompt_text as question_text,
+    display_point,
+    model_answer,
 )
+from .question_content import prompt_text as question_text
 from .terminal import decide_with_terminal
-from app.tutor.text_utils import STOPWORDS, content_words, natural_list, normalize, same_word
 
 # Words that turn a trap phrase into its opposite. Kept explicit even though a
 # negator is also a content word, so the guard survives a future STOPWORDS edit.
@@ -67,7 +67,7 @@ __all__ = [
     "evaluate_answer",
     "find_trap",
     "first_pending",
-    "hint_text",
+    "has_negated_chunk",
     "is_comparison_question",
     "is_question_covered",
     "matched_labels",
@@ -165,31 +165,14 @@ def _in_pair_order(question: Any, labels: list[str]) -> list[str]:
 
 
 def _chunk_display(question: Any, label: str) -> str:
-    """The child-facing sentence for one point, with its comparison side."""
-    for chunk in question.recall_chunks or []:
-        if not isinstance(chunk, dict):
-            continue
-        if str(chunk.get("label", "")).strip() != label:
-            continue
-        text = str(chunk.get("spoken") or label).strip()
-        group = _chunk_group(chunk)
-        if group and normalize(group) not in normalize(text):
-            return f"{group}: {text}"
-        return text
-    return label
+    """The child-facing words for one point, taken from the model answer."""
+    return display_point(question, label)
 
 
 def _phrase_tokens(phrase: str) -> list[str]:
-    """The words a child must actually say, in order.
-
-    Stopwords are the glue between them. A child may drop "that" or "are" and
-    still be reciting the same point; a child who changes a content word has
-    changed the answer and is handled by the near-miss check instead.
-    """
+    """Content words in order; dropped glue is fine, changed content is not."""
     return [
-        token
-        for token in normalize(phrase).split()
-        if token not in STOPWORDS and len(token) > 1
+        token for token in normalize(phrase).split() if token not in STOPWORDS and len(token) > 1
     ]
 
 
@@ -311,9 +294,7 @@ def _group_anchors(
     return anchors
 
 
-def _nearest_group(
-    anchors: list[tuple[int, int, str]], position: int
-) -> str | None:
+def _nearest_group(anchors: list[tuple[int, int, str]], position: int) -> str | None:
     """Closest group before the point, otherwise the closest one after it."""
     before = [anchor for anchor in anchors if anchor[0] <= position]
     if before:
@@ -430,9 +411,7 @@ def matched_labels(chunks: list[dict], text: str) -> list[str]:
         if isinstance(chunk, dict) and (_chunk_group(chunk) or _chunk_side(chunk))
     ]
     normalized_text = normalize(text)
-    anchors = _group_anchors(
-        normalized_text, _comparison_groups(comparison_chunks)
-    )
+    anchors = _group_anchors(normalized_text, _comparison_groups(comparison_chunks))
     # A short accepted alias ("food") often sits inside another point's full
     # phrase ("make their own food"). Credit the longer point, not both: the
     # child said one idea, not two.
@@ -467,16 +446,12 @@ def matched_labels(chunks: list[dict], text: str) -> list[str]:
             if not phrase:
                 continue
             for start, end in _ordered_spans(normalized_text, phrase):
-                accepted_hits.append(
-                    (start, end, label, len(_phrase_tokens(phrase)))
-                )
+                accepted_hits.append((start, end, label, len(_phrase_tokens(phrase))))
     for start, end, label, words in accepted_hits:
         if label in seen:
             continue
         contained = any(
-            other_start <= start
-            and end <= other_end
-            and other_label != label
+            other_start <= start and end <= other_end and other_label != label
             for other_start, other_end, other_label in canonical_spans
         )
         # A one-word alias inside another point's full phrase is that point's
@@ -486,15 +461,12 @@ def matched_labels(chunks: list[dict], text: str) -> list[str]:
             continue
         labels.append(label)
         seen.add(label)
-    return [label for label in chunk_labels_from(chunks) if label in seen]
-
-
-def chunk_labels_from(chunks: list[dict]) -> list[str]:
-    return [
+    ordered = [
         str(chunk.get("label", "")).strip()
         for chunk in chunks
         if isinstance(chunk, dict) and str(chunk.get("label", "")).strip()
     ]
+    return [label for label in ordered if label in seen]
 
 
 def _expected_phrases(chunk: dict) -> list[str]:
@@ -537,12 +509,10 @@ def _near_score(phrase: str, text: str) -> float:
     if len(expected) < NEAR_MIN_CONTENT or not heard:
         return 0.0
     best = 0.0
-    for size in range(
-        max(NEAR_MIN_CONTENT - 1, len(expected) - 2), len(expected) + 3
-    ):
+    for size in range(max(NEAR_MIN_CONTENT - 1, len(expected) - 2), len(expected) + 3):
         if size > len(heard):
             continue
-        for start in range(0, len(heard) - size + 1):
+        for start in range(len(heard) - size + 1):
             window = heard[start : start + size]
             shared = _lcs_length(expected, window)
             if shared < 2:
@@ -620,13 +590,18 @@ def _negated_chunk(chunk: dict, text: str) -> bool:
     return False
 
 
+def has_negated_chunk(chunks: Any, text: str) -> bool:
+    """True when any chunk is stated with an extra negation in ``text``."""
+    return any(
+        _negated_chunk(chunk, text) for chunk in (chunks or []) if isinstance(chunk, dict)
+    )
+
+
 def _chunk_is_wrong(question: Any, chunk: dict, text: str) -> bool:
     if _negated_chunk(chunk, text):
         return True
     chunks = [
-        item
-        for item in (getattr(question, "recall_chunks", None) or [])
-        if isinstance(item, dict)
+        item for item in (getattr(question, "recall_chunks", None) or []) if isinstance(item, dict)
     ]
     if not chunks:
         return False
@@ -649,12 +624,7 @@ def _chunk_is_wrong(question: Any, chunk: dict, text: str) -> bool:
 
 
 def _strip_trap(text: str, trap: dict) -> str:
-    """Remove the misconception's own clause before crediting key points.
-
-    A trap such as "plants get food from soil" contains the word "food". That
-    word must not quietly credit the separate "makes glucose or food" point
-    while the tutor is correcting the misconception.
-    """
+    """Remove the trap clause so its words cannot credit other points."""
     normalized = normalize(text)
     for phrase in [
         str(trap.get("wrong_claim", "") or ""),
@@ -665,7 +635,8 @@ def _strip_trap(text: str, trap: dict) -> str:
         spans = _ordered_spans(normalized, phrase)
         if not spans:
             continue
-        start, end = spans[0]
+        # Tightest span is the trap clause itself, not an earlier loose match.
+        start, end = min(spans, key=lambda span: span[1] - span[0])
         tokens = normalized.split()
         return " ".join(tokens[:start] + tokens[end + 1 :])
     return normalized
@@ -715,10 +686,7 @@ def assess_chunks(
     """
     labels = chunk_labels(question)
     prior = prior_states or {}
-    states = {
-        label: str(prior.get(label) or "missing")
-        for label in labels
-    }
+    states = {label: str(prior.get(label) or "missing") for label in labels}
     exact = set(matched_labels(question.recall_chunks, text))
     for label in labels:
         if label in exact:
@@ -778,30 +746,20 @@ def find_trap(traps: list[dict], text: str) -> dict | None:
             str(trap.get("wrong_claim", "")),
             *[str(item) for item in trap.get("accepts", [])],
         ]
-        if any(
-            _trap_phrase_present(text, phrase)
-            for phrase in phrases
-            if phrase.strip()
-        ):
+        if any(_trap_phrase_present(text, phrase) for phrase in phrases if phrase.strip()):
             return trap
     return None
 
 
 def _trap_phrase_present(text: str, phrase: str) -> bool:
-    """A misconception must be stated, not merely share words with the answer.
-
-    The phrase's content words must appear in order with only stopwords
-    between them; a negation makes it a different claim.
-    """
+    """Trap words in order with only stopwords between; negation differs."""
     normalized_text = normalize(text)
     normalized_phrase = normalize(phrase)
     if not normalized_phrase:
         return False
     if normalized_phrase in normalized_text:
         return True
-    phrase_tokens = [
-        token for token in normalized_phrase.split() if token not in STOPWORDS
-    ]
+    phrase_tokens = [token for token in normalized_phrase.split() if token not in STOPWORDS]
     if len(phrase_tokens) < 2:
         return False
     text_tokens = normalized_text.split()
@@ -831,15 +789,12 @@ class DialogueResult:
     missing: list[str]
     complete: bool
     trap: dict | None = None
-    # True when the question is finished even if points are still missing: the
-    # child was corrected as far as the lesson allows and the rest is practice.
+    # Finished even if points are missing (corrected as far as allowed).
     advance: bool = False
     chunk_states: dict[str, str] = field(default_factory=dict)
     pending_label: str = ""
     meta: dict[str, Any] = field(default_factory=dict)
-    # The end-of-question read-back, when there is a model answer to show. The
-    # executor decides how to speak it; this field keeps the policy out of the
-    # pipeline.
+    # End-of-question plan; the executor decides how to speak it.
     completion: CompletionPlan | None = None
 
 
@@ -861,54 +816,98 @@ def answer_matches_question(question: Any, text: str) -> bool:
     return len(matched_labels(question.recall_chunks, text)) == len(labels)
 
 
-def _close_question(
-    question: Question,
-    merged: list[str],
+def _collect_result(
+    assistant_text: str,
+    landed: list[str],
+    missing: list[str],
+    states: dict[str, str],
+    tries: dict[str, int],
     attempts: int,
-    language: str,
-    *,
-    chunk_states: dict[str, str] | None = None,
-    correction_tries: dict[str, int] | None = None,
+    coach_step: int,
+    reason: str = "",
+    trap: dict | None = None,
+    pending_label: str = "",
 ) -> DialogueResult:
-    copy = copy_for(language)
-    completed = copy["complete"]
-    states = chunk_states or {}
-    tries = correction_tries or {}
-    meta = {
+    """One collect-stage correction turn (trap or in-place recast)."""
+    meta: dict[str, Any] = {
         "attempts": attempts,
-        "coach_step": 0,
+        "coach_step": coach_step,
         "chunk_states": states,
         "correction_tries": tries,
     }
-    if question.follow_up:
-        return DialogueResult(
-            assistant_text=(
-                f"{completed} "
-                f"{copy['followup_intro'].format(follow_up=question.follow_up)}"
-            ),
-            stage="followup",
-            landed=merged,
-            missing=[],
-            complete=False,
-            chunk_states=states,
-            meta={
-                **meta,
-                "follow_up": question.follow_up,
-            },
-        )
+    if reason:
+        meta["coach_reason"] = reason
+    if pending_label:
+        meta["pending_label"] = pending_label
     return DialogueResult(
-        assistant_text=completed,
+        assistant_text=assistant_text,
+        stage="collect",
+        landed=landed,
+        missing=missing,
+        complete=False,
+        trap=trap,
+        chunk_states=states,
+        pending_label=pending_label,
+        meta=meta,
+    )
+
+
+def _practice_result(
+    question: Question,
+    landed: list[str],
+    missing: list[str],
+    states: dict[str, str],
+    tries: dict[str, int],
+    attempts: int,
+    coach_step: int,
+    assistant_text: str,
+    reason: str,
+    trap: dict | None = None,
+    model_chunk: str = "",
+) -> DialogueResult:
+    """Terminal practice: reveal the full answer, never award mastery."""
+    meta: dict[str, Any] = {"attempts": attempts, "coach_step": coach_step}
+    meta.update(coach_reason=reason, chunk_states=states, correction_tries=tries)
+    if model_chunk:
+        meta["model_chunk"] = model_chunk
+    plan = plan_completion(question, states=states, missing=missing)
+    return DialogueResult(
+        assistant_text=assistant_text,
         stage="complete",
-        landed=merged,
-        missing=[],
-        complete=True,
+        landed=landed,
+        missing=missing,
+        complete=False,
+        advance=True,
+        trap=trap,
         chunk_states=states,
         meta=meta,
-        completion=plan_completion(
-            question,
-            states=states,
-            correction_tries=tries,
-        ),
+        completion=plan,
+    )
+
+
+def _success_result(
+    question: Question,
+    landed: list[str],
+    states: dict[str, str],
+    tries: dict[str, int],
+    attempts: int,
+    coach_step: int,
+    language: str,
+) -> DialogueResult:
+    """Covered within budget: show the answer once, no read-back."""
+    meta: dict[str, Any] = {"attempts": attempts, "coach_step": coach_step}
+    meta.update(chunk_states=states, correction_tries=tries)
+    plan = plan_completion(question, states=states, missing=[], clean=True)
+    return DialogueResult(
+        assistant_text=copy_for(language)["complete"],
+        stage="complete",
+        landed=landed,
+        missing=[],
+        complete=True,
+        advance=True,
+        chunk_states=states,
+        meta=meta,
+        completion=plan,
     )
 
 
@@ -923,91 +922,48 @@ def evaluate_answer(
     previous_text: str = "",
     awaiting_echo: bool = False,
     language: str = "en",
-    semantic_landed: list[str] | None = None,
     chunk_states: dict[str, str] | None = None,
     correction_tries: dict[str, int] | None = None,
+    force_practice: bool = False,
 ) -> DialogueResult:
     labels = chunk_labels(question)
     copy = copy_for(language)
-    # Old sessions stored the whole-answer retell as a stage. It is gone; a
-    # question that was mid-retell is simply another turn of the same answer.
+    # Legacy retell stage is just another collect turn.
     stage = "collect" if stage == "retell" else stage
-
-    if stage == "followup":
-        # A follow-up has no modelled answer to read back, so any answer closes
-        # it. The main question's full answer is revealed now, after the child
-        # has finished the whole exchange, so the read-back is not skipped by
-        # the follow-up prompt.
-        return DialogueResult(
-            assistant_text=copy["followup_done"],
-            stage="complete",
-            landed=landed,
-            missing=[],
-            complete=True,
-            completion=plan_completion(
-                question,
-                states=chunk_states or {},
-                correction_tries=correction_tries or {},
-            ),
-            meta={"attempts": attempts, "coach_step": 0},
-        )
 
     attempts += 1
     prior_states = {
-        label: str(
-            (chunk_states or {}).get(label)
-            or ("correct" if label in landed else "missing")
-        )
+        label: str((chunk_states or {}).get(label) or ("correct" if label in landed else "missing"))
         for label in labels
     }
-    tries = {
-        str(key): max(0, int(value))
-        for key, value in (correction_tries or {}).items()
-    }
+    tries = {str(key): max(0, int(value)) for key, value in (correction_tries or {}).items()}
 
-    if is_explicit_help(text):
-        # "I don't know" gets the next point modelled, not the whole answer.
-        # The child says that point, then the lesson continues from the point
-        # after it.
-        missing = [label for label in labels if prior_states.get(label) != "correct"]
-        if not missing:
-            return _close_question(
-                question,
-                labels,
-                attempts,
-                language,
-                chunk_states=prior_states,
-                correction_tries=tries,
-            )
-        target = missing[0]
-        return DialogueResult(
-            assistant_text=model_sentence_for(question, target, language)
-            or model_chunk_message(question, target, language),
-            stage="complete",
-            landed=[label for label in labels if prior_states.get(label) == "correct"],
-            missing=missing,
-            complete=False,
-            advance=True,
-            chunk_states=prior_states,
-            meta={
-                "attempts": attempts,
-                "coach_step": 0,
-                "coach_reason": "explicit_help",
-                "chunk_states": prior_states,
-                "correction_tries": tries,
-                "model_chunk": target,
-            },
-            completion=plan_completion(
-                question,
-                states=prior_states,
-                correction_tries=tries,
-                missing=missing,
-            ),
+    if force_practice or is_explicit_help(text):
+        prior_correct = [label for label in labels if prior_states.get(label) == "correct"]
+        return _practice_result(
+            question,
+            landed=prior_correct,
+            missing=[label for label in labels if label not in prior_correct] or list(labels),
+            states=dict(prior_states),
+            tries=tries,
+            attempts=attempts,
+            coach_step=coach_step,
+            assistant_text=model_answer(question),
+            reason="next_question" if force_practice else "explicit_help",
+            model_chunk=labels[0] if labels else "",
         )
 
     trap = find_trap(question.traps or [], text)
     assessment_text = _strip_trap(text, trap) if trap else text
     states = assess_chunks(question, assessment_text, prior_states)
+    if coach_step > 0:
+        # New matches after assistance are covered, not independent mastery.
+        states = {
+            label: "assisted"
+            if state == "correct" and prior_states.get(label) != "correct"
+            else state
+            for label, state in states.items()
+        }
 
     if trap:
         wrong = trap_chunk(question, trap)
@@ -1017,24 +973,11 @@ def evaluate_answer(
         tries[trap_key] = tries.get(trap_key, 0) + 1
         if tries[trap_key] <= 1:
             correction = str(trap.get("correction", "")).strip()
-            return DialogueResult(
-                assistant_text=(
-                    f"{correction} {copy['try_again']}"
-                    if correction
-                    else copy["try_again"]
-                ),
-                stage="collect",
-                landed=[label for label in labels if states.get(label) == "correct"],
-                missing=[label for label in labels if states.get(label) != "correct"],
-                complete=False,
-                trap=trap,
-                chunk_states=states,
-                meta={
-                    "attempts": attempts,
-                    "coach_step": coach_step,
-                    "chunk_states": states,
-                    "correction_tries": tries,
-                },
+            line = f"{correction} {copy['try_again']}" if correction else copy["try_again"]
+            landed_now = [label for label in labels if states.get(label) == "correct"]
+            missing_now = [label for label in labels if states.get(label) != "correct"]
+            return _collect_result(
+                line, landed_now, missing_now, states, tries, attempts, coach_step + 1, trap=trap
             )
 
     correct = [label for label in labels if states.get(label) == "correct"]
@@ -1043,8 +986,7 @@ def evaluate_answer(
     pending_candidates = [
         label
         for label in labels
-        if states.get(label) in {"near", "wrong"}
-        and tries.get(label, 0) < MAX_CORRECTION_ASKS
+        if states.get(label) in {"near", "wrong"} and tries.get(label, 0) < MAX_CORRECTION_ASKS
     ]
     pending = pending_candidates[0] if pending_candidates else ""
 
@@ -1054,115 +996,107 @@ def evaluate_answer(
         else:
             tries[pending] = max(1, tries.get(pending, 0))
         if tries[pending] < MAX_CORRECTION_ASKS:
-            return DialogueResult(
-                assistant_text=recast_chunk_message(
-                    question,
-                    pending,
-                    text,
-                    language,
-                    extend=max(0, tries[pending] - 1),
-                ),
-                stage="collect",
-                landed=correct,
-                missing=missing,
-                complete=False,
-                chunk_states=states,
-                pending_label=pending,
-                meta={
-                    "attempts": attempts,
-                    "coach_step": coach_step,
-                    "coach_reason": "correct_in_place",
-                    "chunk_states": states,
-                    "correction_tries": tries,
-                    "pending_label": pending,
-                },
+            line = recast_chunk_message(
+                question, pending, text, language, extend=max(0, tries[pending] - 1)
             )
-        # The correction budget is spent. Keep the point red and move the
-        # lesson on; the session report carries it as a weak spot.
+            return _collect_result(
+                line,
+                correct,
+                missing,
+                states,
+                tries,
+                attempts,
+                coach_step + 1,
+                reason="correct_in_place",
+                pending_label=pending,
+            )
+        # Correction budget spent: keep the point red for the report.
         states[pending] = "wrong"
 
-    unseen = [label for label in labels if states.get(label) == "missing"]
-    if not missing:
-        return _close_question(
+    verdict_line = (
+        super_wrong_line(
             question,
+            text,
+            previous_text=previous_text,
+            language=language,
+            comparison=is_comparison_question(question),
+        )
+        if labels
+        and coach_step == 1
+        and len(states) == len(labels)
+        and all(state == "missing" for state in states.values())
+        else ""
+    )
+    if verdict_line:
+        return _collect_result(
+            verdict_line,
             correct,
+            missing,
+            states,
+            tries,
             attempts,
-            language,
-            chunk_states=states,
-            correction_tries=tries,
+            coach_step + 1,
+            reason="super_wrong",
+        )
+
+    unseen = [label for label in labels if states.get(label) == "missing"]
+    covered = correct + [label for label in labels if states.get(label) == "assisted"]
+    if labels and len(covered) == len(labels):
+        if coach_step >= ASSISTANCE_BUDGET:
+            # Budget spent: reveal for practice, never a success show.
+            return _practice_result(
+                question,
+                correct,
+                missing,
+                states,
+                tries,
+                attempts,
+                coach_step,
+                model_answer(question),
+                "capped",
+            )
+        upgraded = {
+            label: "correct" if state in {"correct", "assisted"} else state
+            for label, state in states.items()
+        }
+        covered_set = set(covered)
+        landed_all = [label for label in labels if label in covered_set]
+        return _success_result(
+            question, landed_all, upgraded, tries, attempts, coach_step, language
         )
 
     if not unseen:
-        # Everything left is a point that was corrected as far as this lesson
-        # allows. Close it for practice instead of arguing with the child.
-        return DialogueResult(
-            assistant_text=needs_practice_message(language),
-            stage="complete",
-            landed=correct,
-            missing=missing,
-            complete=False,
-            advance=True,
-            chunk_states=states,
-            meta={
-                "attempts": attempts,
-                "coach_step": 0,
-                "coach_reason": "correction_capped",
-                "chunk_states": states,
-                "correction_tries": tries,
-            },
-            completion=plan_completion(
-                question,
-                states=states,
-                correction_tries=tries,
-                missing=missing,
-            ),
+        # Everything left was corrected as far as this lesson allows: practice.
+        return _practice_result(
+            question,
+            correct,
+            missing,
+            states,
+            tries,
+            attempts,
+            coach_step,
+            needs_practice_message(language),
+            "correction_capped",
         )
 
     newly = [label for label in correct if label not in landed]
-    # A cough, a single word, or a fragment is not a stall. Answer gently and
-    # leave the ladder where it was.
-    if not newly and is_too_short(text):
-        return DialogueResult(
-            assistant_text=too_short_message(
-                question, missing=unseen, language=language, heard=text
-            ),
-            stage="collect",
-            landed=correct,
-            missing=missing,
-            complete=False,
-            chunk_states=states,
-            meta={
-                "attempts": attempts,
-                "coach_step": coach_step,
-                "chunk_states": states,
-                "correction_tries": tries,
-            },
-        )
-
     repeated = None if newly else find_repetition(text, previous_text)
-    # A new point resets the ladder: the child is making progress, not stuck.
-    effective_step = 0 if newly else coach_step
+    # Landed points never reset the assistance count.
     decision = decide_with_terminal(
         question,
         landed=correct,
         missing=unseen,
         stage="collect",
-        step=effective_step,
+        step=coach_step,
         repeated=repeated,
         language=language,
         attempts=attempts,
         heard=text,
         states=states,
+        comparison=is_comparison_question(question),
     )
     completion = (
-        plan_completion(
-            question,
-            states=states,
-            correction_tries=tries,
-            missing=missing,
-        )
-        if decision.advance
-        else None
+        plan_completion(question, states=states, missing=missing) if decision.advance else None
     )
     return DialogueResult(
         assistant_text=decision.text,
@@ -1224,9 +1158,48 @@ def is_question_covered(
     )
 
 
+def _summary_question(
+    question: Question, progress: dict, *, language: str = "en"
+) -> tuple[dict, bool, list[str], list[str]]:
+    """One summary row; only independently landed labels count as strengths."""
+    states = dict(progress.get("chunk_states") or {})
+    raw_landed = _in_pair_order(question, list(progress.get("landed", [])))
+    independent = [
+        label for label in raw_landed if states.get(label) not in {"assisted", "practiced"}
+    ]
+    grow_labels = _in_pair_order(
+        question,
+        list(progress.get("missing", []))
+        + [label for label in raw_landed if label not in independent],
+    )
+    grow_labels = list(dict.fromkeys(grow_labels))
+    covered = is_question_covered(
+        question, landed=independent, missing=grow_labels, complete=bool(progress.get("complete"))
+    )
+    chunks = [
+        {
+            "label": label,
+            "text": _chunk_display(question, label),
+            "state": ("correct" if label in independent else str(states.get(label) or "missing")),
+        }
+        for label in _in_pair_order(question, chunk_labels(question))
+    ]
+    row = {
+        "question_id": question.id,
+        "prompt": question_text(question, language),
+        "landed": independent,
+        "missing": grow_labels,
+        "chunks": chunks,
+        "complete": covered,
+        "follow_up": question.follow_up,
+    }
+    return row, covered, independent, grow_labels
+
+
 def build_summary(
     questions: list[Question],
-    progress_by_question: dict[str, dict],
+    progress_by_question: dict[str, dict], *,
+    language: str = "en",
 ) -> dict:
     per_question: list[dict] = []
     strengths: list[str] = []
@@ -1234,30 +1207,8 @@ def build_summary(
     completed = 0
 
     for question in questions:
-        progress = progress_by_question.get(question.id, {})
-        landed = _in_pair_order(question, list(progress.get("landed", [])))
-        missing = _in_pair_order(question, list(progress.get("missing", [])))
-        states = dict(progress.get("chunk_states") or {})
-        labels = chunk_labels(question)
-        chunks = [
-            {
-                "label": label,
-                "text": _chunk_display(question, label),
-                "state": (
-                    "correct"
-                    if label in landed
-                    else str(states.get(label) or "missing")
-                ),
-            }
-            for label in _in_pair_order(question, labels)
-        ]
-        # A question is "covered" when every key idea landed. This keeps the
-        # summary accurate about what the child actually explained.
-        covered = is_question_covered(
-            question,
-            landed=landed,
-            missing=missing,
-            complete=bool(progress.get("complete")),
+        row, covered, landed, missing = _summary_question(
+            question, progress_by_question.get(question.id, {}), language=language
         )
         if covered:
             completed += 1
@@ -1267,17 +1218,7 @@ def build_summary(
         for label in missing:
             if label not in grow:
                 grow.append(label)
-        per_question.append(
-            {
-                "question_id": question.id,
-                "prompt": question.prompt,
-                "landed": landed,
-                "missing": missing,
-                "chunks": chunks,
-                "complete": covered,
-                "follow_up": question.follow_up,
-            }
-        )
+        per_question.append(row)
 
     if completed == len(questions):
         headline = "You recited the whole chapter."
@@ -1296,7 +1237,7 @@ def build_summary(
                     break
         next_step = f"Practise this point first: {spoken}."
     else:
-        next_step = "Try one more round and explain each answer without a hint."
+        next_step = "Try one more round and explain each answer on your own."
 
     return {
         "headline": headline,

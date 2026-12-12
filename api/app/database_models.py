@@ -38,6 +38,9 @@ class User(Base):
     role: Mapped[str] = mapped_column(String(20), default="student")  # student | teacher
     avatar_tone: Mapped[str] = mapped_column(String(20), default="teal")
     class_level: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    # The student's content track: en, hinglish, hi or mr. Null means the
+    # account predates the preference and still sees every visible chapter.
+    primary_language: Mapped[str | None] = mapped_column(String(20), nullable=True)
     streak: Mapped[int] = mapped_column(Integer, default=0)
     xp: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
@@ -131,16 +134,18 @@ class Question(Base):
     number: Mapped[int] = mapped_column(Integer)
     kind: Mapped[str] = mapped_column(String(30), default="recall")
     prompt: Mapped[str] = mapped_column(Text)
+    # The English original, kept when the canonical prompt is recanonicalized
+    # to another chapter language; English has no variant field of its own.
+    prompt_en: Mapped[str | None] = mapped_column(Text, nullable=True)
     prompt_hi: Mapped[str | None] = mapped_column(Text, nullable=True)
     prompt_hinglish: Mapped[str | None] = mapped_column(Text, nullable=True)
     prompt_mr: Mapped[str | None] = mapped_column(Text, nullable=True)
-    hint: Mapped[str] = mapped_column(Text)
-    hint_hi: Mapped[str | None] = mapped_column(Text, nullable=True)
-    hint_hinglish: Mapped[str | None] = mapped_column(Text, nullable=True)
-    hint_mr: Mapped[str | None] = mapped_column(Text, nullable=True)
     expected_answer: Mapped[str] = mapped_column(Text)
     recall_chunks: Mapped[list] = mapped_column(JSON, default=list)
     key_points: Mapped[list] = mapped_column(JSON, default=list)
+    # Required-word bag for slot correction; None means derive from the answer
+    # and key_points at runtime. Recall questions only (comparisons stay None).
+    required_words: Mapped[list | None] = mapped_column(JSON, nullable=True, default=None)
     traps: Mapped[list] = mapped_column(JSON, default=list)
     follow_up: Mapped[str | None] = mapped_column(Text, nullable=True)
     # Who owns this row, and which authored revision it holds. The content sync
@@ -151,6 +156,9 @@ class Question(Base):
     content_version: Mapped[int] = mapped_column(Integer, default=0)
 
     chapter: Mapped[Chapter] = relationship(back_populates="questions")
+    edits: Mapped[list[QuestionEdit]] = relationship(
+        back_populates="question", cascade="all, delete-orphan"
+    )
 
 
 class TTSAsset(Base):
@@ -348,3 +356,28 @@ class Observation(Base):
     label: Mapped[str] = mapped_column(String(180))
     note: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class QuestionEdit(Base):
+    """One applied edit-by-instruction on a question.
+
+    The audit row keeps the teacher's instruction, whether it was dictated,
+    and the full before/after content snapshots, so a suggestion that added
+    new wording (``override``) can be told apart from one the teacher only
+    claimed needed it (``override_claimed``).
+    """
+
+    __tablename__ = "question_edits"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("qed"))
+    question_id: Mapped[str] = mapped_column(ForeignKey("questions.id"), index=True)
+    teacher_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    instruction: Mapped[str] = mapped_column(Text)
+    input_kind: Mapped[str] = mapped_column(String(20))  # text | dictated
+    override: Mapped[bool] = mapped_column(Boolean, default=False)
+    override_claimed: Mapped[bool] = mapped_column(Boolean, default=False)
+    before: Mapped[dict] = mapped_column(JSON)
+    after: Mapped[dict] = mapped_column(JSON)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    question: Mapped[Question] = relationship(back_populates="edits")

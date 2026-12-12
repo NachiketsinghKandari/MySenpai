@@ -7,33 +7,12 @@ import pytest
 from app.settings import VoiceConfigError
 from app.providers.contracts import SttRequest, TtsRequest
 from app.providers.registry import (
-    LIVE_STT,
-    LIVE_TTS,
     READBACK_TTS,
     build_live_stt,
     build_live_tts,
     build_readback_tts,
 )
 from factories import settings as _settings
-
-
-def test_live_registry_covers_every_configured_provider():
-    assert set(LIVE_STT) == {"sarvam", "deepgram"}
-    assert set(LIVE_TTS) == {"sarvam"}
-    assert set(READBACK_TTS) == {"sarvam", "deepgram"}
-
-
-def test_each_registered_builder_constructs_a_live_service():
-    settings = _settings()
-    for provider in LIVE_STT:
-        stt = build_live_stt(
-            provider, SttRequest(language="mr", settings=settings)
-        )
-        assert stt is not None
-    tts = build_live_tts(
-        "sarvam", TtsRequest(language="mr", settings=settings)
-    )
-    assert tts is not None
 
 
 def test_an_unregistered_provider_is_a_config_error():

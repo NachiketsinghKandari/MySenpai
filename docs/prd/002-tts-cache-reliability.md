@@ -147,9 +147,9 @@ Keep the existing `OrderedDict`; no new dependency.
 
 ### 4.5 Continuations slice the answer clip
 
-A continuation ("Process in which green plants.") is not a new cache line. The
-answer clip is already in L1 with word marks, so the line is a byte slice of
-that clip: `marks[start].start_ms` to `marks[end-1].end_ms`, played through
+A continuation ("Is the process in which green plants.") is not a new cache
+line. The answer clip is already in L1 with word marks, so the line is a byte
+slice of that clip: `marks[start].start_ms` to `marks[end-1].end_ms`, played through
 `CachedSpeechMixin.play_clip` and counted as a cache hit. It is used only when
 the clip is present, its marks are `stt-nova3-v1` (the aligned pass), and the
 span addresses the clip exactly; otherwise the same text is synthesized live.

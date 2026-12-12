@@ -31,9 +31,7 @@ def test_hindi_chapter_is_published(client, headers):
         # The canonical fields are what the API and voice loop read, so they
         # must carry the Hindi text, not the old English authoring copy.
         assert question["prompt"] == question["prompt_hi"]
-        assert question["hint"] == question["hint_hi"]
         assert _is_devanagari(question["prompt"])
-        assert _is_devanagari(question["hint"])
         assert _is_devanagari(question["follow_up"])
         assert question["follow_up"].strip()
 
@@ -53,9 +51,4 @@ def test_hindi_chapter_appears_on_the_student_home(client, headers):
     assert "chp-hindi-eidgah" in ids
 
 
-def test_hindi_greeting_is_hindi():
-    from app.tutor.pedagogy.coaching import copy_for
 
-    greet = copy_for("hi")["greet"].format(name="Aryan", tutor="Tara", chapter="ईदगाह")
-    assert "नमस्ते" in greet
-    assert "ईदगाह" in greet

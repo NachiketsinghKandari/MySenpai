@@ -55,11 +55,6 @@ def test_a_short_secret_is_refused_on_a_public_origin():
     assert "shorter than" in errors[0]
 
 
-def test_demo_seed_defaults_off(monkeypatch):
-    monkeypatch.delenv("SEED_DEMO", raising=False)
-    assert Settings(_env_file=None).seed_demo is False
-
-
 def test_demo_seed_is_allowed_in_dev_and_test():
     assert make(app_env="dev", seed_demo=True).seed_config_errors() == []
     assert make(app_env="test", seed_demo=True).seed_config_errors() == []

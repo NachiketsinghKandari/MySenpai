@@ -69,7 +69,6 @@ def _chapter_for(teacher_id: str, label: str) -> str:
                 number=1,
                 kind="recall",
                 prompt="What is the answer?",
-                hint="Say the answer.",
                 expected_answer="The answer.",
                 recall_chunks=[
                     {

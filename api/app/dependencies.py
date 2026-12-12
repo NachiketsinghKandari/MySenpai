@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import Depends, HTTPException, Query, status
+from fastapi import Depends, HTTPException, Query, Request, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 
@@ -16,6 +16,7 @@ DbSession = Annotated[Session, Depends(get_db)]
 
 def get_current_user(
     db: DbSession,
+    request: Request,
     token: Annotated[str | None, Depends(oauth2_scheme)] = None,
 ) -> User:
     if not token:
@@ -26,6 +27,7 @@ def get_current_user(
     user = db.get(User, payload["sub"])
     if not user:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Account missing.")
+    request.state.user_id = user.id
     return user
 
 
@@ -34,6 +36,7 @@ CurrentUser = Annotated[User, Depends(get_current_user)]
 
 def get_audio_user(
     db: DbSession,
+    request: Request,
     header_token: Annotated[str | None, Depends(oauth2_scheme)] = None,
     token: Annotated[str | None, Query()] = None,
 ) -> User:
@@ -52,6 +55,7 @@ def get_audio_user(
     user = db.get(User, payload["sub"])
     if not user:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Account missing.")
+    request.state.user_id = user.id
     return user
 
 

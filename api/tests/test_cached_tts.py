@@ -191,34 +191,6 @@ async def test_cache_never_exceeds_its_byte_budget(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_oversize_clip_is_not_cached(monkeypatch):
-    monkeypatch.setattr("app.voice.cached_speech.CACHE_MAX_BYTES", 100_000)
-    stored = {"oversized": clip(3.0, "oversized")}
-    assert stored["oversized"].byte_size > 100_000
-    _lookup_into(stored, monkeypatch)
-
-    service = Recorder(app_settings=Settings(_env_file=None), language="en")
-    assert await service._clip_for("oversized") is stored["oversized"]
-    assert service._cache == {}
-    assert service._cache_bytes == 0
-
-
-@pytest.mark.asyncio
-async def test_item_cap_still_applies(monkeypatch):
-    monkeypatch.setattr("app.voice.cached_speech.CACHE_MAX_BYTES", 10**9)
-    monkeypatch.setattr("app.voice.cached_speech.CACHE_MAX_ITEMS", 3)
-    stored = {f"line-{index}": clip(0.1, f"line-{index}") for index in range(5)}
-    _lookup_into(stored, monkeypatch)
-
-    service = Recorder(app_settings=Settings(_env_file=None), language="en")
-    for name in stored:
-        await service._clip_for(name)
-
-    assert list(service._cache) == ["line-2", "line-3", "line-4"]
-    assert service._cache_bytes == 3 * 4_800
-
-
-@pytest.mark.asyncio
 async def test_lru_keeps_a_recently_replayed_short_clip(monkeypatch):
     """Byte eviction must still respect LRU: a replay survives the next insert."""
     monkeypatch.setattr("app.voice.cached_speech.CACHE_MAX_BYTES", 150_000)

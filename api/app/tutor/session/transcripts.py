@@ -35,6 +35,7 @@ from app.database_models import (
     User,
 )
 from app.platform.object_storage import ObjectStorage, session_artifact_key
+from app.tutor.language.registry import prompt_text
 from app.time_utils import to_local
 
 logger = logging.getLogger(__name__)
@@ -91,7 +92,7 @@ def build_transcript(
     for question in db.scalars(
         select(Question).where(Question.chapter_id == session.chapter_id)
     ).all():
-        question_text[question.id] = question.prompt
+        question_text[question.id] = prompt_text(question, session.language)
 
     ended = session.completed_at
     started_local = to_local(session.started_at)

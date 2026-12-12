@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import base64
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from pipecat.frames.frames import (
     EndFrame,
@@ -14,11 +14,10 @@ from pipecat.serializers.base_serializer import FrameSerializer
 
 from .control_frames import (
     TutorEndFrame,
-    TutorHintFrame,
+    TutorPlaybackDoneFrame,
     TutorReadbackFrame,
     TutorReadyFrame,
     TutorRepeatFrame,
-    TutorSilenceFrame,
 )
 
 # The browser already sends 16 kHz mono PCM. Keep the wire format explicit so
@@ -28,6 +27,8 @@ OUTPUT_SAMPLE_RATE = 24000
 # One second of 16 kHz mono PCM16. The browser sends ~100 ms frames; anything
 # this large is a bug or an abuse and must not reach the VAD.
 MAX_INPUT_AUDIO_BYTES = INPUT_SAMPLE_RATE * 2
+MAX_PLAYBACK_ID_CHARS = 128
+_PLAYBACK_REASONS = frozenset({"ended", "skipped"})
 
 
 class MySenpaiFrameSerializer(FrameSerializer):
@@ -37,10 +38,9 @@ class MySenpaiFrameSerializer(FrameSerializer):
       {"type":"audio","data":"<base64 PCM16>"}
       {"type":"transcript","text":"...","final":true,"source":"typed"}
       {"type":"readback","text":"..."}
+      {"type":"playback.done","question_id":"...","reveal_id":"...","reason":"ended"}
       {"type":"repeat"}
       {"type":"interrupt"}
-      {"type":"silence"}
-      {"type":"hint"}
       {"type":"end"}
 
     Outgoing audio is sent directly by the WebSocket TTS sink, not through
@@ -57,6 +57,34 @@ class MySenpaiFrameSerializer(FrameSerializer):
 
     async def serialize(self, frame) -> str | bytes | None:
         return None
+
+    @staticmethod
+    def _audio_frame(payload: dict):
+        encoded = payload.get("data") or ""
+        try:
+            audio = base64.b64decode(encoded)
+        except Exception:
+            return None
+        # PCM16 frames are two bytes per sample. An odd or multi-second
+        # payload would break the VAD's int16 view or block the loop.
+        if not audio or len(audio) % 2 or len(audio) > MAX_INPUT_AUDIO_BYTES:
+            return None
+        return InputAudioRawFrame(audio=audio, sample_rate=INPUT_SAMPLE_RATE, num_channels=1)
+
+    @staticmethod
+    def _playback_done_frame(payload: dict):
+        question_id = str(payload.get("question_id") or "")
+        reveal_id = str(payload.get("reveal_id") or "")
+        reason = str(payload.get("reason") or "")
+        if (
+            not question_id
+            or len(question_id) > MAX_PLAYBACK_ID_CHARS
+            or not reveal_id
+            or len(reveal_id) > MAX_PLAYBACK_ID_CHARS
+            or reason not in _PLAYBACK_REASONS
+        ):
+            return None
+        return TutorPlaybackDoneFrame(question_id=question_id, reveal_id=reveal_id, reason=reason)
 
     async def deserialize(self, data: str | bytes):
         if isinstance(data, bytes):
@@ -75,23 +103,7 @@ class MySenpaiFrameSerializer(FrameSerializer):
         if kind == "ready":
             return TutorReadyFrame()
         if kind == "audio":
-            encoded = payload.get("data") or ""
-            try:
-                audio = base64.b64decode(encoded)
-            except Exception:
-                return None
-            if not audio or len(audio) % 2:
-                # PCM16 frames are two bytes per sample. An odd tail makes
-                # numpy's int16 view raise inside the VAD and kills the
-                # session; a multi-second payload would block the loop.
-                return None
-            if len(audio) > MAX_INPUT_AUDIO_BYTES:
-                return None
-            return InputAudioRawFrame(
-                audio=audio,
-                sample_rate=INPUT_SAMPLE_RATE,
-                num_channels=1,
-            )
+            return self._audio_frame(payload)
 
         if kind == "transcript":
             text = str(payload.get("text") or "").strip()
@@ -101,12 +113,15 @@ class MySenpaiFrameSerializer(FrameSerializer):
             return TranscriptionFrame(
                 text=text,
                 user_id=source,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
 
         if kind == "readback":
             text = str(payload.get("text") or "").strip()
             return TutorReadbackFrame(text=text)
+
+        if kind == "playback.done":
+            return self._playback_done_frame(payload)
 
         if kind == "repeat":
             return TutorRepeatFrame()
@@ -114,16 +129,10 @@ class MySenpaiFrameSerializer(FrameSerializer):
         if kind == "interrupt":
             return InterruptionFrame()
 
-        if kind == "silence":
-            return TutorSilenceFrame()
-
-        if kind == "hint":
-            return TutorHintFrame()
-
         if kind == "end":
             return TutorEndFrame()
 
         return None
 
 
-__all__ = ["MySenpaiFrameSerializer", "EndFrame"]
+__all__ = ["EndFrame", "MySenpaiFrameSerializer"]

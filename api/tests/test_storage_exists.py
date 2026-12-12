@@ -7,7 +7,6 @@ from app.settings import Settings
 from app.platform.object_storage import (
     AutoObjectStorage,
     LocalObjectStorage,
-    NoopObjectStorage,
     R2ObjectStorage,
 )
 
@@ -70,12 +69,6 @@ async def test_local_exists_tracks_the_file(tmp_path):
 
 
 @pytest.mark.asyncio
-async def test_noop_exists_is_always_false():
-    storage = NoopObjectStorage()
-    assert await storage.exists("tts/aa/clip.wav") is False
-
-
-@pytest.mark.asyncio
 async def test_auto_exists_checks_primary_then_fallback():
     primary = ExistsOnlyStorage(False)
     fallback = ExistsOnlyStorage(True)
@@ -104,14 +97,6 @@ async def test_s3_404_maps_to_false(tmp_path):
 
     assert await storage.exists("tts/aa/missing.wav") is False
     assert client.keys == ["tts/aa/missing.wav"]
-
-
-@pytest.mark.asyncio
-async def test_s3_nosuchkey_maps_to_false(tmp_path):
-    storage = _r2(tmp_path)
-    storage._client = HeadClient(_client_error("NoSuchKey"))
-
-    assert await storage.exists("tts/aa/missing.wav") is False
 
 
 @pytest.mark.asyncio

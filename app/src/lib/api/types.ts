@@ -1,4 +1,6 @@
 /** Shared wire types for the MySenpai API. */
+export type PrimaryLanguage = 'en' | 'hinglish' | 'hi' | 'mr';
+
 export interface ApiUser {
   id: string;
   name: string;
@@ -6,6 +8,7 @@ export interface ApiUser {
   role: 'student' | 'teacher';
   avatar_tone: string;
   class_level: string | null;
+  primary_language: PrimaryLanguage | null;
   streak: number;
   xp: number;
 }
@@ -58,6 +61,21 @@ export interface ApiTeacherChapterQuestion {
   comparison: ApiComparison | null;
 }
 
+export interface ApiTeacherQuestionUpdate {
+  prompt: string;
+  answer: string;
+  key_points: string[];
+  comparison: ApiComparison | null;
+}
+
+export interface ApiEditProposal {
+  proposal: ApiTeacherQuestionUpdate;
+  override_required: boolean;
+  unsupported_sentences: string[];
+  base_fingerprint: string;
+  would_clear_traps: boolean;
+}
+
 export interface ApiTeacherChapterDetail {
   id: string;
   title: string;
@@ -88,10 +106,6 @@ export interface ApiQuestion {
   prompt_hi: string | null;
   prompt_hinglish: string | null;
   prompt_mr: string | null;
-  hint: string;
-  hint_hi: string | null;
-  hint_hinglish: string | null;
-  hint_mr: string | null;
   follow_up: string | null;
 }
 
@@ -120,12 +134,12 @@ export interface ApiAssignment {
 export interface ApiProgressChunk {
   label: string;
   text: string;
-  state: 'correct' | 'near' | 'wrong' | 'missing';
+  state: 'correct' | 'assisted' | 'practiced' | 'near' | 'wrong' | 'missing';
 }
 
 export interface ApiProgress {
   question_id: string;
-  stage: 'ask' | 'collect' | 'retell' | 'followup' | 'complete';
+  stage: 'ask' | 'collect' | 'confirm' | 'retell' | 'followup' | 'complete';
   attempts: number;
   landed: string[];
   missing: string[];
@@ -346,6 +360,16 @@ export interface TeacherOverview {
   recent_sessions: TeacherSessionSummary[];
 }
 
+export interface ApiHomeRecentSession {
+  session_id: string;
+  status: 'active' | 'completed';
+  chapter: ApiChapter;
+  summary: RecitationSummary | null;
+  xp_earned: number;
+  started_at: string;
+  completed_at: string | null;
+}
+
 export interface ApiHome {
   user: ApiUser;
   classroom: ApiClassroom | null;
@@ -353,7 +377,7 @@ export interface ApiHome {
   subjects: ApiSubject[];
   focus: ApiHomeChapter | null;
   chapters: ApiHomeChapter[];
-  recent_sessions: ApiSession[];
+  recent_sessions: ApiHomeRecentSession[];
 }
 
 export interface ApiHomeChapter {
@@ -377,12 +401,11 @@ export interface ApiExtractedQuestion {
   question: string;
   answer: string;
   key_points: string[];
+  required_words?: string[];
   /** The question as printed on the page. Empty when the page has none. */
   source_question?: string;
   /** The answer as printed on the page. */
   source_answer?: string;
-  /** True when the extraction could not find a printed question. */
-  needs_question?: boolean;
   /** True when the extraction is unsure of the wording. */
   needs_review?: boolean;
   comparison?: ApiComparison | null;
@@ -408,6 +431,8 @@ export interface ApiMaterialImport {
   title: string;
   question_count: number;
   image_count: number;
+  language: string;
+  warning: string;
 }
 
 export interface ApiMaterialImportInput {
@@ -463,4 +488,5 @@ export interface RegisterInput {
   password: string;
   role: 'student' | 'teacher';
   class_level?: string | null;
+  primary_language?: PrimaryLanguage | null;
 }

@@ -69,6 +69,22 @@ _FILLER = STOPWORDS | {
     "know",
     "like",
     "me",
+    # Disfluencies are not content. A child saying "the process, uh, in which"
+    # is still on the answer; treating "uh" as a word broke the pause
+    # continuation and made the tutor reveal the whole answer instead.
+    "uh",
+    "um",
+    "erm",
+    "hmm",
+    "mm",
+    "ah",
+    "eh",
+    "oh",
+    "मतलब",
+    "अरे",
+    "अं",
+    "उम",
+    "हं",
     "my",
     "no",
     "not",

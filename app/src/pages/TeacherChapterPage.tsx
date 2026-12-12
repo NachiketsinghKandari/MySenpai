@@ -11,6 +11,7 @@ import {
 } from '../lib/api';
 import { Link } from '../lib/router';
 import { LANGUAGE_OPTIONS, adminLanguageLabel } from '../lib/languages';
+import { QuestionEditPanel } from '../components/QuestionEditPanel';
 import { StudioError, StudioLoading } from '../components/StudioBits';
 import { useToast } from '../components/Toast';
 
@@ -455,6 +456,29 @@ export function TeacherChapterPage({ chapterId }: { chapterId: string }) {
                         />
                       </label>
                     )}
+                    <QuestionEditPanel
+                      chapterId={chapterId}
+                      question={question}
+                      chapterLanguage={detail.language || 'en'}
+                      draftDirty={!sameDraft(draft, question)}
+                      disabled={saving}
+                      onApplied={(updated) => {
+                        setDetail((current) =>
+                          current
+                            ? {
+                                ...current,
+                                questions: current.questions.map((item) =>
+                                  item.id === updated.id ? updated : item,
+                                ),
+                              }
+                            : current,
+                        );
+                        setDrafts((current) => ({
+                          ...current,
+                          [updated.id]: draftFromQuestion(updated),
+                        }));
+                      }}
+                    />
                   </>
                 ) : (
                   <>

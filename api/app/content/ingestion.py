@@ -24,6 +24,15 @@ from typing import Any
 from app.settings import get_settings
 from app.platform.llm_client import LLMError, chat_json, vision_text
 from app.platform.object_storage import get_object_storage, material_image_key
+from app.content.language_detect import detect_language
+from app.content.subject_prompts import subject_overlay
+from app.content.question_write import build_question_row, chunk_for, comparison_from_chunks
+from app.tutor.language.registry import profile_for
+from app.content.source_split import (
+    EXTRACT_CHUNK_CHARS,
+    EXTRACT_OVERLAP_CHARS,
+    split_source,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -32,40 +41,11 @@ MAX_TEXT_CHARS = 40_000
 # chapter-sized source is split into page groups before it gets here; this is
 # the output budget for each call.
 EXTRACT_MAX_TOKENS = 8000
-# Aim for roughly a page or two of Hindi per call. Vision dominates the bill,
-# but a truncated extraction loses a whole chapter's answers.
-EXTRACT_CHUNK_CHARS = 12_000
 # A chapter's worth of notebook pages. Twenty by default; an operator can raise
 # it with CHAPTER_MAX_PAGES. The hard ceiling keeps one upload from becoming an
 # unbounded vision bill.
 MAX_IMAGES_CEILING = 50
 MAX_IMAGE_BYTES = 8 * 1024 * 1024
-
-# Devanagari is shared by Hindi and Marathi. A chapter is only treated as
-# Devanagari when the script dominates the sample, so an English page that
-# quotes one Hindi word keeps its English voice.
-_DEVANAGARI = re.compile(r"[\u0900-\u097F]")
-_LATIN = re.compile(r"[A-Za-z]")
-_MARATHI_MARKERS = ("ळ", "आहे", "आणि", "म्हणून", "नाही", "केले")
-
-
-def detect_language(text: str) -> str:
-    """Pick the chapter language from the script it is written in.
-
-    This reads the page; it does not rewrite it. Hindi and Marathi share
-    Devanagari, so a few unambiguous Marathi words separate them. Roman-script
-    material stays English, which is the only voice that reads it correctly.
-    """
-    sample = (text or "").strip()
-    if not sample:
-        return "en"
-    devanagari = len(_DEVANAGARI.findall(sample))
-    latin = len(_LATIN.findall(sample))
-    if devanagari < 20 or devanagari < latin:
-        return "en"
-    if any(marker in sample for marker in _MARATHI_MARKERS):
-        return "mr"
-    return "hi"
 
 
 def max_images() -> int:
@@ -81,7 +61,7 @@ Return ONLY JSON in this shape:
   "source_question": "<the exact question span copied from the material>",
   "source_answer": "<the exact answer span copied from the material>",
   "needs_review": false,
-  "key_points": ["<short phrase copied from the answer>", "..."],
+  "key_points": ["<short phrase copied from the answer>", "..."], "required_words": ["<content word or phrase copied exactly from the answer>", "..."],
   "comparison": null
 }]}
 
@@ -100,7 +80,7 @@ Rules:
   never include answer-only sections such as "मौखिक" or "लिखित".
 - Keep the whole answer, including every example, analogy, and repeated word.
 - `key_points`: 3 to 8 short phrases copied from the answer. For a comparison, use one
-  point per distinct fact, not a whole cell or sentence.
+  point per distinct fact, not a whole cell or sentence. `required_words`: up to 15 content words or phrases copied exactly from the answer.
 - If the material contains a table, or a "Distinguish between" / "Difference between"
   section:
   - Emit exactly ONE question per table ROW, never one question per column.
@@ -142,6 +122,60 @@ Rules:
 """
 
 
+def _fragments_enabled(enabled: bool | None = None) -> bool:
+    """Explicit argument wins; else settings; else on (pure callers)."""
+    if enabled is not None:
+        return bool(enabled)
+    try:
+        return bool(get_settings().llm_prompt_fragments_enabled)
+    except Exception:  # noqa: BLE001 - pure callers may have no settings
+        return True
+
+
+def _append_parts(core: str, *parts: str) -> str:
+    """Append stripped, non-empty parts after the core prompt."""
+    kept = [part.strip() for part in parts if part and part.strip()]
+    if not kept:
+        return core
+    return core.rstrip("\n") + "\n\n" + "\n\n".join(kept) + "\n"
+
+
+def extract_system_for(
+    language: str | None = None,
+    subject_code: str | None = None,
+    *,
+    enabled: bool | None = None,
+) -> str:
+    """EXTRACT_SYSTEM plus the language fragment and subject style overlay."""
+    if not _fragments_enabled(enabled):
+        return EXTRACT_SYSTEM
+    fragment = (
+        profile_for(language).prompt_fragments.get("extract", "") if language else ""
+    )
+    overlay = subject_overlay(subject_code)
+    style = (
+        f"Style guidance for this subject (style only; the verbatim rules above "
+        f"win over this style guidance): {overlay}"
+        if overlay
+        else ""
+    )
+    return _append_parts(EXTRACT_SYSTEM, fragment, style)
+
+
+def vision_system_for(
+    language: str | None = None,
+    *,
+    enabled: bool | None = None,
+) -> str:
+    """VISION_SYSTEM plus the language vision fragment."""
+    if not _fragments_enabled(enabled):
+        return VISION_SYSTEM
+    fragment = (
+        profile_for(language).prompt_fragments.get("vision", "") if language else ""
+    )
+    return _append_parts(VISION_SYSTEM, fragment)
+
+
 @dataclass(slots=True)
 class ComparisonSide:
     label: str
@@ -159,9 +193,9 @@ class ExtractedQuestion:
     question: str
     answer: str
     key_points: list[str] = field(default_factory=list)
+    required_words: list[str] = field(default_factory=list)
     source_question: str = ""
     source_answer: str = ""
-    needs_question: bool = False
     needs_review: bool = False
     comparison: Comparison | None = None
 
@@ -255,7 +289,6 @@ def _clean_answer(value: Any, limit: int = 8000) -> str:
 # Page markers and the printed page header ("PAGE No.", "DATE") are transcript
 # furniture, not material. They must not break a sentence that continues onto
 # the next photographed page.
-_PAGE_MARKER_RE = re.compile(r"(?m)^--- Page .*? ---\s*$")
 _PAGE_FURNITURE_RE = re.compile(
     r"(?mi)^--- Page .*? ---[ \t]*\n"
     r"(?:[ \t]*\d{1,4}[/.\-]\d{1,2}[/.\-]\d{1,4}[ \t]*\n)?"
@@ -466,6 +499,7 @@ def _merge_question(target: ExtractedQuestion, extra: ExtractedQuestion) -> None
         or answer_review
         or source_review
     )
+    target.required_words = _merge_unique(target.required_words, extra.required_words, limit=15)
     if target.comparison is None and extra.comparison is not None:
         target.comparison = extra.comparison
     if target.comparison is not None:
@@ -498,11 +532,10 @@ def _parse_item(item: dict[str, Any], source_norm: str) -> ExtractedQuestion | N
         # The page decides whether wording is exact. A model that marks every
         # item for review is ignored when the quotes really are verbatim.
         needs_review = False
-        comparison_ok = comparison is None or _comparison_supported(
-            comparison, source_norm
-        )
+        comparison_ok = comparison is None or _comparison_supported(comparison, source_norm)
         if comparison is not None and not comparison_ok:
             needs_review = True
+            comparison = None
         answer_comparison = comparison if comparison_ok else None
 
         claimed_question_ok = bool(claimed_question) and _question_supported(
@@ -511,9 +544,7 @@ def _parse_item(item: dict[str, Any], source_norm: str) -> ExtractedQuestion | N
         model_question_ok = bool(model_question) and _question_supported(
             model_question, source_norm
         )
-        claimed_answer_ok = bool(claimed_answer) and _answer_supported(
-            claimed_answer, source_norm, answer_comparison
-        )
+        claimed_answer_ok = bool(claimed_answer) and _answer_supported(claimed_answer, source_norm, answer_comparison)
         model_answer_ok = bool(model_answer) and _answer_supported(
             model_answer, source_norm, answer_comparison
         )
@@ -562,7 +593,6 @@ def _parse_item(item: dict[str, Any], source_norm: str) -> ExtractedQuestion | N
         source_answer = (
             claimed_answer if claimed_answer_ok else (model_answer if model_answer_ok else "")
         )
-        needs_question = False
     else:
         # A pasted-text fallback has nothing to validate against, so the
         # model's own review flag is the only signal we can keep.
@@ -570,7 +600,6 @@ def _parse_item(item: dict[str, Any], source_norm: str) -> ExtractedQuestion | N
         answer = model_answer or claimed_answer
         source_question = claimed_question or question
         source_answer = claimed_answer or answer
-        needs_question = False
         needs_review = bool(item.get("needs_review"))
 
     # The product only asks about printed questions. An answer-only section is
@@ -588,9 +617,8 @@ def _parse_item(item: dict[str, Any], source_norm: str) -> ExtractedQuestion | N
         key_points=_key_points(item.get("key_points"), answer, comparison),
         source_question=source_question,
         source_answer=source_answer,
-        needs_question=needs_question,
         needs_review=needs_review,
-        comparison=comparison,
+        comparison=comparison, required_words=_string_list(item.get("required_words"), limit=15, max_chars=120),
     )
 
 
@@ -629,10 +657,13 @@ def parse_extraction(
     return ExtractionResult(title=title, questions=questions)
 
 
-async def transcribe_images(images: list[tuple[bytes, str]]) -> str:
+async def transcribe_images(
+    images: list[tuple[bytes, str]], *, language: str | None = None
+) -> str:
     """Read photos with the vision model; returns one concatenated transcript."""
     if not images:
         return ""
+    system = vision_system_for(language)
     pages: list[str] = []
     semaphore = asyncio.Semaphore(3)
 
@@ -640,7 +671,7 @@ async def transcribe_images(images: list[tuple[bytes, str]]) -> str:
         async with semaphore:
             try:
                 text = await vision_text(
-                    VISION_SYSTEM,
+                    system,
                     "Transcribe this page exactly.",
                     data,
                     mime or "image/jpeg",
@@ -666,87 +697,6 @@ async def transcribe_images(images: list[tuple[bytes, str]]) -> str:
     return "\n\n".join(pages)
 
 
-def _page_blocks(text: str) -> list[str]:
-    """Keep each page marker with the block it introduces."""
-    matches = list(_PAGE_MARKER_RE.finditer(text))
-    if not matches:
-        stripped = text.strip()
-        return [stripped] if stripped else []
-    blocks: list[str] = []
-    prefix = text[: matches[0].start()].strip()
-    if prefix:
-        blocks.append(prefix)
-    for index, match in enumerate(matches):
-        end = matches[index + 1].start() if index + 1 < len(matches) else len(text)
-        block = text[match.start() : end].strip()
-        if block:
-            blocks.append(block)
-    return blocks
-
-
-def _split_long_text(text: str, limit: int) -> list[str]:
-    """Break one oversized paragraph on whitespace, never mid-word if possible."""
-    pieces: list[str] = []
-    remaining = text.strip()
-    while len(remaining) > limit:
-        cut = remaining.rfind(" ", 0, limit)
-        if cut < limit // 2:
-            cut = limit
-        piece = remaining[:cut].strip()
-        if piece:
-            pieces.append(piece)
-        remaining = remaining[cut:].lstrip()
-    if remaining:
-        pieces.append(remaining)
-    return pieces
-
-
-def _split_oversized_block(block: str, limit: int) -> list[str]:
-    chunks: list[str] = []
-    current = ""
-    for paragraph in re.split(r"\n\s*\n", block):
-        paragraph = paragraph.strip()
-        if not paragraph:
-            continue
-        for piece in _split_long_text(paragraph, limit):
-            candidate = f"{current}\n\n{piece}" if current else piece
-            if len(candidate) > limit and current:
-                chunks.append(current)
-                current = piece
-            else:
-                current = candidate
-    if current:
-        chunks.append(current)
-    return chunks
-
-
-def split_source(text: str, *, limit: int | None = None) -> list[str]:
-    """Split a transcript into extraction calls without cutting a page block.
-
-    Pages are grouped up to `limit` characters. A single page larger than the
-    limit is split on blank-line paragraphs (or whitespace as a last resort).
-    """
-    size = limit or EXTRACT_CHUNK_CHARS
-    if size <= 0:
-        size = EXTRACT_CHUNK_CHARS
-    chunks: list[str] = []
-    current = ""
-    for block in _page_blocks(text or ""):
-        pieces = [block] if len(block) <= size else _split_oversized_block(block, size)
-        for piece in pieces:
-            if not piece:
-                continue
-            candidate = f"{current}\n\n{piece}" if current else piece
-            if len(candidate) > size and current:
-                chunks.append(current)
-                current = piece
-            else:
-                current = candidate
-    if current:
-        chunks.append(current)
-    return chunks
-
-
 def _merge_extractions(
     results: list[ExtractionResult], *, fallback_title: str
 ) -> ExtractionResult:
@@ -761,20 +711,32 @@ def _merge_extractions(
     return ExtractionResult(title=title or fallback_title, questions=questions)
 
 
-async def extract_questions(text: str, *, fallback_title: str = "Uploaded chapter") -> ExtractionResult:
+async def extract_questions(
+    text: str, *, fallback_title: str = "Uploaded chapter", language: str | None = None,
+    subject_code: str | None = None) -> ExtractionResult:
     text = (text or "").strip()
     if len(text) < 20:
         raise LLMError("There is not enough text to extract questions from.")
-    if len(text) > MAX_TEXT_CHARS:
+    total = len(text)
+    if total > MAX_TEXT_CHARS:
+        logger.warning(
+            "Source truncated to %d chars (dropped %d of %d)",
+            MAX_TEXT_CHARS,
+            total - MAX_TEXT_CHARS,
+            total,
+        )
         text = text[:MAX_TEXT_CHARS]
 
+    resolved_language = language or detect_language(text)
+    system = extract_system_for(resolved_language, subject_code)
     chunks = split_source(text)
+    logger.info("Extracting questions: language=%s subject=%s chunks=%d", resolved_language, subject_code, len(chunks))
     results: list[ExtractionResult] = []
     failures = 0
     for index, chunk in enumerate(chunks, start=1):
         try:
             data = await chat_json(
-                EXTRACT_SYSTEM,
+                system,
                 f"Material:\n\n{chunk}",
                 max_tokens=EXTRACT_MAX_TOKENS,
                 temperature=0.0,
@@ -810,112 +772,19 @@ async def extract_questions(text: str, *, fallback_title: str = "Uploaded chapte
     return result
 
 
-def chunk_for(
-    point: str,
-    *,
-    group: str = "",
-    side: str = "",
-    pair: int = 0,
-) -> dict[str, Any]:
-    """One grader chunk.
-
-    A comparison point is labelled "<side>: <point>" so a progress label read
-    on its own still says which column it came from. The short point stays the
-    spoken form and one of the accepted answers.
-    """
-    text = _clean(point, 160)
-    label = _clean(f"{group}: {text}", 200) if group else text
-    accepts = [text]
-    if group:
-        accepts.append(_clean(f"{group} {text}", 200))
-    chunk: dict[str, Any] = {"label": label, "accepts": accepts, "spoken": text, "cue": ""}
-    if group:
-        chunk["group"] = group
-    if side:
-        chunk["side"] = side
-    if pair:
-        chunk["pair"] = pair
-    return chunk
-
-
-def _comparison_rows(item: ExtractedQuestion) -> tuple[list[dict[str, Any]], list[str]]:
-    comparison = item.comparison
-    assert comparison is not None
-    chunks: list[dict[str, Any]] = []
-    points: list[str] = []
-    pair_count = max(len(comparison.left.points), len(comparison.right.points))
-    for pair in range(1, pair_count + 1):
-        for side_name, side in (("left", comparison.left), ("right", comparison.right)):
-            if pair > len(side.points):
-                continue
-            point = side.points[pair - 1]
-            chunks.append(
-                chunk_for(point, group=side.label, side=side_name, pair=pair)
-            )
-            if point not in points:
-                points.append(point)
-    return chunks, points[:8]
-
-
-def comparison_from_chunks(chunks: list[dict[str, Any]]) -> dict[str, Any] | None:
-    """Rebuild the left/right view from stored grader chunks.
-
-    A comparison question is stored as paired chunks, each carrying its side,
-    group heading and spoken point. Older recall questions have neither, so this
-    returns None and the caller shows plain key points.
-    """
-    points: dict[str, list[str]] = {"left": [], "right": []}
-    labels: dict[str, str] = {"left": "", "right": ""}
-    for chunk in chunks or []:
-        if not isinstance(chunk, dict):
-            continue
-        side = str(chunk.get("side") or "")
-        if side not in points:
-            continue
-        spoken = str(chunk.get("spoken") or "").strip()
-        if not spoken:
-            continue
-        labels[side] = labels[side] or str(chunk.get("group") or "").strip()
-        points[side].append(spoken)
-    if not points["left"] and not points["right"]:
-        return None
-    return {
-        "left": {"label": labels["left"], "points": points["left"]},
-        "right": {"label": labels["right"], "points": points["right"]},
-    }
-
-
 def question_rows(result: ExtractionResult) -> list[dict[str, Any]]:
-    rows = []
-    for number, item in enumerate(result.questions, start=1):
-        if item.comparison is not None:
-            chunks, key_points = _comparison_rows(item)
-            rows.append(
-                {
-                    "number": number,
-                    "kind": "compare",
-                    "prompt": item.question,
-                    "hint": (key_points[0] if key_points else ""),
-                    "expected_answer": item.answer,
-                    "recall_chunks": chunks,
-                    "key_points": key_points,
-                    "traps": [],
-                }
-            )
-            continue
-        rows.append(
-            {
-                "number": number,
-                "kind": "recall",
-                "prompt": item.question,
-                "hint": (item.key_points[0] if item.key_points else ""),
-                "expected_answer": item.answer,
-                "recall_chunks": [chunk_for(point) for point in item.key_points],
-                "key_points": item.key_points,
-                "traps": [],
-            }
+    return [
+        build_question_row(
+            number=number,
+            prompt=item.question,
+            answer=item.answer,
+            key_points=item.key_points,
+            comparison=item.comparison,
+            required_extras=item.required_words,
+            language=detect_language(item.answer),
         )
-    return rows
+        for number, item in enumerate(result.questions, start=1)
+    ]
 
 
 def settings_ready() -> bool:
@@ -925,6 +794,7 @@ def settings_ready() -> bool:
 __all__ = [
     "EXTRACT_CHUNK_CHARS",
     "EXTRACT_MAX_TOKENS",
+    "EXTRACT_OVERLAP_CHARS",
     "MAX_IMAGES_CEILING",
     "Comparison",
     "ComparisonSide",
@@ -935,6 +805,7 @@ __all__ = [
     "comparison_from_chunks",
     "detect_language",
     "extract_questions",
+    "extract_system_for",
     "max_images",
     "parse_comparison",
     "parse_extraction",
@@ -943,4 +814,5 @@ __all__ = [
     "split_source",
     "store_images",
     "transcribe_images",
+    "vision_system_for",
 ]

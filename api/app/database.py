@@ -72,12 +72,28 @@ def _enable_sqlite_foreign_keys(dbapi_connection, _connection_record) -> None:
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False, expire_on_commit=False)
 
 
+def _close_session(db: Session) -> None:
+    """Close a session without racing a worker thread's commit.
+
+    A live voice session runs its writes through a threading lock owned by
+    ``SessionWriter``. That worker may outlive the websocket handler for one
+    commit, so the request-scoped close has to wait on the same lock. Without
+    this, SQLAlchemy can raise ``IllegalStateChangeError`` during teardown.
+    """
+    lock = db.info.get("mysenpai_db_lock")
+    if lock is None:
+        db.close()
+        return
+    with lock:
+        db.close()
+
+
 def get_db() -> Generator[Session, None, None]:
     db = SessionLocal()
     try:
         yield db
     finally:
-        db.close()
+        _close_session(db)
 
 
 ALEMBIC_INI = Path(__file__).resolve().parents[1] / "alembic.ini"
@@ -113,6 +129,7 @@ def _upgrade_legacy_schema() -> None:
     table the legacy database never had.
     """
     Base.metadata.create_all(bind=engine)
+    _drop_obsolete_question_columns()
     _ensure_session_audio_columns()
     _ensure_chapter_language_column()
     _ensure_question_language_columns()
@@ -122,7 +139,29 @@ def _upgrade_legacy_schema() -> None:
     _ensure_enrollment_state_columns()
     _ensure_progress_chunk_columns()
     _ensure_session_cost_column()
+    _ensure_user_primary_language_column()
     _ensure_tts_asset_marks_column()
+
+
+def _drop_obsolete_question_columns() -> None:
+    """Drop the hint columns migration 0004 removed from versioned databases.
+
+    Legacy adoption stamps head without running 0004, so a pre-Alembic
+    ``questions`` table keeps its former non-null ``hint`` and every insert
+    through the hint-less model fails. Plain DROP COLUMN (no rebuild), same
+    as the migration; Turso/libsql and SQLite both support it.
+    """
+    obsolete = ("hint", "hint_hi", "hint_hinglish", "hint_mr")
+    with engine.begin() as connection:
+        existing = {
+            row[1]
+            for row in connection.execute(
+                text("PRAGMA table_info('questions')")
+            ).all()
+        }
+        for column in obsolete:
+            if column in existing:
+                connection.execute(text(f"ALTER TABLE questions DROP COLUMN {column}"))
 
 
 def init_db() -> None:
@@ -160,6 +199,19 @@ def init_db() -> None:
     from .seed import sync_authored_questions
 
     sync_authored_questions()
+
+
+def _ensure_user_primary_language_column() -> None:
+    """Add the content-track preference to pre-Alembic user tables."""
+    with engine.begin() as connection:
+        existing = {
+            row[1]
+            for row in connection.execute(text("PRAGMA table_info('users')")).all()
+        }
+        if "primary_language" not in existing:
+            connection.execute(
+                text("ALTER TABLE users ADD COLUMN primary_language VARCHAR(20)")
+            )
 
 
 def _ensure_tts_asset_marks_column() -> None:
@@ -208,6 +260,7 @@ def _ensure_question_content_columns() -> None:
     additions = {
         "origin": "TEXT DEFAULT 'seed'",
         "content_version": "INTEGER DEFAULT 0",
+        "required_words": "JSON",
     }
     with engine.begin() as connection:
         existing = {
@@ -230,14 +283,14 @@ def _ensure_question_content_columns() -> None:
 
 
 def _ensure_question_language_columns() -> None:
-    """Add the Marathi prompt and hint to older databases.
+    """Add the Marathi prompt to older databases.
 
     Like the chapter-language column, this is additive and there is no
     migration runner; Turso and SQLite both accept the idempotent ALTER.
     """
     additions = {
         "prompt_mr": "TEXT",
-        "hint_mr": "TEXT",
+        "prompt_en": "TEXT",
     }
     with engine.begin() as connection:
         existing = {

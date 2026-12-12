@@ -1,5 +1,7 @@
 import { messageOf } from '../lib/errors';
 import { CLASS_LEVELS, DEFAULT_CLASS_LEVEL } from '../lib/classes';
+import { PRIMARY_LANGUAGE_OPTIONS } from '../lib/languages';
+import type { PrimaryLanguage } from '../lib/api';
 import { useRef, useState } from 'react';
 import { ArrowLeft, Loader2, Sprout } from 'lucide-react';
 import { useAuth } from '../lib/auth';
@@ -16,6 +18,7 @@ export function SignupPage() {
   const passwordRef = useRef<HTMLInputElement>(null);
   const [role, setRole] = useState<'student' | 'teacher'>('student');
   const [classLevel, setClassLevel] = useState(DEFAULT_CLASS_LEVEL);
+  const [primaryLanguage, setPrimaryLanguage] = useState<PrimaryLanguage>('en');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -32,6 +35,7 @@ export function SignupPage() {
         password,
         role,
         class_level: role === 'student' ? classLevel : null,
+        primary_language: role === 'student' ? primaryLanguage : null,
       });
       navigate(
         user.role === 'teacher'
@@ -138,19 +142,40 @@ export function SignupPage() {
             </label>
 
             {role === 'student' && (
-              <label className="field">
-                <span>Class</span>
-                <select
-                  value={classLevel}
-                  onChange={(event) => setClassLevel(event.target.value)}
-                >
-                  {CLASS_LEVELS.map((level) => (
-                    <option key={level} value={level}>
-                      {level}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <>
+                <label className="field">
+                  <span>Class</span>
+                  <select
+                    value={classLevel}
+                    onChange={(event) => setClassLevel(event.target.value)}
+                  >
+                    {CLASS_LEVELS.map((level) => (
+                      <option key={level} value={level}>
+                        {level}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="field">
+                  <span>App language</span>
+                  <select
+                    value={primaryLanguage}
+                    onChange={(event) =>
+                      setPrimaryLanguage(event.target.value as PrimaryLanguage)
+                    }
+                  >
+                    {PRIMARY_LANGUAGE_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.nativeLabel}
+                      </option>
+                    ))}
+                  </select>
+                  <small className="field-hint">
+                    This changes the buttons and labels you see.
+                  </small>
+                </label>
+              </>
             )}
 
             {error && (

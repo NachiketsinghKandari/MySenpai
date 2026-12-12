@@ -49,6 +49,7 @@ def settings(*, ready: bool = True):
         semantic_grader_enabled=True,
         llm_ready=ready,
         semantic_grader_timeout_s=1.0,
+        llm_prompt_fragments_enabled=True,
     )
 
 
@@ -138,3 +139,25 @@ async def test_comparison_prompt_allows_either_side_first(monkeypatch):
         in captured["system"]
     )
     assert "Never require the other side first." in captured["system"]
+
+
+async def test_the_coverage_prompt_uses_the_sessions_language_question(monkeypatch):
+    captured: dict[str, str] = {}
+
+    async def fake_chat_json(system, user, **kwargs):
+        captured["user"] = user
+        return {"covered": []}
+
+    monkeypatch.setattr(coverage, "chat_json", fake_chat_json)
+    monkeypatch.setattr(coverage, "get_settings", lambda: settings())
+
+    question = light_question()
+    question.prompt_hi = "चमकीली वस्तुएँ क्या हैं?"
+    await coverage.check_coverage(
+        question,
+        "Luminous objects are objects which glow and produce light.",
+        language="hi",
+    )
+
+    assert "चमकीली वस्तुएँ क्या हैं?" in captured["user"]
+    assert "Question: What are luminous objects?" not in captured["user"]

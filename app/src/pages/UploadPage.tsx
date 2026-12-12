@@ -42,6 +42,7 @@ function normalizeExtractedQuestion(item: ApiExtractedQuestion): ApiExtractedQue
     question: item.question ?? '',
     answer: item.answer ?? '',
     key_points: Array.isArray(item.key_points) ? item.key_points : [],
+    required_words: Array.isArray(item.required_words) ? item.required_words : [],
     comparison: item.comparison
       ? {
           left: {
@@ -68,6 +69,7 @@ function cleanExtractedQuestion(item: ReviewQuestion): ApiExtractedQuestion {
     question: base.question.trim(),
     answer: base.answer.trim(),
     key_points: cleanPoints(base.key_points),
+    required_words: Array.isArray(base.required_words) ? base.required_words : [],
     comparison: base.comparison
       ? {
           left: {
@@ -183,6 +185,7 @@ export function UploadPage() {
         text: tab === 'text' ? text : undefined,
         files: tab === 'photos' ? files : undefined,
         title: title.trim() || undefined,
+        subject_id: subjectId || undefined,
       });
       const normalized = (extraction.questions ?? []).map(normalizeExtractedQuestion);
       setResult({ ...extraction, questions: normalized });
@@ -528,7 +531,7 @@ export function UploadPage() {
           <ol className="extracted-list">
             {questions.map((item, index) => {
               const comparison = item.comparison;
-              const missingQuestion = Boolean(item.needs_question) || !item.question.trim();
+              const missingQuestion = !item.question.trim();
               const describedBy =
                 [
                   item.needs_review ? `question-${index}-review` : '',

@@ -38,18 +38,11 @@ def prompt_text(question: Any, language: str | None = "en") -> str:
     return authored_field(question, profile.prompt_field, language)
 
 
-def hint_text(question: Any, language: str | None = "en") -> str:
-    """The authored hint in the same language as the question."""
-    profile = profile_for(language)
-    return authored_field(question, profile.hint_field, language)
-
-
 __all__ = [
     "LANGUAGES",
     "LanguageProfile",
     "authored_field",
     "copy_for",
-    "hint_text",
     "profile_for",
     "prompt_text",
 ]

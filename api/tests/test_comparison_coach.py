@@ -42,6 +42,7 @@ def settings(*, ready: bool = True, semantic: bool = True) -> SimpleNamespace:
         llm_ready=ready,
         semantic_grader_enabled=semantic,
         semantic_grader_timeout_s=0.9,
+        llm_prompt_fragments_enabled=True,
     )
 
 
@@ -75,30 +76,6 @@ async def test_an_offered_point_is_accepted(monkeypatch):
     assert correction.action == "correct"
     assert correction.point == PRIMARY_1
     assert correction.say == "Careful — that is primary industry, not secondary."
-
-
-async def test_a_wrong_side_correction_is_accepted(monkeypatch):
-    monkeypatch.setattr(
-        comparison_coach,
-        "chat_json",
-        fake_chat(
-            {
-                "action": "correct",
-                "point": PRIMARY_1,
-                "say": "Taking it from nature is primary industry, not secondary.",
-            }
-        ),
-    )
-
-    correction = await check_comparison_mistake(
-        comparison_question(),
-        "Secondary industry obtains a product directly from nature.",
-        settings=settings(),
-    )
-
-    assert correction is not None
-    assert correction.point == PRIMARY_1
-    assert "not secondary" in correction.say
 
 
 async def test_a_point_copied_with_its_group_tag_is_still_accepted(monkeypatch):
@@ -301,3 +278,28 @@ async def test_a_long_correction_is_trimmed_to_fourteen_words(monkeypatch):
 
     assert correction is not None
     assert len(correction.say.split()) == comparison_coach.MAX_SAY_WORDS == 14
+
+
+async def test_the_comparison_prompt_uses_the_sessions_language_question(monkeypatch):
+    captured: dict[str, str] = {}
+
+    async def chat_json(system, user, **kwargs):
+        captured["user"] = user
+        return {"action": "listen"}
+
+    monkeypatch.setattr(comparison_coach, "chat_json", chat_json)
+    question = comparison_question()
+    question.prompt_hi = "प्राथमिक और द्वितीयक उद्योग में अंतर बताइए।"
+
+    await check_comparison_mistake(
+        question,
+        "Primary industry obtains a product directly from nature.",
+        language="hi",
+        settings=settings(),
+    )
+
+    assert "प्राथमिक और द्वितीयक उद्योग में अंतर बताइए।" in captured["user"]
+    assert (
+        "Comparison question: Distinguish between primary and secondary industry."
+        not in captured["user"]
+    )

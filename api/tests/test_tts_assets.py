@@ -12,7 +12,7 @@ from app.settings import Settings
 from app.database import SessionLocal, init_db
 from app.database_models import Chapter, Question, Subject, TTSAsset
 from app.providers.deepgram.word_alignment import ALIGNMENT_VERSION, Alignment
-from app.tutor.pedagogy.coaching import decide, remaining_message, too_short_message
+from app.tutor.pedagogy.coaching import decide
 from app.platform.object_storage import LocalObjectStorage
 from app.voice.speech_assets import (
     SAMPLE_RATE,
@@ -150,7 +150,6 @@ async def test_a_known_text_in_another_language_is_a_different_asset(monkeypatch
 def test_spoken_lines_match_the_tutor_segments():
     question = Question(
         prompt="You have nitrogen. What about the other two?",
-        hint="Think of a leaf as a kitchen.",
         expected_answer="Plants need nitrogen, phosphorus and potassium.",
         recall_chunks=[{"label": "uses sunlight"}, {"label": "makes food"}],
         key_points=[],
@@ -162,14 +161,15 @@ def test_spoken_lines_match_the_tutor_segments():
         "You have nitrogen.",
         "What about the other two?",
     ]
-    assert "Think of a leaf as a kitchen." in lines
+    assert "Think of a leaf as a kitchen." not in lines
     assert "uses sunlight" in lines
     assert "makes food" in lines
     # The coaching ladder is compiled too, not built at runtime.
     assert "uses sunlight" in lines
     assert "makes food" in lines
     assert "That's right — you explained it fully." in lines
-    # A hint that repeats the prompt is not compiled twice.
+    assert "That is not the right answer." in lines
+    # No line is compiled twice.
     assert len(lines) == len(set(lines))
 
 
@@ -177,7 +177,6 @@ def test_spoken_lines_include_the_finished_correction_form():
     """`recast_chunk_message` finishes the point; compile that exact string."""
     question = Question(
         prompt="What does chlorophyll do?",
-        hint="",
         expected_answer="It helps make food.",
         recall_chunks=[{"label": "helps make food", "spoken": "food"}],
         key_points=[],
@@ -189,50 +188,67 @@ def test_spoken_lines_include_the_finished_correction_form():
     assert "Food." in lines
 
 
-def test_a_correction_is_only_the_point_words():
+def test_an_off_track_correction_is_the_prompt_not_the_answer():
     question = Question(
         prompt="What is photosynthesis?",
-        hint="Think of a kitchen.",
         expected_answer="Plants use sunlight and water to make food.",
         recall_chunks=[
-            {"label": "uses sunlight", "cue": "What do plants catch from the sun?"},
-            {"label": "makes food", "cue": ""},
-            {"label": "releases oxygen", "cue": ""},
+            {"label": "uses sunlight"},
+            {"label": "makes food"},
+            {"label": "releases oxygen"},
         ],
         key_points=[],
         traps=[],
     )
     compiled = set(spoken_lines(question, "en"))
 
-    # Mid-answer, the tutor completes the model's own sentence.
-    line = remaining_message(
+    # Off-track after a landed point, the tutor gives the prompt,
+    # never a bare point label and never the whole answer.
+    line = decide(
         question,
         landed=["uses sunlight"],
         missing=["makes food"],
+        stage="collect",
+        step=0,
         language="en",
-    )
-    assert line == "Plants use sunlight and water to make food."
+    ).text
+    assert line == "What is photosynthesis?"
+    assert line != question.expected_answer
     assert "What about" not in line
     assert "You have" not in line
     assert line in compiled
 
-    # Before anything is said, the tutor repeats the question. A cue question
-    # is not a correction and is no longer compiled.
-    opening = remaining_message(
+    # Before anything is said, the tutor repeats the question.
+    opening = decide(
         question,
         landed=[],
         missing=["uses sunlight"],
+        stage="collect",
+        step=0,
         language="en",
-    )
+    ).text
     assert opening == "What is photosynthesis?"
     assert opening in compiled
 
+    # At step 1 the tutor gives the opening words of the answer instead.
+    # That slice is taken from the answer clip, so it is not a compiled
+    # standalone line.
+    launched = decide(
+        question,
+        landed=["uses sunlight"],
+        missing=["makes food"],
+        stage="collect",
+        step=1,
+        language="en",
+    ).text
+    assert launched == "Plants use sunlight"
+    assert launched != question.expected_answer
 
-def test_the_ladder_and_the_short_answer_line_are_words_only():
+
+def test_prompt_opening_prompt_assists_then_the_spent_budget_models_the_answer():
     question = Question(
         prompt="What is photosynthesis?",
-        hint="Think of a kitchen.",
-        expected_answer="Plants use sunlight and water to make food.",
+        expected_answer="Plants use sunlight and water to make food and release oxygen into the air.",
         recall_chunks=[
             {"label": "uses sunlight"},
             {"label": "makes food"},
@@ -241,9 +257,15 @@ def test_the_ladder_and_the_short_answer_line_are_words_only():
         traps=[],
     )
     compiled = set(spoken_lines(question, "en"))
-    answer = "Plants use sunlight and water to make food."
-    assert too_short_message(question, missing=["makes food"]) == answer
-    for step in (0, 1):
+    answer = "Plants use sunlight and water to make food and release oxygen into the air."
+    # Off-track stalls spend one assistance each: prompt, then the opening
+    # words at step 1, then the prompt again; the full answer is modelled
+    # only once the shared budget is spent.
+    for step, expected in (
+        (0, "What is photosynthesis?"),
+        (1, "Plants use sunlight"),
+        (2, "What is photosynthesis?"),
+    ):
         decision = decide(
             question,
             landed=[],
@@ -252,9 +274,38 @@ def test_the_ladder_and_the_short_answer_line_are_words_only():
             step=step,
             language="en",
         )
-        assert decision.text == answer
-        assert "?" not in decision.text
-        assert decision.text in compiled
+        assert decision.text == expected
+        assert decision.advance is False
+        if step != 1:
+            assert decision.text in compiled
+        # At step 1 the opening is a slice of the answer clip, like a
+        # continuation, so it is not a compiled standalone line.
+    answer_decision = decide(
+        question,
+        landed=[],
+        missing=["makes food"],
+        stage="collect",
+        step=3,
+        language="en",
+    )
+    assert answer_decision.text == answer
+    assert answer_decision.advance is True
+    assert answer_decision.text in compiled
+    # On-track, the same decide() continues the child's own words with a
+    # small overlap window instead of the prompt or a bare point label. The
+    # window is sliced from the cached answer clip, so it is not a compiled
+    # standalone line.
+    continued = decide(
+        question,
+        landed=[],
+        missing=["makes food"],
+        stage="collect",
+        step=0,
+        language="en",
+        heard="Plants use sunlight",
+    )
+    assert continued.text == "use sunlight and water to make food"
+    assert continued.advance is False
     help_decision = decide(
         question,
         landed=[],
@@ -525,7 +576,6 @@ async def test_dry_run_reports_a_broken_row_as_missing(monkeypatch):
                     chapter_id=chapter_id,
                     number=1,
                     prompt="ignored by the spoke-lines fake",
-                    hint="",
                     expected_answer="",
                 )
             )

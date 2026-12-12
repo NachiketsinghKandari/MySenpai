@@ -490,6 +490,16 @@ def build_object_storage(settings: Settings) -> ObjectStorage:
     if mode == "r2":
         return R2ObjectStorage(settings)
     if mode == "local":
+        if settings.r2_configured and settings.tts_cache_enabled:
+            # The warm clips live in R2. With local storage the tutor cannot
+            # read them, so every line is synthesized fresh even though the
+            # assets exist. Say so once at startup instead of hiding it in a
+            # per-line debug log.
+            logger.warning(
+                "OBJECT_STORAGE=local while R2 is configured: stored speech "
+                "will be re-synthesized. Use OBJECT_STORAGE=auto or r2 to read "
+                "the prewarmed clips."
+            )
         return LocalObjectStorage(settings.storage_local_dir)
     if mode == "auto":
         if settings.r2_configured:

@@ -25,12 +25,15 @@ import { Modal } from '../components/Modal';
 import { TaraAvatar } from '../components/TaraAvatar';
 import { Link, navigate, useLocation } from '../lib/router';
 import { useAuth } from '../lib/auth';
+import { useUiCopy } from '../lib/useUiCopy';
 import { TUTOR_NAME } from '../lib/tutor';
 import { waitForPlayable } from '../lib/liveOpening';
 import {
   chapterRequest,
   createSessionRequest,
+  dropCached,
   endSessionRequest,
+  HOME_CACHE_KEY,
   recitationSocketUrl,
   type ApiChapterDetail,
   type ApiProgress,
@@ -39,7 +42,7 @@ import {
   type RecitationSummary,
 } from '../lib/api';
 import {
-  createRecognizer,
+  browserRate, createRecognizer,
   isTtsSupported,
   languageLabel,
   speakText,
@@ -47,14 +50,23 @@ import {
   type SpeechRecognitionLike,
 } from '../lib/speech';
 import { asAnswerLanguage, type AnswerLanguage } from '../lib/languages';
+import { activeWordAt, estimateWordStarts, fallbackDurationMs, resolveWordStarts } from '../lib/wordTiming';
 import {
-  estimateWordStarts,
-  marksForWords,
-  wordStartsFromMarks,
-  wordStartsFromPcm,
-  type WordMarks,
-} from '../lib/wordTiming';
+  buildRevealState,
+  chunkDisplayState,
+  displayPrompt,
+  isCurrentRevealId,
+  logInvalidMarksOnce,
+  playbackDoneMessage,
+  progressChunkView,
+  revealRefForAssistantEvent,
+  type AnswerRevealState,
+  type PlaybackDoneReason,
+  type QueuedPcmAudio,
+  type RecitationEvent,
+} from '../lib/recitationWire';
 import { mergeHeard } from '../lib/readback';
+import { shouldShowSaidPoints } from '../lib/recitePresentation';
 import {
   base64ToPcm16,
   floatToPcm16,
@@ -67,70 +79,6 @@ import { recitationCopy } from '../lib/recitationCopy';
 type ReciteStage = 'setup' | 'live' | 'ended';
 type VoiceStatus = 'connecting' | 'ready' | 'speaking' | 'listening' | 'thinking' | 'error';
 
-interface AnswerRevealState {
-  questionId: string;
-  answer: string;
-  points: string[];
-  words: string[];
-  activeWord: number;
-  wordStartsMs?: number[];
-  /** The server's canonical marks. When present they own the tokenization. */
-  marks?: WordMarks;
-  /** The envelope was present but rejected; never estimate over it. */
-  marksRejected?: boolean;
-  exiting?: boolean;
-  /** "say" means Tara is modelling an answer the child could not give. */
-  mode: 'show' | 'say';
-  /** "read" is Tara reading; "say" is the child reading it back. */
-  phase: 'read' | 'say';
-  heard: string;
-  done: boolean;
-}
-
-interface RecitationEvent {
-  type: string;
-  text?: string;
-  answer?: string;
-  points?: string[];
-  question_id?: string;
-  audio?: string | null;
-  mime?: string | null;
-  streaming?: boolean;
-  reveal?: boolean;
-  data?: string;
-  sampleRate?: number;
-  tts_error?: string | null;
-  message?: string;
-  fatal?: boolean;
-  source?: string;
-  session_id?: string;
-  summary?: RecitationSummary;
-  question?: ApiQuestion;
-  progress?: ApiProgress;
-  index?: number;
-  total?: number;
-  marks?: WordMarks;
-  duration_ms?: number;
-  text_sha256?: string;
-  marks_source?: string;
-  voice_provider?: 'sarvam' | 'browser';
-  stt_provider?: 'sarvam' | 'deepgram' | 'browser';
-  language?: string;
-  error?: string;
-  mode?: 'show' | 'say';
-}
-
-function localizedPrompt(
-  question: ApiQuestion | null | undefined,
-  language: AnswerLanguage,
-): string {
-  if (!question) return '';
-  if (language === 'hi' && question.prompt_hi) return question.prompt_hi;
-  if (language === 'mr' && question.prompt_mr) return question.prompt_mr;
-  if (language === 'hinglish' && question.prompt_hinglish) return question.prompt_hinglish;
-  return question.prompt;
-}
-
 export function RecitePage({ chapterId }: { chapterId: string }) {
   const { user } = useAuth();
   const { query } = useLocation();
@@ -139,6 +87,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   const [stage, setStage] = useState<ReciteStage>('setup');
   const [language, setLanguage] = useState<AnswerLanguage>('en');
   const copy = recitationCopy(language);
+  const uiCopy = useUiCopy();
   const [session, setSession] = useState<ApiSessionCreated | null>(null);
   const [question, setQuestion] = useState<ApiQuestion | null>(null);
   const [progress, setProgress] = useState<ApiProgress | null>(null);
@@ -168,6 +117,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   // Web Speech instead of the persistent PCM stream. That is fatal in Brave,
   // whose Web Speech backend is absent. The refs are the source of truth.
   const sttProviderRef = useRef<'sarvam' | 'deepgram' | 'browser'>('browser');
+  const voiceProviderRef = useRef<'sarvam' | 'browser'>('browser');
 
   const socketRef = useRef<WebSocket | null>(null);
   const readySentRef = useRef(false);
@@ -180,15 +130,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   // Utterances arrive faster than real time, so they are played one after
   // another. Starting a second source while the first is still audible is what
   // made Senpai talk over himself.
-  const playbackQueueRef = useRef<
-    {
-      samples: Int16Array;
-      sampleRate: number;
-      isReveal?: boolean;
-      wordStartsMs?: number[];
-      suppressHighlight?: boolean;
-    }[]
-  >([]);
+  const playbackQueueRef = useRef<QueuedPcmAudio[]>([]);
   const playbackTimerRef = useRef<number | null>(null);
   // Normal tutor lines are scheduled chunk by chunk as they download. The
   // reveal stays buffered: its word clock needs the finished PCM.
@@ -209,7 +151,6 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   const pcmSamplesRef = useRef(0);
   const captureActiveRef = useRef(false);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
-  const silenceTimerRef = useRef<number | null>(null);
   const stageRef = useRef<ReciteStage>('setup');
   const listeningRef = useRef(false);
   const speakingRef = useRef(false);
@@ -226,8 +167,13 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   const revealExitTimerRef = useRef<number | null>(null);
   const revealFocusRef = useRef(false);
   const revealClipRef = useRef(false);
+  const revealClipIdRef = useRef<string | undefined>(undefined);
   const revealSectionRef = useRef<HTMLElement | null>(null);
-  const marksWarningRef = useRef(false);
+  const marksDiagnosticKeysRef = useRef<Set<string>>(new Set());
+  // Reveal ids whose playback.done ack has already been sent. A second
+  // completion attempt for one of these (duplicate onended, late reveal.end)
+  // is a no-op, so exactly one ack leaves the client per reveal.
+  const completedRevealIdsRef = useRef<Set<string>>(new Set());
   const readbackFinishTimerRef = useRef<number | null>(null);
   // The recognizer rebuilds every result of its current run. Remember what was
   // already heard when the run started so a revised word replaces the run's
@@ -274,8 +220,6 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   }, []);
 
   function cleanup() {
-    if (silenceTimerRef.current) window.clearTimeout(silenceTimerRef.current);
-    silenceTimerRef.current = null;
     if (captureWatchdogRef.current) window.clearInterval(captureWatchdogRef.current);
     captureWatchdogRef.current = null;
     if (revealExitTimerRef.current) window.clearTimeout(revealExitTimerRef.current);
@@ -323,6 +267,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     revealStartedRef.current = false;
     revealFocusRef.current = false;
     revealClipRef.current = false;
+    revealClipIdRef.current = undefined;
     setReveal(null);
     setReadbackTyped(false);
     if (restoreFocus) micRef.current?.focus({ preventScroll: true });
@@ -353,18 +298,19 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     clock: () => number,
     totalMs: number,
     wordStartsMs?: number[],
-    suppress = false,
   ) {
     const current = revealRef.current;
     if (!current) return;
     clearRevealTimer();
     const words = current.words;
-    if (!words.length || suppress) return;
+    if (!words.length) return;
     const starts =
       wordStartsMs && wordStartsMs.length === words.length
         ? wordStartsMs
         : estimateWordStarts(words, totalMs);
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      // Reduced motion marks every word said at once, but the phase stays
+      // 'read': read-back still waits for actual playback completion.
       const done = { ...current, activeWord: words.length - 1, wordStartsMs: starts };
       revealRef.current = done;
       setReveal(done);
@@ -380,11 +326,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         return;
       }
       const elapsed = Math.max(clock(), performance.now() - wallStarted);
-      let activeWord = -1;
-      for (let index = 0; index < starts.length; index += 1) {
-        if (elapsed >= starts[index]) activeWord = index;
-        else break;
-      }
+      const activeWord = activeWordAt(starts, elapsed);
       if (activeWord !== last) {
         last = activeWord;
         const next = { ...live, activeWord };
@@ -460,14 +402,19 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       speakingRef.current = false;
       setIsSpeaking(false);
       setStatus('ready');
-      if (revealRef.current?.mode === 'say' && revealRef.current.phase === 'read') maybeBeginReadback();
-      else if (stageRef.current === 'live' && !revealRef.current) void startListening();
+      // A watchdog never completes a reveal: a 'say' reveal still in its
+      // 'read' phase waits for actual playback completion, an explicit
+      // skip, or a validated reveal.end. Only an ordinary live turn with
+      // no reveal pending may reopen the mic from here.
+      if (!revealRef.current && stageRef.current === 'live') void startListening();
+      else if (revealRef.current?.phase === 'say') void startListening();
     }, 5000);
   }
 
   // After the model answer has played for a stuck turn, the card becomes a
-  // read-along: the same words, now waiting for the child's voice.
-  function maybeBeginReadback() {
+  // read-along: the same words, now waiting for the child's voice. Only
+  // completeRevealPlayback may call this.
+  function beginReadbackAfterPlayback() {
     const current = revealRef.current;
     if (!current || current.mode !== 'say' || current.phase === 'say') return;
     clearRevealTimer();
@@ -492,6 +439,33 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     if (!sttReady) void startListening(true);
   }
 
+  // The only reveal-completion path: the clip source's own onended, an
+  // explicit skip, or a validated reveal.end. Idempotent and correlation
+  // checked — stale ids are ignored and each reveal acks exactly once.
+  // 'say' mounts read-back; 'show' begins the exit. Generic audio events
+  // (assistant.end, queue drain, watchdog, speech.*) never call this.
+  function completeRevealPlayback(revealId: string | undefined, reason: PlaybackDoneReason): boolean {
+    const current = revealRef.current;
+    if (!current) return false;
+    if (revealId && current.revealId && revealId !== current.revealId) return false;
+    const effectiveId = revealId ?? current.revealId;
+    if (effectiveId) {
+      if (completedRevealIdsRef.current.has(effectiveId)) return false;
+      completedRevealIdsRef.current.add(effectiveId);
+      if (!current.revealId) revealRef.current = { ...current, revealId: effectiveId };
+      send(playbackDoneMessage(current.questionId, effectiveId, reason));
+    }
+    speakingRef.current = false;
+    setIsSpeaking(false);
+    if (current.mode === 'say') {
+      if (current.phase === 'say') return true;
+      beginReadbackAfterPlayback();
+      return true;
+    }
+    if (!current.exiting) beginRevealExit();
+    return true;
+  }
+
   function clearReadbackFinishTimer() {
     if (readbackFinishTimerRef.current) {
       window.clearTimeout(readbackFinishTimerRef.current);
@@ -509,7 +483,8 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
 
   function updateReadbackHeard(text: string, baseline?: string) {
     const current = revealRef.current;
-    if (!current || current.mode !== 'say') return;
+    // Read-back input is accepted only after playback has completed.
+    if (!current || current.mode !== 'say' || current.phase !== 'say') return;
     clearReadbackFinishTimer();
     // Each STT segment replaces the last one, so join them. Replacing here is
     // what marked a correctly-read answer as "missed" after the first pause.
@@ -526,7 +501,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
 
   function setReadbackTranscript(text: string) {
     const current = revealRef.current;
-    if (!current || current.mode !== 'say') return;
+    if (!current || current.mode !== 'say' || current.phase !== 'say') return;
     clearReadbackFinishTimer();
     // Typing replaces the transcript. It is not an STT segment: merging it
     // with the previous text duplicated words and rewrote the focused field
@@ -548,6 +523,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   }
 
   function submitReadback(text: string) {
+    if (revealRef.current?.phase !== 'say') return;
     const heard = (text || revealRef.current?.heard || '').trim();
     if (!heard) return;
     clearReadbackFinishTimer();
@@ -595,7 +571,11 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   }, [reveal?.phase]);
 
   function stopAllAudio() {
+    // Detach ended handlers before stopping: a stopped source still fires
+    // onended in browsers, and that fire must never masquerade as natural
+    // playback completion. stopAllAudio alone never completes a reveal.
     if (audioRef.current) {
+      audioRef.current.onended = null;
       audioRef.current.pause();
       audioRef.current.currentTime = 0;
       audioRef.current = null;
@@ -605,6 +585,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       audioUrlRef.current = null;
     }
     if (playbackSourceRef.current) {
+      playbackSourceRef.current.onended = null;
       try {
         playbackSourceRef.current.stop();
       } catch {
@@ -617,6 +598,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       playbackTimerRef.current = null;
     }
     streamSourcesRef.current.forEach((source) => {
+      source.onended = null;
       try {
         source.stop();
       } catch {
@@ -632,6 +614,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     // A flush ends the current tutor line, reveal clip included. Leaving these
     // set made the next ordinary line batch up instead of streaming.
     revealClipRef.current = false;
+    revealClipIdRef.current = undefined;
     playbackSampleRateRef.current = 24000;
     stopSpeaking();
     clearRevealTimer();
@@ -725,11 +708,11 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   function finishStreamedAudio() {
     speakingRef.current = false;
     setIsSpeaking(false);
-    if (revealRef.current?.mode === 'say') {
-      maybeBeginReadback();
-      return;
-    }
-    if (stageRef.current === 'live' && autoListenRef.current && !revealRef.current) {
+    // Streamed (non-reveal) audio ending never completes a reveal. While a
+    // reveal is mounted its own playback completion owns the phase change;
+    // in read-back the mic is already open.
+    if (revealRef.current) return;
+    if (stageRef.current === 'live' && autoListenRef.current) {
       void startListening();
     }
   }
@@ -743,19 +726,20 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     const chunks = playbackChunksRef.current;
     playbackChunksRef.current = [];
     const isReveal = revealClipRef.current;
+    const revealId = revealClipIdRef.current ?? revealRef.current?.revealId;
     revealClipRef.current = false;
+    revealClipIdRef.current = undefined;
     if (!chunks.length) {
       if (isReveal && revealRef.current && !revealStartedRef.current) {
-        // Server TTS missing: still walk the words at reading pace, unless
-        // the server sent marks we rejected. A rejected envelope never falls
-        // back to an estimate.
+        // Server TTS missing: still walk the words at reading pace with
+        // fallback timing (marks, otherwise estimates). The walk ending
+        // does not complete the reveal; a validated reveal.end or an
+        // explicit skip does.
         const current = revealRef.current;
         revealStartedRef.current = true;
-        if (!current.marksRejected) {
-          const total = current.marks?.duration_ms ?? Math.max(2000, current.words.length * 380);
-          const starts = current.marks ? wordStartsFromMarks(current.marks) : undefined;
-          startRevealHighlight(() => 0, total, starts);
-        }
+        const total = fallbackDurationMs(current.words, current.marks);
+        const { starts } = resolveWordStarts({ words: current.words, marks: current.marks, durationMs: total });
+        startRevealHighlight(() => 0, total, starts);
       }
       finishPlaybackQueue();
       return;
@@ -763,23 +747,23 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     const samples = mergePcm(chunks);
     const sampleRate = playbackSampleRateRef.current;
     let wordStartsMs: number[] | undefined;
-    let suppressHighlight = false;
     if (isReveal && revealRef.current) {
       const current = revealRef.current;
-      if (current.marksRejected) {
-        suppressHighlight = true;
-      } else if (current.marks) {
-        wordStartsMs = wordStartsFromMarks(current.marks);
-      } else {
-        wordStartsMs = wordStartsFromPcm(samples, sampleRate, current.words) ?? undefined;
-      }
+      // Valid marks first, then PCM-derived starts, then estimates.
+      // Invalid or missing marks fall back; underlining is never disabled.
+      wordStartsMs = resolveWordStarts({
+        words: current.words,
+        marks: current.marks,
+        pcmSamples: samples,
+        sampleRate,
+      }).starts;
     }
     playbackQueueRef.current.push({
       samples,
       sampleRate,
       isReveal,
+      revealId: isReveal ? revealId : undefined,
       wordStartsMs,
-      suppressHighlight,
     });
     playNextAssistantAudio();
   }
@@ -790,11 +774,9 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     if (playbackSourceRef.current || playbackQueueRef.current.length) return;
     speakingRef.current = false;
     setIsSpeaking(false);
-    if (revealRef.current?.mode === 'say') {
-      maybeBeginReadback();
-      return;
-    }
-    if (stageRef.current === 'live' && autoListenRef.current && !revealRef.current) {
+    // Queue drain never completes a reveal and never mounts read-back.
+    if (revealRef.current) return;
+    if (stageRef.current === 'live' && autoListenRef.current) {
       void startListening();
     }
   }
@@ -807,7 +789,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       finishPlaybackQueue();
       return;
     }
-    const { samples, sampleRate, isReveal, wordStartsMs, suppressHighlight } = next;
+    const { samples, sampleRate, isReveal, revealId, wordStartsMs } = next;
     try {
       const context =
         playbackContextRef.current ??
@@ -822,33 +804,55 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       source.buffer = buffer;
       source.connect(context.destination);
       playbackSourceRef.current = source;
-      const complete = () => {
-        if (playbackTimerRef.current) {
-          window.clearTimeout(playbackTimerRef.current);
+      let queueSettled = false;
+      let playbackTimerId: number | null = null;
+      const clearPlaybackTimer = () => {
+        if (playbackTimerId !== null && playbackTimerRef.current === playbackTimerId) {
+          window.clearTimeout(playbackTimerId);
           playbackTimerRef.current = null;
         }
+        playbackTimerId = null;
+      };
+      // Queue advance only: moves to the next buffered line without
+      // completing a reveal. Used by the background-tab watchdog below.
+      const advanceQueue = () => {
+        if (queueSettled) return;
+        queueSettled = true;
+        clearPlaybackTimer();
         if (playbackSourceRef.current === source) playbackSourceRef.current = null;
         playNextAssistantAudio();
       };
-      source.onended = complete;
+      // The actual PCM source ending is the normal reveal completion.
+      // completeRevealPlayback is idempotent, so a duplicate onended (or
+      // one for a since-replaced reveal) cannot ack or transition again.
+      source.onended = () => {
+        clearPlaybackTimer();
+        if (playbackSourceRef.current === source) playbackSourceRef.current = null;
+        if (isReveal && completeRevealPlayback(revealId, 'ended')) {
+          queueSettled = true;
+          return;
+        }
+        advanceQueue();
+      };
       // Some browsers throttle audio callbacks in background tabs. Keep the
-      // conversation moving even if onended never fires.
-      playbackTimerRef.current = window.setTimeout(
-        complete,
+      // conversation moving even if onended never fires, but this watchdog
+      // must not complete a reveal: playback completion still waits for
+      // the source's own onended (or a validated reveal.end / skip).
+      playbackTimerId = window.setTimeout(
+        advanceQueue,
         Math.ceil((samples.length / sampleRate) * 1000) + 600,
       );
+      playbackTimerRef.current = playbackTimerId;
       source.start();
       notePlaybackStarted(context);
       if (isReveal && revealRef.current && !revealStartedRef.current) {
         revealStartedRef.current = true;
-        if (!suppressHighlight) {
-          const startedAt = context.currentTime;
-          startRevealHighlight(
-            () => Math.max(0, (context.currentTime - startedAt) * 1000),
-            (samples.length / sampleRate) * 1000,
-            wordStartsMs,
-          );
-        }
+        const startedAt = context.currentTime;
+        startRevealHighlight(
+          () => Math.max(0, (context.currentTime - startedAt) * 1000),
+          (samples.length / sampleRate) * 1000,
+          wordStartsMs,
+        );
       }
     } catch {
       playbackSourceRef.current = null;
@@ -857,12 +861,10 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       );
       if (isReveal && revealRef.current && !revealStartedRef.current) {
         revealStartedRef.current = true;
-        if (!suppressHighlight) {
-          const current = revealRef.current;
-          const total = current.marks?.duration_ms ?? Math.max(2000, current.words.length * 380);
-          const starts = current.marks ? wordStartsFromMarks(current.marks) : undefined;
-          startRevealHighlight(() => 0, total, starts);
-        }
+        const current = revealRef.current;
+        const total = fallbackDurationMs(current.words, current.marks);
+        const { starts } = resolveWordStarts({ words: current.words, marks: current.marks, durationMs: total });
+        startRevealHighlight(() => 0, total, starts);
       }
       playNextAssistantAudio();
     }
@@ -895,8 +897,6 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     pcmSamplesRef.current = 0;
     listeningRef.current = false;
     setMicStatus((current) => (current === 'denied' || current === 'unsupported' ? current : 'idle'));
-    if (silenceTimerRef.current) window.clearTimeout(silenceTimerRef.current);
-    silenceTimerRef.current = null;
   }
 
   function releaseVoiceCapture() {
@@ -930,13 +930,15 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     setStatus('thinking');
   }
 
-  function send(message: Record<string, unknown>) {
+  function send(message: Record<string, unknown> | ReturnType<typeof playbackDoneMessage>) {
     if (socketRef.current?.readyState === WebSocket.OPEN) {
       socketRef.current.send(JSON.stringify(message));
     }
   }
 
   function submitTyped() {
+    // Typed input is not accepted while the model answer is still playing.
+    if (revealRef.current?.phase === 'read') return;
     const text = draft.trim();
     if (!text) return;
     setDraft('');
@@ -946,30 +948,6 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     stopCapture();
     setStatus('thinking');
     send({ type: 'transcript', text, final: true, source: 'typed' });
-  }
-
-  function sendSilence() {
-    // A nudge, not an end: the mic stays open so the child can keep going.
-    stopAllAudio();
-    setStatus('thinking');
-    send({ type: 'silence' });
-  }
-
-  function clearSilenceTimer() {
-    if (silenceTimerRef.current) window.clearTimeout(silenceTimerRef.current);
-    silenceTimerRef.current = null;
-  }
-
-  function startSilenceTimer() {
-    // The server offers the next coaching rung after ~6 s of silence. This
-    // timer is only a net for a socket that stopped sending events, so it sits
-    // well beyond the server's own nudge.
-    clearSilenceTimer();
-    silenceTimerRef.current = window.setTimeout(() => {
-      if (listeningRef.current) {
-        sendSilence();
-      }
-    }, 20000);
   }
 
   function voiceNeedsSecureOrigin(): boolean {
@@ -1218,7 +1196,6 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       setMicStatus('listening');
       setStatus('listening');
       listeningRef.current = true;
-      startSilenceTimer();
     };
     recognition.onresult = (event) => {
       if (!isCurrent()) return;
@@ -1259,6 +1236,10 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
             stopAllAudio();
             continue;
           }
+          // During a reveal's model read, speech is not accepted as an
+          // answer or a read-back; completion (or an explicit skip) opens
+          // read-back first.
+          if (revealRef.current?.phase === 'read') continue;
           recognitionFailuresRef.current = 0;
           finalSentRef.current = true;
           setLiveTranscript('');
@@ -1364,7 +1345,6 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         setStatus('listening');
         lastAudioFrameRef.current = Date.now();
         startCaptureWatchdog();
-        startSilenceTimer();
       } else {
         // The browser recognizer owns the mic; drop the server capture flags
         // so the worklet cannot also stream this audio.
@@ -1388,12 +1368,16 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   }
 
   function bargeIn() {
-    if (revealRef.current?.mode === 'say') {
-      // The answer is on screen. Tapping the mic during the model read skips
-      // the rest of the clip and opens the read-along immediately.
+    const currentReveal = revealRef.current;
+    if (currentReveal && currentReveal.phase === 'read') {
+      // Explicit skip: the answer is on screen and the child taps the mic
+      // during the model read. Stop playback first (its onended is
+      // detached, so the stop cannot fire a false 'ended'), then complete
+      // exactly once as 'skipped' — opening read-back for a 'say' reveal.
+      const revealId = currentReveal.revealId;
       stopAllAudio();
       stopSpeaking();
-      maybeBeginReadback();
+      completeRevealPlayback(revealId, 'skipped');
       return;
     }
     if (isSpeaking) {
@@ -1412,11 +1396,12 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     mime: string | null,
     fallbackText: string,
     isReveal = false,
+    revealId?: string,
   ) {
     // The mic stays open: barge-in is handled by stopping playback, not by
     // closing the capture stream.
     if (!base64) {
-      speakFallback(fallbackText, isReveal);
+      speakFallback(fallbackText, isReveal, revealId);
       return;
     }
     // One server clip at a time. Without this the previous line keeps playing
@@ -1437,11 +1422,13 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         markVoiceStarted();
         if (isReveal && revealRef.current && !revealStartedRef.current) {
           revealStartedRef.current = true;
+          const current = revealRef.current;
           const durationMs =
             Number.isFinite(audio.duration) && audio.duration > 0
               ? audio.duration * 1000
-              : Math.max(2000, revealRef.current.words.length * 380);
-          startRevealHighlight(() => audio.currentTime * 1000, durationMs);
+              : Math.max(2000, current.words.length * 380);
+          const { starts } = resolveWordStarts({ words: current.words, marks: current.marks, durationMs });
+          startRevealHighlight(() => audio.currentTime * 1000, durationMs, starts);
         }
       };
       audio.onended = () => {
@@ -1450,8 +1437,9 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
         audioUrlRef.current = null;
         audioRef.current = null;
-        if (revealRef.current?.mode === 'say') {
-          maybeBeginReadback();
+        // This element is playing the reveal clip itself, so its own end
+        // is actual playback completion for this transport.
+        if (isReveal && completeRevealPlayback(revealId, 'ended')) {
           return;
         }
         if (stageRef.current === 'live' && autoListenRef.current && !revealRef.current) {
@@ -1463,39 +1451,43 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
           copy.notices.voiceCouldNotPlay,
         );
         stopAllAudio();
-        speakFallback(fallbackText, isReveal);
+        speakFallback(fallbackText, isReveal, revealId);
       };
       void audio.play().catch(() => {
         reportVoiceIssue(
           copy.notices.voiceBlocked,
         );
         stopAllAudio();
-        speakFallback(fallbackText, isReveal);
+        speakFallback(fallbackText, isReveal, revealId);
       });
     } catch {
       reportVoiceIssue(
         copy.notices.voiceCouldNotPlay,
       );
-      speakFallback(fallbackText, isReveal);
+      speakFallback(fallbackText, isReveal, revealId);
     }
   }
 
-  function speakFallback(text: string, isReveal = false) {
+  function speakFallback(text: string, isReveal = false, revealId?: string) {
     if (!isTtsSupported()) {
       reportVoiceIssue(
         copy.notices.browserCannotPlay,
       );
     }
+    const capturedRevealId = revealId ?? (isReveal ? revealRef.current?.revealId : undefined);
     if (isReveal && revealRef.current && !revealStartedRef.current) {
       revealStartedRef.current = true;
-      startRevealHighlight(() => 0, Math.max(2000, text.split(/\s+/).length * 380));
+      const current = revealRef.current;
+      const total = fallbackDurationMs(current.words, current.marks);
+      const { starts } = resolveWordStarts({ words: current.words, marks: current.marks, durationMs: total });
+      startRevealHighlight(() => 0, total, starts);
     }
     speakingRef.current = true;
     setIsSpeaking(true);
     setStatus('speaking');
     // Browser fallback follows the same rule as the server voice: English
     // keeps its faster classroom pace, Hindi/Marathi speak at natural speed.
-    const fallbackRate = language === 'hi' || language === 'mr' ? 1.0 : 1.2;
+    const fallbackRate = browserRate(language);
     speakText(
       text,
       asAnswerLanguage(language),
@@ -1504,11 +1496,13 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         clearVoiceWatchdog();
         speakingRef.current = false;
         setIsSpeaking(false);
-        if (revealRef.current?.mode === 'say') {
-          maybeBeginReadback();
+        // The browser utterance for the reveal clip itself ending is this
+        // transport's actual playback completion. completeRevealPlayback
+        // stays idempotent against a skip that already completed it.
+        if (isReveal && completeRevealPlayback(capturedRevealId, 'ended')) {
           return;
         }
-        if (stageRef.current === 'live' && autoListenRef.current) void startListening();
+        if (stageRef.current === 'live' && autoListenRef.current && !revealRef.current) void startListening();
       },
       () => {
         clearVoiceWatchdog();
@@ -1526,7 +1520,8 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     switch (event.type) {
       case 'ready':
         sttProviderRef.current = event.stt_provider ?? 'browser';
-        setVoiceProvider(event.voice_provider ?? 'browser');
+        voiceProviderRef.current = event.voice_provider ?? 'browser';
+        setVoiceProvider(voiceProviderRef.current);
         setSttProvider(event.stt_provider ?? 'browser');
         setStatus('ready');
         return;
@@ -1547,13 +1542,13 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       case 'assistant': {
         const text = event.text ?? '';
         setTutorLine(text);
-        const isReveal = Boolean(
-          event.reveal ||
-            (revealRef.current && text.trim() === revealRef.current.answer),
-        );
+        const { isReveal, revealId } = revealRefForAssistantEvent(event, revealRef.current);
         addConversation('assistant', text);
         if (event.streaming) {
-          if (isReveal) revealClipRef.current = true;
+          if (isReveal) {
+            revealClipRef.current = true;
+            revealClipIdRef.current = revealId;
+          }
           armVoiceWatchdog();
           speakingRef.current = true;
           setIsSpeaking(true);
@@ -1562,13 +1557,18 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         }
         if (event.audio) {
           armVoiceWatchdog();
-          playServerAudio(event.audio, event.mime ?? null, text, isReveal);
+          playServerAudio(event.audio, event.mime ?? null, text, isReveal, revealId);
         } else {
           if (event.tts_error) {
             setNotice(copy.notices.voiceUnavailable(TUTOR_NAME));
           }
           armVoiceWatchdog();
-          speakFallback(text, isReveal);
+          if (voiceProviderRef.current !== 'browser') {
+            // Server-voice session: no audio frame, and text is already shown.
+            console.warn('Audio-less assistant frame in server-voice session; text only.');
+            return;
+          }
+          speakFallback(text, isReveal, revealId);
         }
         return;
       }
@@ -1582,27 +1582,28 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         queueAssistantAudio(event.data ?? '', event.sampleRate ?? 24000);
         return;
       case 'assistant.end':
+        // Generation/buffering finished only. This never completes a
+        // reveal: the queued PCM source's own onended does that.
         finishAssistantAudio();
         return;
-      case 'answer.reveal.end':
-        if (revealRef.current?.mode === 'say') {
-          maybeBeginReadback();
-          return;
-        }
-        beginRevealExit();
+      case 'answer.reveal.end': {
+        // Bounded fallback for a missing acknowledgement. Honour it only
+        // when it names the mounted reveal; stale ids are ignored.
+        const current = revealRef.current;
+        if (!current || !isCurrentRevealId(event.reveal_id, current.revealId)) return;
+        if (current.phase === 'say' || current.exiting) return;
+        stopAllAudio();
+        completeRevealPlayback(event.reveal_id, 'ended');
         return;
+      }
       case 'answer.reveal': {
-        const answer = (event.answer ?? '').trim();
-        const answerWords = answer.split(/\s+/).filter(Boolean);
-        const accepted = marksForWords(event.marks, answerWords);
-        const marksRejected = Boolean(event.marks) && accepted === null;
-        if (marksRejected && !marksWarningRef.current) {
-          marksWarningRef.current = true;
-          console.warn(
-            'Rejected answer word marks: token_count/text does not match the answer. Underlining is off for this reveal.',
-          );
+        const { state: next, marksInvalid } = buildRevealState(
+          event,
+          question?.id ?? '',
+        );
+        if (marksInvalid) {
+          logInvalidMarksOnce(marksDiagnosticKeysRef.current, next.revealId ?? `${next.questionId}:${next.answer}`);
         }
-        const words = accepted ? accepted.words.map((word) => word.text) : answerWords;
         if (revealExitTimerRef.current) {
           window.clearTimeout(revealExitTimerRef.current);
           revealExitTimerRef.current = null;
@@ -1611,19 +1612,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         revealStartedRef.current = false;
         revealFocusRef.current = false;
         revealClipRef.current = false;
-        const next: AnswerRevealState = {
-          questionId: event.question_id ?? question?.id ?? '',
-          answer,
-          points: event.points ?? [],
-          words,
-          activeWord: -1,
-          marks: accepted ?? undefined,
-          marksRejected,
-          mode: event.mode === 'say' ? 'say' : 'show',
-          phase: 'read',
-          heard: '',
-          done: false,
-        };
+        revealClipIdRef.current = undefined;
         revealRef.current = next;
         setReveal(next);
         setReadbackTyped(false);
@@ -1631,37 +1620,40 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         setStatus('speaking');
         return;
       }
-      case 'assistant.stop':
-        stopAllAudio();
-        if (revealRef.current?.mode === 'say') {
-          maybeBeginReadback();
+      case 'assistant.stop': {
+        const current = revealRef.current;
+        // Only a stop that names the mounted reveal is an explicit skip:
+        // stop the audio first, then complete once as 'skipped'. A generic
+        // or stale stop never completes a reveal on its own.
+        if (
+          current &&
+          current.phase === 'read' &&
+          !current.exiting &&
+          isCurrentRevealId(event.reveal_id, current.revealId)
+        ) {
+          const revealId = current.revealId;
+          stopAllAudio();
+          completeRevealPlayback(revealId, 'skipped');
           return;
         }
-        if (revealRef.current) beginRevealExit();
+        stopAllAudio();
         return;
+      }
       case 'readback.result': {
         const current = revealRef.current;
-        if (!current || current.mode !== 'say') return;
-        if (current.phase === 'read') {
-          // The child started reading while Tara was still finishing. Keep the
-          // words; the read-along begins the moment the clip ends.
-          const next = { ...current, heard: event.text ?? current.heard };
-          revealRef.current = next;
-          setReveal(next);
-          return;
-        }
+        // Read-back input is accepted only after playback completion.
+        if (!current || current.mode !== 'say' || current.phase !== 'say') return;
         updateReadbackHeard(event.text ?? current.heard);
         scheduleReadbackFinish(600);
         return;
       }
       case 'transcript.partial':
         if (revealRef.current?.mode === 'say') {
-          clearSilenceTimer();
-          updateReadbackHeard(event.text ?? '');
+          // Before completion the child may be heard, but nothing is
+          // accepted as read-back yet.
+          if (revealRef.current.phase === 'say') updateReadbackHeard(event.text ?? '');
           return;
         }
-        // Speech is arriving, so this turn is not stalling.
-        clearSilenceTimer();
         setLiveTranscript(event.text ?? '');
         return;
       case 'transcript.final':
@@ -1678,23 +1670,23 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         setStatus('thinking');
         return;
       case 'speech.start':
-        // The child is talking. Never let the silence nudge cut in mid-answer.
-        clearSilenceTimer();
-        stopAllAudio();
-        if (revealRef.current?.mode === 'say') {
+        // During the model read, keep the reveal source alive so its own
+        // onended can complete the reveal; a genuine barge-in completes via
+        // a matched assistant.stop or an explicit mic tap. Outside 'read'
+        // speech cuts tutor playback. Speech events never complete a reveal.
+        if (revealRef.current?.phase !== 'read') stopAllAudio();
+        if (revealRef.current?.mode === 'say' && revealRef.current.phase === 'say') {
           clearReadbackFinishTimer();
-          maybeBeginReadback();
         }
         return;
       case 'speech.end':
       case 'speech.stop':
-        // A pause, not necessarily the end. Start the nudge countdown again.
+        // A pause, not necessarily the end. These never complete a reveal.
+        if (revealRef.current?.phase === 'read') return;
         if (revealRef.current?.mode === 'say') {
           if (revealRef.current.phase === 'say') scheduleReadbackFinish();
-          else maybeBeginReadback();
           return;
         }
-        if (listeningRef.current) startSilenceTimer();
         stopAllAudio();
         return;
       case 'trap':
@@ -1702,6 +1694,9 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         return;
       case 'summary':
         clearReveal();
+        // Normal completion never hits the HTTP end-session call; drop the
+        // cached Home so it cannot offer Continue for this finished session.
+        dropCached(HOME_CACHE_KEY);
         if (event.summary) setSummary(event.summary);
         // End the live loop immediately so a queued restart cannot reopen the
         // mic after the session has finished.
@@ -1721,6 +1716,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         reportVoiceIssue(event.message ?? copy.notices.speechProviderTrouble);
         if (event.fatal) {
           sttProviderRef.current = 'browser';
+          voiceProviderRef.current = 'browser';
           setSttProvider('browser');
           setVoiceProvider('browser');
           setTypedOpen(true);
@@ -1880,7 +1876,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         <h1>{copy.notices.chapterNotReady}</h1>
         <p className="muted">{loadError}</p>
         <Link to="/" className="button button-primary">
-          {copy.notices.backHome}
+          {uiCopy.backHome}
         </Link>
       </section>
     );
@@ -1901,9 +1897,9 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       <div className="page recite-setup-page">
         <div className="chapter-mode-row">
           <Link to="/" className="back-link">
-            <ArrowLeft size={17} /> {copy.notices.backHome}
+            <ArrowLeft size={17} /> {uiCopy.backHome}
           </Link>
-          <ChapterModes chapterId={detail.chapter.id} active="practice" copy={copy} />
+          <ChapterModes chapterId={detail.chapter.id} active="practice" />
         </div>
         <section className="recite-setup-hero">
           <div>
@@ -1960,35 +1956,12 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
 
   const currentNumber = Math.min(index + 1, total || detail.chapter.question_count);
   const progressPercent = total ? Math.round(((index + (progress?.complete ? 1 : 0)) / total) * 100) : 0;
-  const prompt =
-    progress?.stage === 'followup' && question?.follow_up
-      ? question.follow_up
-      : localizedPrompt(question, language) ||
-        localizedPrompt(detail.questions[0], language);
-  const landedPoints = (progress?.landed ?? []).filter(Boolean);
-  const chunkStates =
-    progress?.chunks?.length
-      ? progress.chunks
-      : [
-          ...landedPoints.map((label) => ({
-            label,
-            text: label,
-            state: 'correct' as const,
-          })),
-          ...(progress?.missing ?? []).map((label) => ({
-            label,
-            text: label,
-            state: 'missing' as const,
-          })),
-        ];
-  const visibleChunks = chunkStates.filter((chunk) => chunk.state !== 'missing');
-  const correctPoints = chunkStates.filter((chunk) => chunk.state === 'correct');
-  const saidTotal = chunkStates.length;
-  const showPointsSaid =
-    stage === 'live' &&
-    !reveal &&
-    !summary &&
-    visibleChunks.length > 0;
+  const prompt = displayPrompt(question, progress, language, detail.questions[0]);
+  const { visibleChunks, correctCount, total: saidTotal } = progressChunkView(progress);
+  const showPointsSaid = shouldShowSaidPoints({
+    stage, reveal: Boolean(reveal), summary: Boolean(summary),
+    progress, questionId: question?.id ?? null, visibleCount: visibleChunks.length,
+  });
 
   return (
     <div className="recite-live-page">
@@ -2133,24 +2106,25 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
                 {showPointsSaid && (
                   <div className="recite-points-said">
                     <p className="recite-points-count">
-                      {copy.pointsSaid(correctPoints.length, saidTotal)}
+                      {copy.pointsSaid(correctCount, saidTotal)}
                     </p>
                     <div className="recite-chips">
                       {visibleChunks.slice(0, 8).map((chunk, pointIndex) => {
+                        const displayState = chunkDisplayState(chunk.state);
                         const stateLabel =
-                          chunk.state === 'near'
+                          displayState === 'near'
                             ? copy.pointStateNear
-                            : chunk.state === 'wrong'
+                            : displayState === 'wrong'
                               ? copy.pointStateWrong
                               : copy.pointStateCorrect;
                         return (
                           <span
-                            className={`recite-chip is-${chunk.state}`}
+                            className={`recite-chip is-${displayState}`}
                             key={`${chunk.label}-${pointIndex}`}
                           >
                             {chunk.state === 'correct' ? (
                               <Check size={12} aria-hidden="true" />
-                            ) : chunk.state === 'near' ? (
+                            ) : displayState === 'near' ? (
                               <PencilLine size={12} aria-hidden="true" />
                             ) : (
                               <X size={12} aria-hidden="true" />

@@ -1,10 +1,9 @@
 """Stall coaching: what Senpai says when the child stops part-way.
 
-The ladder is deliberately small. A child who is reciting the model answer gets
-the next few words as a continuation; a stalled turn gets one point's words.
-The final rung always models the full answer, because a question must never end
-on a bare label. Silence still repeats the question and never advances a
-question on its own.
+Help is deliberately small and capped: an on-track child gets the next few
+words as a continuation, an off-track child gets the prompt once and then
+the opening words of the answer, and a spent budget models the full answer
+for practice. Bare point labels are corrections, never ordinary help.
 """
 
 from __future__ import annotations
@@ -14,7 +13,20 @@ from collections import Counter
 from dataclasses import dataclass
 from typing import Any
 
+from app.tutor.text_utils import (
+    STOPWORDS,
+    content_words,
+    count_words,
+    normalize,
+)
+
 from ..language import copy_for
+from .continuation import (
+    ContinuationSpan,
+    continuation_span,
+    expected_continuation,
+)
+from .mastery import ASSISTANCE_BUDGET
 from .question_content import (
     chunk_index,
     model_answer,
@@ -22,26 +34,16 @@ from .question_content import (
     spoken_of,
 )
 from .recast import build_recast, finish_line
-from app.tutor.text_utils import (
-    STOPWORDS,
-    content_words,
-    normalize,
-    same_word,
-)
 
 # No spoken line may need more than one breath. The chunk handed back is
 # content, not copy, so it is kept short separately.
 MAX_LINE_WORDS = 18
-# How many nudges a question gets before the next point is modelled. A short
-# answer needs at least two tries; a long answer earns one more rung per point,
-# capped so a stuck child is never interrogated.
-MIN_NUDGES = 2
-MAX_NUDGES = 4
 
 
-def nudge_budget(missing: list[str]) -> int:
-    """Nudges left before the model answer, from the points still missing."""
-    return max(MIN_NUDGES, min(len(missing), MAX_NUDGES))
+def nudge_budget(missing: list[str] | None = None) -> int:
+    """Shared assistance budget per question (kept for existing callers)."""
+    return ASSISTANCE_BUDGET
+
 
 # From the Interface Craft copy contract. A generated line containing any of
 # these is a bug, not a style preference.
@@ -274,9 +276,7 @@ def is_explicit_help(text: str) -> bool:
     # Bare forms count only when that is the whole turn, up to a discourse
     # particle ("pata nahi yaar"). A clause inside a real answer ("भुलूला पोहता
     # येत नाही") must be graded as content.
-    core = " ".join(
-        word for word in normalized.split() if word not in _HELP_PARTICLES
-    )
+    core = " ".join(word for word in normalized.split() if word not in _HELP_PARTICLES)
     if normalized in _EXACT_HELP or core in _EXACT_HELP:
         return True
     return any(pattern.search(normalized) for pattern in _HELP_PATTERNS)
@@ -446,21 +446,77 @@ def model_sentence_for(question: Any, label: str, language: str = "en") -> str:
     terms = set(content_words(spoken))
     if not terms:
         return answer
-    sentences = [
-        sentence.strip()
-        for sentence in _SENTENCE_SPLIT.split(answer)
-        if sentence.strip()
-    ]
+    sentences = [sentence.strip() for sentence in _SENTENCE_SPLIT.split(answer) if sentence.strip()]
     if not sentences:
         return answer
     score, best = max(
-        (
-            (len(terms & set(content_words(sentence))), sentence)
-            for sentence in sentences
-        ),
+        ((len(terms & set(content_words(sentence))), sentence) for sentence in sentences),
         key=lambda item: item[0],
     )
     return best if score else answer
+
+
+def _terminal_decision(
+    question: Any,
+    index: dict[str, dict],
+    missing: list[str],
+    step: int,
+    reason: str,
+    *,
+    chunk: str = "",
+) -> CoachDecision:
+    """Terminal practice: the full answer, closing the question (no assist spent)."""
+    return CoachDecision(
+        text=model_answer(question) or spoken_of(index, missing[0]),
+        step=step,
+        reason=reason,
+        advance=True,
+        chunk=chunk,
+    )
+
+
+def _answer_start_line(question: Any, language: str = "en") -> str:
+    """Opening words of the model answer, as a launch hint.
+
+    Surface slice up to (and including) the 2nd content token, or the 3rd
+    when the answer has more than 4 content tokens. No terminal punctuation
+    is added, so the line stays a continuation-style slice. Empty when the
+    question has no model answer or no content tokens.
+    """
+    tokens = model_answer(question).split()
+    if not tokens:
+        return ""
+    content_indexes = [
+        index for index, token in enumerate(tokens) if content_words(token)
+    ]
+    if not content_indexes:
+        return ""
+    target = 3 if len(content_indexes) > 4 else 2
+    end = content_indexes[min(target, len(content_indexes)) - 1] + 1
+    return " ".join(tokens[:end])
+
+
+def _stall_line(question: Any, language: str, step: int) -> str:
+    """Off-track stall ladder: prompt once, launch hint at step 1, prompt again."""
+    if step == 1:
+        return _answer_start_line(question, language) or prompt_text(question, language)
+    return prompt_text(question, language)
+
+
+def super_wrong_line(question, heard, *, previous_text="", language="en", comparison=False) -> str:
+    """Verdict + answer opening for a second wholly-wrong turn, or ""."""
+    if comparison or len(content_words(heard)) < 2:
+        return ""
+    if is_next_request(heard) or find_repetition(heard, previous_text) is not None:
+        return ""
+    if continuation_span(question, heard, language=language) is not None:
+        return ""
+    verdict = copy_for(language).get("not_right_answer", "").strip()
+    opening = _answer_start_line(question, language)
+    if not verdict or not opening:
+        return ""
+    line = f"{verdict} {opening}"
+    return line if count_words(line) <= MAX_LINE_WORDS else ""
 
 
 def decide(
@@ -476,233 +532,34 @@ def decide(
     reason: str = "stalled",
     attempts: int = 0,
     heard: str = "",
+    comparison: bool = False,
 ) -> CoachDecision:
     """Pick the next spoken line for a stalled turn.
 
-    The line continues the child's own answer when they are reciting it;
-    otherwise it gives the next missing point. At the end of the budget it
-    models the full answer and closes the question, so the ladder never ends on
-    a bare label. ``step`` selects the rung; silence repeats the question
-    instead of adding a new one.
+    Cap is checked before any continuation. On-track stalls (pause or graded)
+    continue the child's own answer; off-track stalls repeat the prompt once,
+    then give the opening words of the answer at step 1, then the prompt again.
+    ``step`` is the assistance count already spent and is never reset
+    by landed points; an ordinary assist returned here costs one more.
     """
     index = chunk_index(question)
     step = max(0, int(step))
-
     if not missing:
         return CoachDecision(text="", step=step, reason="complete")
-
-    if reason == "silence" and attempts <= 0 and not landed:
-        # Nothing has been said yet. A one-word answer here would be a guess,
-        # not a correction, so repeat the question instead of leaking a point.
-        return CoachDecision(
-            text=prompt_text(question, language),
-            step=step,
-            reason="silence",
-        )
-
-    budget = nudge_budget(missing)
-    answer = model_answer(question)
-    first = model_sentence_for(question, missing[0], language) or spoken_of(
-        index, missing[0]
-    )
-    target_label = missing[step % len(missing)]
-    target = model_sentence_for(question, target_label, language) or spoken_of(
-        index, target_label
-    )
-
-    # Help is the strongest signal: say the exact point. The child repeats it,
-    # not the whole answer; the rest is already tracked.
     if reason == "explicit_help":
-        return CoachDecision(
-            text=first,
-            step=budget + 1,
-            reason="explicit_help",
-            chunk=missing[0],
-        )
-
-    # The child is reciting the model answer, from its opening or from a
-    # later part of it. Carry their sentence, or take them back to the top
-    # when they started in the middle, instead of naming a point phrase. A
-    # turn the child repeated is handled by the ladder: saying the same
-    # continuation again would be dropped as a duplicate line.
-    line = expected_continuation(question, heard, language=language) if repeated is None else ""
-    if line:
-        return CoachDecision(
-            text=line,
-            step=max(1, step + 1),
-            reason=reason,
-        )
-
-    if step >= budget:
-        # The nudge budget is spent. Model the whole answer once and close the
-        # question; there is no value in another bare point label.
-        return CoachDecision(
-            text=answer or spoken_of(index, missing[0]),
-            step=budget + 1,
-            reason="capped",
-            advance=True,
-        )
-
+        return _terminal_decision(question, index, missing, step, "explicit_help", chunk=missing[0])
+    if step >= ASSISTANCE_BUDGET:
+        return _terminal_decision(question, index, missing, step, "capped")
+    if repeated is None and heard and not comparison:
+        line = expected_continuation(question, heard, language=language)
+        if line:
+            return CoachDecision(text=line, step=step + 1, reason=reason)
+    text = _stall_line(question, language, step)
     return CoachDecision(
-        text=target,
-        step=max(1, step + 1) if step > 0 or repeated is not None or landed else 1,
+        text=text,
+        step=step + 1,
         reason="repeated" if repeated is not None else reason,
     )
-
-
-# How many words of the model answer to hand back after the child's own words.
-# Four is roughly one breath and enough to restart a stalled sentence.
-CONTINUATION_WORDS = 4
-
-
-@dataclass(frozen=True, slots=True)
-class ContinuationSpan:
-    """Where the continuation sits in the model answer's token list.
-
-    ``start`` is the echoed word and ``end`` is exclusive. The indices address
-    the same whitespace tokens as the stored clip's word marks, so the caller
-    can slice the preloaded audio instead of synthesizing the text again.
-    """
-
-    start: int
-    end: int
-    text: str
-
-
-def _answer_position(expected: list[str], heard: str) -> int:
-    """Where in the model answer the child is, or ``-1`` when they are off it.
-
-    Only content words count. The result indexes ``expected``, not ``heard``.
-    ``0`` means a later fragment, so the tutor restarts at the answer opening.
-    """
-    spoken = content_words(heard)
-    first = next((index for index, token in enumerate(expected) if token not in STOPWORDS), -1)
-    if first < 0 or not spoken:
-        return -1
-
-    def walk(start: int) -> int:
-        position = -1
-        reach = start
-        for token in spoken:
-            found = -1
-            for index in range(reach, len(expected)):
-                if same_word(expected[index], token):
-                    found = index
-                    break
-            if found < 0:
-                return -1
-            position = found
-            reach = found + 1
-        return position
-
-    if same_word(expected[first], spoken[0]):
-        return walk(0)
-    # Not from the start. If every word is on the answer's track, the child
-    # is quoting a later part and should be taken back to the opening.
-    return 0 if walk(0) >= 0 else -1
-
-
-def continuation_span(
-    question: Any,
-    heard: str,
-    *,
-    language: str = "en",
-    next_words: int = CONTINUATION_WORDS,
-) -> ContinuationSpan | None:
-    """The model answer from the child's last word onward, one breath long.
-
-    The child's words match on content only, so fillers and skipped glue do not
-    break the run. Indices address the same whitespace tokens as the clip's
-    word marks, so the caller can slice stored audio.
-    """
-    answer = model_answer(question)
-    if not answer or not str(heard or "").strip():
-        return None
-    expected = normalize(answer).split()
-    # The authored surface keeps commas and capitals; fall back to the
-    # normalized tokens when normalisation changed the token count.
-    surface = answer.split()
-    if len(surface) != len(expected):
-        surface = expected
-    if len(content_words(heard)) < 2:
-        return None
-    start = _answer_position(expected, heard)
-    if start < 0 or start >= len(expected) - 1:
-        return None
-    # Echo the child's last word, then give the next few of the answer.
-    end = min(len(expected), start + 1 + max(1, int(next_words)))
-    # Do not stop the model on "and" or "in"; carry the phrase to the next
-    # content word so the child hears a usable run.
-    while end < len(expected) and expected[end - 1] in STOPWORDS:
-        end += 1
-    return ContinuationSpan(
-        start=start,
-        end=end,
-        text=finish_line(" ".join(surface[start:end]), language),
-    )
-
-
-def expected_continuation(
-    question: Any,
-    heard: str,
-    *,
-    language: str = "en",
-    next_words: int = CONTINUATION_WORDS,
-) -> str:
-    """The continuation line, or ``""`` when there is nothing to continue."""
-    span = continuation_span(
-        question,
-        heard,
-        language=language,
-        next_words=next_words,
-    )
-    return span.text if span else ""
-
-
-def too_short_message(
-    question: Any,
-    *,
-    missing: list[str],
-    language: str = "en",
-    heard: str = "",
-) -> str:
-    line = expected_continuation(question, heard, language=language)
-    if line:
-        return line
-    index = chunk_index(question)
-    label = missing[0] if missing else ""
-    if not label:
-        return ""
-    # The child has spoken, even if only a fragment. Give the model sentence
-    # that carries the point, not a bare label or a new cue question.
-    return model_sentence_for(question, label, language) or spoken_of(index, label)
-
-
-def remaining_message(
-    question: Any,
-    *,
-    landed: list[str],
-    missing: list[str],
-    language: str = "en",
-    attempts: int = 0,
-    heard: str = "",
-) -> str:
-    """One short line naming only what is left.
-
-    The point's words are the correction; before the child speaks, the
-    question is repeated instead.
-    """
-    if not missing:
-        return ""
-    line = expected_continuation(question, heard, language=language)
-    if line:
-        return line
-    index = chunk_index(question)
-    if landed or attempts > 0:
-        return model_sentence_for(question, missing[0], language) or spoken_of(
-            index, missing[0]
-        )
-    return prompt_text(question, language)
 
 
 # Copy that never takes a value. One clip per language, shared by every chapter.
@@ -712,7 +569,7 @@ FIXED_COPY_KEYS = (
     "stop",
     "try_again",
     "next_question",
-    "followup_done",
+    "not_right_answer",
 )
 
 
@@ -832,9 +689,8 @@ __all__ = [
     "needs_practice_message",
     "nudge_budget",
     "recast_chunk_message",
-    "remaining_message",
     "silence_may_advance",
     "spoken_chunk_lines",
     "spoken_of",
-    "too_short_message",
+    "super_wrong_line",
 ]

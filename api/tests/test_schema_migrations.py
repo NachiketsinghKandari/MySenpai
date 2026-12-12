@@ -38,7 +38,7 @@ def test_the_baseline_migration_matches_the_models(tmp_path, monkeypatch):
         version = connection.execute(
             sa.text("SELECT version_num FROM alembic_version")
         ).scalar_one()
-        assert version == "0001_baseline"
+        assert version == "0006_prompt_en"
         diff = compare_metadata(MigrationContext.configure(connection), Base.metadata)
     assert diff == []
 
@@ -62,7 +62,7 @@ def test_an_empty_alembic_version_table_is_adopted(tmp_path, monkeypatch):
             connection.execute(
                 sa.text("SELECT version_num FROM alembic_version")
             ).scalar_one()
-            == "0001_baseline"
+            == "0006_prompt_en"
         )
 
 
@@ -98,13 +98,14 @@ def test_init_db_migrates_a_legacy_schema(tmp_path, monkeypatch):
         connection.execute(
             sa.text(
                 "CREATE TABLE questions (id VARCHAR(64) PRIMARY KEY, "
-                "chapter_id VARCHAR(64), prompt TEXT)"
+                "chapter_id VARCHAR(64), prompt TEXT, "
+                "hint TEXT NOT NULL, hint_hi TEXT, hint_hinglish TEXT, hint_mr TEXT)"
             )
         )
         connection.execute(
             sa.text(
-                "INSERT INTO questions (id, chapter_id, prompt) "
-                "VALUES ('q-legacy', 'chp-legacy', 'Legacy?')"
+                "INSERT INTO questions (id, chapter_id, prompt, hint) "
+                "VALUES ('q-legacy', 'chp-legacy', 'Legacy?', 'old hint')"
             )
         )
         connection.execute(
@@ -171,7 +172,10 @@ def test_init_db_migrates_a_legacy_schema(tmp_path, monkeypatch):
             == "assistant"
         )
 
-        assert {"prompt_mr", "hint_mr"} <= _columns(connection, "questions")
+        assert {"prompt_mr", "required_words"} <= _columns(connection, "questions")
+        assert {"hint", "hint_hi", "hint_hinglish", "hint_mr"}.isdisjoint(
+            _columns(connection, "questions")
+        )
         assert {"chunk_states", "correction_tries"} <= _columns(
             connection, "question_progress"
         )
@@ -188,3 +192,153 @@ def test_init_db_migrates_a_legacy_schema(tmp_path, monkeypatch):
             ).scalar_one()
             == 1
         )
+
+
+def test_drop_question_hints_downgrade_then_upgrade_roundtrip(tmp_path, monkeypatch):
+    engine = sa.create_engine(f"sqlite:///{tmp_path / 'roundtrip.db'}")
+    monkeypatch.setattr(db_module, "engine", engine)
+    config = db_module._alembic_config()
+
+    command.upgrade(config, "head")
+    with engine.begin() as connection:
+        connection.execute(
+            sa.text(
+                "INSERT INTO subjects (id, name, code, class_level, is_language, "
+                "configurable, sort_order) VALUES ('sub-1', 'Science', 'SCI', '6', 0, 1, 1)"
+            )
+        )
+        connection.execute(
+            sa.text(
+                "INSERT INTO chapters (id, subject_id, class_level, title, summary, "
+                "language, emoji, published, visibility, sort_order) VALUES "
+                "('chp-1', 'sub-1', '6', 'T', 'S', 'en', 'x', 1, 'library', 1)"
+            )
+        )
+        connection.execute(
+            sa.text(
+                "INSERT INTO questions (id, chapter_id, number, kind, prompt, "
+                "expected_answer, recall_chunks, key_points, traps, origin, "
+                "content_version) VALUES ('q-1', 'chp-1', 1, 'recall', 'What?', "
+                "'An answer.', '[]', '[]', '[]', 'seed', 6)"
+            )
+        )
+
+    command.downgrade(config, "0003_required_words")
+
+    with engine.connect() as connection:
+        assert (
+            connection.execute(
+                sa.text("SELECT version_num FROM alembic_version")
+            ).scalar_one()
+            == "0003_required_words"
+        )
+        assert {"hint", "hint_hi", "hint_hinglish", "hint_mr"} <= _columns(
+            connection, "questions"
+        )
+        assert (
+            connection.execute(
+                sa.text("SELECT hint FROM questions WHERE id = 'q-1'")
+            ).scalar_one()
+            == ""
+        )
+
+    command.upgrade(config, "head")
+
+    with engine.connect() as connection:
+        assert (
+            connection.execute(
+                sa.text("SELECT version_num FROM alembic_version")
+            ).scalar_one()
+            == "0006_prompt_en"
+        )
+        assert {"hint", "hint_hi", "hint_hinglish", "hint_mr"}.isdisjoint(
+            _columns(connection, "questions")
+        )
+
+
+def test_question_edits_downgrade_then_upgrade_roundtrip(tmp_path, monkeypatch):
+    engine = sa.create_engine(f"sqlite:///{tmp_path / 'edits-roundtrip.db'}")
+    monkeypatch.setattr(db_module, "engine", engine)
+    config = db_module._alembic_config()
+
+    def _tables(connection) -> set[str]:
+        return {
+            row[0]
+            for row in connection.execute(
+                sa.text("SELECT name FROM sqlite_master WHERE type = 'table'")
+            ).all()
+        }
+
+    command.upgrade(config, "head")
+    with engine.begin() as connection:
+        connection.execute(
+            sa.text(
+                "INSERT INTO users (id, name, email, password_hash, role, "
+                "avatar_tone, streak, xp, created_at) VALUES ('usr-1', 'Meera', "
+                "'meera@test', 'hash', 'teacher', 'teal', 0, 0, '2026-12-12 00:00:00')"
+            )
+        )
+        connection.execute(
+            sa.text(
+                "INSERT INTO subjects (id, name, code, class_level, is_language, "
+                "configurable, sort_order) VALUES ('sub-1', 'Science', 'SCI', '6', 0, 1, 1)"
+            )
+        )
+        connection.execute(
+            sa.text(
+                "INSERT INTO chapters (id, subject_id, class_level, title, summary, "
+                "language, emoji, published, visibility, sort_order) VALUES "
+                "('chp-1', 'sub-1', '6', 'T', 'S', 'en', 'x', 1, 'library', 1)"
+            )
+        )
+        connection.execute(
+            sa.text(
+                "INSERT INTO questions (id, chapter_id, number, kind, prompt, "
+                "expected_answer, recall_chunks, key_points, traps, origin, "
+                "content_version) VALUES ('q-1', 'chp-1', 1, 'recall', 'What?', "
+                "'An answer.', '[]', '[]', '[]', 'seed', 6)"
+            )
+        )
+        connection.execute(
+            sa.text(
+                "INSERT INTO question_edits (id, question_id, teacher_id, "
+                "instruction, input_kind, override, override_claimed, before, "
+                "after, created_at) VALUES ('qed-1', 'q-1', 'usr-1', "
+                "'Make it shorter.', 'text', 0, 0, '{}', '{}', "
+                "'2026-12-12 00:00:00')"
+            )
+        )
+
+    command.downgrade(config, "0004_drop_question_hints")
+
+    with engine.connect() as connection:
+        assert (
+            connection.execute(
+                sa.text("SELECT version_num FROM alembic_version")
+            ).scalar_one()
+            == "0004_drop_question_hints"
+        )
+        assert "question_edits" not in _tables(connection)
+
+    command.upgrade(config, "head")
+
+    with engine.connect() as connection:
+        assert (
+            connection.execute(
+                sa.text("SELECT version_num FROM alembic_version")
+            ).scalar_one()
+            == "0006_prompt_en"
+        )
+        assert "question_edits" in _tables(connection)
+        assert {
+            "id",
+            "question_id",
+            "teacher_id",
+            "instruction",
+            "input_kind",
+            "override",
+            "override_claimed",
+            "before",
+            "after",
+            "created_at",
+        } <= _columns(connection, "question_edits")

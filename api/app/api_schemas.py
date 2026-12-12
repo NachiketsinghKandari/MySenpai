@@ -28,6 +28,11 @@ class RegisterRequest(BaseModel):
     password: str = Field(min_length=1, max_length=128)
     role: Literal["student", "teacher"] = "student"
     class_level: str | None = Field(default=None, max_length=30)
+    primary_language: Literal["en", "hinglish", "hi", "mr"] | None = None
+
+
+class UpdateProfileRequest(BaseModel):
+    primary_language: Literal["en", "hinglish", "hi", "mr"]
 
 
 class UserOut(ORMModel):
@@ -37,6 +42,7 @@ class UserOut(ORMModel):
     role: str
     avatar_tone: str
     class_level: str | None = None
+    primary_language: str | None = None
     streak: int
     xp: int
 
@@ -159,9 +165,9 @@ class ExtractedQuestionOut(BaseModel):
     question: str = ""
     answer: str
     key_points: list[str] = Field(default_factory=list, max_length=8)
+    required_words: list[str] = Field(default_factory=list, max_length=15)
     source_question: str = ""
     source_answer: str = ""
-    needs_question: bool = False
     needs_review: bool = False
     comparison: ComparisonOut | None = None
 
@@ -174,10 +180,6 @@ class QuestionOut(ORMModel):
     prompt_hi: str | None = None
     prompt_hinglish: str | None = None
     prompt_mr: str | None = None
-    hint: str
-    hint_hi: str | None = None
-    hint_hinglish: str | None = None
-    hint_mr: str | None = None
     follow_up: str | None = None
 
 
@@ -309,6 +311,24 @@ class HomeClassroom(BaseModel):
     teacher_name: str
 
 
+class HomeRecentSession(BaseModel):
+    """The slice of a finished session the home card actually renders.
+
+    Home is the cold-start screen. Returning the full ``SessionState`` here
+    made it read progress, audio segments and a per-session question count for
+    every recent session, which is 7 extra HTTP round trips to Turso per row.
+    The report page still owns the full shape.
+    """
+
+    session_id: str
+    status: str
+    chapter: ChapterSummary
+    summary: dict[str, Any] | None = None
+    xp_earned: int
+    started_at: datetime
+    completed_at: datetime | None = None
+
+
 class HomeOut(BaseModel):
     user: UserOut
     classroom: ClassroomOut | None = None
@@ -320,7 +340,7 @@ class HomeOut(BaseModel):
     # Every published chapter, including ones the student uploaded, so the
     # normal subject list is the single place to find a chapter.
     chapters: list[HomeChapter] = Field(default_factory=list)
-    recent_sessions: list[SessionState] = Field(default_factory=list)
+    recent_sessions: list[HomeRecentSession] = Field(default_factory=list)
 
 
 # -- Teacher studio -------------------------------------------------------
@@ -397,6 +417,26 @@ class TeacherQuestionUpdate(BaseModel):
     answer: str = Field(min_length=3, max_length=8000)
     key_points: list[str] = Field(default_factory=list, max_length=8)
     comparison: ComparisonOut | None = None
+
+
+class EditByInstructionRequest(BaseModel):
+    instruction: str = Field(min_length=1, max_length=1000)
+
+
+class EditByInstructionProposalOut(BaseModel):
+    proposal: TeacherQuestionUpdate
+    override_required: bool
+    unsupported_sentences: list[str] = Field(default_factory=list)
+    base_fingerprint: str
+    would_clear_traps: bool
+
+
+class ApplyEditByInstructionRequest(BaseModel):
+    proposal: TeacherQuestionUpdate
+    instruction: str = Field(min_length=1, max_length=1000)
+    input_kind: Literal["text", "dictated"]
+    answer_override: bool = False
+    base_fingerprint: str = Field(min_length=64, max_length=64)
 
 
 class TeacherClassCard(BaseModel):

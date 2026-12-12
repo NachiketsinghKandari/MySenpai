@@ -53,6 +53,73 @@ export function wordStartsFromMarks(marks: WordMarks): number[] {
   return marks.words.map((word) => word.start_ms);
 }
 
+export type WordStartsSource = 'marks' | 'pcm' | 'estimate';
+
+export interface ResolvedWordStarts {
+  starts: number[];
+  source: WordStartsSource;
+  /** Server marks were present but did not validate against `words`. */
+  marksInvalid: boolean;
+}
+
+/**
+ * Resolve reveal word starts in fallback order: valid server marks, then
+ * PCM-derived starts, then duration-weighted estimates. Invalid or missing
+ * marks never disable underlining; `marksInvalid` lets the caller log the
+ * diagnostic (once per reveal) while the fallback clock takes over.
+ */
+export function resolveWordStarts({
+  words,
+  marks,
+  pcmSamples,
+  sampleRate,
+  durationMs,
+}: {
+  words: string[];
+  marks?: WordMarks | null;
+  pcmSamples?: Int16Array | null;
+  sampleRate?: number;
+  durationMs?: number;
+}): ResolvedWordStarts {
+  if (!words.length) return { starts: [], source: 'estimate', marksInvalid: false };
+  const accepted = marksForWords(marks, words);
+  if (accepted) {
+    return { starts: wordStartsFromMarks(accepted), source: 'marks', marksInvalid: false };
+  }
+  const marksInvalid = Boolean(marks);
+  if (pcmSamples && pcmSamples.length && sampleRate && sampleRate > 0) {
+    const pcmStarts = wordStartsFromPcm(pcmSamples, sampleRate, words);
+    if (pcmStarts && pcmStarts.length === words.length) {
+      return { starts: pcmStarts, source: 'pcm', marksInvalid };
+    }
+  }
+  const total =
+    durationMs ??
+    (pcmSamples && sampleRate && sampleRate > 0
+      ? (pcmSamples.length / sampleRate) * 1000
+      : Math.max(2000, words.length * 380));
+  return { starts: estimateWordStarts(words, total), source: 'estimate', marksInvalid };
+}
+
+/** Index of the last word whose start has been reached, or -1. */
+export function activeWordAt(starts: number[], elapsedMs: number): number {
+  let active = -1;
+  for (let index = 0; index < starts.length; index += 1) {
+    if (elapsedMs < starts[index]) break;
+    active = index;
+  }
+  return active;
+}
+
+/** Reading-pace total for a reveal with no clip duration of its own. */
+export function fallbackDurationMs(
+  words: string[],
+  marks?: WordMarks | null,
+  durationMs?: number,
+): number {
+  return durationMs ?? marks?.duration_ms ?? Math.max(2000, words.length * 380);
+}
+
 export function estimateWordStarts(words: string[], durationMs: number): number[] {
   if (!words.length) return [];
   const total = Math.max(240, durationMs);

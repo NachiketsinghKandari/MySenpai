@@ -152,7 +152,6 @@ def test_a_library_recital_is_not_visible_to_any_teacher(client: TestClient):
                     number=1,
                     kind="recall",
                     prompt="What is a control?",
-                    hint="The part that does not change.",
                     expected_answer="The part that does not change.",
                     recall_chunks=[
                         {

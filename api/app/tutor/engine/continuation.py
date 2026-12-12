@@ -37,12 +37,28 @@ async def play_continuation_span(
     try:
         clip = await clip_for(answer)
     except Exception:  # noqa: BLE001 - a fallback line is always allowed
-        logger.debug("Continuation clip lookup failed", exc_info=True)
+        logger.warning("Continuation clip lookup failed; speaking live", exc_info=True)
         return False
-    if clip is None or clip.marks_source != ALIGNMENT_VERSION:
+    if clip is None:
+        logger.info(
+            "No stored answer clip; the continuation will be synthesized live. "
+            "Run the prewarm job to make overlaps free."
+        )
+        return False
+    if clip.marks_source != ALIGNMENT_VERSION:
+        logger.info(
+            "Answer clip has envelope marks (%s), not aligned marks; "
+            "falling back to live speech.",
+            clip.marks_source,
+        )
         return False
     marks = clip.words.words
     if len(marks) != len(answer.split()):
+        logger.info(
+            "Answer clip has %d marks but %d tokens; falling back to live speech.",
+            len(marks),
+            len(answer.split()),
+        )
         return False
     if span.start < 0 or span.end <= span.start or span.end > len(marks):
         return False

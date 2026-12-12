@@ -10,14 +10,31 @@ import {
 } from 'lucide-react';
 import { ChapterModes } from '../components/ChapterModes';
 import { Link, useLocation } from '../lib/router';
-import { studyRequest, ttsUrl, type ApiChapterStudy, type ApiStudyQuestion } from '../lib/api';
-import { isTtsSupported, speakText, stopSpeaking } from '../lib/speech';
+import {
+  readCached,
+  studyCacheKey,
+  studyRequest,
+  ttsUrl,
+  type ApiChapterStudy,
+  type ApiStudyQuestion,
+} from '../lib/api';
+import { browserRate, isTtsSupported, speakText, stopSpeaking } from '../lib/speech';
 import { TUTOR_NAME } from '../lib/tutor';
 import { recitationCopy } from '../lib/recitationCopy';
 import { asAnswerLanguage, type AnswerLanguage } from '../lib/languages';
+import { usePerfReady } from '../lib/usePerfReady';
+import { useUiCopy } from '../lib/useUiCopy';
+import { startTtsTiming } from '../lib/perf';
+
+// A compiled clip should start in milliseconds. If the provider is having a
+// bad day, say so and let the browser voice read the answer instead of
+// leaving "Preparing" on screen indefinitely.
+const SERVER_VOICE_TIMEOUT_MS = 8000;
 
 export function LearnPage({ chapterId }: { chapterId: string }) {
-  const [detail, setDetail] = useState<ApiChapterStudy | null>(null);
+  const [detail, setDetail] = useState<ApiChapterStudy | null>(() =>
+    readCached<ApiChapterStudy>(studyCacheKey(chapterId)),
+  );
   const [loadError, setLoadError] = useState('');
   const [speakingId, setSpeakingId] = useState<string | null>(null);
   const [preparingId, setPreparingId] = useState<string | null>(null);
@@ -30,6 +47,7 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
   // The server voice is primary; the browser voice is only a fallback.
   const canSpeak = isTtsSupported();
   const copy = recitationCopy(detail?.chapter.language ?? 'en');
+  const uiCopy = useUiCopy();
 
   useEffect(() => {
     let cancelled = false;
@@ -76,6 +94,7 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
       stopSpeaking();
     };
   }, []);
+  usePerfReady('learn', Boolean(detail || loadError));
 
   // A Hindi-medium chapter's answer must be read in Hindi; the one-shot voice
   // and the browser fallback both follow the chapter, not the UI language.
@@ -93,7 +112,7 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
     speakText(
       question.answer,
       readbackLanguage(),
-      readbackLanguage() === 'en' ? 0.95 : 1.0,
+      browserRate(readbackLanguage()),
       () => setSpeakingId((current) => (current === question.id ? null : current)),
       () => {
         setSpeakingId(null);
@@ -112,19 +131,29 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
     setVoiceError('');
     setSpeakingId(question.id);
     setPreparingId(question.id);
+    const timing = startTtsTiming('learn.hear_answer');
     const request = requestRef.current;
 
-    // The server picks the voice: Sarvam Bulbul for Hindi/Marathi, Deepgram
-    // Indian English for English. The <audio> element starts inside the click,
-    // so mobile browsers keep the gesture.
+    // The server picks the voice: Sarvam for every language when configured,
+    // with Deepgram as the fallback. The <audio> element starts inside the
+    // click, so mobile browsers keep the gesture.
     const audio = new Audio();
     audioRef.current = audio;
     audio.src = ttsUrl(question.answer, readbackLanguage());
     let fellBack = false;
     let started = false;
+    let prepareTimer: number | null = null;
+    const clearPrepareTimer = () => {
+      if (prepareTimer !== null) {
+        window.clearTimeout(prepareTimer);
+        prepareTimer = null;
+      }
+    };
     const fallBack = () => {
-      if (fellBack || request !== requestRef.current) return;
+      if (fellBack) return;
       fellBack = true;
+      clearPrepareTimer();
+      if (request !== requestRef.current) return;
       // Silence the server audio before any fallback so the two voices can
       // never overlap. A late abort after playback started is not a reason to
       // read the answer a second time in a different voice.
@@ -132,22 +161,29 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
       audio.src = '';
       audioRef.current = null;
       if (started) {
+        timing.failed('stopped');
         setPreparingId(null);
         setSpeakingId(null);
         setVoiceError(copy.learnVoiceStopped);
         return;
       }
+      timing.failed('fallback');
       playBrowserVoice(question);
     };
     audio.onplaying = () => {
       if (request !== requestRef.current) return;
+      clearPrepareTimer();
       started = true;
+      timing.playing();
       setPreparingId((current) => (current === question.id ? null : current));
     };
     audio.onended = () => {
+      clearPrepareTimer();
       if (request !== requestRef.current) return;
+      timing.ended();
       setSpeakingId((current) => (current === question.id ? null : current));
     };
+    prepareTimer = window.setTimeout(fallBack, SERVER_VOICE_TIMEOUT_MS);
     audio.onerror = fallBack;
     void audio.play().catch(fallBack);
   }
@@ -161,7 +197,7 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
         <h1>{copy.notices.chapterNotReady}</h1>
         <p className="muted">{loadError}</p>
         <Link to="/" className="button button-secondary">
-          {copy.notices.backHome}
+          {uiCopy.backHome}
         </Link>
       </section>
     );
@@ -184,15 +220,17 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
       ? copy.answerHindi
       : chapter.language === 'mr'
         ? copy.answerMarathi
-        : copy.answerEnglish;
+        : chapter.language === 'hinglish'
+          ? copy.answerHinglish
+          : copy.answerEnglish;
 
   return (
     <div className="page learn-page">
       <div className="learn-top">
         <Link to="/" className="back-link">
-          <ArrowLeft size={17} /> {copy.notices.backHome}
+          <ArrowLeft size={17} /> {uiCopy.backHome}
         </Link>
-        <ChapterModes chapterId={chapter.id} active="learn" copy={copy} />
+        <ChapterModes chapterId={chapter.id} active="learn" />
       </div>
 
       <header className="learn-head">
@@ -228,7 +266,9 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
                     ? question.prompt_mr
                     : chapter.language === 'hi' && question.prompt_hi
                       ? question.prompt_hi
-                      : question.prompt;
+                      : chapter.language === 'hinglish' && question.prompt_hinglish
+                        ? question.prompt_hinglish
+                        : question.prompt;
                 return (
                 <li
                   className={`learn-sheet${targetQuestionId === question.id ? ' is-target' : ''}`}

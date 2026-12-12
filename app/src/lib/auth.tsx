@@ -1,4 +1,5 @@
 import { messageOf } from './errors';
+import { clearApiCache } from './api/cache';
 import { UNAUTHORIZED_EVENT, USER_KEY } from './storageKeys';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -9,7 +10,9 @@ import {
   meRequest,
   registerRequest,
   setToken,
+  updateProfileRequest,
   type ApiUser,
+  type PrimaryLanguage,
   type RegisterInput,
 } from './api';
 
@@ -39,6 +42,7 @@ interface AuthContextValue {
   error: string;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (input: RegisterInput) => Promise<ApiUser>;
+  updatePrimaryLanguage: (language: PrimaryLanguage) => Promise<void>;
   signOut: () => void;
   refresh: () => Promise<void>;
 }
@@ -47,11 +51,17 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<ApiUser | null>(() => readCachedUser());
-  const [loading, setLoading] = useState(true);
+  // A cached identity is enough to render the shell. The network check runs in
+  // the background; blocking first paint on /api/me made a slow round trip
+  // look like a slow app.
+  const [loading, setLoading] = useState(
+    () => Boolean(getToken()) && !readCachedUser(),
+  );
   const [error, setError] = useState('');
 
   const refresh = useCallback(async () => {
     if (!getToken()) {
+      clearApiCache();
       cacheUser(null);
       setUser(null);
       setLoading(false);
@@ -64,6 +74,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
         setToken(null);
+        clearApiCache();
         cacheUser(null);
         setUser(null);
       } else if (readCachedUser()) {
@@ -84,6 +95,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const onUnauthorized = () => {
+      clearApiCache();
       cacheUser(null);
       setUser(null);
     };
@@ -95,6 +107,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setError('');
     try {
       const result = await loginRequest(email, password);
+      clearApiCache();
       setToken(result.access_token);
       cacheUser(result.user);
       setUser(result.user);
@@ -109,6 +122,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setError('');
     try {
       const result = await registerRequest(input);
+      clearApiCache();
       setToken(result.access_token);
       cacheUser(result.user);
       setUser(result.user);
@@ -120,15 +134,41 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const updatePrimaryLanguage = useCallback(async (language: PrimaryLanguage) => {
+    const nextUser = await updateProfileRequest(language);
+    clearApiCache();
+    cacheUser(nextUser);
+    setUser(nextUser);
+  }, []);
+
   const signOut = useCallback(() => {
+    clearApiCache();
     setToken(null);
     cacheUser(null);
     setUser(null);
   }, []);
 
   const value = useMemo(
-    () => ({ user, loading, error, signIn, signUp, signOut, refresh }),
-    [user, loading, error, signIn, signUp, signOut, refresh],
+    () => ({
+      user,
+      loading,
+      error,
+      signIn,
+      signUp,
+      updatePrimaryLanguage,
+      signOut,
+      refresh,
+    }),
+    [
+      user,
+      loading,
+      error,
+      signIn,
+      signUp,
+      updatePrimaryLanguage,
+      signOut,
+      refresh,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

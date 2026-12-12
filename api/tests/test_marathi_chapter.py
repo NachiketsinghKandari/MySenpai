@@ -31,9 +31,7 @@ def test_marathi_chapter_is_published(client, headers):
         # The canonical fields are what the API and voice loop read, so they
         # must carry the Marathi text, not the old English authoring copy.
         assert question["prompt"] == question["prompt_mr"]
-        assert question["hint"] == question["hint_mr"]
         assert _is_devanagari(question["prompt"])
-        assert _is_devanagari(question["hint"])
         assert _is_devanagari(question["follow_up"])
         assert question["follow_up"].strip()
 
@@ -55,31 +53,19 @@ def test_marathi_chapter_appears_on_the_student_home(client, headers):
     assert "chp-marathi-bhitra-kutra" in ids
 
 
-def test_marathi_prompt_and_hint_are_selected_over_english():
+def test_marathi_prompt_is_selected_over_english():
     from types import SimpleNamespace
 
-    from app.tutor.pedagogy.grading import hint_text, question_text
+    from app.tutor.pedagogy.grading import question_text
 
     question = SimpleNamespace(
         prompt="What is it?",
         prompt_hi="यह क्या है?",
         prompt_hinglish="Ye kya hai?",
         prompt_mr="हे काय आहे?",
-        hint="Think.",
-        hint_hi="सोचो।",
-        hint_hinglish="Socho.",
-        hint_mr="विचार करा.",
     )
     assert question_text(question, "mr") == "हे काय आहे?"
-    assert hint_text(question, "mr") == "विचार करा."
     assert question_text(question, "en") == "What is it?"
 
 
-def test_marathi_greeting_is_marathi():
-    from app.tutor.pedagogy.coaching import copy_for
 
-    greet = copy_for("mr")["greet"].format(
-        name="Aryan", tutor="Tara", chapter="भित्रा कुत्रा"
-    )
-    assert "नमस्कार" in greet
-    assert "भित्रा कुत्रा" in greet

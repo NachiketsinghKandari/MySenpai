@@ -17,6 +17,7 @@ from app.settings import Settings, get_settings
 from .coaching import copy_violations
 from .grading import is_comparison_question, paired_points
 from app.platform.llm_client import chat_json
+from app.tutor.language.registry import profile_for, prompt_text
 from app.tutor.text_utils import count_words, normalize
 
 logger = logging.getLogger(__name__)
@@ -33,6 +34,44 @@ Keep the correction specific to that point; never give the whole answer.
 Never praise, never ask a new question, never repeat the whole answer.
 Return only JSON.
 """
+
+
+def _fragments_enabled(enabled: bool | None = None) -> bool:
+    """Explicit argument wins; else settings; else on (pure callers)."""
+    if enabled is not None:
+        return bool(enabled)
+    try:
+        return bool(get_settings().llm_prompt_fragments_enabled)
+    except Exception:  # noqa: BLE001 - pure callers may have no settings
+        return True
+
+
+def _append_parts(core: str, *parts: str) -> str:
+    """Append stripped, non-empty parts after the core prompt."""
+    kept = [part.strip() for part in parts if part and part.strip()]
+    if not kept:
+        return core
+    return core.rstrip("\n") + "\n\n" + "\n\n".join(kept) + "\n"
+
+
+def comparison_system_for(
+    language: str | None = None,
+    *,
+    enabled: bool | None = None,
+) -> str:
+    """_SYSTEM plus the language comparison fragment."""
+    if not _fragments_enabled(enabled):
+        return _SYSTEM
+    fragment = (
+        profile_for(language).prompt_fragments.get("comparison", "") if language else ""
+    )
+    return _append_parts(_SYSTEM, fragment)
+
+
+def _language_line(language: str, enabled: bool) -> str:
+    """The prompt language name: the llm_label when on, else the raw code."""
+    profile = profile_for(language)
+    return (profile.llm_label or profile.label) if enabled else language
 
 
 @dataclass(slots=True)
@@ -162,15 +201,15 @@ async def check_comparison_mistake(
 
     expected = str(getattr(question, "expected_answer", "") or "").strip()
     user = (
-        f"Language: {language}\n"
-        f"Comparison question: {getattr(question, 'prompt', '')}\n"
+        f"Language: {_language_line(language, getattr(settings,'llm_prompt_fragments_enabled',True))}\n"
+        f"Comparison question: {prompt_text(question, language)}\n"
         f"Expected answer: {expected or '(not supplied)'}\n"
         f"Fixed points:\n{_points_block(question)}\n"
         f"Child has said so far: \"{text[:2000]}\"\n"
     )
     try:
         data = await chat_json(
-            _SYSTEM,
+            comparison_system_for(language, enabled=getattr(settings, "llm_prompt_fragments_enabled", True)),
             user,
             max_tokens=140,
             temperature=0.0,
@@ -218,4 +257,8 @@ async def check_comparison_mistake(
     return ComparisonCorrection(action="correct", point=point, say=say)
 
 
-__all__ = ["ComparisonCorrection", "check_comparison_mistake"]
+__all__ = [
+    "ComparisonCorrection",
+    "check_comparison_mistake",
+    "comparison_system_for",
+]

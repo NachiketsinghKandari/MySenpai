@@ -59,6 +59,12 @@ export function languageLabel(language: AnswerLanguage): string {
   return languageOption(language).nativeLabel;
 }
 
+/** The one browser-voice pace: Hindi/Marathi at natural speed, English and
+ * Hinglish a little faster. speakText still clamps every rate to ≤1.15. */
+export function browserRate(language: AnswerLanguage): number {
+  return language === 'hi' || language === 'mr' ? 1.0 : 1.15;
+}
+
 let activeUtterance: SpeechSynthesisUtterance | null = null;
 let speechSequence = 0;
 

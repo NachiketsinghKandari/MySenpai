@@ -176,9 +176,11 @@ Docs: `README.md` (turn-taking/pause), `review/in-place/README.md` (pause vs gra
 
 ### Phase 3 — Overlap from the preloaded clip
 
-- [ ] `coaching.continuation_span(question, heard) -> ContinuationSpan(start, end, text)`; index
+- [ ] `continuation.continuation_span(question, heard) -> ContinuationSpan(start, end, text)`; index
       into `marks.words`, match per token with `same_word`, never re-split the authored text.
-      `expected_continuation` becomes `return span.text if span else ""` (output unchanged).
+      `expected_continuation` becomes `return span.text if span else ""`. The default span
+      re-speaks the last three words (token count) and adds the next two content words
+      (content-word count; glue is included).
 - [ ] Use `model_answer(question)`, not `expected_answer`, as the clip/text source.
 - [ ] `tts_assets.TTSClip.slice_pcm(start_ms, end_ms) -> TTSClip` (clamp exactly like `slice_wav`).
 - [ ] `cached_tts.CachedSpeechMixin.play_clip(clip, *, text)`; count as `cached=True`.
@@ -285,5 +287,5 @@ python3 scripts/smoke.py --base http://127.0.0.1:8010   # needs a running server
 
 - Is the 2 s pause a grade, a nudge, or a single decision that picks one? (Plan says: one decision
   at the same deadline.)
-- Do we want the overlap to start at the child's exact word mark, or one token earlier when the
-  previous expected word is glue they skipped? (Test both.)
+- Resolved: the span re-speaks the child's last three words, starting from the authored word
+  before the last matched content word. Hindi/Marathi step past a leading postposition.
