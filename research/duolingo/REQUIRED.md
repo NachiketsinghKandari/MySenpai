@@ -1,5 +1,8 @@
 # Required Duolingo flows
 
+> **The design contract wins.** `docs/design/DECISIONS.md` is authoritative. This file scopes the
+> Duolingo reference; it does not authorize a surface the contract bans.
+
 The capture is complete: **82 web flows / 322 unique screens** and **109 mobile flows / 547 unique
 screens**. Every screen in the required set below is present; no required flow has a missing image.
 
@@ -77,3 +80,9 @@ PY
 
 A flow is complete when the manifest lists every screen with `"present": true` and the folder
 contains the matching `.webp` file.
+
+## Reference only — do not port
+
+The leaderboard, profile/stats, and achievements rows are here to study mechanics, not to build a
+child rank. The contract bans percentile, rank, league, XP, crowns, and podium. The class board, if
+used at all, is teacher-gated, participation-only, alphabetical, and off by default.

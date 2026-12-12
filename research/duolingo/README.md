@@ -1,8 +1,9 @@
 # Duolingo research — required flows
 
 Scoped reference library of real Duolingo screens for MySenpai's core loop. This branch contains
-**only the flows MySenpai is building now**: onboarding, the lesson and speaking loop, feedback,
-completion, streak, leaderboard, profile, achievements, settings, and reporting.
+**the flows MySenpai is studying now**: onboarding, the lesson and speaking loop, feedback,
+completion, streak, settings, and reporting. Leaderboard, profile, and achievements are reference
+only; the contract bans child rank and XP.
 
 - Web source: <https://pixlpin.com/apps/duolingo> — 14 flows, 122 screens
 - Mobile source: <https://pixlpin.com/apps/duolingo-sk95> — 18 flows, 195 screens
