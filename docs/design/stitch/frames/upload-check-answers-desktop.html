@@ -1,0 +1,90 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Upload question answers — Check your answers — MySenpai</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="75c5191b332f7ed4===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'paper': '#F6EFDF',
+        'paper-deep': '#EFE5D2',
+        'surface': '#FFFDF7',
+        'ink': '#1C1B18',
+        'ink-soft': '#3E3A33',
+        'muted': '#5E5A50',
+        'action': '#F2B134',
+        'action-hover': '#E6A52A',
+        'action-pressed': '#D99A1F',
+        'action-disabled': '#EFD9A6',
+        'action-ink': '#1C1B18',
+        'action-text': '#7A4E00',
+        'progress': '#2F6B4F',
+        'partial': '#C98A00',
+        'error': '#B3402E',
+        'line': '#1C1B1824',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'button': '13px',
+        'card': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'gutter': '20px',
+        'xl': '24px',
+        '2xl': '32px',
+        '3xl': '48px',
+      },
+      fontFamily: {
+        'headline': ['"Crimson Pro"', 'sans-serif'],
+        'numeral': ['"Crimson Pro"', 'sans-serif'],
+        'body': ['"Nunito"', 'sans-serif'],
+        'label': ['"Nunito"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['26px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'numeral': ['18px', { lineHeight: '24px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', fontWeight: '600' }],
+        'body-md': ['15px', { lineHeight: '22px', fontWeight: '500' }],
+        'body-sm': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'label-md': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-sm': ['13px', { lineHeight: '18px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'press': '100ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'press': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'press': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@500;600;700&amp;family=Nunito:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+<style id="paper-ruling">
+  body.bg-paper{
+    background-color:#F6EFDF;
+    background-image:repeating-linear-gradient(to bottom, rgba(28,27,24,.055) 0 1px, transparent 1px 28px);
+    background-position:0 18px;
+    background-attachment:fixed;
+  }
+</style>
+</head><body class="bg-paper text-ink font-body min-h-screen"><div class="max-w-[720px] mx-auto w-full min-h-screen px-gutter py-lg flex flex-col gap-lg"><header class="min-h-[56px] grid grid-cols-[44px_1fr_44px] items-center"><button type="button" aria-label="Back" class="min-w-[44px] min-h-[44px] -ml-sm text-ink rounded-sm inline-flex items-center justify-center hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-paper"><i data-lucide="arrow-left" class="w-5 h-5" aria-hidden="true"></i></button><span class="font-body text-label-sm text-ink-soft text-center tabular-nums">Check answers</span><span aria-hidden="true"></span></header><main class="flex flex-col gap-xl"><div class="flex flex-col gap-xs"><h1 class="font-headline text-headline-lg text-ink">Check your answers</h1><p class="font-body text-body-md text-ink-soft">We read 6 questions. Check any line that looks wrong.</p></div><div class="flex flex-col gap-md"><article class="bg-surface border border-line rounded-card shadow-[0_2px_8px_rgba(28,27,24,0.05)] rounded-card p-xl flex flex-col gap-md" aria-label="Question 1"><div class="flex items-center gap-sm"><p class="font-body text-label-sm text-muted">Question 1</p><span class="ml-auto inline-flex items-center gap-xs"><button type="button" aria-label="Say the answer to question 1" class="min-w-[44px] min-h-[44px] bg-surface border border-line rounded-sm text-ink inline-flex items-center justify-center hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface"><i data-lucide="mic" class="w-5 h-5" aria-hidden="true"></i></button><button type="button" class="min-h-[44px] px-sm text-ink font-body text-label-md inline-flex items-center justify-center rounded-sm hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface"><i data-lucide="pencil" class="w-4 h-4" aria-hidden="true"></i><span>Edit</span></button></span></div><p class="font-headline text-headline-md text-ink text-pretty">What is photosynthesis?</p><p class="bg-paper-deep rounded-sm px-md py-sm font-body text-body-md text-ink-soft">Photosynthesis is the process in which green plants make food using sunlight, water and carbon dioxide.</p></article><article class="bg-surface border border-line rounded-card shadow-[0_2px_8px_rgba(28,27,24,0.05)] rounded-card p-xl flex flex-col gap-md" aria-label="Question 2"><div class="flex items-center gap-sm"><p class="font-body text-label-sm text-muted">Question 2</p><span class="ml-auto inline-flex items-center gap-xs"><button type="button" aria-label="Say the answer to question 2" class="min-w-[44px] min-h-[44px] bg-surface border border-line rounded-sm text-ink inline-flex items-center justify-center hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface"><i data-lucide="mic" class="w-5 h-5" aria-hidden="true"></i></button><button type="button" class="min-h-[44px] px-sm text-ink font-body text-label-md inline-flex items-center justify-center rounded-sm hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface"><i data-lucide="pencil" class="w-4 h-4" aria-hidden="true"></i><span>Edit</span></button></span></div><p class="font-headline text-headline-md text-ink text-pretty">What is chlorophyll?</p><p class="bg-paper-deep rounded-sm px-md py-sm font-body text-body-md text-ink-soft">Chlorophyll is the green pigment inside a leaf. It catches sunlight, and the plant uses that light to make food.</p></article><article class="bg-surface border border-line rounded-card shadow-[0_2px_8px_rgba(28,27,24,0.05)] rounded-card p-xl flex flex-col gap-md" aria-label="Question 3"><div class="flex items-center gap-sm"><p class="font-body text-label-sm text-muted">Question 3</p><span class="ml-auto inline-flex items-center gap-xs"><button type="button" aria-label="Say the answer to question 3" class="min-w-[44px] min-h-[44px] bg-surface border border-line rounded-sm text-ink inline-flex items-center justify-center hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface"><i data-lucide="mic" class="w-5 h-5" aria-hidden="true"></i></button><button type="button" class="min-h-[44px] px-sm text-ink font-body text-label-md inline-flex items-center justify-center rounded-sm hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface"><i data-lucide="pencil" class="w-4 h-4" aria-hidden="true"></i><span>Edit</span></button></span></div><p class="font-headline text-headline-md text-ink text-pretty">Where does photosynthesis happen in the leaf?</p><p class="bg-paper-deep rounded-sm px-md py-sm font-body text-body-md text-ink-soft">In the leaf.</p><p class="font-body text-label-sm text-error inline-flex items-center gap-xs"><i data-lucide="circle-alert" class="w-4 h-4 shrink-0" aria-hidden="true"></i>This answer looks short.</p></article><article class="bg-surface border border-line rounded-card shadow-[0_2px_8px_rgba(28,27,24,0.05)] rounded-card p-xl flex flex-col gap-md" aria-label="Question 4"><div class="flex items-center gap-sm"><p class="font-body text-label-sm text-muted">Question 4</p><span class="ml-auto inline-flex items-center gap-xs"><button type="button" aria-label="Say the answer to question 4" class="min-w-[44px] min-h-[44px] bg-surface border border-line rounded-sm text-ink inline-flex items-center justify-center hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface"><i data-lucide="mic" class="w-5 h-5" aria-hidden="true"></i></button><button type="button" class="min-h-[44px] px-sm text-ink font-body text-label-md inline-flex items-center justify-center rounded-sm hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface"><i data-lucide="pencil" class="w-4 h-4" aria-hidden="true"></i><span>Edit</span></button></span></div><p class="font-headline text-headline-md text-ink text-pretty">What do plants take in for photosynthesis?</p><p class="bg-paper-deep rounded-sm px-md py-sm font-body text-body-md text-ink-soft">Plants take in carbon dioxide from the air and water from the soil.</p></article><article class="bg-surface border border-line rounded-card shadow-[0_2px_8px_rgba(28,27,24,0.05)] rounded-card p-xl flex flex-col gap-md" aria-label="Question 5"><div class="flex items-center gap-sm"><p class="font-body text-label-sm text-muted">Question 5</p><span class="ml-auto inline-flex items-center gap-xs"><button type="button" aria-label="Say the answer to question 5" class="min-w-[44px] min-h-[44px] bg-surface border border-line rounded-sm text-ink inline-flex items-center justify-center hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface"><i data-lucide="mic" class="w-5 h-5" aria-hidden="true"></i></button><button type="button" class="min-h-[44px] px-sm text-ink font-body text-label-md inline-flex items-center justify-center rounded-sm hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface"><i data-lucide="pencil" class="w-4 h-4" aria-hidden="true"></i><span>Edit</span></button></span></div><p class="font-headline text-headline-md text-ink text-pretty">What is produced during photosynthesis?</p><p class="bg-paper-deep rounded-sm px-md py-sm font-body text-body-md text-ink-soft">Glucose is made as food, and oxygen is released into the air.</p></article><article class="bg-surface border border-line rounded-card shadow-[0_2px_8px_rgba(28,27,24,0.05)] rounded-card p-xl flex flex-col gap-md" aria-label="Question 6"><div class="flex items-center gap-sm"><p class="font-body text-label-sm text-muted">Question 6</p><span class="ml-auto inline-flex items-center gap-xs"><button type="button" aria-label="Say the answer to question 6" class="min-w-[44px] min-h-[44px] bg-surface border border-line rounded-sm text-ink inline-flex items-center justify-center hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface"><i data-lucide="mic" class="w-5 h-5" aria-hidden="true"></i></button><button type="button" class="min-h-[44px] px-sm text-ink font-body text-label-md inline-flex items-center justify-center rounded-sm hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface"><i data-lucide="pencil" class="w-4 h-4" aria-hidden="true"></i><span>Edit</span></button></span></div><p class="font-headline text-headline-md text-ink text-pretty">Why is sunlight needed?</p><p class="bg-paper-deep rounded-sm px-md py-sm font-body text-body-md text-ink-soft">Sunlight gives the energy the leaf uses to make food.</p></article></div><p class="font-body text-label-sm text-muted">Tap the mic and say the answer, or tap Edit to type it.</p></main><footer class="pb-md flex flex-col"><button type="button" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full min-h-[48px] px-xl bg-action text-action-ink rounded-button border border-action-text border-b-[3px] font-body text-body-lg inline-flex items-center justify-center hover:bg-action-hover active:bg-action-pressed active:translate-y-[2px] active:border-b transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-paper"><span>Practise these questions</span></button></footer></div></body></html>

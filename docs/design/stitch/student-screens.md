@@ -91,7 +91,9 @@ a faded gold fill.
 | **S1** | **A2 Join a class** | `/join`, `/join/:token` | Enter the teacher's class code | Invite link, home link, after sign-up | `/`, or `/upload` if no assignment |
 | **S6** | **H1 Home, assigned** | `/` | Name today's one action and the week's shape | Sign-in, session end, back | `/recite/:chapterId`, `/learn/:chapterId`, `/doubts` |
 | **S6** | **H2 Home, no assignment** | `/` | One action: upload question answers | Sign-in, join, teacher has not assigned | `/upload`, `/join` |
-| **S5** | **U1 Upload** | `/upload` | Turn a photo or typed questions into a practisable chapter | H2, home | `/learn/:chapterId`, then `/recite/:chapterId` |
+| **S5** | **U1 Upload** | `/upload` | Turn a photo or typed questions into a practisable chapter | H2, home | U2 (reading), U3 (check answers), then `/learn/:chapterId` |
+| **S5** | **U2 Reading the page (state)** | `/upload` | Show the photo being read, skeleton at final size | U1 photo chosen | U3 |
+| **S5** | **U3 Check your answers** | `/upload` | Fix any misread line by typing or by saying it | U2 | `/learn/:chapterId`, then `/recite/:chapterId` |
 | **S2** | **R1 Read the answers** | `/learn/:chapterId` | Read model answers before speaking | H1 link, L1 link | `/recite/:chapterId` |
 | **S2** | **L1 First-run primer** | `/recite/:chapterId` | First card with the first-run mic primer; home opens it directly | Home's gold on a first visit, or the mic permission was never granted | L2, same card |
 | **S2** | **L2 Question and listening** | `/recite/:chapterId` | Ask one question, hear one answer | Home (returning child), L1 (first run), a retry, a next card | L3, L4, L5, L6 |
@@ -114,7 +116,7 @@ a faded gold fill.
 Flow, in one line:
 
 `/login → /join → / → /recite/:chapterId → L2 … L7 → /report/session/:id`
-`/ → /upload → R1 → /recite/:chapterId`
+`/ → /upload (U1 → U2 → U3) → R1 → /recite/:chapterId`
 `/ → SR1 → SR2 → SR3 → /report/session/:id` (Senpai recommended; works with or without an assignment)
 `L2 or L3 → D1 → /doubts → /doubts/:id`
 
@@ -426,7 +428,7 @@ No library chapter, no chapter list, no second gold.
 | Route | `/upload` |
 | Purpose | Turn a photo of the page, or typed questions, into a personal chapter the child can practise immediately. |
 | Entered from | H2, home |
-| Exits to | `/learn/:chapterId` (review), then `/recite/:chapterId` |
+| Exits to | U2 (reading), U3 (check answers), then `/learn/:chapterId` |
 | Primary action | Gold `Take a photo` |
 
 **Mobile, top to bottom**
@@ -441,9 +443,10 @@ No library chapter, no chapter list, no second gold.
 6. Quiet button `Choose from gallery`.
 7. Text link `Type the questions instead`.
 8. Muted 12px `Stays private to you. Your teacher can see it.`
-9. Reading state: skeleton rows replace the drop area, then a review list.
+9. Reading state: skeleton rows replace the drop area, then a review list (framed as U2).
 10. Review state: `We read 6 questions. Check any line that looks wrong.` at 16px, six editable
-    rows, each with a number and one line of text, and one gold `Practise these questions`.
+    rows, each with a number and one line of text, and one gold `Practise these questions`
+    (framed as U3, with a mic per question).
 
 **Desktop 1440**
 
@@ -486,6 +489,66 @@ A full-width marigold button "Take a photo". Under it a quiet outlined button "C
 One muted line: "Stays private to you. Your teacher can see it."
 No illustration, no camera preview mock, no second gold.
 ```
+
+---
+
+#### U2 — Reading the page (state of U1)
+
+| | |
+|---|---|
+| Route | `/upload` reading state |
+| Purpose | Show the photo being read, at final size, with the next screen already shaped. |
+| Entered from | U1 (`Take a photo` / `Choose from gallery`) |
+| Exits to | U3 when the read lands; U1 on cancel or unreadable photo |
+| Primary action | None. Zero gold on a state screen; `Cancel` is quiet. |
+
+**Mobile, top to bottom**
+
+1. App bar as U1: back arrow, centre `Upload`.
+2. Serif 26px `Reading your page`; body 16px `We are reading the photo. Your questions appear here
+   when they are ready.`
+3. Steps card: `Photo received` (jade tick, done), `Reading questions and answers` (jade ring,
+   current), `Checking the lines` (muted, unlit).
+4. Three 72px paper-deep skeleton blocks at final row size. No shimmer, no spinner (D14).
+5. Status pill `Reading the page…`.
+6. Quiet `Cancel` centred at the bottom; returns to U1 with the photo kept.
+
+**Desktop 1440:** same content in U1's single 720px column.
+
+**States:** inherited from U1 Loading — after 20s the body line becomes `This page is taking long.
+You can try another photo.`; an unreadable photo exits to the U1 error state, never a dead end.
+Focus lands on the heading. Reduced motion: steps and skeletons swap in place.
+
+#### U3 — Check your answers (state of U1)
+
+| | |
+|---|---|
+| Route | `/upload` review state |
+| Purpose | Fix any misread line before practising — by saying it, or by typing it. |
+| Entered from | U2 |
+| Exits to | `/learn/:chapterId` (R1), then `/recite/:chapterId` |
+| Primary action | Gold `Practise these questions` |
+
+**Mobile, top to bottom**
+
+1. App bar: back arrow, centre `Check answers`.
+2. Serif 26px `Check your answers`; body 16px `We read 6 questions. Check any line that looks wrong.`
+3. Six question cards, each: muted `Question N`; at top right a 44×44 mic button (aria
+   `Say the answer to question N`, D7 inline voice) beside a quiet `Edit`; serif prompt 20px; the
+   read answer in a paper-deep box. `Edit` turns the box into a text field; the mic dictates into
+   the same box — one correction path, two inputs, never two saved copies. A short read carries a
+   brick line under the answer: `This answer looks short.`
+4. Muted hint: `Tap the mic and say the answer, or tap Edit to type it.`
+5. Gold `Practise these questions`, full width.
+
+**Desktop 1440:** same content in U1's single 720px column; cards roomier, gold full column width.
+
+**States:** disabled — gold quiet-outlined until at least one question is readable, reason
+`We need one question to start.` (U1); listening — the card's mic fills brick with a stop square
+while it dictates, the dictated words land in the answer box, tapping again stops (D7); focus —
+mic and `Edit` keep the 2px ink ring, focus returns to the card after dictation; 320px — mic and
+`Edit` stay 44px, the prompt wraps; 200% text — cards grow, the list scrolls, the gold remains
+reachable at the end.
 
 ---
 
