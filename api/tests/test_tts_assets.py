@@ -226,8 +226,21 @@ def test_an_off_track_correction_is_the_prompt_not_the_answer():
     assert opening == "What is photosynthesis?"
     assert opening in compiled
 
+    # After an attempt (attempts is remaining_message's proxy for step),
+    # the tutor gives the opening words of the answer instead. That slice
+    # is taken from the answer clip, so it is not a compiled standalone line.
+    launched = remaining_message(
+        question,
+        landed=["uses sunlight"],
+        missing=["makes food"],
+        language="en",
+        attempts=1,
+    )
+    assert launched == "Plants use sunlight"
+    assert launched != question.expected_answer
 
-def test_three_prompt_assists_then_the_spent_budget_models_the_answer():
+
+def test_prompt_opening_prompt_assists_then_the_spent_budget_models_the_answer():
     question = Question(
         prompt="What is photosynthesis?",
         expected_answer="Plants use sunlight and water to make food and release oxygen into the air.",
@@ -240,9 +253,14 @@ def test_three_prompt_assists_then_the_spent_budget_models_the_answer():
     )
     compiled = set(spoken_lines(question, "en"))
     answer = "Plants use sunlight and water to make food and release oxygen into the air."
-    # Off-track stalls spend one assistance each on the prompt; the
-    # full answer is modelled only once the shared budget is spent.
-    for step in (0, 1, 2):
+    # Off-track stalls spend one assistance each: prompt, then the opening
+    # words at step 1, then the prompt again; the full answer is modelled
+    # only once the shared budget is spent.
+    for step, expected in (
+        (0, "What is photosynthesis?"),
+        (1, "Plants use sunlight"),
+        (2, "What is photosynthesis?"),
+    ):
         decision = decide(
             question,
             landed=[],
@@ -251,9 +269,12 @@ def test_three_prompt_assists_then_the_spent_budget_models_the_answer():
             step=step,
             language="en",
         )
-        assert decision.text == "What is photosynthesis?"
+        assert decision.text == expected
         assert decision.advance is False
-        assert decision.text in compiled
+        if step != 1:
+            assert decision.text in compiled
+        # At step 1 the opening is a slice of the answer clip, like a
+        # continuation, so it is not a compiled standalone line.
     answer_decision = decide(
         question,
         landed=[],

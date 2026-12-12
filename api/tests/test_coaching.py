@@ -25,6 +25,7 @@ from app.tutor.text_utils import count_words, natural_list
 
 PHOTOSYNTHESIS = QUESTIONS[0]
 PHOTO_PROMPT = "What is photosynthesis?"
+PHOTO_OPENING = "Photosynthesis is the process in which green"
 
 
 def question(data: dict = PHOTOSYNTHESIS) -> SimpleNamespace:
@@ -118,7 +119,7 @@ def test_three_shared_assists_then_the_model_answer():
     assert first.text == PHOTO_PROMPT
     assert first.step == 1
     assert first.advance is False
-    assert second.text == PHOTO_PROMPT
+    assert second.text == PHOTO_OPENING
     assert second.step == 2
     assert third.text == PHOTO_PROMPT
     assert third.step == 3
@@ -136,6 +137,29 @@ def test_three_shared_assists_then_the_model_answer():
     assert landed_more.text == PHOTO_PROMPT
     assert landed_more.step == 3
     assert landed_more.advance is False
+
+
+def test_off_track_stall_ladder_is_prompt_opening_prompt_then_cap():
+    q = question()
+    missing = labels()
+    step0 = decide(q, landed=[], missing=missing, stage="collect", step=0, heard="blue sky")
+    step1 = decide(
+        q, landed=[], missing=missing, stage="collect", step=step0.step, heard="blue sky"
+    )
+    step2 = decide(
+        q, landed=[], missing=missing, stage="collect", step=step1.step, heard="blue sky"
+    )
+    capped = decide(
+        q, landed=[], missing=missing, stage="collect", step=step2.step, heard="blue sky"
+    )
+    assert step0.text == PHOTO_PROMPT
+    assert step1.text == PHOTO_OPENING
+    assert step2.text == PHOTO_PROMPT
+    assert capped.advance is True
+    assert capped.text == q.expected_answer
+    # remaining_message has no step: attempts is its proxy for the ladder.
+    assert remaining_message(q, landed=[], missing=missing) == PHOTO_PROMPT
+    assert remaining_message(q, landed=[], missing=missing, attempts=1) == PHOTO_OPENING
 
 
 def test_a_truncated_stomata_turn_ends_with_the_model_answer():
@@ -191,7 +215,7 @@ def test_budget_does_not_shrink_after_the_child_lands_points():
     second = decide(
         q, landed=landed, missing=remaining, stage="collect", step=first.step, heard="blue sky"
     )
-    assert second.text == PHOTO_PROMPT
+    assert second.text == PHOTO_OPENING
     assert second.step == 2
     third = decide(
         q, landed=landed, missing=remaining, stage="collect", step=second.step, heard="blue sky"
@@ -399,7 +423,7 @@ def test_repetition_catches_the_same_sentence_twice():
     assert find_repetition(sentence, sentence) is not None
 
 
-def test_a_repeat_gets_the_prompt_then_the_cap_closes_for_practice():
+def test_a_repeat_gets_the_prompt_then_the_opening_then_the_cap_closes_for_practice():
     q = question()
     sentence = "plants use sunlight to make food"
     landed = ["plants make their own food", "uses sunlight", "makes glucose or food"]
@@ -427,7 +451,7 @@ def test_a_repeat_gets_the_prompt_then_the_cap_closes_for_practice():
         coach_step=repeat.meta["coach_step"],
         previous_text=sentence,
     )
-    assert again.assistant_text == PHOTO_PROMPT
+    assert again.assistant_text == PHOTO_OPENING
     assert again.meta["coach_step"] == 2
     assert again.advance is False
 
@@ -475,7 +499,7 @@ def _drive_ladder(q, heard, *, landed, attempts=0):
 
 
 def test_an_off_track_answer_closes_for_practice_at_the_shared_cap():
-    """Three prompt assists, then the model answer with a required repeat."""
+    """Prompt, opening, then prompt assists, then the model answer for practice."""
     q = question()
     landed: list[str] = []
     states: dict[str, str] = {}
@@ -496,7 +520,7 @@ def test_an_off_track_answer_closes_for_practice_at_the_shared_cap():
         states = result.chunk_states
         step = result.meta["coach_step"]
 
-    assert [r.assistant_text for r in results[:3]] == [PHOTO_PROMPT, PHOTO_PROMPT, PHOTO_PROMPT]
+    assert [r.assistant_text for r in results[:3]] == [PHOTO_PROMPT, PHOTO_OPENING, PHOTO_PROMPT]
     assert [r.meta["coach_step"] for r in results[:3]] == [1, 2, 3]
     assert [r.advance for r in results[:3]] == [False, False, False]
     done = results[3]
@@ -597,14 +621,14 @@ def test_explicit_help_wins_over_a_trap_and_still_models():
 # --- silence ---------------------------------------------------------------
 
 
-def test_silence_repeats_the_question_then_gives_the_prompt():
+def test_silence_repeats_the_question_then_gives_the_opening():
     q = question()
-    # With no attempt yet, repeat the question; after an attempt, give the
-    # prompt again. Silence never feeds a point or models the whole answer.
+    # With no attempt yet, repeat the question; at step 1 give the opening
+    # words. Silence never feeds a point or models the whole answer.
     first = silence_message(q, landed=[], stage="ask", step=0, attempts=0)
     second = silence_message(q, landed=[], stage="ask", step=1, attempts=1)
     assert first == "What is photosynthesis?"
-    assert second == PHOTO_PROMPT
+    assert second == PHOTO_OPENING
     assert second != q.expected_answer
 
 

@@ -1,9 +1,9 @@
 """Stall coaching: what Senpai says when the child stops part-way.
 
 Help is deliberately small and capped: an on-track child gets the next few
-words as a continuation, an off-track child gets the prompt, and a
-spent budget models the full answer for practice. Bare point labels are
-corrections, never ordinary help.
+words as a continuation, an off-track child gets the prompt once and then
+the opening words of the answer, and a spent budget models the full answer
+for practice. Bare point labels are corrections, never ordinary help.
 """
 
 from __future__ import annotations
@@ -474,6 +474,34 @@ def _terminal_decision(
     )
 
 
+def _answer_start_line(question: Any, language: str = "en") -> str:
+    """Opening words of the model answer, as a launch hint.
+
+    Surface slice up to (and including) the 2nd content token, or the 3rd
+    when the answer has more than 4 content tokens. No terminal punctuation
+    is added, so the line stays a continuation-style slice. Empty when the
+    question has no model answer or no content tokens.
+    """
+    tokens = model_answer(question).split()
+    if not tokens:
+        return ""
+    content_indexes = [
+        index for index, token in enumerate(tokens) if content_words(token)
+    ]
+    if not content_indexes:
+        return ""
+    target = 3 if len(content_indexes) > 4 else 2
+    end = content_indexes[min(target, len(content_indexes)) - 1] + 1
+    return " ".join(tokens[:end])
+
+
+def _stall_line(question: Any, language: str, step: int) -> str:
+    """Off-track stall ladder: prompt once, launch hint at step 1, prompt again."""
+    if step == 1:
+        return _answer_start_line(question, language) or prompt_text(question, language)
+    return prompt_text(question, language)
+
+
 def decide(
     question: Any,
     *,
@@ -491,7 +519,8 @@ def decide(
     """Pick the next spoken line for a stalled turn.
 
     Cap is checked before any continuation. On-track stalls (pause or graded)
-    continue the child's own answer; off-track stalls repeat the prompt.
+    continue the child's own answer; off-track stalls repeat the prompt once,
+    then give the opening words of the answer at step 1, then the prompt again.
     ``step`` is the assistance count already spent and is never reset
     by landed points; an ordinary assist returned here costs one more.
     """
@@ -507,10 +536,7 @@ def decide(
         line = expected_continuation(question, heard, language=language)
         if line:
             return CoachDecision(text=line, step=step + 1, reason=reason)
-    if reason == "silence" and attempts <= 0 and not landed:
-        text = prompt_text(question, language)
-    else:
-        text = prompt_text(question, language)
+    text = _stall_line(question, language, step)
     return CoachDecision(
         text=text,
         step=step + 1,
@@ -527,15 +553,16 @@ def remaining_message(
     attempts: int = 0,
     heard: str = "",
 ) -> str:
-    """Pause line: continue an on-track recitation, else the prompt."""
+    """Pause line: continue an on-track recitation, else the stall ladder."""
     if not missing:
         return ""
     line = expected_continuation(question, heard, language=language)
     if line:
         return line
-    if attempts <= 0 and not landed:
+    # No step param here: attempts is its proxy for the stall ladder.
+    if attempts <= 0:
         return prompt_text(question, language)
-    return prompt_text(question, language)
+    return _answer_start_line(question, language) or prompt_text(question, language)
 
 
 # Copy that never takes a value. One clip per language, shared by every chapter.
