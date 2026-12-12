@@ -1,7 +1,7 @@
 # Screen map
 
 Every journey stage, its screen ID, where it lives in the Stitch project, and
-what it must prove. **75 canvas frames**: 37 mobile and 38 desktop, with one
+what it must prove. **81 canvas frames**: 40 mobile and 41 desktop, with one
 design-system card. The journey map below is the 38-frame planning set; the canvas is the
 built set.
 
@@ -97,8 +97,8 @@ Desktop is a second frame for every screen, not a new page: same content, one
 |---|---|---|
 | Mobile | 37 | Generated |
 | Desktop | 38 | Generated; includes Admin, which has no mobile frame |
-| Screens total | 75 | 37 mobile + 38 desktop |
-| Canvas items | 76 | 75 screens + the design system card |
+| Screens total | 81 | 40 mobile + 41 desktop |
+| Canvas items | 82 | 81 screens + the design system card |
 
 Mobile is 37, not 38: the 38 unique screens include the Admin surface, which is
 desktop-first. Every other screen has both frames (73) plus Admin's one (38).

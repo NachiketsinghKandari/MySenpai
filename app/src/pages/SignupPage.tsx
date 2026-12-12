@@ -6,6 +6,7 @@ import { useRef, useState } from 'react';
 import { ArrowLeft, Loader2, Sprout } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { readPendingJoin } from '../lib/join';
+import { BrandMark } from '../components/BrandMark';
 import { Link, navigate } from '../lib/router';
 
 export function SignupPage() {
@@ -60,7 +61,7 @@ export function SignupPage() {
         <div className="auth-card">
           <div className="auth-brand">
             <span className="brand-mark" aria-hidden="true">
-              <Sprout size={20} />
+              <BrandMark size={40} />
             </span>
             <span>
               <strong>MySenpai</strong>
