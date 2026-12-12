@@ -28,7 +28,7 @@
   --radius: 22px;
   --radius-lg: 30px;
   --display: "Avenir Next", "Segoe UI", "Trebuchet MS", sans-serif;
-  --body: "Segoe UI", "Avenir Next", -apple-system, BlinkMacSystemFont, sans-serif;
+  --body: "Nunito", "Segoe UI", "Avenir Next", -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
 * {
@@ -510,8 +510,6 @@ p {
 
 .brand-mark {
   position: relative;
-  width: 40px;
-  height: 40px;
   display: grid;
   place-items: center;
   flex: 0 0 auto;
@@ -2417,8 +2415,8 @@ textarea {
   }
 
   .brand-mark {
-    width: 36px;
-    height: 36px;
+    width: auto;
+    height: auto;
   }
 
   .brand-name {

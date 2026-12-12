@@ -140,9 +140,24 @@ export function StudentHomePage() {
 
   const { chapter, subject, assignment, active_session_id: activeSessionId } = focus;
   const total = Math.max(chapter.question_count, 1);
-  const recentForFocus = recent?.chapter.id === chapter.id ? recent : null;
-  const completed = Math.min(recentForFocus?.summary?.completed_questions ?? 0, total);
-  const current = completed >= total ? 0 : completed + 1;
+  const focusSession =
+    (activeSessionId
+      ? data.recent_sessions.find((session) => session.session_id === activeSessionId)
+      : undefined) ??
+    data.recent_sessions.find((session) => session.chapter.id === chapter.id) ??
+    null;
+  const completed = Math.min(
+    focusSession?.summary?.completed_questions ??
+      focusSession?.progress.filter((item) => item.complete).length ??
+      0,
+    total,
+  );
+  const current =
+    completed >= total
+      ? 0
+      : focusSession && !focusSession.summary
+        ? Math.min(Math.max(focusSession.current_question_index + 1, 1), total)
+        : completed + 1;
   const startHref = `/recite/${chapter.id}${activeSessionId ? `?session=${activeSessionId}` : ''}`;
   const actionLabel =
     completed >= total
@@ -157,7 +172,7 @@ export function StudentHomePage() {
     ? `Due ${formatDateIST(assignment.due_at)}`
     : assignmentRoom
       ? `From ${assignmentRoom.teacher_name}`
-      : 'Assigned';
+      : '';
   const otherChapters = data.chapters.filter((item) => item.chapter.id !== chapter.id);
 
   return (
@@ -175,11 +190,12 @@ export function StudentHomePage() {
         <div className="ink-main-column">
           <article className="ink-card ink-focus-card">
             <p className="ink-kicker">
-              {chapter.class_level} {subject.name} · {dueLabel}
+              {chapter.class_level} {subject.name}
+              {dueLabel ? ` · ${dueLabel}` : ''}
             </p>
             <h2>{chapter.title}</h2>
             <p className="ink-meta">
-              {chapter.question_count} questions · about {chapter.question_count} minutes
+              {chapter.question_count} question{chapter.question_count === 1 ? '' : 's'}
             </p>
             <InkRail items={railFor(total, completed, current)} label="Chapter progress" />
             <p className="ink-progress-line">
@@ -251,7 +267,7 @@ export function StudentHomePage() {
                 <strong>Recent recitation</strong>
                 <span>
                   {recent.chapter.title} · {recent.summary?.completed_questions ?? 0} of{' '}
-                  {recent.summary?.total_questions ?? chapter.question_count}
+                  {recent.summary?.total_questions ?? recent.chapter.question_count}
                 </span>
               </span>
               <ArrowRight size={17} aria-hidden="true" />
@@ -265,6 +281,9 @@ export function StudentHomePage() {
               <BookOpen size={17} aria-hidden="true" />
             </div>
           )}
+          <Link to="/join" className="ink-link">
+            Join another class
+          </Link>
         </aside>
       </div>
     </div>

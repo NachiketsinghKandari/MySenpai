@@ -1956,7 +1956,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
             <p className="muted">{copy.startCardBody(TUTOR_NAME)}</p>
           </div>
           <button type="button" className="button button-primary button-large" onClick={() => void startSession()}>
-            <Mic size={20} /> Start: Question 1 of {detail.chapter.question_count}{' '}
+            <Mic size={20} /> {copy.startQuestion(detail.chapter.question_count)}{' '}
             <ArrowRight size={18} />
           </button>
           <p className="tiny-print">
@@ -2180,7 +2180,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
                 onClick={bargeIn}
                 tabIndex={reveal ? -1 : 0}
                 disabled={status === 'thinking' || micStatus === 'requesting'}
-                aria-label={isSpeaking ? copy.interruptAndSpeakAria : status === 'thinking' ? 'Checking your answer' : micStatus === 'listening' ? copy.statusListening : copy.startSpeakingAria}
+                aria-label={isSpeaking ? copy.interruptAndSpeakAria : status === 'thinking' ? copy.statusChecking : micStatus === 'listening' ? copy.statusListening : copy.startSpeakingAria}
               >
                 <span className="mic-ring ring-one" aria-hidden="true" />
                 <span className="mic-ring ring-two" aria-hidden="true" />
@@ -2192,11 +2192,11 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
                     {micStatus === 'requesting'
                       ? copy.openingMic
                       : micStatus === 'listening'
-                        ? 'Listening'
+                        ? copy.statusListening
                         : status === 'thinking'
-                          ? 'Checking your answer…'
+                          ? copy.statusChecking + '…'
                           : isSpeaking
-                            ? 'Senpai is speaking'
+                            ? copy.statusSpeaking
                             : copy.tapToAnswer}
                   </strong>
                   <p>
@@ -2251,7 +2251,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
 
                 <div className="exam-controls recite-controls">
                   <button type="button" className="ink-link" onClick={() => void retryVoice()}>
-                    Hear it again
+                    <Volume2 size={16} aria-hidden="true" /> {copy.hearAgain}
                   </button>
                   {!typedOpen ? (
                     <button type="button" className="button button-secondary" onClick={() => setTypedOpen(true)}>

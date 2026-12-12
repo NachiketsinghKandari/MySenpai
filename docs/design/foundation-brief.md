@@ -43,7 +43,7 @@ accent is needed. This was the first finding from the lab.
 ## What changed
 
 - The streak is a seven-day strip, not a diya. The strip is information first:
-  one lit day, the week's shape, and "3 weeks in a row".
+  one lit day, the week's shape, and "3 days in a row".
 - The Daily Leaf is retired. The completion moment is a held card: the chapter,
   "6 of 6", the week strip, and one next action. No leaf, no confetti inflation.
 - The child and teacher surfaces share the palette. The teacher surface uses

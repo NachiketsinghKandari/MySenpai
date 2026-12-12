@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { Link } from '../lib/router';
 import type { RecitationCopy } from '../lib/recitationCopy';
@@ -9,6 +10,8 @@ import type { RecitationSummary } from '../lib/api';
  * It replaces the question shell rather than sitting on top of it: no rail, no
  * mic, no second gold. The child leaves through the one primary, so the last
  * frame of the session is read at their pace instead of flashing past in 700ms.
+ * Focus moves to the heading when the card replaces the recitation shell, so
+ * the completion is announced instead of dropping focus to the body.
  */
 export function ReciteComplete({
   summary,
@@ -26,12 +29,19 @@ export function ReciteComplete({
   const answered = summary.completed_questions;
   const count = summary.total_questions;
   const remaining = Math.max(0, count - answered);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    headingRef.current?.focus();
+  }, []);
 
   return (
     <div className="recite-live-page recite-complete-page">
       <main className="recite-complete-card">
-        <p className="ink-kicker">{copy.completeKicker}</p>
-        <h1 className="ink-page-title">
+        <p className="ink-kicker">
+          {remaining === 0 ? copy.completeKicker : copy.completePartialKicker}
+        </p>
+        <h1 className="ink-page-title" ref={headingRef} tabIndex={-1}>
           {remaining === 0 ? copy.completeAllLine : copy.completePartialLine(answered, count)}
         </h1>
         <p className="ink-meta">{chapterTitle} · {chapterMeta}</p>

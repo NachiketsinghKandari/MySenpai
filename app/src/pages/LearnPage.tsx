@@ -255,14 +255,16 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
         </div>
       )}
 
-      <div className="ink-start-bar">
-        <div className="ink-start-bar-inner">
-          <Link to={`/recite/${chapter.id}`} className="ink-primary">
-            <Mic size={17} aria-hidden="true" /> Start: Question 1 of {questions.length}
-            <ArrowRight size={17} aria-hidden="true" />
-          </Link>
+      {questions.length > 0 && (
+        <div className="ink-start-bar">
+          <div className="ink-start-bar-inner">
+            <Link to={`/recite/${chapter.id}`} className="ink-primary">
+              <Mic size={17} aria-hidden="true" /> {copy.startQuestion(questions.length)}
+              <ArrowRight size={17} aria-hidden="true" />
+            </Link>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

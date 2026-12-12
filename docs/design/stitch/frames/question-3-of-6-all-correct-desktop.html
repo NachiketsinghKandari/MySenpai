@@ -109,7 +109,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       <!-- Two Columns: 600px card + companion/actions left, 300px rail right -->
       <main class="grid grid-cols-1 lg:grid-cols-[600px_300px] gap-2xl items-start">
 
-        <!-- Left Column: 600px Model Answer Card + 72px Senpai Companion & Actions -->
+        <!-- Left Column: 600px Model Answer Card + 72px square mic & actions -->
         <section class="w-full flex flex-col gap-xl">
           <!-- COMPONENT: card-elevated -->
           <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface border border-line rounded-card p-xl shadow-[0_2px_8px_rgba(28,27,24,0.05)] flex flex-col gap-lg">
@@ -138,7 +138,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             </div>
           </article>
 
-          <!-- Under the Card: reading status + gold "Read it back" + "Skip for now" -->
+          <!-- Under the Card: reading status + gold "Next question" + quiet "Hear it again" -->
           <div class="flex flex-col items-center gap-md">
 
             <!-- COMPONENT: button-primary -->

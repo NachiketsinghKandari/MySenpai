@@ -45,10 +45,6 @@ export function JoinPage({ token }: { token?: string }) {
             <span className="brand-mark" aria-hidden="true">
               <BrandMark size={40} />
             </span>
-            <span>
-              <strong>MySenpai</strong>
-              <small>Learn by saying it out loud</small>
-            </span>
           </div>
 
           <h2>Join your class</h2>

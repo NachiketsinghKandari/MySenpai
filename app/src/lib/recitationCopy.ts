@@ -107,6 +107,10 @@ export interface RecitationCopy {
   completeStatRemaining: string;
   completeSeeSummary: string;
   completeBackHome: string;
+  completePartialKicker: string;
+  statusChecking: string;
+  hearAgain: string;
+  startQuestion: (count: number) => string;
 
   // Reading (Learn) page
   learnQuestionNumber: (number: number) => string;
@@ -270,6 +274,10 @@ const en: RecitationCopy = {
   completeStatRemaining: 'Need another pass',
   completeSeeSummary: 'See my summary',
   completeBackHome: 'Back to home',
+  completePartialKicker: 'Your summary',
+  statusChecking: 'Checking your answer',
+  hearAgain: 'Hear it again',
+  startQuestion: (count) => `Start: Question 1 of ${count}`,
 
   learnQuestionNumber: (number) => `Question ${number}`,
   hearAnswer: 'Hear the answer',
@@ -449,6 +457,10 @@ const hi: RecitationCopy = {
   completeStatRemaining: 'एक और बार',
   completeSeeSummary: 'मेरा सारांश देखें',
   completeBackHome: 'घर वापस',
+  completePartialKicker: 'आपका सारांश',
+  statusChecking: 'आपके जवाब की जाँच हो रही है',
+  hearAgain: 'फिर से सुनो',
+  startQuestion: (count) => `शुरू करो: सवाल 1 / ${count}`,
 
   learnQuestionNumber: (number) => `सवाल ${number}`,
   hearAnswer: 'जवाब सुनो',
@@ -626,6 +638,10 @@ const mr: RecitationCopy = {
   completeStatRemaining: 'अजून एक फेरी',
   completeSeeSummary: 'माझा सारांश पहा',
   completeBackHome: 'मुख्यपृष्ठ',
+  completePartialKicker: 'तुमचा सारांश',
+  statusChecking: 'तुमच्या उत्तराची तपासणी होत आहे',
+  hearAgain: 'पुन्हा ऐका',
+  startQuestion: (count) => `सुरू करा: प्रश्न 1 / ${count}`,
 
   learnQuestionNumber: (number) => `प्रश्न ${number}`,
   hearAnswer: 'उत्तर ऐका',

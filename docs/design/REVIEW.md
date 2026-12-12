@@ -52,7 +52,7 @@ This is the single place to record what you want changed in the Stitch reference
 - `Approved` — reviewed, no change.
 
 
-## The six batches
+## The seven batches
 
 ### Batch 1 — Arrive and home — 14 frames
 
@@ -134,6 +134,16 @@ Focus gates: Token, action, paper, state, accessibility, inventory.
 | 6.2 | Generic error | `generic-error.html` | `generic-error-desktop.html` | Pending | |
 | 6.3 | Admin — shared content (later) | `admin-shared-content-later.html` | `—` | Pending | |
 
+### Batch 7 — Positive feedback states — 6 frames
+
+Focus gates: D13 cue timing, held completion, one gold, no confetti.
+
+| # | Frame | Mobile | Desktop | Status | Comment |
+|---|---|---|---|---|---|
+| 7.1 | Question 3 of 6 — All Correct (L4a) | `question-3-of-6-all-correct.html` | `question-3-of-6-all-correct-desktop.html` | Approved | Correct chime as Senpai reads the answer back with jade underlines |
+| 7.2 | Question 3 of 6 — Read-back Landed (L4b) | `question-3-of-6-readback-landed.html` | `question-3-of-6-readback-landed-desktop.html` | Approved | Read-back lands, then the correct chime |
+| 7.3 | Chapter Complete — All Six (L7a) | `chapter-complete-6-of-6.html` | `chapter-complete-6-of-6-desktop.html` | Approved | Held completion card; completion cue is the fanfare |
+
 ## Sign-off gate
 
 The design is signed off only when all of these are true:
@@ -165,7 +175,7 @@ The design is signed off only when all of these are true:
 
 - The streak reads **days**, not weeks, across the register, specs, and six live frames.
 
-- Positive-feedback states are specified: all-correct (L4a), read-back landed (L4b), and the all-six completion variant (L7a). Frames are authored in `docs/design/stitch/frames/`; the canvas upload is blocked on MCP screen creation.
+- Positive-feedback states are specified: all-correct (L4a), read-back landed (L4b), and the all-six completion variant (L7a). Frames are authored in `docs/design/stitch/frames/` and on the canvas (81 frames); the six local copies are byte-identical to their canvas uploads.
 
 - The correct and completion cues are specified and implemented as a synthesised module (`app/src/lib/feedbackAudio.ts`): C5–G5 450ms, C5–E5–G5 720ms, gesture-gated, muteable, no samples.
 

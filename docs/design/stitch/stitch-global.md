@@ -164,8 +164,8 @@ proximity, not a border per row.
   jade `#2F6B4F` fill with paper letter; a rest day is a 1px line and muted
   letter. Marigold is never used here: it is the action, not progress.
 - StreakMark: one 16px Lucide `Flame` outline, stroke 2, ink `#1C1B18`, beside a
-  serif count and `days in a row`. The flame counts **weeks**, the strip counts
-  **days**; weekends are rest. The flame is never filled, coloured, animated,
+  serif count and `days in a row`. The flame and the strip both count **days**;
+  weekends are rest. The flame is never filled, coloured, animated,
   larger than 20px, or alone. At 0 days it is hidden; at 30+ days the count reads
   `30+`. It never appears in the app bar or on L2–L6 while the child is speaking.
   There is no freeze, repair, countdown, or loss copy.
@@ -309,18 +309,17 @@ Its design is archived at `app/public/design/senpai-mascot.html` and
 ### 2.17 Streak, ordering, and the class board
 
 - **Streak:** the week card shows the StreakMark, the seven-day strip, `This
-  week: N days`, and `My progress`. The flame counts weeks; the strip counts
-  days. The card is one 44px+ target. No gold on the card.
+  week: N days`, and `My progress`. The flame counts days beside the strip.
+  The card is one 44px+ target. No gold on the card.
 - **My progress:** a student screen with the streak, words spoken, a
-  chapter-equivalent milestone, a top-half percentile line, and three records.
+  chapter-equivalent milestone, and three records. No percentile line.
   One gold: `Practise today's chapter`. No rank number, no XP, no badges.
 - **Teacher ordering:** inside the existing class roster, a 44px segmented
   control `By need · Most questions · Most words`. No rank column, no podium,
   no medals. The first three rows may be 80px with 20px serif names and a jade
   left edge; rows 4+ stay 56px. The note `Students do not see this list.` sits on
   the control row.
-- **Class board:** off by default, teacher-enabled. Top three as three cards
-  (1st paper-deep and taller, 2nd/3rd surface), then an alphabetical
+- **Class board:** off by default, teacher-enabled. No podium: an alphabetical
   `Everyone who practised this week` list with 8px jade marks and no counts. No
   bottom, no zeros, no rank number. Footer: `Your teacher chooses whether the
   class sees this board.`
@@ -484,12 +483,12 @@ deferred.
 | Chat | `PRODUCT-BRIEF.md`: no free chat channel; doubts are structured |
 | Payments, pricing, school billing | Payer comes later; D3 rejects any purchase surface in a child's route |
 | Parent dashboard | Parent is not a user in the pilot |
-| Ranked child leaderboard | Rejected. The teacher may order the roster; the class board is an opt-in top-three plus participation list, no full rank and no bottom (§2.17). |
+| Ranked child leaderboard | Rejected. The teacher may order the roster; the class board is an opt-in participation list, alphabetical, no full rank and no bottom (§2.17). |
 | XP, avatars, seals | D2: XP internal now, avatars deferred |
 | Notification digest | Open question 28; not designed yet |
 | Poem line and stanza editing | `content-model.md`: a later addition |
 
-Coverage: 14 documented student and teacher screens; 11 student or teacher
+Coverage: 41 unique canvas screens (81 frames); 11 student or teacher
 surfaces still unowned, 4 of them states; 10 cross-surface rows, 9 specified
 below; 8 deferred surfaces.
 
@@ -706,7 +705,7 @@ Review checklist, run on every generated screen:
 | Use one paper card and one marigold action per screen | Generate a dashboard, a stat-card row, or a settings hub |
 | Name the chapter, the question, and the count | Generate a pricing page, plan comparison, or upgrade banner |
 | Keep the palette roles and one shadow | Generate a chat app, message thread, or inbox |
-| Write real Indian classroom copy | Generate a full ranked child list, a bottom-of-class, medals, or a rank number. A top-three highlight and a participation list are allowed (§2.17). |
+| Write real Indian classroom copy | Generate a full ranked child list, a bottom-of-class, medals, or a rank number. A participation list is allowed (§2.17); no podium. |
 | Start mobile at 390 × 844 | Generate hearts, lives, XP badges, leagues, or streak freezes |
 | Give each state its own generation | Copy Duolingo's green owl, its flame character, confetti, or button slab. Senpai is the tutor's voice; there is no character. |
 | Keep 44px targets and a visible focus ring | Use emoji, gradients, glass, blur, glow, decorative blobs, or doodles |

@@ -1,3 +1,5 @@
+import { Flame } from 'lucide-react';
+
 const DAY_LABELS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
@@ -43,9 +45,13 @@ export function InkWeekStrip({ streak }: { streak: number }) {
         </strong>
       </p>
       <p className="ink-week-line ink-week-streak">
-        {streak > 0
-          ? `${streak} day${streak === 1 ? '' : 's'} in a row`
-          : 'One answer lights this week.'}
+        {streak > 0 ? (
+          <>
+            <Flame size={16} aria-hidden="true" /> {streak} day{streak === 1 ? '' : 's'} in a row
+          </>
+        ) : (
+          'One answer lights this week.'
+        )}
       </p>
       <p className="ink-meta">Saturday and Sunday are rest days.</p>
     </div>

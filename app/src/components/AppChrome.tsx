@@ -39,11 +39,7 @@ export function AppHeader() {
       <div className="header-inner">
         <Link to="/" className="brand" aria-label="MySenpai home">
           <span className="brand-mark" aria-hidden="true">
-            <BrandMark size={40} />
-          </span>
-          <span className="brand-copy">
-            <span className="brand-name">MySenpai</span>
-            <span className="brand-sub">Learn by saying it out loud</span>
+            <BrandMark size={28} />
           </span>
         </Link>
 
