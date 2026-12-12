@@ -293,7 +293,7 @@ p {
   font-size: 0.88rem;
   font-weight: 750;
   text-decoration: underline;
-  text-decoration-color: var(--amber);
+  text-decoration-color: var(--amber-deep);
   text-underline-offset: 3px;
 }
 
