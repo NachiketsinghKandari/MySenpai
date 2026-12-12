@@ -17,7 +17,16 @@ def _login(client: TestClient, email: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {response.json()['access_token']}"}
 
 
-def _temp_chapter(teacher_id: str, *, visibility: str = "class") -> Chapter:
+def _temp_chapter(
+    teacher_id: str | None,
+    *,
+    visibility: str = "class",
+    language: str = "en",
+    prompt: str = "What is a control?",
+    prompt_hi: str | None = None,
+    prompt_hinglish: str | None = None,
+    prompt_mr: str | None = None,
+) -> Chapter:
     with SessionLocal() as db:
         chapter = Chapter(
             id="chp-teacher-edit-test",
@@ -25,7 +34,7 @@ def _temp_chapter(teacher_id: str, *, visibility: str = "class") -> Chapter:
             class_level="Class 7",
             title="A chapter to correct",
             summary="Three questions from the notes.",
-            language="en",
+            language=language,
             published=True,
             teacher_id=teacher_id,
             visibility=visibility,
@@ -38,7 +47,10 @@ def _temp_chapter(teacher_id: str, *, visibility: str = "class") -> Chapter:
                 chapter_id=chapter.id,
                 number=1,
                 kind="recall",
-                prompt="What is a control?",
+                prompt=prompt,
+                prompt_hi=prompt_hi,
+                prompt_hinglish=prompt_hinglish,
+                prompt_mr=prompt_mr,
                 expected_answer="The part that does not change.",
                 recall_chunks=[
                     {
@@ -151,8 +163,35 @@ def test_blank_title_is_rejected(client: TestClient):
         _remove_temp_chapter()
 
 
-def test_a_teacher_changes_the_chapter_language(client: TestClient):
+HI_PROMPT = "नियंत्रक क्या होता है प्रयोग में?"
+MR_PROMPT = "प्रयोगातील नियंत्रक म्हणजे काय आहे?"
+
+
+def test_cross_script_language_change_without_target_prompts_is_refused(
+    client: TestClient,
+):
     _temp_chapter("usr-meera")
+    try:
+        headers = _login(client, "meera@mysenpai.app")
+        response = client.patch(
+            "/api/teacher/chapters/chp-teacher-edit-test",
+            headers=headers,
+            json={"language": "hi"},
+        )
+        assert response.status_code == 400, response.text
+        assert "Hindi" in response.json()["detail"]
+        with SessionLocal() as db:
+            chapter = db.get(Chapter, "chp-teacher-edit-test")
+            assert chapter is not None
+            assert chapter.language == "en"
+    finally:
+        _remove_temp_chapter()
+
+
+def test_english_to_hindi_is_allowed_when_every_question_has_a_hindi_prompt(
+    client: TestClient,
+):
+    _temp_chapter("usr-meera", prompt_hi=HI_PROMPT)
     try:
         headers = _login(client, "meera@mysenpai.app")
         response = client.patch(
@@ -163,9 +202,140 @@ def test_a_teacher_changes_the_chapter_language(client: TestClient):
         assert response.status_code == 200, response.text
         assert response.json()["language"] == "hi"
         with SessionLocal() as db:
-            chapter = db.get(Chapter, "chp-teacher-edit-test")
-            assert chapter is not None
-            assert chapter.language == "hi"
+            question = db.get(Question, "q-teacher-edit-test")
+            assert question is not None
+            assert question.prompt == HI_PROMPT
+    finally:
+        _remove_temp_chapter()
+
+
+def test_cross_script_change_with_only_some_hindi_prompts_is_refused(
+    client: TestClient,
+):
+    _temp_chapter("usr-meera", prompt_hi=HI_PROMPT)
+    try:
+        with SessionLocal() as db:
+            db.add(
+                Question(
+                    id="q-teacher-edit-test-2",
+                    chapter_id="chp-teacher-edit-test",
+                    number=2,
+                    kind="recall",
+                    prompt="What is a variable?",
+                    expected_answer="The part that changes.",
+                    recall_chunks=[
+                        {"label": "changes", "accepts": ["changes"], "spoken": "changes"}
+                    ],
+                    key_points=["changes"],
+                    traps=[],
+                )
+            )
+            db.commit()
+        headers = _login(client, "meera@mysenpai.app")
+        response = client.patch(
+            "/api/teacher/chapters/chp-teacher-edit-test",
+            headers=headers,
+            json={"language": "hi"},
+        )
+        assert response.status_code == 400, response.text
+        with SessionLocal() as db:
+            assert db.get(Chapter, "chp-teacher-edit-test").language == "en"
+    finally:
+        _remove_temp_chapter()
+
+
+def test_hindi_to_marathi_uses_the_marathi_prompt_when_present(client: TestClient):
+    _temp_chapter(
+        "usr-meera", language="hi", prompt=HI_PROMPT, prompt_hi=HI_PROMPT, prompt_mr=MR_PROMPT
+    )
+    try:
+        headers = _login(client, "meera@mysenpai.app")
+        response = client.patch(
+            "/api/teacher/chapters/chp-teacher-edit-test",
+            headers=headers,
+            json={"language": "mr"},
+        )
+        assert response.status_code == 200, response.text
+        with SessionLocal() as db:
+            question = db.get(Question, "q-teacher-edit-test")
+            assert question is not None
+            assert question.prompt == MR_PROMPT
+    finally:
+        _remove_temp_chapter()
+
+
+def test_hindi_to_marathi_without_a_marathi_prompt_keeps_the_current_prompt(
+    client: TestClient,
+):
+    _temp_chapter("usr-meera", language="hi", prompt=HI_PROMPT, prompt_hi=HI_PROMPT)
+    try:
+        headers = _login(client, "meera@mysenpai.app")
+        response = client.patch(
+            "/api/teacher/chapters/chp-teacher-edit-test",
+            headers=headers,
+            json={"language": "mr"},
+        )
+        assert response.status_code == 200, response.text
+        with SessionLocal() as db:
+            question = db.get(Question, "q-teacher-edit-test")
+            assert question is not None
+            assert question.prompt == HI_PROMPT
+    finally:
+        _remove_temp_chapter()
+
+
+def test_marathi_to_hindi_uses_the_hindi_prompt_when_present(client: TestClient):
+    _temp_chapter(
+        "usr-meera", language="mr", prompt=MR_PROMPT, prompt_hi=HI_PROMPT, prompt_mr=MR_PROMPT
+    )
+    try:
+        headers = _login(client, "meera@mysenpai.app")
+        response = client.patch(
+            "/api/teacher/chapters/chp-teacher-edit-test",
+            headers=headers,
+            json={"language": "hi"},
+        )
+        assert response.status_code == 200, response.text
+        with SessionLocal() as db:
+            question = db.get(Question, "q-teacher-edit-test")
+            assert question is not None
+            assert question.prompt == HI_PROMPT
+    finally:
+        _remove_temp_chapter()
+
+
+def test_hindi_to_english_is_refused_without_english_prompts(client: TestClient):
+    _temp_chapter("usr-meera", language="hi", prompt=HI_PROMPT, prompt_hi=HI_PROMPT)
+    try:
+        headers = _login(client, "meera@mysenpai.app")
+        response = client.patch(
+            "/api/teacher/chapters/chp-teacher-edit-test",
+            headers=headers,
+            json={"language": "en"},
+        )
+        assert response.status_code == 400, response.text
+        with SessionLocal() as db:
+            assert db.get(Chapter, "chp-teacher-edit-test").language == "hi"
+    finally:
+        _remove_temp_chapter()
+
+
+def test_english_to_hinglish_uses_the_hinglish_prompt_when_present(
+    client: TestClient,
+):
+    _temp_chapter("usr-meera", prompt_hinglish="Control kya hota hai?")
+    try:
+        headers = _login(client, "meera@mysenpai.app")
+        response = client.patch(
+            "/api/teacher/chapters/chp-teacher-edit-test",
+            headers=headers,
+            json={"language": "hinglish"},
+        )
+        assert response.status_code == 200, response.text
+        with SessionLocal() as db:
+            question = db.get(Question, "q-teacher-edit-test")
+            assert question is not None
+            assert question.prompt == "Control kya hota hai?"
     finally:
         _remove_temp_chapter()
 
@@ -286,5 +456,70 @@ def test_a_question_from_another_chapter_cannot_be_edited(client: TestClient):
             },
         )
         assert response.status_code == 404
+    finally:
+        _remove_temp_chapter()
+
+
+def test_editing_a_seeded_question_preserves_authored_accepts(client: TestClient):
+    headers = _login(client, "meera@mysenpai.app")
+    detail = client.get("/api/teacher/chapters/chp-nutrition", headers=headers).json()
+    question = detail["questions"][0]
+    assert question["id"] == "q-photosynthesis"
+
+    response = client.put(
+        "/api/teacher/chapters/chp-nutrition/questions/q-photosynthesis",
+        headers=headers,
+        json={
+            "prompt": question["prompt"],
+            "answer": question["answer"],
+            "key_points": question["key_points"],
+        },
+    )
+
+    assert response.status_code == 200, response.text
+    with SessionLocal() as db:
+        stored = db.get(Question, "q-photosynthesis")
+        assert stored is not None
+        chunk = next(c for c in stored.recall_chunks if c["label"] == "uses sunlight")
+        assert chunk["spoken"] == "sunlight"
+        assert {"dhoop", "suraj ki roshni"} <= set(chunk["accepts"])
+
+
+def test_editing_a_question_without_key_points_is_rejected(client: TestClient):
+    _temp_chapter("usr-meera")
+    try:
+        headers = _login(client, "meera@mysenpai.app")
+        response = client.put(
+            "/api/teacher/chapters/chp-teacher-edit-test/questions/q-teacher-edit-test",
+            headers=headers,
+            json={
+                "prompt": "What is a control?",
+                "answer": "The part that does not change.",
+                "key_points": [],
+            },
+        )
+        assert response.status_code == 400, response.text
+        with SessionLocal() as db:
+            question = db.get(Question, "q-teacher-edit-test")
+            assert question is not None
+            assert question.key_points == ["does not change"]
+    finally:
+        _remove_temp_chapter()
+
+
+def test_editing_a_question_with_a_repeated_key_point_is_rejected(client: TestClient):
+    _temp_chapter("usr-meera")
+    try:
+        headers = _login(client, "meera@mysenpai.app")
+        response = client.put(
+            "/api/teacher/chapters/chp-teacher-edit-test/questions/q-teacher-edit-test",
+            headers=headers,
+            json={
+                "prompt": "What is a control?",
+                "answer": "The part that stays the same in an experiment.",
+                "key_points": ["stays the same", "Stays The Same"],
+            },
+        )
+        assert response.status_code == 400, response.text
     finally:
         _remove_temp_chapter()

@@ -24,7 +24,9 @@ from typing import Any
 from app.settings import get_settings
 from app.platform.llm_client import LLMError, chat_json, vision_text
 from app.platform.object_storage import get_object_storage, material_image_key
-from app.tutor.pedagogy.slot_correction import merge_required_words
+from app.content.language_detect import detect_language
+from app.content.question_write import build_question_row, chunk_for, comparison_from_chunks
+from app.content.source_split import EXTRACT_CHUNK_CHARS, split_source
 
 logger = logging.getLogger(__name__)
 
@@ -33,40 +35,11 @@ MAX_TEXT_CHARS = 40_000
 # chapter-sized source is split into page groups before it gets here; this is
 # the output budget for each call.
 EXTRACT_MAX_TOKENS = 8000
-# Aim for roughly a page or two of Hindi per call. Vision dominates the bill,
-# but a truncated extraction loses a whole chapter's answers.
-EXTRACT_CHUNK_CHARS = 12_000
 # A chapter's worth of notebook pages. Twenty by default; an operator can raise
 # it with CHAPTER_MAX_PAGES. The hard ceiling keeps one upload from becoming an
 # unbounded vision bill.
 MAX_IMAGES_CEILING = 50
 MAX_IMAGE_BYTES = 8 * 1024 * 1024
-
-# Devanagari is shared by Hindi and Marathi. A chapter is only treated as
-# Devanagari when the script dominates the sample, so an English page that
-# quotes one Hindi word keeps its English voice.
-_DEVANAGARI = re.compile(r"[\u0900-\u097F]")
-_LATIN = re.compile(r"[A-Za-z]")
-_MARATHI_MARKERS = ("ळ", "आहे", "आणि", "म्हणून", "नाही", "केले")
-
-
-def detect_language(text: str) -> str:
-    """Pick the chapter language from the script it is written in.
-
-    This reads the page; it does not rewrite it. Hindi and Marathi share
-    Devanagari, so a few unambiguous Marathi words separate them. Roman-script
-    material stays English, which is the only voice that reads it correctly.
-    """
-    sample = (text or "").strip()
-    if not sample:
-        return "en"
-    devanagari = len(_DEVANAGARI.findall(sample))
-    latin = len(_LATIN.findall(sample))
-    if devanagari < 20 or devanagari < latin:
-        return "en"
-    if any(marker in sample for marker in _MARATHI_MARKERS):
-        return "mr"
-    return "hi"
 
 
 def max_images() -> int:
@@ -256,7 +229,6 @@ def _clean_answer(value: Any, limit: int = 8000) -> str:
 # Page markers and the printed page header ("PAGE No.", "DATE") are transcript
 # furniture, not material. They must not break a sentence that continues onto
 # the next photographed page.
-_PAGE_MARKER_RE = re.compile(r"(?m)^--- Page .*? ---\s*$")
 _PAGE_FURNITURE_RE = re.compile(
     r"(?mi)^--- Page .*? ---[ \t]*\n"
     r"(?:[ \t]*\d{1,4}[/.\-]\d{1,2}[/.\-]\d{1,4}[ \t]*\n)?"
@@ -662,87 +634,6 @@ async def transcribe_images(images: list[tuple[bytes, str]]) -> str:
     return "\n\n".join(pages)
 
 
-def _page_blocks(text: str) -> list[str]:
-    """Keep each page marker with the block it introduces."""
-    matches = list(_PAGE_MARKER_RE.finditer(text))
-    if not matches:
-        stripped = text.strip()
-        return [stripped] if stripped else []
-    blocks: list[str] = []
-    prefix = text[: matches[0].start()].strip()
-    if prefix:
-        blocks.append(prefix)
-    for index, match in enumerate(matches):
-        end = matches[index + 1].start() if index + 1 < len(matches) else len(text)
-        block = text[match.start() : end].strip()
-        if block:
-            blocks.append(block)
-    return blocks
-
-
-def _split_long_text(text: str, limit: int) -> list[str]:
-    """Break one oversized paragraph on whitespace, never mid-word if possible."""
-    pieces: list[str] = []
-    remaining = text.strip()
-    while len(remaining) > limit:
-        cut = remaining.rfind(" ", 0, limit)
-        if cut < limit // 2:
-            cut = limit
-        piece = remaining[:cut].strip()
-        if piece:
-            pieces.append(piece)
-        remaining = remaining[cut:].lstrip()
-    if remaining:
-        pieces.append(remaining)
-    return pieces
-
-
-def _split_oversized_block(block: str, limit: int) -> list[str]:
-    chunks: list[str] = []
-    current = ""
-    for paragraph in re.split(r"\n\s*\n", block):
-        paragraph = paragraph.strip()
-        if not paragraph:
-            continue
-        for piece in _split_long_text(paragraph, limit):
-            candidate = f"{current}\n\n{piece}" if current else piece
-            if len(candidate) > limit and current:
-                chunks.append(current)
-                current = piece
-            else:
-                current = candidate
-    if current:
-        chunks.append(current)
-    return chunks
-
-
-def split_source(text: str, *, limit: int | None = None) -> list[str]:
-    """Split a transcript into extraction calls without cutting a page block.
-
-    Pages are grouped up to `limit` characters. A single page larger than the
-    limit is split on blank-line paragraphs (or whitespace as a last resort).
-    """
-    size = limit or EXTRACT_CHUNK_CHARS
-    if size <= 0:
-        size = EXTRACT_CHUNK_CHARS
-    chunks: list[str] = []
-    current = ""
-    for block in _page_blocks(text or ""):
-        pieces = [block] if len(block) <= size else _split_oversized_block(block, size)
-        for piece in pieces:
-            if not piece:
-                continue
-            candidate = f"{current}\n\n{piece}" if current else piece
-            if len(candidate) > size and current:
-                chunks.append(current)
-                current = piece
-            else:
-                current = candidate
-    if current:
-        chunks.append(current)
-    return chunks
-
-
 def _merge_extractions(
     results: list[ExtractionResult], *, fallback_title: str
 ) -> ExtractionResult:
@@ -806,112 +697,19 @@ async def extract_questions(text: str, *, fallback_title: str = "Uploaded chapte
     return result
 
 
-def chunk_for(
-    point: str,
-    *,
-    group: str = "",
-    side: str = "",
-    pair: int = 0,
-) -> dict[str, Any]:
-    """One grader chunk.
-
-    A comparison point is labelled "<side>: <point>" so a progress label read
-    on its own still says which column it came from. The short point stays the
-    spoken form and one of the accepted answers.
-    """
-    text = _clean(point, 160)
-    label = _clean(f"{group}: {text}", 200) if group else text
-    accepts = [text]
-    if group:
-        accepts.append(_clean(f"{group} {text}", 200))
-    chunk: dict[str, Any] = {"label": label, "accepts": accepts, "spoken": text}
-    if group:
-        chunk["group"] = group
-    if side:
-        chunk["side"] = side
-    if pair:
-        chunk["pair"] = pair
-    return chunk
-
-
-def _comparison_rows(item: ExtractedQuestion) -> tuple[list[dict[str, Any]], list[str]]:
-    comparison = item.comparison
-    assert comparison is not None
-    chunks: list[dict[str, Any]] = []
-    points: list[str] = []
-    pair_count = max(len(comparison.left.points), len(comparison.right.points))
-    for pair in range(1, pair_count + 1):
-        for side_name, side in (("left", comparison.left), ("right", comparison.right)):
-            if pair > len(side.points):
-                continue
-            point = side.points[pair - 1]
-            chunks.append(
-                chunk_for(point, group=side.label, side=side_name, pair=pair)
-            )
-            if point not in points:
-                points.append(point)
-    return chunks, points[:8]
-
-
-def comparison_from_chunks(chunks: list[dict[str, Any]]) -> dict[str, Any] | None:
-    """Rebuild the left/right view from stored grader chunks.
-
-    A comparison question is stored as paired chunks, each carrying its side,
-    group heading and spoken point. Older recall questions have neither, so this
-    returns None and the caller shows plain key points.
-    """
-    points: dict[str, list[str]] = {"left": [], "right": []}
-    labels: dict[str, str] = {"left": "", "right": ""}
-    for chunk in chunks or []:
-        if not isinstance(chunk, dict):
-            continue
-        side = str(chunk.get("side") or "")
-        if side not in points:
-            continue
-        spoken = str(chunk.get("spoken") or "").strip()
-        if not spoken:
-            continue
-        labels[side] = labels[side] or str(chunk.get("group") or "").strip()
-        points[side].append(spoken)
-    if not points["left"] and not points["right"]:
-        return None
-    return {
-        "left": {"label": labels["left"], "points": points["left"]},
-        "right": {"label": labels["right"], "points": points["right"]},
-    }
-
-
 def question_rows(result: ExtractionResult) -> list[dict[str, Any]]:
-    rows = []
-    for number, item in enumerate(result.questions, start=1):
-        if item.comparison is not None:
-            chunks, key_points = _comparison_rows(item)
-            rows.append(
-                {
-                    "number": number,
-                    "kind": "compare",
-                    "prompt": item.question,
-                    "expected_answer": item.answer,
-                    "recall_chunks": chunks,
-                    "key_points": key_points,
-                    "required_words": None,
-                    "traps": [],
-                }
-            )
-            continue
-        rows.append(
-            {
-                "number": number,
-                "kind": "recall",
-                "prompt": item.question,
-                "expected_answer": item.answer,
-                "recall_chunks": [chunk_for(point) for point in item.key_points],
-                "key_points": item.key_points,
-                "required_words": merge_required_words(item.answer, item.key_points, item.required_words, detect_language(item.answer)),
-                "traps": [],
-            }
+    return [
+        build_question_row(
+            number=number,
+            prompt=item.question,
+            answer=item.answer,
+            key_points=item.key_points,
+            comparison=item.comparison,
+            required_extras=item.required_words,
+            language=detect_language(item.answer),
         )
-    return rows
+        for number, item in enumerate(result.questions, start=1)
+    ]
 
 
 def settings_ready() -> bool:

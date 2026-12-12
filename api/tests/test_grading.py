@@ -276,6 +276,25 @@ def test_summary_counts_covered_question_even_before_retell():
     assert summary["strengths"]
 
 
+def test_summary_uses_the_sessions_language_prompt():
+    q = question()
+    q.prompt_hi = "प्रकाश संश्लेषण क्या है?"
+    summary = build_summary(
+        [q],
+        {
+            q.id: {
+                "landed": [chunk["label"] for chunk in q.recall_chunks],
+                "missing": [],
+                "complete": False,
+            }
+        },
+        language="hi",
+    )
+
+    assert summary["questions"][0]["prompt"] == "प्रकाश संश्लेषण क्या है?"
+    assert summary["questions"][0]["prompt"] != q.prompt
+
+
 # --- comparison questions --------------------------------------------------
 
 

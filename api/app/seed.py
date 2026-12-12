@@ -22,7 +22,7 @@ from .database_models import (
     User,
 )
 from .auth_security import hash_password
-from .tutor.pedagogy.slot_correction import derive_required_words
+from .content.question_write import apply_question_content
 
 DEMO_PASSWORD = "mysenpai123"
 
@@ -603,23 +603,31 @@ _canonicalize_indic_questions(HINDI_QUESTIONS, "hi")
 _canonicalize_indic_questions(MARATHI_QUESTIONS, "mr")
 
 
-def _apply_question_fields(question: Question, data: dict, chapter_id: str) -> None:
+def _apply_question_fields(
+    db: Session, question: Question, data: dict, chapter_id: str, chapter_language: str
+) -> None:
     """Write one authored question onto a row, in the seed's canonical shape."""
     question.chapter_id = chapter_id
     question.number = data["number"]
-    question.kind = data["kind"]
-    question.prompt = data["prompt"]
-    question.prompt_hi = data.get("prompt_hi")
-    question.prompt_hinglish = data.get("prompt_hinglish")
-    question.prompt_mr = data.get("prompt_mr")
-    question.expected_answer = data["expected_answer"]
-    question.recall_chunks = data["recall_chunks"]
-    question.key_points = data["key_points"]
-    question.required_words = derive_required_words(data["expected_answer"], data["key_points"])
-    question.traps = data["traps"]
-    question.follow_up = data.get("follow_up")
-    question.origin = "seed"
-    question.content_version = QUESTION_CONTENT_VERSION
+    apply_question_content(
+        db,
+        question,
+        chapter_language=chapter_language,
+        prompt=data["prompt"],
+        answer=data["expected_answer"],
+        key_points=data["key_points"],
+        recall_chunks=data["recall_chunks"],
+        required_words_extras=None,
+        traps=data["traps"],
+        follow_up=data.get("follow_up"),
+        variants={
+            "hi": data.get("prompt_hi"),
+            "hinglish": data.get("prompt_hinglish"),
+            "mr": data.get("prompt_mr"),
+        },
+        origin="seed",
+        content_version=QUESTION_CONTENT_VERSION,
+    )
 
 
 def _is_seed_owned(question: Question) -> bool:
@@ -643,7 +651,7 @@ def _upsert_questions(db: Session, chapter: Chapter, questions: list[dict]) -> N
             or int(question.content_version or 0) >= QUESTION_CONTENT_VERSION
         ):
             continue
-        _apply_question_fields(question, data, chapter.id)
+        _apply_question_fields(db, question, data, chapter.id, chapter.language)
 
 
 def _subject(session: Session, subject_id: str, name: str, code: str, *, is_language: bool, order: int) -> Subject:
@@ -961,7 +969,7 @@ def sync_authored_questions() -> int:
                     continue
                 elif int(question.content_version or 0) >= QUESTION_CONTENT_VERSION:
                     continue
-                _apply_question_fields(question, data, chapter_id)
+                _apply_question_fields(db, question, data, chapter_id, chapter.language)
                 changed += 1
         if changed:
             db.commit()

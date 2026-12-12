@@ -55,13 +55,13 @@ from ..api_schemas import (
     UserOut,
 )
 from ..core import authorization as access
-from ..content.ingestion import (
-    ExtractedQuestion,
-    ExtractionResult,
-    comparison_from_chunks,
-    parse_comparison,
-    question_rows,
+from ..content.ingestion import comparison_from_chunks, parse_comparison
+from ..content.question_write import (
+    apply_question_content,
+    check_language_switch,
+    recanonicalize_prompts,
 )
+from ..tutor.language.registry import prompt_text
 from ..time_utils import to_local
 
 router = APIRouter(prefix="/api/teacher", tags=["teacher"])
@@ -470,13 +470,7 @@ def update_chapter(
     """Rename or re-describe a chapter the teacher added."""
     _require_teacher(user)
     chapter = _editable_chapter(db, user, chapter_id)
-    if payload.title is not None:
-        title = payload.title.strip()
-        if len(title) < 2:
-            raise HTTPException(status_code=400, detail="Write a chapter name.")
-        chapter.title = title
-    if payload.summary is not None:
-        chapter.summary = payload.summary.strip()
+    language: str | None = None
     if payload.language is not None:
         language = payload.language.strip().lower()
         if language not in VOICE_LANGUAGES:
@@ -484,7 +478,20 @@ def update_chapter(
                 status_code=400,
                 detail="Choose English, Hindi, Hinglish, or Marathi.",
             )
+        try:
+            check_language_switch(chapter.language or "en", language, chapter.questions)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if payload.title is not None:
+        title = payload.title.strip()
+        if len(title) < 2:
+            raise HTTPException(status_code=400, detail="Write a chapter name.")
+        chapter.title = title
+    if payload.summary is not None:
+        chapter.summary = payload.summary.strip()
+    if language is not None:
         chapter.language = language
+        recanonicalize_prompts(chapter.questions, language)
     db.commit()
     return _teacher_chapter_detail(db, user, chapter)
 
@@ -540,23 +547,14 @@ def update_chapter_question(
         )
 
     key_points = [point.strip() for point in payload.key_points if point.strip()][:8]
-    item = ExtractedQuestion(
-        question=prompt,
-        answer=answer,
-        key_points=key_points,
-        comparison=comparison,
-    )
-    row = question_rows(ExtractionResult(title=chapter.title, questions=[item]))[0]
-    question.kind = row["kind"]
-    question.prompt = row["prompt"]
-    question.expected_answer = row["expected_answer"]
-    question.recall_chunks = row["recall_chunks"]
-    question.key_points = row["key_points"]
-    question.required_words = row["required_words"]
-    # A teacher correction is the owner of this row now. The seed content sync
-    # must never overwrite it on the next deploy.
-    question.origin = "teacher"
-    question.content_version = 0
+    try:
+        apply_question_content(
+            db, question, chapter_language=chapter.language, prompt=prompt, answer=answer,
+            key_points=key_points, comparison=comparison, required_words_extras=None,
+            origin="teacher", content_version=0,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     db.commit()
     return _chapter_question_out(question)
 
@@ -796,7 +794,7 @@ def session_detail(
             TeacherQuestionState(
                 question_id=question.id,
                 number=question.number,
-                prompt=question.prompt,
+                prompt=prompt_text(question, session.language),
                 complete=bool(row.complete),
                 attempts=int(row.attempts or 0),
                 landed=list(row.landed_labels or []),
@@ -826,7 +824,7 @@ def session_detail(
                 kind=row.kind,
                 text=row.text,
                 question_id=row.question_id,
-                question=question.prompt if question else None,
+                question=prompt_text(question, session.language) if question else None,
                 at=at,
                 elapsed_s=(
                     max(0, int((at - started).total_seconds()))

@@ -277,3 +277,28 @@ async def test_a_long_correction_is_trimmed_to_fourteen_words(monkeypatch):
 
     assert correction is not None
     assert len(correction.say.split()) == comparison_coach.MAX_SAY_WORDS == 14
+
+
+async def test_the_comparison_prompt_uses_the_sessions_language_question(monkeypatch):
+    captured: dict[str, str] = {}
+
+    async def chat_json(system, user, **kwargs):
+        captured["user"] = user
+        return {"action": "listen"}
+
+    monkeypatch.setattr(comparison_coach, "chat_json", chat_json)
+    question = comparison_question()
+    question.prompt_hi = "प्राथमिक और द्वितीयक उद्योग में अंतर बताइए।"
+
+    await check_comparison_mistake(
+        question,
+        "Primary industry obtains a product directly from nature.",
+        language="hi",
+        settings=settings(),
+    )
+
+    assert "प्राथमिक और द्वितीयक उद्योग में अंतर बताइए।" in captured["user"]
+    assert (
+        "Comparison question: Distinguish between primary and secondary industry."
+        not in captured["user"]
+    )

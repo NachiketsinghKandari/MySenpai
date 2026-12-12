@@ -13,7 +13,7 @@ from types import SimpleNamespace
 import sqlalchemy as sa
 from sqlalchemy.orm import sessionmaker
 
-from app.database_models import Question
+from app.database_models import Chapter, Question, Subject
 from app.tutor.pedagogy.slot_correction import (
     _FUSED_SUFFIXES,
     _is_slot_stop,
@@ -438,4 +438,116 @@ def test_backfill_dry_run_apply_and_idempotence(tmp_path):
 
     again = backfill.run_backfill(apply=True, session_factory=factory)
     assert again["targets"] == 0
+    assert again["applied"] == 0
+
+
+def test_backfill_refresh_recomputes_drops_and_fills(tmp_path):
+    backfill = _load_backfill_module()
+    engine = sa.create_engine(f"sqlite:///{tmp_path / 'refresh.db'}")
+    Subject.__table__.create(engine)
+    Chapter.__table__.create(engine)
+    Question.__table__.create(engine)
+    factory = sessionmaker(bind=engine)
+    clean_bag = merge_required_words(
+        ANSWER, KEY_POINTS, ["carbon dioxide", "green plants"], "en"
+    )
+    with factory() as db:
+        db.add(
+            Subject(
+                id="sub-test",
+                name="Science",
+                code="science-test",
+                class_level="Class 7",
+                is_language=False,
+                configurable=True,
+                sort_order=0,
+            )
+        )
+        db.add(
+            Chapter(
+                id="chp-test",
+                subject_id="sub-test",
+                class_level="Class 7",
+                title="Plants",
+                summary="",
+                language="en",
+                sort_order=0,
+            )
+        )
+        db.add_all(
+            [
+                Question(
+                    id="q-refresh",
+                    chapter_id="chp-test",
+                    number=1,
+                    kind="recall",
+                    prompt="What is photosynthesis?",
+                    expected_answer=ANSWER,
+                    recall_chunks=[],
+                    key_points=list(KEY_POINTS),
+                    traps=[],
+                    required_words=["carbon dioxide", "quantum flux", "green plants"],
+                ),
+                Question(
+                    id="q-null",
+                    chapter_id="chp-test",
+                    number=2,
+                    kind="recall",
+                    prompt="What is photosynthesis?",
+                    expected_answer=ANSWER,
+                    recall_chunks=[],
+                    key_points=list(KEY_POINTS),
+                    traps=[],
+                    required_words=None,
+                ),
+                Question(
+                    id="q-compare",
+                    chapter_id="chp-test",
+                    number=3,
+                    kind="compare",
+                    prompt="Compare A and B?",
+                    expected_answer="A is one. B is two.",
+                    recall_chunks=[],
+                    key_points=[],
+                    traps=[],
+                    required_words=["stale"],
+                ),
+                Question(
+                    id="q-clean",
+                    chapter_id="chp-test",
+                    number=4,
+                    kind="recall",
+                    prompt="What is photosynthesis?",
+                    expected_answer=ANSWER,
+                    recall_chunks=[],
+                    key_points=list(KEY_POINTS),
+                    traps=[],
+                    required_words=list(clean_bag),
+                ),
+            ]
+        )
+        db.commit()
+
+    dry = backfill.run_backfill(apply=False, refresh=True, session_factory=factory)
+    assert dry["refreshed"] == 3
+    assert dry["applied"] == 0
+    assert dry["dry_run"] is True
+    with factory() as db:
+        assert "quantum flux" in db.get(Question, "q-refresh").required_words
+
+    applied = backfill.run_backfill(apply=True, refresh=True, session_factory=factory)
+    assert applied["refreshed"] == 3
+    assert applied["applied"] == 3
+
+    with factory() as db:
+        refreshed = db.get(Question, "q-refresh").required_words
+        assert "quantum flux" not in refreshed
+        assert "carbon dioxide" in refreshed
+        assert "green plants" in refreshed
+        assert "green" in db.get(Question, "q-null").required_words
+        assert db.get(Question, "q-compare").required_words is None
+        assert db.get(Question, "q-clean").required_words == clean_bag
+
+    again = backfill.run_backfill(apply=True, refresh=True, session_factory=factory)
+    assert again["refreshed"] == 0
     assert again["applied"] == 0

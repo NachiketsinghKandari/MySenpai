@@ -21,15 +21,15 @@ from ..platform.llm_client import LLMError
 from ..content.ingestion import (
     Comparison,
     ExtractedQuestion,
-    ExtractionResult,
     detect_language,
     extract_questions,
     max_images,
     parse_comparison,
-    question_rows,
     store_images,
     transcribe_images,
 )
+from ..content.question_write import apply_question_content
+from ..tutor.text_utils import normalize
 
 logger = logging.getLogger(__name__)
 
@@ -141,6 +141,62 @@ def _validate_import_question(question: QuestionIn, index: int) -> None:
                 "Name both sides and give each side at least one point."
             ),
         )
+    if question.comparison is not None:
+        for side in (question.comparison.left, question.comparison.right):
+            seen: set[str] = set()
+            for point in side.points:
+                text = point.strip()
+                if not text:
+                    continue
+                if normalize(text) in seen:
+                    raise HTTPException(
+                        status_code=400,
+                        detail=(
+                            f"Question {index} repeats the point '{text}' on one "
+                            "side of the comparison. Write each point once."
+                        ),
+                    )
+                seen.add(normalize(text))
+        return
+    points = [point.strip() for point in question.key_points if point.strip()]
+    if not points:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Question {index} has no key points. Add at least one.",
+        )
+    seen_points: set[str] = set()
+    for point in points:
+        if normalize(point) in seen_points:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Question {index} repeats the key point '{point}'.",
+            )
+        seen_points.add(normalize(point))
+
+
+def _import_question(
+    db, chapter: Chapter, q_in: QuestionIn, language: str, number: int
+) -> Question:
+    question = Question(chapter_id=chapter.id, number=number, origin="upload")
+    db.add(question)
+    try:
+        apply_question_content(
+            db,
+            question,
+            chapter_language=language,
+            prompt=q_in.question.strip(),
+            answer=q_in.answer.strip(),
+            key_points=[point.strip() for point in q_in.key_points if point.strip()][:8],
+            comparison=_comparison_in(q_in.comparison),
+            required_words_extras=q_in.required_words,
+            traps=[],
+            follow_up=None,
+            variants={},
+            origin="upload",
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return question
 
 
 @router.get("/limits", response_model=MaterialLimitsOut)
@@ -271,24 +327,8 @@ def import_material(
     db.add(chapter)
     db.flush()
 
-    result = ExtractionResult(
-        title=chapter.title,
-        questions=[
-            ExtractedQuestion(
-                question=q.question.strip(),
-                answer=q.answer.strip(),
-                key_points=[point.strip() for point in q.key_points if point.strip()][:8],
-                required_words=q.required_words,
-                source_question=q.source_question.strip(),
-                source_answer=q.source_answer.strip(),
-                needs_review=q.needs_review,
-                comparison=_comparison_in(q.comparison),
-            )
-            for q in payload.questions
-        ],
-    )
-    for row in question_rows(result):
-        db.add(Question(chapter_id=chapter.id, origin="upload", **row))
+    for number, q_in in enumerate(payload.questions, start=1):
+        _import_question(db, chapter, q_in, language, number)
 
     # The photos were stored before extraction; attach them to the chapter now
     # so a retry or a teacher review can find the original pages.

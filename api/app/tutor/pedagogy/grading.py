@@ -1150,7 +1150,7 @@ def is_question_covered(
 
 
 def _summary_question(
-    question: Question, progress: dict
+    question: Question, progress: dict, *, language: str = "en"
 ) -> tuple[dict, bool, list[str], list[str]]:
     """One summary row; only independently landed labels count as strengths."""
     states = dict(progress.get("chunk_states") or {})
@@ -1177,7 +1177,7 @@ def _summary_question(
     ]
     row = {
         "question_id": question.id,
-        "prompt": question.prompt,
+        "prompt": question_text(question, language),
         "landed": independent,
         "missing": grow_labels,
         "chunks": chunks,
@@ -1189,7 +1189,8 @@ def _summary_question(
 
 def build_summary(
     questions: list[Question],
-    progress_by_question: dict[str, dict],
+    progress_by_question: dict[str, dict], *,
+    language: str = "en",
 ) -> dict:
     per_question: list[dict] = []
     strengths: list[str] = []
@@ -1198,7 +1199,7 @@ def build_summary(
 
     for question in questions:
         row, covered, landed, missing = _summary_question(
-            question, progress_by_question.get(question.id, {})
+            question, progress_by_question.get(question.id, {}), language=language
         )
         if covered:
             completed += 1

@@ -11,7 +11,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
-from app.content import ingestion as materials
+from app.content import ingestion as materials, source_split
 from app.content.ingestion import (
     ExtractedQuestion,
     parse_extraction,
@@ -19,9 +19,10 @@ from app.content.ingestion import (
     split_source,
 )
 from app.database import SessionLocal
-from app.database_models import Question
+from app.database_models import Chapter, Question
 from app.platform.llm_client import LLMError
 from app.routers.materials import _question_out
+from app.tutor.pedagogy.slot_correction import merge_required_words
 
 SOURCE = (
     "Q1. What is photosynthesis?\n"
@@ -626,7 +627,7 @@ async def test_a_large_source_is_split_across_calls_and_merged(monkeypatch):
             return {"title": "", "questions": [BETA_ITEM]}
         return {"title": "Greek letters", "questions": [ALPHA_ITEM]}
 
-    monkeypatch.setattr(materials, "EXTRACT_CHUNK_CHARS", 100)
+    monkeypatch.setattr(source_split, "EXTRACT_CHUNK_CHARS", 100)
     monkeypatch.setattr(materials, "chat_json", fake_chat_json)
 
     result = await materials.extract_questions(source, fallback_title="Uploaded chapter")
@@ -651,7 +652,7 @@ async def test_duplicate_prompts_across_chunks_merge(monkeypatch):
             return {"questions": [second]}
         return {"questions": [first]}
 
-    monkeypatch.setattr(materials, "EXTRACT_CHUNK_CHARS", 110)
+    monkeypatch.setattr(source_split, "EXTRACT_CHUNK_CHARS", 110)
     monkeypatch.setattr(materials, "chat_json", fake_chat_json)
 
     result = await materials.extract_questions(source)
@@ -668,7 +669,7 @@ async def test_one_failed_chunk_does_not_drop_the_others(monkeypatch):
             raise LLMError("chunk timed out")
         return {"questions": [ALPHA_ITEM]}
 
-    monkeypatch.setattr(materials, "EXTRACT_CHUNK_CHARS", 100)
+    monkeypatch.setattr(source_split, "EXTRACT_CHUNK_CHARS", 100)
     monkeypatch.setattr(materials, "chat_json", fake_chat_json)
 
     result = await materials.extract_questions(source)
@@ -841,3 +842,104 @@ def test_import_rejects_an_incomplete_comparison(client: TestClient, comparison)
 
     assert response.status_code == 400, response.text
     assert "Question 1" in response.json()["detail"]
+
+
+def _import_questions(client: TestClient, questions: list[dict]):
+    return client.post(
+        "/api/materials/import",
+        headers=_login(client),
+        json={
+            "title": "Control notes",
+            "subject_id": "sub-science-7",
+            "questions": questions,
+        },
+    )
+
+
+def test_import_without_key_points_is_rejected(client: TestClient):
+    response = _import_questions(
+        client,
+        [
+            {
+                "question": "What is a control?",
+                "answer": "The part that does not change.",
+                "key_points": [" ", ""],
+            }
+        ],
+    )
+
+    assert response.status_code == 400, response.text
+    assert "Question 1" in response.json()["detail"]
+
+
+def test_import_with_a_repeated_key_point_is_rejected(client: TestClient):
+    response = _import_questions(
+        client,
+        [
+            {
+                "question": "What is a control?",
+                "answer": "The part that does not change and stays the same.",
+                "key_points": ["stays the same", "Stays The Same"],
+            }
+        ],
+    )
+
+    assert response.status_code == 400, response.text
+    assert "Question 1" in response.json()["detail"]
+
+
+def test_import_with_a_repeated_comparison_point_is_rejected(client: TestClient):
+    response = _import_questions(
+        client,
+        [
+            {
+                "question": "Distinguish between a control and a variable.",
+                "answer": "Control: stays the same. Variable: changes.",
+                "key_points": ["stays the same", "changes"],
+                "comparison": {
+                    "left": {
+                        "label": "Control",
+                        "points": ["stays the same", "Stays The Same"],
+                    },
+                    "right": {"label": "Variable", "points": ["changes"]},
+                },
+            }
+        ],
+    )
+
+    assert response.status_code == 400, response.text
+    assert "Question 1" in response.json()["detail"]
+
+
+def test_an_imported_question_carries_no_variants_traps_or_follow_up(
+    client: TestClient,
+):
+    key_points = ["green plants", "sunlight", "carbon dioxide", "water"]
+    response = _import_questions(
+        client,
+        [
+            {
+                "question": "What is photosynthesis?",
+                "answer": ANSWER,
+                "key_points": [*key_points, " "],
+                "required_words": ["carbon dioxide"],
+            }
+        ],
+    )
+
+    assert response.status_code == 200, response.text
+    chapter_id = response.json()["chapter_id"]
+    with SessionLocal() as db:
+        stored = db.scalars(
+            select(Question).where(Question.chapter_id == chapter_id)
+        ).all()
+        language = db.get(Chapter, chapter_id).language
+    question = stored[0]
+    assert question.traps == []
+    assert question.follow_up is None
+    assert question.prompt_hi is None
+    assert question.prompt_hinglish is None
+    assert question.prompt_mr is None
+    assert question.required_words == merge_required_words(
+        ANSWER, key_points, ["carbon dioxide"], language
+    )

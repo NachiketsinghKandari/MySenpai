@@ -22,6 +22,7 @@ from typing import Any
 
 from app.settings import Settings, get_settings
 from app.platform.llm_client import chat_json
+from app.tutor.language.registry import prompt_text
 from app.tutor.text_utils import count_words, normalize
 
 _SYSTEM = """You decide which key points a student's answer already covers.
@@ -110,7 +111,7 @@ async def check_coverage(
     expected = str(getattr(question, "expected_answer", "") or "").strip()
     user = (
         f"Language: {language}\n"
-        f"Question: {getattr(question, 'prompt', '')}\n"
+        f"Question: {prompt_text(question, language)}\n"
         f"Expected answer: {expected or '(not supplied)'}\n"
         f"Key points:\n{_points_block(question, labels)}\n"
         f"Student answer: \"{text[:2000]}\"\n"

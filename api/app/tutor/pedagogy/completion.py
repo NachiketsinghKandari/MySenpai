@@ -58,7 +58,7 @@ def finalize_lesson(db: Session, session: LearningSession) -> LessonCompletion:
         for row in progress_rows
     }
 
-    summary = build_summary(questions, progress_map)
+    summary = build_summary(questions, progress_map, language=session.language)
     covered_count = int(summary["completed_questions"])
     xp_earned = 10 * covered_count
 
