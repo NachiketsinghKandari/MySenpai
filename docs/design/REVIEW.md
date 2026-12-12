@@ -170,3 +170,29 @@ The design is signed off only when all of these are true:
 
 Recommended first pass: **Batch 2, the recite core**. It is the riskiest surface and the one the product is judged on. Batch 1 is the warm-up if you prefer to start at the entry point.
 
+
+## Color and colorblindness audit — 12 December 2026
+
+The palette is mostly safe because status is carried by words, numbers, shapes, and light/dark polarity — not hue alone. Three contrast failures and one spec conflict are real.
+
+| Pair | Ratio | Verdict |
+|---|---:|---|
+| Ink `#1C1B18` on paper | 15.03:1 | AA |
+| Ink-soft `#3E3A33` on paper | 9.87:1 | AA |
+| Muted `#5E5A50` on paper | 6.00:1 | AA |
+| Jade `#2F6B4F` on paper | 5.49:1 | AA |
+| Brick `#B3402E` on paper | 4.97:1 | AA |
+| Action-text `#7A4E00` on paper | 6.28:1 | AA |
+| Ink on gold `#F2B134` | 9.11:1 | AA |
+| Paper on jade | 6.19:1 | AA |
+| Paper on brick | 5.60:1 | AA |
+| **Partial `#C98A00` as text on paper** | **2.57:1** | **FAIL — normal and large text** |
+| **Paper on partial fill** | **2.90:1** | **FAIL — small number** |
+| **Gold underline on paper** | **1.65:1** | **FAIL — non-text 3:1** |
+
+- **Fix 1 — partial text.** Use `action-text #7A4E00` (6.28:1) for the words `One more pass`; keep mustard only as a fill. Applied in the app preview; the Stitch frames and screen pack need the same change.
+- **Fix 2 — partial node number.** Use `ink #1C1B18` on the mustard fill (5.84:1), not paper. Applied in the app preview; the spec already says ink, so any live frame with a paper number is the outlier.
+- **Fix 3 — link underline.** A gold underline at 1.65:1 fails non-text contrast and conflicts with D3 (“marigold is a fill, never text, border, icon, tint, or glow”). Use `action-text` (6.28:1) or ink (15.03:1). Applied in the app preview and the legacy `.text-link`; the Stitch pack’s “marigold underline” line needs to change to match D3.
+- **Watch — jade vs brick.** They are close in luminance (~5.0 vs 5.6 against paper). The report rows keep the words `Complete` / `One more pass`, so they are not colour-only. Do not remove the status word or rely on the rail colour alone.
+- **Safe.** The mic uses shape and label changes; the week strip uses dark/light fills, dashed weekends, and an underline for today; the gold button keeps a 9.11:1 ink label and a dark 3px ledge, so it survives grayscale and red-green simulation.
+- **Legacy drift.** `.studio-turn.is-assistant` still has a gold left border and a gold tint in `styles.css`; the app overhaul replaces those with the D3 roles. The legacy `.text-link` underline is fixed to `--amber-deep` for now.
