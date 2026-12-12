@@ -218,7 +218,7 @@ def test_websocket_typed_recitation(client, auth):
         assert "progress" in seen
         assert "assistant" in seen
         # A full, correct answer gets a verdict, not a misconception
-        # correction or a second hint. The old test only checked that *an*
+        # correction or a second prompt. The old test only checked that *an*
         # assistant event arrived, so a false trap passed it.
         assert "trap" not in seen
         assert seen.index("transcript.final") < seen.index("progress") < seen.index("assistant")
@@ -228,11 +228,34 @@ def test_websocket_typed_recitation(client, auth):
         assert {chunk["state"] for chunk in chunks} == {"correct"}
         assert all(chunk["text"] for chunk in chunks)
         assert events[-1]["text"].strip()
-        # The full answer closes the question and moves to its follow-up. It
-        # must not repeat the original prompt or ask for a full retell.
-        reply = events[-1]["text"].lower()
-        assert "what is photosynthesis" not in reply
-        assert "say the whole answer" not in reply
+        # A complete answer within budget is read back by the tutor as a
+        # show reveal (full answer, no read-back), then the session moves on
+        # once playback is acknowledged.
+        assert "answer.reveal" in seen
+        assert seen.index("answer.reveal") < seen.index("assistant")
+        reveal = next(event for event in events if event["type"] == "answer.reveal")
+        assert reveal["mode"] == "show"
+        assert reveal["reveal_id"]
+        assert events[-1]["text"] == reveal["answer"]
+        assert "say the whole answer" not in events[-1]["text"].lower()
+
+        socket.send_json(
+            {
+                "type": "playback.done",
+                "question_id": reveal["question_id"],
+                "reveal_id": reveal["reveal_id"],
+                "reason": "ended",
+            }
+        )
+        next_question = None
+        for _ in range(12):
+            event = socket.receive_json()
+            if event["type"] == "question" and "photosynthesis" not in event[
+                "question"
+            ]["prompt"].lower():
+                next_question = event
+                break
+        assert next_question is not None, "show reveal ack did not advance"
 
         socket.send_json({"type": "end"})
         summary = socket.receive_json()
@@ -356,7 +379,9 @@ def test_websocket_two_missing_answer_reveals_before_it_speaks(client, auth):
         assert types.index("answer.reveal") < types.index("assistant")
         reveal = next(event for event in revealed if event["type"] == "answer.reveal")
         assert reveal["answer"] == data["expected_answer"]
-        assert reveal["mode"] == "show"
+        # Cap-spent completions always reveal in say (practice) mode.
+        assert reveal["mode"] == "say"
+        assert reveal["reveal_id"]
         spoken = [
             event["text"]
             for event in revealed
@@ -411,6 +436,7 @@ def test_websocket_failed_answer_reveals_and_asks_for_a_readback(client, auth):
         assert reveal["type"] == "answer.reveal"
         assert reveal["answer"] == data["expected_answer"]
         assert reveal["mode"] == "say"
+        assert reveal["reveal_id"]
 
         socket.send_json({"type": "end"})
         while socket.receive_json()["type"] != "summary":
@@ -468,7 +494,11 @@ def test_websocket_correct_chlorophyll_answer_does_not_emit_trap(client, auth):
                 break
         types = [event["type"] for event in events]
         assert "trap" not in types
-        assert "answer.reveal" not in types
+        # A correct answer within budget is shown as a read-aloud reveal;
+        # that is success, not a misconception correction.
+        assert "answer.reveal" in types
+        reveal = next(event for event in events if event["type"] == "answer.reveal")
+        assert reveal["mode"] == "show"
         assert "assistant" in types
         assert "say the whole answer" not in events[-1]["text"].lower()
         assert events[-1]["type"] == "assistant"

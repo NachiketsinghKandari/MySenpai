@@ -39,7 +39,6 @@ def _temp_chapter(teacher_id: str, *, visibility: str = "class") -> Chapter:
                 number=1,
                 kind="recall",
                 prompt="What is a control?",
-                hint="The part that does not change.",
                 expected_answer="The part that does not change.",
                 recall_chunks=[
                     {

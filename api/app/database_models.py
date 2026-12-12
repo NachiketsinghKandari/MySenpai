@@ -137,13 +137,12 @@ class Question(Base):
     prompt_hi: Mapped[str | None] = mapped_column(Text, nullable=True)
     prompt_hinglish: Mapped[str | None] = mapped_column(Text, nullable=True)
     prompt_mr: Mapped[str | None] = mapped_column(Text, nullable=True)
-    hint: Mapped[str] = mapped_column(Text)
-    hint_hi: Mapped[str | None] = mapped_column(Text, nullable=True)
-    hint_hinglish: Mapped[str | None] = mapped_column(Text, nullable=True)
-    hint_mr: Mapped[str | None] = mapped_column(Text, nullable=True)
     expected_answer: Mapped[str] = mapped_column(Text)
     recall_chunks: Mapped[list] = mapped_column(JSON, default=list)
     key_points: Mapped[list] = mapped_column(JSON, default=list)
+    # Required-word bag for slot correction; None means derive from the answer
+    # and key_points at runtime. Recall questions only (comparisons stay None).
+    required_words: Mapped[list | None] = mapped_column(JSON, nullable=True, default=None)
     traps: Mapped[list] = mapped_column(JSON, default=list)
     follow_up: Mapped[str | None] = mapped_column(Text, nullable=True)
     # Who owns this row, and which authored revision it holds. The content sync

@@ -15,8 +15,6 @@ COPY = {
     "stop": "ठीक आहे. इथे थांबूया.",
     "try_again": "चला, पुन्हा प्रयत्न करूया.",
     "next_question": "पुढचा प्रश्न.",
-    "followup_done": "ठीक आहे, पुढच्या प्रश्नाकडे जाऊया.",
-    "followup_intro": "अजून एक प्रश्न: {follow_up}",
 }
 
 PROFILE = LanguageProfile(
@@ -32,9 +30,42 @@ PROFILE = LanguageProfile(
     readback_provider="sarvam",
     readback_voice="flux-pooja-mr",
     prompt_field="prompt_mr",
-    hint_field="hint_mr",
     terminal="।",
     conjunction="आणि",
+    dangling_glue=frozenset(
+        {
+            "असेल",
+            "असतील",
+            "आणि",
+            "आहे",
+            "आहेत",
+            "आपला",
+            "आपली",
+            "आपले",
+            "चा",
+            "ची",
+            "चे",
+            "जे",
+            "जी",
+            "जो",
+            "त्या",
+            "ती",
+            "ते",
+            "तो",
+            "कारण",
+            "मध्ये",
+            "पासून",
+            "पण",
+            "ने",
+            "ला",
+            "वर",
+            "स्वतःचे",
+            "हा",
+            "होता",
+            "होती",
+            "होते",
+        }
+    ),
     copy=COPY,
 )
 

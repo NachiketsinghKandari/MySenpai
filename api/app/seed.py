@@ -22,13 +22,14 @@ from .database_models import (
     User,
 )
 from .auth_security import hash_password
+from .tutor.pedagogy.slot_correction import derive_required_words
 
 DEMO_PASSWORD = "mysenpai123"
 
-# Bump this when the authored prompt, hint, answer, points or cues change. The
+# Bump this when the authored prompt, answer, points or cues change. The
 # content sync updates seed-owned rows below this revision; teacher edits and
 # uploaded chapters are never touched.
-QUESTION_CONTENT_VERSION = 4
+QUESTION_CONTENT_VERSION = 6
 
 
 def _chunks(*items: tuple) -> list[dict]:
@@ -61,9 +62,6 @@ QUESTIONS: list[dict] = [
         "prompt": "What is photosynthesis?",
         "prompt_hi": "प्रकाश संश्लेषण क्या है?",
         "prompt_hinglish": "Photosynthesis kya hota hai?",
-        "hint": "Think of a leaf as a kitchen. What goes in, and what comes out?",
-        "hint_hi": "पत्ती को एक रसोई की तरह सोचो। अंदर क्या जाता है और बाहर क्या निकलता है?",
-        "hint_hinglish": "Patte ko ek rasoi ki tarah socho. Andar kya jaata hai aur bahar kya nikalta hai?",
         "expected_answer": (
             "Photosynthesis is the process in which green plants use sunlight, carbon dioxide "
             "and water to make their own food, which is glucose, and release oxygen."
@@ -133,9 +131,6 @@ QUESTIONS: list[dict] = [
         "prompt": "What is chlorophyll and why is it important?",
         "prompt_hi": "क्लोरोफिल क्या है और यह क्यों ज़रूरी है?",
         "prompt_hinglish": "Chlorophyll kya hai aur kyun zaroori hai?",
-        "hint": "It is the green colour inside the leaf. What does that green colour catch?",
-        "hint_hi": "यह पत्ती के अंदर की हरी रंगत है। वह हरी रंगत क्या पकड़ती है?",
-        "hint_hinglish": "Ye patte ke andar ki hari rangat hai. Wo hari rangat kya pakadti hai?",
         "expected_answer": (
             "Chlorophyll is the green pigment found in chloroplasts. It traps sunlight so the "
             "plant can make food."
@@ -186,9 +181,6 @@ QUESTIONS: list[dict] = [
         "prompt": "What are stomata and why are they important?",
         "prompt_hi": "रंध्र (स्टोमेटा) क्या हैं और ये क्यों ज़रूरी हैं?",
         "prompt_hinglish": "Stomata kya hote hain aur kyun zaroori hain?",
-        "hint": "Think of tiny mouths on the surface of a leaf. What passes through them?",
-        "hint_hi": "पत्ती की सतह पर छोटे-छोटे मुँह सोचो। उनसे क्या आता-जाता है?",
-        "hint_hinglish": "Patte ki surface par chhote-chhote mooh socho. Unse kya aata-jaata hai?",
         "expected_answer": (
             "Stomata are tiny pores on leaves. They allow gas exchange: carbon dioxide goes in, "
             "oxygen goes out, and water vapour is released."
@@ -246,9 +238,6 @@ QUESTIONS: list[dict] = [
         "prompt": "Why are leaves called the food factory of a plant?",
         "prompt_hi": "पत्तियों को पौधे की रसोई क्यों कहा जाता है?",
         "prompt_hinglish": "Patton ko plant ki rasoi kyun kehte hain?",
-        "hint": "Where is the food made, and where does it go after that?",
-        "hint_hi": "भोजन कहाँ बनता है और उसके बाद कहाँ जाता है?",
-        "hint_hinglish": "Khaana kahan banta hai aur uske baad kahan jaata hai?",
         "expected_answer": (
             "Leaves make food using sunlight, carbon dioxide and water. The food is sent to stems, "
             "roots and other parts, and some is stored."
@@ -298,9 +287,6 @@ QUESTIONS: list[dict] = [
         "prompt": "How do insectivorous plants get nutrients? Give an example.",
         "prompt_hi": "कीटभक्षी पौधे पोषण कैसे प्राप्त करते हैं? एक उदाहरण दीजिए।",
         "prompt_hinglish": "Insectivorous plants nutrients kaise lete hain? Ek example do.",
-        "hint": "These plants still make food. The insects give them something else. What?",
-        "hint_hi": "ये पौधे भोजन बनाते हैं। कीड़े उन्हें कुछ और देते हैं। क्या?",
-        "hint_hinglish": "Ye paudhe khaana banate hain. Keede unhe kuch aur dete hain. Kya?",
         "expected_answer": (
             "Insectivorous plants trap insects, digest them and absorb nitrogen. They still make "
             "their own food by photosynthesis. Examples are the pitcher plant and Venus flytrap."
@@ -357,9 +343,6 @@ QUESTIONS: list[dict] = [
         "prompt": "What is symbiosis? Give an example.",
         "prompt_hi": "सहजीवन (सिम्बायोसिस) क्या है? एक उदाहरण दीजिए।",
         "prompt_hinglish": "Symbiosis kya hai? Ek example do.",
-        "hint": "Two living things live together. Is only one helped, or both?",
-        "hint_hi": "दो जीव साथ रहते हैं। क्या सिर्फ एक को फायदा होता है या दोनों को?",
-        "hint_hinglish": "Do jeev saath rehte hain. Kya sirf ek ko fayda hota hai ya dono ko?",
         "expected_answer": (
             "Symbiosis is when two organisms live together and both benefit. Examples are lichen "
             "(algae and fungus) and Rhizobium bacteria in legume roots."
@@ -417,9 +400,6 @@ HINDI_QUESTIONS: list[dict] = [
         "prompt": "Who are the two main characters in the story “Eidgah”?",
         "prompt_hi": "ईदगाह कहानी के दो मुख्य पात्र कौन हैं?",
         "prompt_hinglish": "Eidgah kahani ke do mukhya patra kaun hain?",
-        "hint": "One is a small boy; the other is the grandmother who raises him.",
-        "hint_hi": "एक छोटा लड़का है; दूसरी वह दादी है जो उसे पालती है।",
-        "hint_hinglish": "Ek chhota ladka hai; doosri woh dadi hai jo use paalti hai.",
         "expected_answer": "हामिद और उसकी दादी अमीना इस कहानी के मुख्य पात्र हैं।",
         "recall_chunks": _chunks(
             (
@@ -446,9 +426,6 @@ HINDI_QUESTIONS: list[dict] = [
         "prompt": "What did Hamid buy at the fair, and why?",
         "prompt_hi": "हामिद ने मेले से क्या खरीदा और क्यों?",
         "prompt_hinglish": "Hamid ne mele se kya kharida aur kyun?",
-        "hint": "It was not a toy. It was something his grandmother needed in the kitchen.",
-        "hint_hi": "वह कोई खिलौना नहीं था। वह चीज़ दादी को रसोई में काम आती थी।",
-        "hint_hinglish": "Woh koi khilona nahi tha. Woh cheez dadi ko rasoi mein kaam aati thi.",
         "expected_answer": (
             "हामिद ने मेले से चिमटा खरीदा क्योंकि दादी अमीना के हाथ रोटी बनाते समय जल जाते थे।"
         ),
@@ -485,9 +462,6 @@ HINDI_QUESTIONS: list[dict] = [
         "prompt": "What do Hamid's friends buy at the fair?",
         "prompt_hi": "हामिद के साथी मेले में क्या खरीदते हैं?",
         "prompt_hinglish": "Hamid ke saathi mele mein kya kharidte hain?",
-        "hint": "The other children spend their money on toys and sweets, not on need.",
-        "hint_hi": "बाकी बच्चे अपने पैसे खेल-खिलौनों और मिठाई पर खर्च करते हैं।",
-        "hint_hinglish": "Baaki bachche apne paise khilono aur mithai par kharch karte hain.",
         "expected_answer": "हामिद के साथी मेले से खिलौने और मिठाई खरीदते हैं।",
         "recall_chunks": _chunks(
             (
@@ -514,9 +488,6 @@ HINDI_QUESTIONS: list[dict] = [
         "prompt": "What does the story teach us?",
         "prompt_hi": "कहानी से हमें क्या सीख मिलती है?",
         "prompt_hinglish": "Kahani se humein kya seekh milti hai?",
-        "hint": "Hamid thinks of his grandmother before himself.",
-        "hint_hi": "हामिद अपने बारे में सोचने से पहले दादी के बारे में सोचता है।",
-        "hint_hinglish": "Hamid apne baare mein sochne se pehle dadi ke baare mein sochta hai.",
         "expected_answer": (
             "कहानी सिखाती है कि हमें बड़ों का ख्याल रखना चाहिए और अपनों के लिए त्याग करना चाहिए।"
         ),
@@ -556,9 +527,6 @@ MARATHI_QUESTIONS: list[dict] = [
         "prompt": "What was the dog's name in the story?",
         "prompt_hi": "कहानी में कुत्ते का नाम क्या था?",
         "prompt_mr": "गोष्टीतील कुत्र्याचे नाव काय होते?",
-        "hint": "It is a short, common name for a dog.",
-        "hint_hi": "यह कुत्ते का छोटा और आम नाम है।",
-        "hint_mr": "हे कुत्र्याचे छोटे आणि सोपे नाव आहे.",
         "expected_answer": "गोष्टीतील कुत्र्याचे नाव भुलू होते.",
         "recall_chunks": _chunks(
             (
@@ -579,9 +547,6 @@ MARATHI_QUESTIONS: list[dict] = [
         "prompt": "What was Bhulu afraid of?",
         "prompt_hi": "भुलू को किस बात का डर था?",
         "prompt_mr": "भुलूला कशाची भीती वाटत होती?",
-        "hint": "Two things: a loud sound and bad weather.",
-        "hint_hi": "दो चीज़ें: तेज़ आवाज़ और खराब मौसम।",
-        "hint_mr": "दोन गोष्टी: मोठा आवाज आणि वाईट हवामान.",
         "expected_answer": "भुलूला मोठ्या आवाजाची आणि वादळाची भीती वाटत होती.",
         "recall_chunks": _chunks(
             (
@@ -608,9 +573,6 @@ MARATHI_QUESTIONS: list[dict] = [
         "prompt": "What did Bhulu do on the rainy night?",
         "prompt_hi": "बारिश की रात भुलू ने क्या किया?",
         "prompt_mr": "पावसाळी रात्री भुलूने काय केले?",
-        "hint": "He stopped hiding and went towards the stream.",
-        "hint_hi": "उसने छिपना छोड़ा और नाले की ओर दौड़ा।",
-        "hint_mr": "त्याने लपणे सोडले आणि ओढ्याकडे धावले.",
         "expected_answer": (
             "पावसाळी रात्री भुलू ओढ्याकडे धावला आणि पाण्यात अडकलेल्या मुलांना सुरक्षित बाहेर काढले."
         ),
@@ -645,9 +607,6 @@ MARATHI_QUESTIONS: list[dict] = [
         "prompt": "What does the story teach us?",
         "prompt_hi": "कहानी से हमें क्या सीख मिलती है?",
         "prompt_mr": "गोष्टीतून काय शिकायला मिळते?",
-        "hint": "Being afraid is not the same as being useless.",
-        "hint_hi": "डरना और बेकार होना एक बात नहीं है।",
-        "hint_mr": "भिणे आणि निरुपयोगी असणे वेगळे आहे.",
         "expected_answer": (
             "भीती असली तरी योग्य वेळी धाडस दाखवावे आणि दुसऱ्यांना मदत करावी."
         ),
@@ -673,10 +632,10 @@ MARATHI_QUESTIONS: list[dict] = [
 
 
 def _canonicalize_indic_questions(questions: list[dict], language: str) -> None:
-    """Make the canonical prompt/hint fields the chapter-language text.
+    """Make the canonical prompt field the chapter-language text.
 
-    The API and the voice loop read ``prompt``/``hint``. For a Hindi or Marathi
-    chapter those must be Devanagari, not the English authoring copy. The
+    The API and the voice loop read ``prompt``. For a Hindi or Marathi
+    chapter it must be Devanagari, not the English authoring copy. The
     language-specific duplicates stay populated for clients that ask for them
     explicitly.
     """
@@ -684,9 +643,6 @@ def _canonicalize_indic_questions(questions: list[dict], language: str) -> None:
         prompt = question.get(f"prompt_{language}")
         if prompt:
             question["prompt"] = prompt
-        hint = question.get(f"hint_{language}")
-        if hint:
-            question["hint"] = hint
 
 
 _canonicalize_indic_questions(HINDI_QUESTIONS, "hi")
@@ -702,13 +658,10 @@ def _apply_question_fields(question: Question, data: dict, chapter_id: str) -> N
     question.prompt_hi = data.get("prompt_hi")
     question.prompt_hinglish = data.get("prompt_hinglish")
     question.prompt_mr = data.get("prompt_mr")
-    question.hint = data["hint"]
-    question.hint_hi = data.get("hint_hi")
-    question.hint_hinglish = data.get("hint_hinglish")
-    question.hint_mr = data.get("hint_mr")
     question.expected_answer = data["expected_answer"]
     question.recall_chunks = data["recall_chunks"]
     question.key_points = data["key_points"]
+    question.required_words = derive_required_words(data["expected_answer"], data["key_points"])
     question.traps = data["traps"]
     question.follow_up = data.get("follow_up")
     question.origin = "seed"
@@ -1048,11 +1001,7 @@ def sync_authored_questions() -> int:
             for data in questions:
                 question = db.get(Question, data["id"])
                 if question is None:
-                    question = Question(
-                        id=data["id"],
-                        chapter_id=chapter_id,
-                        origin="seed",
-                    )
+                    question = Question(id=data["id"], chapter_id=chapter_id, origin="seed")
                     db.add(question)
                 elif not _is_seed_owned(question):
                     continue

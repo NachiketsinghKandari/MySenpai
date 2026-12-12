@@ -212,6 +212,21 @@ class Settings(BaseSettings):
     # as it decides the child is stalled; a second wait made the tutor feel
     # unresponsive. A child who resumes still cancels the nudge.
     pause_nudge_delay_s: float = 0.0
+    # Continuation window sizes, in counted content tokens: how many tokens
+    # of overlap to echo, how many new content tokens to speak by default,
+    # and the most new content tokens a window may reach when extending past
+    # dangling glue. Env-overridable as CONTINUATION_OVERLAP_TOKENS,
+    # CONTINUATION_NEW_TOKENS and CONTINUATION_MAX_NEW_TOKENS.
+    continuation_overlap_tokens: int = 2
+    continuation_new_tokens: int = 2
+    continuation_max_new_tokens: int = 4
+
+    # Slot correction: one required word dropped inside an otherwise exact
+    # recitation is corrected in place during the pause, before grading.
+    slot_correction_enabled: bool = True
+    slot_correction_shadow: bool = False
+    slot_correction_delay_s: float = 0.35
+    slot_correction_max_budget_used: int = 1
 
     # Optional semantic coverage used by experiments. The recitation grader
     # does not credit a point through the model: the chunk must be exact or an

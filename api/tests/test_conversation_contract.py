@@ -13,9 +13,10 @@ import pytest
 
 from app.database_models import QuestionProgress
 from app.seed import HINDI_QUESTIONS, MARATHI_QUESTIONS, QUESTIONS
+from app.tutor.engine.tutor_processor import TutorProcessor
 from app.tutor.pedagogy.comparison import ComparisonCorrection
 from app.tutor.pedagogy.grading import evaluate_answer, find_trap
-from app.tutor.engine.tutor_processor import TutorProcessor
+from app.tutor.session.session_writer import SessionWriter
 
 EN = [(data, "en") for data in QUESTIONS]
 HI = [(data, "hi") for data in HINDI_QUESTIONS]
@@ -30,10 +31,6 @@ def _question(data: dict) -> SimpleNamespace:
         prompt_hi=data.get("prompt_hi"),
         prompt_hinglish=data.get("prompt_hinglish"),
         prompt_mr=data.get("prompt_mr"),
-        hint=data["hint"],
-        hint_hi=data.get("hint_hi"),
-        hint_hinglish=data.get("hint_hinglish"),
-        hint_mr=data.get("hint_mr"),
         follow_up=data.get("follow_up"),
         expected_answer=data["expected_answer"],
         recall_chunks=data["recall_chunks"],
@@ -66,7 +63,12 @@ def test_the_model_answer_never_trips_a_misconception(item):
 
     assert result.trap is None, (data["id"], result.trap)
     assert result.missing == [], (data["id"], result.missing)
-    assert result.stage in {"followup", "complete"}, (data["id"], result.stage)
+    # A completed collect flow within budget succeeds outright: the tutor
+    # shows the answer once and advances, with no re-ask.
+    assert result.stage == "complete", (data["id"], result.stage)
+    assert result.complete is True, (data["id"], result.complete)
+    assert result.completion is not None, data["id"]
+    assert result.completion.reason == "complete", (data["id"], result.completion.reason)
 
 
 @pytest.mark.parametrize("item", ALL, ids=_id)
@@ -144,8 +146,10 @@ def _handler_tutor(data: dict, language: str = "en") -> TutorProcessor:
     tutor._said_lines = set()
     tutor._last_coach_line = ""
     tutor._pause_nudge_at = 0.0
-    tutor._nudge_key = None
-    tutor._nudge_at = 0.0
+    tutor._child_speech_epoch = 0
+    tutor._buffer_fingerprint = None
+    tutor._pending_reveal = None
+    tutor._completed_reveal_ids = set()
     tutor._last_student_text = ""
     tutor._vad_speaking = False
     tutor._speech_epoch = 0
@@ -170,7 +174,8 @@ def _handler_tutor(data: dict, language: str = "en") -> TutorProcessor:
         TutorProcessor._apply_student_turn, tutor
     )
     tutor._start_readback = noop  # type: ignore[method-assign]
-    tutor._close_and_advance = noop  # type: ignore[method-assign]
+    # _close_and_advance runs inside _run_db(lambda: ...) so it stays sync.
+    tutor._close_and_advance = lambda *args, **kwargs: None  # type: ignore[method-assign]
     tutor._advance = noop  # type: ignore[method-assign]
     return tutor
 
@@ -188,10 +193,15 @@ def test_the_live_handler_does_not_emit_a_trap_for_the_model_answer():
 
     types = [message["type"] for message in tutor.sent]
     assert "trap" not in types, types
-    assert "answer.reveal" not in types, types
-    assert tutor.spoken, "the completion line must be spoken"
+    # Clean complete within budget: one show reveal (tutor reads the answer
+    # with underline, advance on ack) and no re-asked prompt.
+    reveal = next(m for m in tutor.sent if m["type"] == "answer.reveal")
+    assert reveal["mode"] == "show"
+    assert reveal["answer"] == data["expected_answer"]
+    assert reveal["question_id"] == "q-chlorophyll"
+    assert reveal["reveal_id"]
+    assert tutor.spoken == [data["expected_answer"]]
     assert "not food" not in tutor.spoken[0].lower()
-    assert "say the whole answer" not in tutor.spoken[0].lower()
 
 
 PRIMARY_POINT = "primary industry obtains a product directly from nature"
@@ -203,10 +213,6 @@ def _comparison_question() -> SimpleNamespace:
         id="q-compare-pause",
         kind="compare",
         prompt="Distinguish between primary and secondary industry.",
-        hint="",
-        hint_hi=None,
-        hint_hinglish=None,
-        hint_mr=None,
         follow_up=None,
         expected_answer=(
             "Primary industry obtains a product directly from nature. "
@@ -257,8 +263,8 @@ def _comparison_tutor() -> TutorProcessor:
     tutor._last_coach_at = 0.0
     tutor._last_coach_line = ""
     tutor._said_lines = set()
-    tutor._nudge_key = None
-    tutor._nudge_at = 0.0
+    tutor._child_speech_epoch = 0
+    tutor._buffer_fingerprint = None
     tutor._pending_stt = ""
     tutor._last_interim = (
         "Secondary industry gets its materials straight from nature every day."
@@ -359,7 +365,7 @@ def test_a_pause_correction_stays_silent_while_a_grade_is_in_flight(monkeypatch)
     async def run() -> None:
         # handle_student_text() holds this lock for the whole grade. The pause
         # coach woke after the Deepgram final was already confirmed, so it must
-        # see the grade rather than speak a hint the verdict will contradict.
+        # see the grade rather than speak a correction the verdict will contradict.
         async with tutor.lock:
             await TutorProcessor._run_pause_nudge_body(tutor, "every day.")
 
@@ -367,4 +373,69 @@ def test_a_pause_correction_stays_silent_while_a_grade_is_in_flight(monkeypatch)
 
     assert tutor.spoken == []
     assert tutor._pending_obs == []
+
+
+def test_reconnect_assist_count_includes_coach_pause_and_legacy_hint():
+    """Legacy hint rows still count on reload; landed rows never reset it."""
+    writer = object.__new__(SessionWriter)
+    writer.session = SimpleNamespace(id="ses-test")
+    rows = [
+        SimpleNamespace(question_id="q1", kind="coach"),
+        SimpleNamespace(question_id="q1", kind="landed"),
+        SimpleNamespace(question_id="q1", kind="pause"),
+        SimpleNamespace(question_id="q1", kind="hint"),
+        SimpleNamespace(question_id="q2", kind="landed"),
+        SimpleNamespace(question_id="q2", kind="coach"),
+        SimpleNamespace(question_id=None, kind="coach"),
+    ]
+
+    class _Result:
+        def all(self):
+            return rows
+
+    class _DB:
+        def scalars(self, _stmt):
+            return _Result()
+
+    writer.db = _DB()
+    assert writer._load_coach_steps() == {"q1": 3, "q2": 1}
+
+
+def test_complete_stage_round_trips_through_progress(monkeypatch):
+    """A collect completion persists stage='complete' for reconnect resume."""
+    data = next(q for q in QUESTIONS if q["id"] == "q-photosynthesis")
+    question = _question(data)
+    labels = [str(chunk["label"]) for chunk in question.recall_chunks]
+    tutor = _handler_tutor(data)
+    progress = tutor.progress[question.id]
+    confirm_result = SimpleNamespace(
+        stage="complete",
+        landed=labels[:2],
+        missing=labels[2:],
+        chunk_states={label: "correct" for label in labels[:2]},
+        trap=None,
+        assistant_text=question.prompt,
+        meta={
+            "attempts": 1,
+            "coach_step": 99,
+            "chunk_states": {label: "correct" for label in labels[:2]},
+            "correction_tries": {},
+        },
+    )
+
+    def fake_evaluate(*args, **kwargs):
+        return confirm_result
+
+    monkeypatch.setattr(
+        "app.tutor.session.session_writer.evaluate_answer", fake_evaluate
+    )
+
+    TutorProcessor._apply_student_turn(
+        tutor, question, progress, "some answer", "typed"
+    )
+
+    assert progress.stage == "complete"
+    assert progress.landed_labels == labels[:2]
+    # Grading's rung number never overwrites the emitted-assist count.
+    assert tutor._coach_steps == {question.id: 0}
 

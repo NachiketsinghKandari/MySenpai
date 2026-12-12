@@ -625,3 +625,75 @@ def test_title_falls_back_to_the_caller_value():
 
     assert result.title == "My chapter"
     assert result.questions == []
+
+
+def test_question_rows_populate_required_words_for_recall_and_sanitize_llm_phrases():
+    data = {
+        "questions": [
+            {
+                "question": "What is photosynthesis?",
+                "answer": ANSWER,
+                "source_question": "What is photosynthesis?",
+                "source_answer": ANSWER,
+                "key_points": ["green plants", "sunlight", "carbon dioxide", "water"],
+                "required_words": ["carbon dioxide", "quantum flux", "the process", "sunlight"],
+            }
+        ]
+    }
+
+    result = parse_extraction(data, source=SOURCE)
+    rows = question_rows(result)
+
+    assert result.questions[0].required_words == [
+        "carbon dioxide",
+        "quantum flux",
+        "the process",
+        "sunlight",
+    ]
+    assert rows[0]["kind"] == "recall"
+    assert all("hint" not in row for row in rows)
+    bag = rows[0]["required_words"]
+    assert "carbon dioxide" in bag
+    assert "sunlight" in bag
+    assert "green plants" in bag
+    assert "quantum flux" not in bag
+    assert "the process" not in bag
+
+
+def test_question_rows_leave_required_words_none_for_comparisons():
+    data = {
+        "questions": [
+            _comparison_row(
+                "Formation",
+                "Formed by at least 10 persons",
+                "Formed by at least 2 persons",
+            )
+        ]
+    }
+
+    rows = question_rows(parse_extraction(data, source=TABLE_SOURCE))
+
+    assert rows[0]["kind"] == "compare"
+    assert all("hint" not in row for row in rows)
+    assert rows[0]["required_words"] is None
+
+
+def test_a_non_list_required_words_is_ignored_not_fatal():
+    data = {
+        "questions": [
+            {
+                "question": "What is photosynthesis?",
+                "answer": ANSWER,
+                "source_question": "What is photosynthesis?",
+                "source_answer": ANSWER,
+                "key_points": ["sunlight", "carbon dioxide"],
+                "required_words": "carbon dioxide",
+            }
+        ]
+    }
+
+    result = parse_extraction(data, source=SOURCE)
+    rows = question_rows(result)
+
+    assert result.questions[0].required_words == []
+    assert "carbon dioxide" in rows[0]["required_words"]

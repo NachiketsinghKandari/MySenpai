@@ -270,7 +270,7 @@ export function SessionReportPage({ sessionId }: { sessionId: string }) {
               })}
             </div>
           ) : (
-            <p className="muted">Say each answer once without hints. That is how the points become yours.</p>
+            <p className="muted">Say each answer once on your own. That is how the points become yours.</p>
           )}
         </section>
       </div>

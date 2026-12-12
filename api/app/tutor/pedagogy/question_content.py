@@ -14,11 +14,11 @@ from __future__ import annotations
 
 from typing import Any
 
-from ..language.registry import hint_text, prompt_text
+from ..language.registry import prompt_text
 from app.tutor.text_utils import normalize
 
-# `prompt_text` and `hint_text` live with the language profile; re-exported
-# here because question content is the tutor's one typed view of a question.
+# `prompt_text` lives with the language profile; re-exported here because
+# question content is the tutor's one typed view of a question.
 
 
 def chunk_index(question: Any) -> dict[str, dict]:
@@ -123,7 +123,6 @@ __all__ = [
     "chunk_labels",
     "display_point",
     "display_points",
-    "hint_text",
     "model_answer",
     "prompt_text",
     "spoken_of",

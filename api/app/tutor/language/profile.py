@@ -2,7 +2,7 @@
 
 A `LanguageProfile` is the whole answer to "what does this language sound and
 look like": the Sarvam voice and pace, the two speech-recognition codes, the
-alignment hint, the read-back fallback, the authored prompt/hint fields, the
+alignment hint, the read-back fallback, the authored prompt field, the
 sentence mark and the copy. The tutor state machine is one implementation; a
 new language is a new data module plus a registry entry.
 """
@@ -34,12 +34,14 @@ class LanguageProfile:
     # One-shot read-back fallback when Sarvam is not configured.
     readback_provider: str
     readback_voice: str
-    # Authored question fields and the sentence mark.
+    # Authored question field and the sentence mark.
     prompt_field: str
-    hint_field: str
     terminal: str
     # The conjunction for a spoken list ("a and b").
     conjunction: str = "and"
+    # Words a continuation window must not end on: articles, postpositions,
+    # auxiliaries and possessives that only make sense with a following word.
+    dangling_glue: frozenset[str] = field(default_factory=frozenset)
     copy: dict[str, str] = field(default_factory=dict)
 
 
@@ -48,8 +50,7 @@ def authored_field(question: Any, field: str, language: str | None = None) -> st
     value = getattr(question, field, None)
     if value:
         return str(value)
-    fallback = "prompt" if field.startswith("prompt") else "hint"
-    return str(getattr(question, fallback, "") or "")
+    return str(getattr(question, "prompt", "") or "")
 
 
 __all__ = ["LanguageProfile", "authored_field"]

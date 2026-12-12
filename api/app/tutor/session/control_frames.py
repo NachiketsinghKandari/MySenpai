@@ -16,16 +16,6 @@ class TutorReadyFrame(Frame):
 
 
 @dataclass
-class TutorSilenceFrame(Frame):
-    """The child has been silent or asked for help."""
-
-
-@dataclass
-class TutorHintFrame(Frame):
-    """The child asked for a spoken nudge."""
-
-
-@dataclass
 class TutorReadbackFrame(Frame):
     """The child finished reading the model answer back."""
 
@@ -35,3 +25,12 @@ class TutorReadbackFrame(Frame):
 @dataclass
 class TutorRepeatFrame(Frame):
     """The child asked Tara to read the current question again."""
+
+
+@dataclass
+class TutorPlaybackDoneFrame(Frame):
+    """The browser finished playing one correlated reveal clip."""
+
+    question_id: str = ""
+    reveal_id: str = ""
+    reason: str = "ended"

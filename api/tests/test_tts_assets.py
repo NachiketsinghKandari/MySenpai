@@ -150,7 +150,6 @@ async def test_a_known_text_in_another_language_is_a_different_asset(monkeypatch
 def test_spoken_lines_match_the_tutor_segments():
     question = Question(
         prompt="You have nitrogen. What about the other two?",
-        hint="Think of a leaf as a kitchen.",
         expected_answer="Plants need nitrogen, phosphorus and potassium.",
         recall_chunks=[{"label": "uses sunlight"}, {"label": "makes food"}],
         key_points=[],
@@ -162,14 +161,14 @@ def test_spoken_lines_match_the_tutor_segments():
         "You have nitrogen.",
         "What about the other two?",
     ]
-    assert "Think of a leaf as a kitchen." in lines
+    assert "Think of a leaf as a kitchen." not in lines
     assert "uses sunlight" in lines
     assert "makes food" in lines
     # The coaching ladder is compiled too, not built at runtime.
     assert "uses sunlight" in lines
     assert "makes food" in lines
     assert "That's right — you explained it fully." in lines
-    # A hint that repeats the prompt is not compiled twice.
+    # No line is compiled twice.
     assert len(lines) == len(set(lines))
 
 
@@ -177,7 +176,6 @@ def test_spoken_lines_include_the_finished_correction_form():
     """`recast_chunk_message` finishes the point; compile that exact string."""
     question = Question(
         prompt="What does chlorophyll do?",
-        hint="",
         expected_answer="It helps make food.",
         recall_chunks=[{"label": "helps make food", "spoken": "food"}],
         key_points=[],
@@ -189,10 +187,9 @@ def test_spoken_lines_include_the_finished_correction_form():
     assert "Food." in lines
 
 
-def test_a_correction_is_only_the_point_words():
+def test_an_off_track_correction_is_the_prompt_not_the_answer():
     question = Question(
         prompt="What is photosynthesis?",
-        hint="Think of a kitchen.",
         expected_answer="Plants use sunlight and water to make food.",
         recall_chunks=[
             {"label": "uses sunlight", "cue": "What do plants catch from the sun?"},
@@ -204,14 +201,15 @@ def test_a_correction_is_only_the_point_words():
     )
     compiled = set(spoken_lines(question, "en"))
 
-    # Mid-answer, the tutor names the point, never the whole sentence.
+    # Off-track after a landed point, the tutor gives the prompt,
+    # never a bare point label and never the whole answer.
     line = remaining_message(
         question,
         landed=["uses sunlight"],
         missing=["makes food"],
         language="en",
     )
-    assert line == "makes food"
+    assert line == "What is photosynthesis?"
     assert line != question.expected_answer
     assert "What about" not in line
     assert "You have" not in line
@@ -229,11 +227,10 @@ def test_a_correction_is_only_the_point_words():
     assert opening in compiled
 
 
-def test_the_ladder_and_the_short_answer_line_are_words_only():
+def test_three_prompt_assists_then_the_spent_budget_models_the_answer():
     question = Question(
         prompt="What is photosynthesis?",
-        hint="Think of a kitchen.",
-        expected_answer="Plants use sunlight and water to make food.",
+        expected_answer="Plants use sunlight and water to make food and release oxygen into the air.",
         recall_chunks=[
             {"label": "uses sunlight"},
             {"label": "makes food"},
@@ -242,12 +239,10 @@ def test_the_ladder_and_the_short_answer_line_are_words_only():
         traps=[],
     )
     compiled = set(spoken_lines(question, "en"))
-    answer = "Plants use sunlight and water to make food."
-    assert decide(
-        question, landed=[], missing=["makes food"], stage="collect", step=0
-    ).text == "makes food"
-    # Each rung names the point; only the spent ladder models the sentence.
-    for step in (0, 1):
+    answer = "Plants use sunlight and water to make food and release oxygen into the air."
+    # Off-track stalls spend one assistance each on the prompt; the
+    # full answer is modelled only once the shared budget is spent.
+    for step in (0, 1, 2):
         decision = decide(
             question,
             landed=[],
@@ -256,21 +251,35 @@ def test_the_ladder_and_the_short_answer_line_are_words_only():
             step=step,
             language="en",
         )
-        assert decision.text == "makes food"
+        assert decision.text == "What is photosynthesis?"
         assert decision.advance is False
-        assert "?" not in decision.text
         assert decision.text in compiled
     answer_decision = decide(
         question,
         landed=[],
         missing=["makes food"],
         stage="collect",
-        step=2,
+        step=3,
         language="en",
     )
     assert answer_decision.text == answer
     assert answer_decision.advance is True
     assert answer_decision.text in compiled
+    # On-track, the same decide() continues the child's own words with a
+    # small overlap window instead of the prompt or a bare point label. The
+    # window is sliced from the cached answer clip, so it is not a compiled
+    # standalone line.
+    continued = decide(
+        question,
+        landed=[],
+        missing=["makes food"],
+        stage="collect",
+        step=0,
+        language="en",
+        heard="Plants use sunlight",
+    )
+    assert continued.text == "use sunlight and water to make food"
+    assert continued.advance is False
     help_decision = decide(
         question,
         landed=[],
@@ -541,7 +550,6 @@ async def test_dry_run_reports_a_broken_row_as_missing(monkeypatch):
                     chapter_id=chapter_id,
                     number=1,
                     prompt="ignored by the spoke-lines fake",
-                    hint="",
                     expected_answer="",
                 )
             )

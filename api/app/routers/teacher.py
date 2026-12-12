@@ -526,11 +526,7 @@ def update_chapter_question(
     if len(prompt) < 3 or len(answer) < 3:
         raise HTTPException(status_code=400, detail="Write the question and its answer.")
 
-    comparison = (
-        parse_comparison(payload.comparison.model_dump())
-        if payload.comparison is not None
-        else None
-    )
+    comparison = parse_comparison(payload.comparison.model_dump()) if payload.comparison is not None else None
     if payload.comparison is not None and (
         comparison is None
         or not comparison.left.label.strip()
@@ -553,10 +549,10 @@ def update_chapter_question(
     row = question_rows(ExtractionResult(title=chapter.title, questions=[item]))[0]
     question.kind = row["kind"]
     question.prompt = row["prompt"]
-    question.hint = row["hint"]
     question.expected_answer = row["expected_answer"]
     question.recall_chunks = row["recall_chunks"]
     question.key_points = row["key_points"]
+    question.required_words = row["required_words"]
     # A teacher correction is the owner of this row now. The seed content sync
     # must never overwrite it on the next deploy.
     question.origin = "teacher"

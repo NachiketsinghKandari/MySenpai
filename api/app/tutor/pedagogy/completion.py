@@ -15,7 +15,8 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.database_models import LearningSession, Question, QuestionProgress, User
-from .grading import build_summary, is_question_covered
+
+from .grading import build_summary
 
 
 @dataclass(frozen=True)
@@ -45,9 +46,7 @@ def finalize_lesson(db: Session, session: LearningSession) -> LessonCompletion:
         ).all()
     )
     progress_rows = list(
-        db.scalars(
-            select(QuestionProgress).where(QuestionProgress.session_id == session.id)
-        ).all()
+        db.scalars(select(QuestionProgress).where(QuestionProgress.session_id == session.id)).all()
     )
     progress_map = {
         row.question_id: {
@@ -60,19 +59,8 @@ def finalize_lesson(db: Session, session: LearningSession) -> LessonCompletion:
     }
 
     summary = build_summary(questions, progress_map)
-    by_id = {question.id: question for question in questions}
-    covered = [
-        row
-        for row in progress_rows
-        if row.question_id in by_id
-        and is_question_covered(
-            by_id[row.question_id],
-            landed=list(row.landed_labels or []),
-            missing=list(row.missing_labels or []),
-            complete=bool(row.complete),
-        )
-    ]
-    xp_earned = 10 * len(covered)
+    covered_count = int(summary["completed_questions"])
+    xp_earned = 10 * covered_count
 
     claim = db.execute(
         update(LearningSession)
@@ -91,18 +79,14 @@ def finalize_lesson(db: Session, session: LearningSession) -> LessonCompletion:
     finalized = claim.first() is not None
 
     if finalized:
-        db.execute(
-            update(User)
-            .where(User.id == session.student_id)
-            .values(xp=User.xp + xp_earned)
-        )
+        db.execute(update(User).where(User.id == session.student_id).values(xp=User.xp + xp_earned))
 
     db.commit()
     db.refresh(session)
 
     return LessonCompletion(
         summary=session.summary if session.summary is not None else summary,
-        covered=len(covered),
+        covered=covered_count,
         xp_earned=session.xp_earned or 0,
         finalized=finalized,
     )

@@ -18,7 +18,6 @@ def question():
     return SimpleNamespace(
         id="q1",
         prompt="What is photosynthesis?",
-        hint="Think of a leaf as a kitchen.",
         follow_up="Which gas is released?",
         expected_answer=(
             "Plants use sunlight, carbon dioxide and water to make food and release oxygen."
@@ -41,7 +40,9 @@ def question():
 
 
 def test_chunk_matching_accepts_hinglish():
-    labels = matched_labels(question().recall_chunks, "Paani aur suraj ki roshni se khaana banate hain")
+    labels = matched_labels(
+        question().recall_chunks, "Paani aur suraj ki roshni se khaana banate hain"
+    )
     assert "uses sunlight" in labels
     assert "uses water" in labels
     assert "makes food" in labels
@@ -92,7 +93,7 @@ def test_partial_gets_next_phrase_not_full_answer():
     )
     assert result.landed == ["uses sunlight"]
     assert result.complete is False
-    assert "carbon dioxide" in result.assistant_text.lower()
+    assert result.assistant_text == "use sunlight, carbon dioxide"
     assert q.expected_answer not in result.assistant_text
 
 
@@ -101,7 +102,6 @@ def test_an_umbrella_point_is_credited_when_its_parts_land():
     q = SimpleNamespace(
         id="q-stomata",
         prompt="What are stomata?",
-        hint="",
         follow_up=None,
         expected_answer=(
             "Stomata are tiny pores. They allow gas exchange: carbon dioxide "
@@ -132,28 +132,30 @@ def test_an_umbrella_point_is_credited_when_its_parts_land():
     assert "gas exchange" not in result.missing
 
 
-def test_naming_every_point_in_one_terse_turn_asks_the_follow_up():
+def test_naming_every_point_in_one_terse_turn_succeeds_within_budget():
     terse = "Sunlight, carbon dioxide, water, food, oxygen."
     first = evaluate_answer(question(), terse, landed=[], stage="ask", attempts=0)
-    assert first.stage == "followup"
-    assert first.complete is False
-    assert "Which gas" in first.assistant_text
-
-    third = evaluate_answer(
-        question(),
-        "Oxygen.",
-        landed=first.landed,
-        stage=first.stage,
-        attempts=1,
-    )
-    assert third.complete is True
+    assert first.stage == "complete"
+    assert first.complete is True
+    assert first.advance is True
+    assert first.assistant_text == "That's right — you explained it fully."
+    assert first.landed == [
+        "uses sunlight",
+        "takes in carbon dioxide",
+        "uses water",
+        "makes food",
+        "releases oxygen",
+    ]
+    assert first.missing == []
+    assert first.completion is not None
+    assert first.completion.reason == "complete"
+    assert first.completion.missing == ()
 
 
 def light_question():
     return SimpleNamespace(
         id="q-light",
         prompt="What are luminous objects?",
-        hint="Think of a candle.",
         follow_up=None,
         expected_answer=(
             "Luminous objects give out light, for example candles, bulbs and the sun."
@@ -191,17 +193,41 @@ def test_a_paraphrase_is_corrected_in_place_not_credited():
         chunk_states=result.chunk_states,
         correction_tries=result.meta["correction_tries"],
     )
+    # Both points covered in collect within budget: success, shown once.
+    assert fixed.stage == "complete"
     assert fixed.complete is True
+    assert fixed.advance is True
     assert fixed.assistant_text == "That's right — you explained it fully."
+    assert fixed.landed == [
+        "objects that give out light",
+        "examples are candles, bulbs and the sun",
+    ]
+    assert fixed.missing == []
+    assert fixed.completion is not None
+    assert fixed.completion.reason == "complete"
+    assert fixed.completion.missing == ()
 
 
-def test_written_answer_is_accepted_by_recall_without_the_model():
-    """Exact recital must advance even when the semantic model is off."""
+def test_a_full_recital_succeeds_within_budget_without_the_model():
+    """A completed recitation within budget succeeds; the plan shows it once."""
     q = question()
     result = evaluate_answer(q, q.expected_answer, landed=[], stage="collect", attempts=0)
     assert result.missing == []
-    assert result.stage == "followup"
-    assert "One more question: Which gas is released?" in result.assistant_text
+    assert result.stage == "complete"
+    assert result.complete is True
+    assert result.advance is True
+    assert result.assistant_text == "That's right — you explained it fully."
+    assert result.landed == [
+        "uses sunlight",
+        "takes in carbon dioxide",
+        "uses water",
+        "makes food",
+        "releases oxygen",
+    ]
+    assert result.completion is not None
+    assert result.completion.reason == "complete"
+    assert result.completion.answer == q.expected_answer
+    assert result.completion.missing == ()
 
 
 def test_unrelated_answer_is_not_accepted_by_recall():
@@ -228,9 +254,9 @@ def test_semantic_hit_must_be_a_question_label():
     assert "an invented point" not in result.landed
 
 
-def test_silence_gives_hint_without_advancing():
+def test_silence_after_an_attempt_gives_the_prompt_without_advancing():
     text = silence_message(question(), landed=["uses sunlight"], stage="collect")
-    assert "carbon dioxide" in text
+    assert text == "What is photosynthesis?"
 
 
 def test_summary_counts_covered_question_even_before_retell():
@@ -302,7 +328,6 @@ def comparison_question():
         id="q-compare",
         kind="compare",
         prompt="Distinguish between primary and secondary industry.",
-        hint="Think about where the raw material first comes from.",
         follow_up=None,
         expected_answer=(
             "Primary industry obtains a product directly from nature. "
@@ -315,15 +340,22 @@ def comparison_question():
 
 def test_a_comparison_question_is_recognised_by_its_chunk_metadata():
     assert is_comparison_question(comparison_question()) is True
-    assert is_comparison_question(
-        SimpleNamespace(kind="recall", recall_chunks=[{"label": "one"}])
-    ) is False
-    assert is_comparison_question(
-        SimpleNamespace(kind="", recall_chunks=[{"label": "one", "group": "A"}])
-    ) is True
-    assert is_comparison_question(
-        SimpleNamespace(kind="", recall_chunks=[{"label": "one", "side": "left"}])
-    ) is True
+    assert (
+        is_comparison_question(SimpleNamespace(kind="recall", recall_chunks=[{"label": "one"}]))
+        is False
+    )
+    assert (
+        is_comparison_question(
+            SimpleNamespace(kind="", recall_chunks=[{"label": "one", "group": "A"}])
+        )
+        is True
+    )
+    assert (
+        is_comparison_question(
+            SimpleNamespace(kind="", recall_chunks=[{"label": "one", "side": "left"}])
+        )
+        is True
+    )
 
 
 def test_paired_points_orders_left_and_right_within_each_pair():
@@ -356,9 +388,7 @@ def test_paired_points_orders_left_and_right_within_each_pair():
 def test_normal_questions_keep_their_authored_point_order():
     q = question()
     assert paired_points(q) == q.recall_chunks
-    assert spoken_points(q) == [
-        chunk.get("spoken") or chunk["label"] for chunk in q.recall_chunks
-    ]
+    assert spoken_points(q) == [chunk.get("spoken") or chunk["label"] for chunk in q.recall_chunks]
 
 
 def test_spoken_points_use_pair_order_only_for_comparisons():
@@ -422,6 +452,8 @@ def test_a_comparison_point_not_yet_said_is_missing_not_wrong():
 
     assert complete.missing == []
     assert complete.complete is True
+    assert complete.stage == "complete"
+    assert complete.assistant_text == "That's right — you explained it fully."
 
 
 def test_comparison_summary_keeps_pair_order():
@@ -548,7 +580,6 @@ def industry_question(*, expected_answer: str = INDUSTRY_FULL_EXPECTED):
         id="q-industry",
         kind="compare",
         prompt="Distinguish between primary and secondary industry.",
-        hint="",
         follow_up=None,
         expected_answer=expected_answer,
         recall_chunks=industry_chunks(),
@@ -639,12 +670,8 @@ def test_an_ambiguous_bare_point_requires_its_group():
     # The bare point belongs to both columns, so it credits neither.
     assert matched_labels(chunks, "Formed by at least 10 persons only.") == []
 
-    assert matched_labels(
-        chunks, "Co-operative Society formed by at least 10 persons."
-    ) == [left]
-    assert matched_labels(
-        chunks, "Joint Stock Company formed by at least 10 persons."
-    ) == [right]
+    assert matched_labels(chunks, "Co-operative Society formed by at least 10 persons.") == [left]
+    assert matched_labels(chunks, "Joint Stock Company formed by at least 10 persons.") == [right]
 
 
 def test_identical_points_credit_each_side_when_both_groups_are_named():
@@ -676,9 +703,9 @@ def test_interleaved_and_left_then_right_comparisons_credit_every_point():
 
 
 def test_a_bare_unique_point_still_credits_without_a_group():
-    assert matched_labels(
-        industry_chunks(), "It obtains a product directly from nature."
-    ) == [INDUSTRY_L1]
+    assert matched_labels(industry_chunks(), "It obtains a product directly from nature.") == [
+        INDUSTRY_L1
+    ]
 
 
 def test_one_side_does_not_satisfy_the_whole_answer_shortcut():
@@ -687,28 +714,25 @@ def test_one_side_does_not_satisfy_the_whole_answer_shortcut():
     # One side is not the whole comparison, even when it is written fluently.
     assert answer_matches_question(q, INDUSTRY_LEFT_ALL) is False
 
-    result = evaluate_answer(
-        q, INDUSTRY_LEFT_ALL, landed=[], stage="collect", attempts=0
-    )
+    result = evaluate_answer(q, INDUSTRY_LEFT_ALL, landed=[], stage="collect", attempts=0)
 
     assert result.landed == [INDUSTRY_L1, INDUSTRY_L2, INDUSTRY_L3]
     assert result.missing == [INDUSTRY_R1, INDUSTRY_R2, INDUSTRY_R3]
     assert result.complete is False
 
 
-def test_a_full_comparison_naming_both_groups_completes():
+def test_a_full_comparison_naming_both_groups_succeeds():
     q = industry_question()
     all_labels = [chunk["label"] for chunk in q.recall_chunks]
 
     assert answer_matches_question(q, INDUSTRY_LEFT_THEN_RIGHT) is True
 
-    result = evaluate_answer(
-        q, INDUSTRY_LEFT_THEN_RIGHT, landed=[], stage="collect", attempts=0
-    )
+    result = evaluate_answer(q, INDUSTRY_LEFT_THEN_RIGHT, landed=[], stage="collect", attempts=0)
 
     assert result.landed == all_labels
     assert result.missing == []
     assert result.complete is True
+    assert result.stage == "complete"
 
 
 # --- in-place chunk correction --------------------------------------------
@@ -718,11 +742,8 @@ def industry_home_question():
     return SimpleNamespace(
         id="q-home-industry",
         prompt="Why are small industries important?",
-        hint="",
         follow_up=None,
-        expected_answer=(
-            "Small industries are attached to home and provide work in villages."
-        ),
+        expected_answer=("Small industries are attached to home and provide work in villages."),
         recall_chunks=[
             {
                 "label": "small industries are attached to home",
@@ -741,9 +762,7 @@ def industry_home_question():
 
 def test_a_near_miss_is_corrected_in_place_and_then_lands():
     q = industry_home_question()
-    first = evaluate_answer(
-        q, "industries are near home", landed=[], stage="collect", attempts=0
-    )
+    first = evaluate_answer(q, "industries are near home", landed=[], stage="collect", attempts=0)
 
     assert first.landed == []
     assert first.chunk_states["small industries are attached to home"] == "near"
@@ -781,6 +800,8 @@ def test_a_near_miss_is_corrected_in_place_and_then_lands():
         chunk_states=fixed.chunk_states,
         correction_tries=fixed.meta["correction_tries"],
     )
+    # Both points covered in collect within budget: success.
+    assert done.stage == "complete"
     assert done.complete is True
     assert done.missing == []
     assert done.assistant_text == "That's right — you explained it fully."
@@ -794,9 +815,7 @@ def test_a_repeated_near_miss_gets_a_stronger_line_not_silence():
     """
     q = industry_home_question()
     label = "small industries are attached to home"
-    first = evaluate_answer(
-        q, "industries are near home", landed=[], stage="collect", attempts=0
-    )
+    first = evaluate_answer(q, "industries are near home", landed=[], stage="collect", attempts=0)
     second = evaluate_answer(
         q,
         "industries are near home",
@@ -890,11 +909,10 @@ def test_the_correction_budget_ends_in_practice_not_a_loop():
     assert result.complete is False
     assert result.chunk_states[label] == "wrong"
     assert label in result.missing
-    assert "provide work in villages" in result.assistant_text
+    assert result.assistant_text == "to home and provide work"
 
-    # The remaining unseen point is still asked for. The capped point stays
-    # red and is carried to the report; it does not block the rest of the
-    # question.
+    # The remaining point landing does not rescue the capped point: the
+    # question closes for practice with the capped point still red.
     finished = evaluate_answer(
         q,
         "provide work in villages",
@@ -906,12 +924,13 @@ def test_the_correction_budget_ends_in_practice_not_a_loop():
     )
     assert finished.advance is True
     assert finished.complete is False
-    assert finished.assistant_text == (
-        "Let's keep this point for practice. Next question."
-    )
+    assert finished.assistant_text == ("Let's keep this point for practice. Next question.")
+    assert finished.completion is not None
+    assert finished.completion.reason == "practice"
+    assert finished.completion.missing == ("small industries are attached to home",)
 
 
-def test_points_built_up_over_turns_never_get_a_full_retell():
+def test_points_built_up_over_turns_succeed_not_a_retell():
     labels = [
         "uses sunlight",
         "takes carbon dioxide",
@@ -925,18 +944,13 @@ def test_points_built_up_over_turns_never_get_a_full_retell():
     q = SimpleNamespace(
         id="q-many-points",
         prompt="Explain photosynthesis.",
-        hint="",
         follow_up=None,
         expected_answer=" ".join(labels),
-        recall_chunks=[
-            {"label": label, "accepts": [], "spoken": label} for label in labels
-        ],
+        recall_chunks=[{"label": label, "accepts": [], "spoken": label} for label in labels],
         traps=[],
     )
 
-    partial = evaluate_answer(
-        q, " ".join(labels[:6]), landed=[], stage="collect", attempts=0
-    )
+    partial = evaluate_answer(q, " ".join(labels[:6]), landed=[], stage="collect", attempts=0)
     assert partial.landed == labels[:6]
     assert partial.missing == labels[6:]
     assert partial.advance is False
@@ -952,13 +966,15 @@ def test_points_built_up_over_turns_never_get_a_full_retell():
         correction_tries=partial.meta["correction_tries"],
     )
     assert complete.complete is True
+    assert complete.stage == "complete"
     assert complete.missing == []
+    assert complete.landed == labels
     assert complete.assistant_text == "That's right — you explained it fully."
 
 
 def test_progress_exposes_each_chunk_state_for_the_live_rail():
-    from app.database_models import QuestionProgress
     from app.api_serializers import progress_out
+    from app.database_models import QuestionProgress
 
     q = industry_home_question()
     progress = QuestionProgress(
@@ -978,9 +994,7 @@ def test_progress_exposes_each_chunk_state_for_the_live_rail():
 
     payload = progress_out(progress, q)
 
-    assert [
-        (chunk.label, chunk.text, chunk.state) for chunk in payload.chunks
-    ] == [
+    assert [(chunk.label, chunk.text, chunk.state) for chunk in payload.chunks] == [
         (
             "small industries are attached to home",
             "small industries are attached to home",
@@ -994,8 +1008,208 @@ def test_a_short_alias_does_not_credit_a_second_point_inside_one_phrase():
     from app.seed import QUESTIONS
 
     data = next(item for item in QUESTIONS if item["id"] == "q-photosynthesis")
-    labels = matched_labels(
-        data["recall_chunks"], "plants making their own food"
-    )
+    labels = matched_labels(data["recall_chunks"], "plants making their own food")
 
     assert labels == ["plants make their own food"]
+
+
+# --- budget outcomes: success within budget, practice when spent ------------
+
+
+def six_point_question():
+    labels = [f"point {index}" for index in range(6)]
+    return SimpleNamespace(
+        id="q-six",
+        prompt="Name the six points.",
+        follow_up=None,
+        expected_answer=" ".join(f"word{index}" for index in range(6)),
+        recall_chunks=[
+            {"label": label, "accepts": [f"word{index}"], "spoken": f"word{index}"}
+            for index, label in enumerate(labels)
+        ],
+        traps=[
+            {
+                "wrong_claim": "word9 mistake",
+                "accepts": ["word9 mistake"],
+                "correction": "That wrong claim is not the answer.",
+            }
+        ],
+    )
+
+
+def test_guided_completion_within_budget_upgrades_assisted_to_correct():
+    result = evaluate_answer(
+        six_point_question(),
+        "word0 word1 word2 word3 word4 word5",
+        landed=[],
+        stage="collect",
+        attempts=1,
+        coach_step=1,
+    )
+    assert result.stage == "complete"
+    assert result.complete is True
+    assert result.advance is True
+    assert result.landed == ["point 0", "point 1", "point 2", "point 3", "point 4", "point 5"]
+    assert result.missing == []
+    assert result.chunk_states == {
+        "point 0": "correct",
+        "point 1": "correct",
+        "point 2": "correct",
+        "point 3": "correct",
+        "point 4": "correct",
+        "point 5": "correct",
+    }
+    assert result.assistant_text == "That's right — you explained it fully."
+    assert result.completion is not None
+    assert result.completion.reason == "complete"
+    assert result.completion.missing == ()
+
+
+def test_spent_budget_at_completion_goes_to_practice_with_pre_assist_credit():
+    q = question()
+    result = evaluate_answer(
+        q,
+        q.expected_answer,
+        landed=["uses sunlight"],
+        stage="collect",
+        attempts=3,
+        coach_step=3,
+        chunk_states={"uses sunlight": "correct"},
+    )
+
+    assert result.stage == "complete"
+    assert result.complete is False
+    assert result.advance is True
+    assert result.landed == ["uses sunlight"]
+    assert result.missing == [
+        "takes in carbon dioxide",
+        "uses water",
+        "makes food",
+        "releases oxygen",
+    ]
+    assert result.chunk_states == {
+        "uses sunlight": "correct",
+        "takes in carbon dioxide": "assisted",
+        "uses water": "assisted",
+        "makes food": "assisted",
+        "releases oxygen": "assisted",
+    }
+    assert result.meta["coach_reason"] == "capped"
+    assert result.assistant_text == q.expected_answer
+    assert result.completion is not None
+    assert result.completion.reason == "practice"
+    assert result.completion.missing == (
+        "takes in carbon dioxide",
+        "uses water",
+        "makes food",
+        "releases oxygen",
+    )
+
+
+def test_spent_budget_with_nothing_landed_keeps_assisted_states():
+    result = evaluate_answer(
+        six_point_question(),
+        "word0 word1 word2 word3 word4 word5",
+        landed=[],
+        stage="collect",
+        attempts=3,
+        coach_step=3,
+    )
+
+    assert result.stage == "complete"
+    assert result.complete is False
+    assert result.advance is True
+    assert result.landed == []
+    assert result.missing == ["point 0", "point 1", "point 2", "point 3", "point 4", "point 5"]
+    assert result.chunk_states == {
+        "point 0": "assisted",
+        "point 1": "assisted",
+        "point 2": "assisted",
+        "point 3": "assisted",
+        "point 4": "assisted",
+        "point 5": "assisted",
+    }
+    assert result.meta["coach_reason"] == "capped"
+    assert result.completion is not None
+    assert result.completion.reason == "practice"
+    assert result.completion.missing == (
+        "point 0",
+        "point 1",
+        "point 2",
+        "point 3",
+        "point 4",
+        "point 5",
+    )
+
+
+def test_summary_credit_matches_success_and_practice_outcomes():
+    q = question()
+    success = evaluate_answer(
+        q, q.expected_answer, landed=[], stage="collect", attempts=0, coach_step=0
+    )
+    success_summary = build_summary(
+        [q],
+        {
+            q.id: {
+                "landed": success.landed,
+                "missing": success.missing,
+                "chunk_states": success.chunk_states,
+                "complete": success.complete,
+            }
+        },
+    )
+    assert success_summary["completed_questions"] == 1
+    assert success_summary["strengths"] == [
+        "uses sunlight",
+        "takes in carbon dioxide",
+        "uses water",
+        "makes food",
+        "releases oxygen",
+    ]
+    assert success_summary["grow"] == []
+    assert success_summary["questions"][0]["complete"] is True
+    assert success_summary["questions"][0]["landed"] == [
+        "uses sunlight",
+        "takes in carbon dioxide",
+        "uses water",
+        "makes food",
+        "releases oxygen",
+    ]
+    assert success_summary["questions"][0]["missing"] == []
+
+    capped = evaluate_answer(
+        q,
+        q.expected_answer,
+        landed=["uses sunlight"],
+        stage="collect",
+        attempts=3,
+        coach_step=3,
+        chunk_states={"uses sunlight": "correct"},
+    )
+    capped_summary = build_summary(
+        [q],
+        {
+            q.id: {
+                "landed": capped.landed,
+                "missing": capped.missing,
+                "chunk_states": capped.chunk_states,
+                "complete": capped.complete,
+            }
+        },
+    )
+    assert capped_summary["completed_questions"] == 0
+    assert capped_summary["strengths"] == ["uses sunlight"]
+    assert capped_summary["grow"] == [
+        "takes in carbon dioxide",
+        "uses water",
+        "makes food",
+        "releases oxygen",
+    ]
+    assert capped_summary["questions"][0]["complete"] is False
+    assert capped_summary["questions"][0]["landed"] == ["uses sunlight"]
+    assert capped_summary["questions"][0]["missing"] == [
+        "takes in carbon dioxide",
+        "uses water",
+        "makes food",
+        "releases oxygen",
+    ]

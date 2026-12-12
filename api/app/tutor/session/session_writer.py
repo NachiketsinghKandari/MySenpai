@@ -10,13 +10,13 @@ from __future__ import annotations
 import asyncio
 import logging
 import threading
-import time
 from collections.abc import Callable
 from typing import Any
 
 from sqlalchemy import insert, select
 from sqlalchemy.orm import Session
 
+from app.api_serializers import progress_out, question_out
 from app.database_models import (
     LearningSession,
     Observation,
@@ -27,10 +27,10 @@ from app.database_models import (
     new_id,
     utcnow,
 )
-from app.api_serializers import progress_out, question_out
-from ..pedagogy.grading import chunk_labels, evaluate_answer
 from app.platform.object_storage import get_object_storage
 from app.tutor.session.transcripts import save_session_transcript
+
+from ..pedagogy.grading import chunk_labels, evaluate_answer
 
 logger = logging.getLogger(__name__)
 
@@ -79,9 +79,10 @@ class SessionWriter:
         for row in rows:
             if row.question_id is None:
                 continue
-            if row.kind == "landed":
-                steps[row.question_id] = 0
-            elif row.kind == "coach":
+            # Legacy hint rows from pre-deploy sessions still count; no new hint rows are written.
+            # Landed points never reset the count; only a new question
+            # (a different question_id) starts its own count.
+            if row.kind in {"coach", "pause", "hint"}:
                 steps[row.question_id] = steps.get(row.question_id, 0) + 1
         return steps
 
@@ -200,19 +201,7 @@ class SessionWriter:
         """Grade one turn and persist everything it changed. Runs in a thread."""
         self._turn("student", text)
         landed_before = list(progress.landed_labels or [])
-        missing_before = [
-            label for label in chunk_labels(question) if label not in landed_before
-        ]
         coach_step = self.coach_step(question.id)
-        # The pause nudge may already have named this point ("चिमटा?").
-        # Asking its cue immediately afterwards would repeat the answer-then-
-        # question contradiction across two turns. Escalate to the model instead.
-        if (
-            missing_before
-            and self._nudge_key == (missing_before[0], len(landed_before))
-            and time.monotonic() - self._nudge_at < 30
-        ):
-            coach_step = max(coach_step, 2)
         result = evaluate_answer(
             question,
             text,
@@ -252,8 +241,6 @@ class SessionWriter:
                     "created_at": utcnow(),
                 }
             )
-            # New understanding resets the stall ladder.
-            self._coach_steps[question.id] = 0
         if result.trap:
             self._pending_obs.append(
                 {
@@ -266,22 +253,10 @@ class SessionWriter:
                     "created_at": utcnow(),
                 }
             )
-        coach_reason = result.meta.get("coach_reason")
-        if coach_reason:
-            self._coach_steps[question.id] = int(
-                result.meta.get("coach_step", self.coach_step(question.id))
-            )
-            self._pending_obs.append(
-                {
-                    "id": new_id("obs"),
-                    "session_id": self.session.id,
-                    "question_id": question.id,
-                    "kind": "coach",
-                    "label": coach_reason,
-                    "note": result.assistant_text,
-                    "created_at": utcnow(),
-                }
-            )
+        # The coach observation is recorded by the engine only after the
+        # coaching line was successfully emitted (see assistance.py); grading
+        # alone spends nothing, and its rung never overwrites the count of
+        # emitted assists.
         self._awaiting_echo = bool(result.meta.get("awaiting_echo"))
         return result, progress_out(progress, question).model_dump(mode="json")
 
@@ -346,7 +321,6 @@ class SessionWriter:
         if complete:
             progress.missing_labels = []
         self._awaiting_echo = False
-        self._coach_steps[question.id] = 0
         if commit:
             self.db.commit()
 

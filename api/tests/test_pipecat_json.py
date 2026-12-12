@@ -8,11 +8,10 @@ from pipecat.frames.frames import InputAudioRawFrame, InterruptionFrame, Transcr
 
 from app.tutor.session.control_frames import (
     TutorEndFrame,
-    TutorHintFrame,
+    TutorPlaybackDoneFrame,
     TutorReadbackFrame,
     TutorReadyFrame,
     TutorRepeatFrame,
-    TutorSilenceFrame,
 )
 from app.tutor.session.wire_serializer import MySenpaiFrameSerializer
 
@@ -49,8 +48,12 @@ def test_typed_transcript():
 
 def test_control_frames():
     assert isinstance(deserialize({"type": "interrupt"}), InterruptionFrame)
-    assert isinstance(deserialize({"type": "silence"}), TutorSilenceFrame)
-    assert isinstance(deserialize({"type": "hint"}), TutorHintFrame)
+    # The silence control is gone end-to-end; an old client sending it is
+    # simply an unknown kind and must map to None, never coach directly.
+    assert deserialize({"type": "silence"}) is None
+    # The hint control is gone end-to-end; an old client sending it is
+    # simply an unknown kind and must map to None.
+    assert deserialize({"type": "hint"}) is None
     assert isinstance(deserialize({"type": "end"}), TutorEndFrame)
     assert isinstance(deserialize({"type": "repeat"}), TutorRepeatFrame)
     assert isinstance(deserialize({"type": "ready"}), TutorReadyFrame)
@@ -64,3 +67,59 @@ def test_readback_frame_carries_the_transcript():
 
 def test_unknown_message_is_ignored():
     assert deserialize({"type": "unknown"}) is None
+
+
+def test_playback_done_frame_carries_the_correlation():
+    frame = deserialize(
+        {
+            "type": "playback.done",
+            "question_id": "q-photosynthesis",
+            "reveal_id": "rev-abc123",
+            "reason": "ended",
+        }
+    )
+    assert isinstance(frame, TutorPlaybackDoneFrame)
+    assert frame.question_id == "q-photosynthesis"
+    assert frame.reveal_id == "rev-abc123"
+    assert frame.reason == "ended"
+
+
+def test_playback_done_skipped_reason_is_accepted():
+    frame = deserialize(
+        {
+            "type": "playback.done",
+            "question_id": "q1",
+            "reveal_id": "rev-abc123",
+            "reason": "skipped",
+        }
+    )
+    assert isinstance(frame, TutorPlaybackDoneFrame)
+    assert frame.reason == "skipped"
+
+
+def test_malformed_playback_done_is_rejected():
+    assert deserialize(
+        {"type": "playback.done", "question_id": "q1", "reveal_id": "r1", "reason": "done"}
+    ) is None
+    assert deserialize(
+        {"type": "playback.done", "question_id": "q1", "reason": "ended"}
+    ) is None
+    assert deserialize(
+        {"type": "playback.done", "question_id": "", "reveal_id": "r1", "reason": "ended"}
+    ) is None
+    assert deserialize(
+        {
+            "type": "playback.done",
+            "question_id": "q" * 129,
+            "reveal_id": "r1",
+            "reason": "ended",
+        }
+    ) is None
+    assert deserialize(
+        {
+            "type": "playback.done",
+            "question_id": "q1",
+            "reveal_id": "r" * 129,
+            "reason": "ended",
+        }
+    ) is None

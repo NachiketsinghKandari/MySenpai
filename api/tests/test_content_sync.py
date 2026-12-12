@@ -9,6 +9,10 @@ from app.seed import QUESTION_CONTENT_VERSION, QUESTIONS, sync_authored_question
 PHOTOSYNTHESIS = QUESTIONS[0]
 
 
+def test_question_content_version_is_six():
+    assert QUESTION_CONTENT_VERSION == 6
+
+
 @pytest.fixture(autouse=True)
 def restore_question():
     yield

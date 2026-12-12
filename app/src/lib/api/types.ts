@@ -91,10 +91,6 @@ export interface ApiQuestion {
   prompt_hi: string | null;
   prompt_hinglish: string | null;
   prompt_mr: string | null;
-  hint: string;
-  hint_hi: string | null;
-  hint_hinglish: string | null;
-  hint_mr: string | null;
   follow_up: string | null;
 }
 
@@ -123,12 +119,12 @@ export interface ApiAssignment {
 export interface ApiProgressChunk {
   label: string;
   text: string;
-  state: 'correct' | 'near' | 'wrong' | 'missing';
+  state: 'correct' | 'assisted' | 'practiced' | 'near' | 'wrong' | 'missing';
 }
 
 export interface ApiProgress {
   question_id: string;
-  stage: 'ask' | 'collect' | 'retell' | 'followup' | 'complete';
+  stage: 'ask' | 'collect' | 'confirm' | 'retell' | 'followup' | 'complete';
   attempts: number;
   landed: string[];
   missing: string[];

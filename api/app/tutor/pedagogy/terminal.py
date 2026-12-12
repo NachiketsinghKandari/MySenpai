@@ -39,10 +39,6 @@ def decide_with_terminal(
         and decision.text
         and normalize(decision.text) == normalize(model_answer(question))
     ):
-        return replace(
-            decision,
-            step=max(1, decision.step),
-            reason="capped",
-            advance=True,
-        )
+        # Terminal reveal spends no assistance; keep the count unchanged.
+        return replace(decision, reason="capped", advance=True)
     return decision

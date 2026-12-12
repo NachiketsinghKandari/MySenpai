@@ -21,20 +21,23 @@ afterEach(() => {
 });
 
 describe('AnswerReveal', () => {
-  it('renders the answer card and underlines through the spoken word', () => {
+  // Presentation only: a static activeWord prop is not playback evidence.
+  // Playback completion is proven by the media-source lifecycle in
+  // reciteRevealPlayback.test.tsx, never by setting activeWord by hand.
+  it('renders the answer card and points without claiming playback', () => {
     act(() =>
       root.render(
         <AnswerReveal
           answer="Plants make food."
           points={['make food']}
-          activeWord={1}
+          activeWord={-1}
           question="What do plants do?"
         />,
       ),
     );
 
     expect(document.querySelector('.answer-reveal')).not.toBeNull();
-    expect(document.querySelectorAll('.answer-reveal-text .is-said')).toHaveLength(2);
+    expect(document.querySelectorAll('.answer-reveal-text .is-said')).toHaveLength(0);
     expect(document.querySelector('.answer-reveal-points')?.textContent).toContain(
       'make food',
     );

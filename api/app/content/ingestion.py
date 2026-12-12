@@ -24,6 +24,7 @@ from typing import Any
 from app.settings import get_settings
 from app.platform.llm_client import LLMError, chat_json, vision_text
 from app.platform.object_storage import get_object_storage, material_image_key
+from app.tutor.pedagogy.slot_correction import merge_required_words
 
 logger = logging.getLogger(__name__)
 
@@ -81,7 +82,7 @@ Return ONLY JSON in this shape:
   "source_question": "<the exact question span copied from the material>",
   "source_answer": "<the exact answer span copied from the material>",
   "needs_review": false,
-  "key_points": ["<short phrase copied from the answer>", "..."],
+  "key_points": ["<short phrase copied from the answer>", "..."], "required_words": ["<content word or phrase copied exactly from the answer>", "..."],
   "comparison": null
 }]}
 
@@ -100,7 +101,7 @@ Rules:
   never include answer-only sections such as "मौखिक" or "लिखित".
 - Keep the whole answer, including every example, analogy, and repeated word.
 - `key_points`: 3 to 8 short phrases copied from the answer. For a comparison, use one
-  point per distinct fact, not a whole cell or sentence.
+  point per distinct fact, not a whole cell or sentence. `required_words`: up to 15 content words or phrases copied exactly from the answer.
 - If the material contains a table, or a "Distinguish between" / "Difference between"
   section:
   - Emit exactly ONE question per table ROW, never one question per column.
@@ -159,6 +160,7 @@ class ExtractedQuestion:
     question: str
     answer: str
     key_points: list[str] = field(default_factory=list)
+    required_words: list[str] = field(default_factory=list)
     source_question: str = ""
     source_answer: str = ""
     needs_question: bool = False
@@ -498,9 +500,7 @@ def _parse_item(item: dict[str, Any], source_norm: str) -> ExtractedQuestion | N
         # The page decides whether wording is exact. A model that marks every
         # item for review is ignored when the quotes really are verbatim.
         needs_review = False
-        comparison_ok = comparison is None or _comparison_supported(
-            comparison, source_norm
-        )
+        comparison_ok = comparison is None or _comparison_supported(comparison, source_norm)
         if comparison is not None and not comparison_ok:
             needs_review = True
         answer_comparison = comparison if comparison_ok else None
@@ -511,9 +511,7 @@ def _parse_item(item: dict[str, Any], source_norm: str) -> ExtractedQuestion | N
         model_question_ok = bool(model_question) and _question_supported(
             model_question, source_norm
         )
-        claimed_answer_ok = bool(claimed_answer) and _answer_supported(
-            claimed_answer, source_norm, answer_comparison
-        )
+        claimed_answer_ok = bool(claimed_answer) and _answer_supported(claimed_answer, source_norm, answer_comparison)
         model_answer_ok = bool(model_answer) and _answer_supported(
             model_answer, source_norm, answer_comparison
         )
@@ -590,7 +588,7 @@ def _parse_item(item: dict[str, Any], source_norm: str) -> ExtractedQuestion | N
         source_answer=source_answer,
         needs_question=needs_question,
         needs_review=needs_review,
-        comparison=comparison,
+        comparison=comparison, required_words=_string_list(item.get("required_words"), limit=15, max_chars=120),
     )
 
 
@@ -895,10 +893,10 @@ def question_rows(result: ExtractionResult) -> list[dict[str, Any]]:
                     "number": number,
                     "kind": "compare",
                     "prompt": item.question,
-                    "hint": (key_points[0] if key_points else ""),
                     "expected_answer": item.answer,
                     "recall_chunks": chunks,
                     "key_points": key_points,
+                    "required_words": None,
                     "traps": [],
                 }
             )
@@ -908,10 +906,10 @@ def question_rows(result: ExtractionResult) -> list[dict[str, Any]]:
                 "number": number,
                 "kind": "recall",
                 "prompt": item.question,
-                "hint": (item.key_points[0] if item.key_points else ""),
                 "expected_answer": item.answer,
                 "recall_chunks": [chunk_for(point) for point in item.key_points],
                 "key_points": item.key_points,
+                "required_words": merge_required_words(item.answer, item.key_points, item.required_words, detect_language(item.answer)),
                 "traps": [],
             }
         )

@@ -31,9 +31,7 @@ def test_hindi_chapter_is_published(client, headers):
         # The canonical fields are what the API and voice loop read, so they
         # must carry the Hindi text, not the old English authoring copy.
         assert question["prompt"] == question["prompt_hi"]
-        assert question["hint"] == question["hint_hi"]
         assert _is_devanagari(question["prompt"])
-        assert _is_devanagari(question["hint"])
         assert _is_devanagari(question["follow_up"])
         assert question["follow_up"].strip()
 

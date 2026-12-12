@@ -9,9 +9,10 @@ import pytest
 
 from app.database_models import QuestionProgress
 from app.seed import HINDI_QUESTIONS, MARATHI_QUESTIONS, QUESTIONS
+from app.tutor.engine.tutor_processor import TutorProcessor
 from app.tutor.pedagogy.coaching import needs_practice_message
 from app.tutor.pedagogy.grading import evaluate_answer
-from app.tutor.engine.tutor_processor import TutorProcessor
+from app.tutor.session.control_frames import TutorRepeatFrame
 from app.voice.word_marks import WordMarks
 
 
@@ -25,10 +26,19 @@ def _tutor() -> TutorProcessor:
     tutor._assistant_speaking = False
     tutor._assistant_stopped_at = 0.0
     tutor.finished = False
-    tutor.session = SimpleNamespace(status="active", language="en")
+    tutor.session = SimpleNamespace(id="ses-test", status="active", language="en")
     tutor.sent = []
     tutor.spoken = []
     tutor.revealed = []
+    tutor.reveal_ids = []
+    tutor.questions = [_question()]
+    tutor.index = 0
+    tutor._pending_turns = []
+    tutor._coach_steps = {}
+    tutor._child_speech_epoch = 0
+    tutor._buffer_fingerprint = None
+    tutor._pending_reveal = None
+    tutor._completed_reveal_ids = set()
     tutor.db = SimpleNamespace(commit=lambda: None)
     tutor._db_lock = threading.Lock()
     tutor._advance_after_reveal = None
@@ -52,11 +62,13 @@ def _tutor() -> TutorProcessor:
         pause_s: float = 0.0,
         repeatable: bool = False,
         reveal: bool = False,
+        reveal_id: str | None = None,
         record: bool = True,
     ) -> None:
         tutor.spoken.append((text, echo_reference))
         if reveal:
             tutor.revealed.append(text)
+            tutor.reveal_ids.append(reveal_id)
 
     tutor.send = send  # type: ignore[method-assign]
     tutor.speak = speak  # type: ignore[method-assign]
@@ -86,21 +98,50 @@ async def test_the_answer_clip_is_warmed_when_the_question_is_asked():
     assert seen == ["Plants make food."]
 
 
-def test_readback_models_the_whole_answer_and_waits():
+def _ack_current_reveal(tutor, question_id: str = "q1") -> None:
+    """Correlated playback completion begins the read-back phase."""
+    reveal = next(p for p in tutor.sent if p["type"] == "answer.reveal")
+    assert asyncio.run(
+        tutor.handle_playback_done(question_id, reveal["reveal_id"], "ended")
+    ) is True
+    assert tutor._readback_mode is True
+
+
+def test_readback_models_the_whole_answer_and_waits_for_playback_ack():
     tutor = _tutor()
     started = asyncio.run(tutor._start_readback(_question(), SimpleNamespace()))
 
     assert started is True
-    assert tutor._readback_mode is True
-    assert tutor._awaiting_echo is True
+    # Read-back begins only on correlated playback completion, never on the
+    # reveal being sent or generic generation ending.
+    assert tutor._readback_mode is False
+    assert tutor._awaiting_echo is False
     assert tutor.spoken == [("Plants make food.", False)]
     reveal = tutor.sent[0]
     assert reveal["type"] == "answer.reveal"
     assert reveal["mode"] == "say"
     assert reveal["answer"] == "Plants make food."
+    assert reveal["question_id"] == "q1"
+    assert reveal["reveal_id"]
+    assert tutor.reveal_ids == [reveal["reveal_id"]]
     # The answer is the thing the child repeats, so it must not stay armed as
     # the echo guard that drops their voice.
     assert tutor._echo_reference == ""
+
+    # Stale and wrong-question acks are ignored; the real ack begins once.
+    rid = reveal["reveal_id"]
+    assert asyncio.run(tutor.handle_playback_done("q-other", rid, "ended")) is False
+    assert asyncio.run(tutor.handle_playback_done("q1", "rev-stale", "ended")) is False
+    assert tutor._readback_mode is False
+    assert asyncio.run(tutor.handle_playback_done("q1", rid, "ended")) is True
+    assert tutor._readback_mode is True
+    assert tutor._readback_target == "Plants make food."
+    assert tutor._awaiting_echo is True
+    assert asyncio.run(tutor.handle_playback_done("q1", rid, "ended")) is False
+    ends = [p for p in tutor.sent if p["type"] == "answer.reveal.end"]
+    assert len(ends) == 1
+    assert ends[0]["reveal_id"] == rid
+    assert ends[0]["question_id"] == "q1"
 
 
 def test_readback_reveal_lists_answer_words_not_grading_labels():
@@ -114,7 +155,9 @@ def test_readback_reveal_lists_answer_words_not_grading_labels():
     started = asyncio.run(tutor._start_readback(question, SimpleNamespace()))
 
     assert started is True
+    assert tutor._readback_mode is False
     reveal = tutor.sent[0]
+    assert reveal["reveal_id"]
     assert reveal["points"] == ["plants make food", "release oxygen"]
 
 
@@ -123,7 +166,7 @@ def test_readback_without_a_written_answer_uses_the_key_points():
     started = asyncio.run(tutor._start_readback(_question(""), SimpleNamespace()))
 
     assert started is True
-    assert tutor._readback_mode is True
+    assert tutor._readback_mode is False
     assert tutor.spoken == [("plants make food", False)]
     assert tutor.sent[0]["answer"] == "plants make food"
 
@@ -243,7 +286,7 @@ def _readback_harness(language: str):
         stage="retell",
         attempts=1,
         landed_labels=[],
-        missing_labels=[],
+        missing_labels=[str(chunk["label"]) for chunk in question.recall_chunks],
         complete=False,
     )
     tutor.session = SimpleNamespace(
@@ -271,11 +314,13 @@ def _readback_harness(language: str):
 
 
 @pytest.mark.parametrize("language", ["hi", "mr"])
-def test_seeded_readback_completes_in_hindi_and_marathi(language):
+def test_seeded_readback_is_practice_only_in_hindi_and_marathi(language):
     """The child reads the model answer back; STT supplies Devanagari.
 
     Deepgram runs Hindi/Marathi on Nova-3 with the base ``hi``/``mr`` language
     tag, so the read-along text is Devanagari exactly like the seeded chunks.
+    A verbatim read-back is practice: prior evidence is unchanged and the
+    question never completes from it.
     """
     tutor, question, progress, closed = _readback_harness(language)
     expected = question.expected_answer
@@ -284,6 +329,8 @@ def test_seeded_readback_completes_in_hindi_and_marathi(language):
 
     assert asyncio.run(tutor._start_readback(question, progress)) is True
     assert tutor.spoken == [(expected, False)]
+    assert tutor._readback_mode is False
+    _ack_current_reveal(tutor, question.id)
 
     # Deepgram commits a segment at each pause, so the read-along arrives in
     # pieces; every piece must be kept.
@@ -299,17 +346,20 @@ def test_seeded_readback_completes_in_hindi_and_marathi(language):
     asyncio.run(tutor.handle_readback_done(""))
 
     labels = [str(chunk["label"]) for chunk in question.recall_chunks]
-    assert closed == [True]
-    assert progress.complete is True
-    assert progress.missing_labels == []
-    assert progress.landed_labels == labels
+    assert closed == [False]
+    assert progress.complete is False
+    assert progress.missing_labels == labels
+    assert progress.landed_labels == []
+    states = dict(progress.chunk_states or {})
+    assert states == {label: "practiced" for label in labels}
+    assert [o for o in tutor._pending_obs if o["kind"] == "landed"] == []
     assert tutor.sent[-2]["type"] == "transcript.final"
     assert tutor.sent[-2]["source"] == "readback"
     assert tutor.sent[-2]["text"] == expected
 
 
 @pytest.mark.parametrize(
-    "language,partial,landed_count",
+    "language,partial,practiced_count",
     [
         # Hindi has two points; "हामिद" covers only the first.
         ("hi", "हामिद", 1),
@@ -317,19 +367,23 @@ def test_seeded_readback_completes_in_hindi_and_marathi(language):
         ("mr", "गोष्टी", 0),
     ],
 )
-def test_partial_readback_advances_without_credit(language, partial, landed_count):
-    """Saying only part of the answer does not fake the missing points."""
+def test_partial_readback_advances_without_credit(language, partial, practiced_count):
+    """Saying only part of the answer practises it; nothing lands."""
     tutor, question, progress, closed = _readback_harness(language)
 
     assert asyncio.run(tutor._start_readback(question, progress)) is True
+    _ack_current_reveal(tutor, question.id)
     asyncio.run(tutor.handle_student_text(partial, source="deepgram"))
     asyncio.run(tutor.handle_readback_done(""))
 
     labels = [str(chunk["label"]) for chunk in question.recall_chunks]
     assert closed == [False]
     assert progress.complete is False
-    assert progress.landed_labels == labels[:landed_count]
-    assert progress.missing_labels == labels[landed_count:]
+    assert progress.landed_labels == []
+    assert progress.missing_labels == labels
+    states = dict(progress.chunk_states or {})
+    practiced = [label for label in labels if states.get(label) == "practiced"]
+    assert practiced == labels[:practiced_count]
 
 
 def _handler_harness(language: str):
@@ -401,16 +455,10 @@ def _handler_harness(language: str):
         )
         progress_.correction_tries = dict(result.meta.get("correction_tries") or {})
         tutor._awaiting_echo = bool(result.meta.get("awaiting_echo"))
-        # Mirror session_writer: a landed point resets the ladder, and a coach
-        # decision stores the rung it reached. Without this the harness graded
-        # every turn at rung 0, so the terminal rung was unreachable.
-        for label in result.landed:
-            if label not in previous_landed:
-                tutor._coach_steps[question_.id] = 0
-        if result.meta.get("coach_reason"):
-            tutor._coach_steps[question_.id] = int(
-                result.meta.get("coach_step", tutor.coach_step(question_.id))
-            )
+        # Mirror session_writer: landed points never reset the assistance
+        # count, and grading never overwrites it; the engine increments it
+        # only when a coaching line is successfully emitted.
+        _ = previous_landed
         return result, {
             "stage": progress_.stage,
             "landed_labels": progress_.landed_labels,
@@ -435,37 +483,124 @@ def test_the_first_question_waits_for_the_client_ready_frame():
     assert tutor._asked_first is True
 
 
-def test_a_clean_complete_answer_moves_on_without_replaying_the_answer():
+def test_a_clean_complete_shows_the_answer_and_advances_on_ack():
     tutor, question, progress = _handler_harness("en")
     question.follow_up = None
+    events: list[str] = []
     advances: list[tuple[str, bool]] = []
+    orig_speak = tutor.speak
+    orig_close = tutor._close_and_advance
 
-    async def fake_advance(intro: str, *, advanced: bool = False) -> None:
+    async def speak(*args, **kwargs):
+        events.append("speak")
+        return await orig_speak(*args, **kwargs)
+
+    def close(q, p, *, complete):
+        events.append("close")
+        return orig_close(q, p, complete=complete)
+
+    async def fake_advance(intro: str = "", *, advanced: bool = False) -> None:
         advances.append((intro, advanced))
+        events.append("advance")
 
+    tutor.speak = speak  # type: ignore[method-assign]
+    tutor._close_and_advance = close  # type: ignore[method-assign]
     tutor._advance = fake_advance  # type: ignore[method-assign]
 
     asyncio.run(tutor.handle_student_text(question.expected_answer))
 
-    # The child already said every point. A full-answer reveal or a fixed
-    # praise line here only repeated the same content and delayed the next
-    # question.
-    assert not any(payload["type"] == "answer.reveal" for payload in tutor.sent)
-    assert tutor.revealed == []
-    assert tutor.spoken == []
+    # Clean complete within budget: the tutor shows the answer once (mode
+    # "show", no read-back), the question closes, and the advance waits for
+    # the correlated playback ack. The prompt is never re-spoken.
+    reveal = next(payload for payload in tutor.sent if payload["type"] == "answer.reveal")
+    assert reveal["mode"] == "show"
+    assert reveal["answer"] == question.expected_answer
+    assert reveal["question_id"] == "q-photosynthesis"
+    assert reveal["reveal_id"]
+    assert tutor.spoken == [(question.expected_answer, False)]
+    assert tutor.revealed == [question.expected_answer]
+    assert question.prompt not in [text for text, _echo in tutor.spoken]
+    assert progress.stage == "complete"
     assert progress.complete is True
     assert tutor.index == 1
+    assert tutor._advance_after_reveal == "next"
+    assert tutor.coach_step(question.id) == 0
+    assert tutor._readback_mode is False
+    assert events == ["speak", "close"]
+    assert advances == []
+
+    assert asyncio.run(
+        tutor.handle_playback_done("q-photosynthesis", reveal["reveal_id"], "ended")
+    ) is True
+
     assert advances == [("", True)]
+    assert events == ["speak", "close", "advance"]
+    assert progress.complete is True
+    assert tutor._readback_mode is False
 
 
-def test_the_reveal_carries_the_canonical_marks_when_the_clip_exists():
+def test_q1_replay_spent_complete_reveals_practice_without_a_reask():
+    """Three assists spent, then a full answer: practice, never a re-ask."""
     tutor, question, progress = _handler_harness("en")
     question.follow_up = None
-    # One corrected point keeps the answer out of the clean path without
-    # leaving the question incomplete, so the reveal has a clip to mark up.
-    progress.correction_tries = {
-        str(chunk["label"]): 1 for chunk in question.recall_chunks[:1]
-    }
+    tutor._coach_steps = {question.id: 3}
+
+    async def fake_advance(intro: str = "", *, advanced: bool = False) -> None:
+        return None
+
+    tutor._advance = fake_advance  # type: ignore[method-assign]
+
+    asyncio.run(
+        tutor.handle_student_text(question.expected_answer, source="typed")
+    )
+
+    reveal = next(payload for payload in tutor.sent if payload["type"] == "answer.reveal")
+    assert reveal["mode"] == "say"
+    assert reveal["answer"] == question.expected_answer
+    assert reveal["question_id"] == "q-photosynthesis"
+    assert reveal["reveal_id"]
+    assert tutor.spoken == [(question.expected_answer, False)]
+    assert question.prompt not in [text for text, _echo in tutor.spoken]
+    assert progress.complete is False
+    assert tutor.index == 0
+    assert tutor._readback_mode is False
+    assert tutor.coach_step(question.id) == 3
+
+    _ack_current_reveal(tutor, question.id)
+    assert tutor._readback_mode is True
+    assert tutor._readback_target == question.expected_answer
+
+    asyncio.run(tutor.handle_readback_done(question.expected_answer))
+
+    # A verbatim read-back after spent assists is practice, never credit.
+    assert progress.complete is False
+    assert tutor._readback_mode is False
+
+
+def test_the_same_typed_answer_twice_is_graded_once():
+    """Typed repeats take the same duplicate path as provider finals."""
+    tutor, question, progress = _handler_harness("en")
+    question.follow_up = None
+    text = "I am still thinking about it"
+
+    asyncio.run(tutor.handle_student_text(text, source="typed"))
+
+    assert progress.attempts == 1
+    assert progress.stage == "collect"
+    assert tutor.coach_step(question.id) == 1
+    sent_after_first = list(tutor.sent)
+    spoken_after_first = list(tutor.spoken)
+
+    asyncio.run(tutor.handle_student_text(text, source="typed"))
+
+    assert progress.attempts == 1
+    assert tutor.sent == sent_after_first
+    assert tutor.spoken == spoken_after_first
+
+
+def test_the_practice_reveal_carries_the_canonical_marks_when_the_clip_exists():
+    tutor, question, progress = _handler_harness("en")
+    question.follow_up = None
     tokens = question.expected_answer.split()
     duration = len(tokens) * 300 + 200
     marks = WordMarks.build(
@@ -484,40 +619,21 @@ def test_the_reveal_carries_the_canonical_marks_when_the_clip_exists():
 
     tutor.clip_for = clip_for
 
-    asyncio.run(tutor.handle_student_text(question.expected_answer))
+    asyncio.run(tutor.handle_student_text("I don't know", source="typed"))
 
     reveal = next(payload for payload in tutor.sent if payload["type"] == "answer.reveal")
     assert reveal["marks"] == marks.as_dict()
     assert reveal["duration_ms"] == duration
     assert reveal["text_sha256"] == marks.text_sha256
     assert reveal["marks_source"] == "stt-nova3-v1"
-    assert progress.complete is True
-
-
-def test_a_corrected_complete_answer_gives_the_answer_without_a_repeat():
-    tutor, question, progress = _handler_harness("en")
-    question.follow_up = None
-    labels = [str(chunk["label"]) for chunk in question.recall_chunks]
-    # Five of six points needed a correction on the way to the answer. The
-    # child left nothing out at the close, so the answer is spoken once and
-    # the lesson moves on.
-    progress.correction_tries = {label: 1 for label in labels[:-1]}
-
-    asyncio.run(tutor.handle_student_text(question.expected_answer))
-
-    reveal = next(payload for payload in tutor.sent if payload["type"] == "answer.reveal")
-    assert reveal["mode"] == "show"
-    assert reveal["answer"] == question.expected_answer
-    assert tutor.revealed == [question.expected_answer]
+    assert reveal["mode"] == "say"
+    assert reveal["reveal_id"]
+    assert progress.complete is False
     assert tutor._readback_mode is False
-    assert tutor._readback_target == ""
-    assert tutor._advance_after_reveal == "next"
-    assert progress.complete is True
-    assert tutor.index == 1
 
 
-def test_explicit_help_with_a_small_gap_does_not_start_a_readback():
-    """Missing one point of six gets the answer, not a whole-answer repeat."""
+def test_explicit_help_with_a_small_gap_still_requires_practice():
+    """Explicit answer help always reveals with read-back, gap size aside."""
     tutor, question, progress = _handler_harness("en")
     question.follow_up = None
     labels = [str(chunk["label"]) for chunk in question.recall_chunks]
@@ -527,11 +643,15 @@ def test_explicit_help_with_a_small_gap_does_not_start_a_readback():
     asyncio.run(tutor.handle_student_text("I don't know", source="typed"))
 
     reveal = next(payload for payload in tutor.sent if payload["type"] == "answer.reveal")
-    assert reveal["mode"] == "show"
+    assert reveal["mode"] == "say"
     assert reveal["answer"] == question.expected_answer
+    assert reveal["reveal_id"]
     assert tutor._readback_mode is False
-    assert tutor._advance_after_reveal == "next"
-    assert tutor.index == 1
+    assert tutor._advance_after_reveal is None
+    assert tutor.index == 0
+    assert progress.complete is False
+    _ack_current_reveal(tutor, question.id)
+    assert tutor._readback_target == question.expected_answer
 
 
 _STALLS = (
@@ -564,8 +684,8 @@ def _drive_to_reveal(tutor, *, limit: int = 8):
     raise AssertionError("no answer.reveal within the ladder")
 
 
-def test_a_near_complete_stalled_answer_reveals_and_advances():
-    """The last missing point's rung must reveal the answer and close."""
+def test_a_near_complete_stalled_answer_reveals_practice_at_the_cap():
+    """Three shared assists, then the next stall reveals practice."""
     tutor, question, progress = _handler_harness("en")
     question.follow_up = None
     labels = [str(chunk["label"]) for chunk in question.recall_chunks]
@@ -576,14 +696,19 @@ def test_a_near_complete_stalled_answer_reveals_and_advances():
     reveal, spoken_before = _drive_to_reveal(tutor)
 
     assert reveal["answer"] == question.expected_answer
-    assert reveal["mode"] == "show"
+    assert reveal["mode"] == "say"
+    assert reveal["reveal_id"]
     assert question.expected_answer not in [line for line, _ in spoken_before]
-    assert tutor._advance_after_reveal == "next"
-    assert tutor.index == 1
+    assert tutor._readback_mode is False
+    assert tutor.index == 0
+    assert progress.complete is False
+    assert tutor.coach_step(question.id) == 3
+    _ack_current_reveal(tutor, question.id)
+    assert tutor._readback_target == question.expected_answer
 
 
-def test_two_missing_points_reveal_before_the_answer_is_spoken():
-    """The observed live case: 4/6 landed, the model answer is a completion."""
+def test_two_missing_points_reveal_practice_at_the_cap():
+    """The observed live case: 4/6 landed, assists spend, then practice."""
     tutor, question, progress = _handler_harness("en")
     question.follow_up = None
     labels = [str(chunk["label"]) for chunk in question.recall_chunks]
@@ -594,18 +719,18 @@ def test_two_missing_points_reveal_before_the_answer_is_spoken():
     reveal, spoken_before = _drive_to_reveal(tutor)
 
     assert reveal["answer"] == question.expected_answer
-    assert reveal["mode"] == "show"
-    assert spoken_before, "the child was never given a point before the reveal"
+    assert reveal["mode"] == "say"
+    assert spoken_before, "the child was never given help before the reveal"
     assert question.expected_answer not in [line for line, _ in spoken_before]
     assert tutor.revealed == [question.expected_answer]
     assert tutor._readback_mode is False
-    assert tutor._readback_target == ""
-    assert tutor._advance_after_reveal == "next"
-    assert tutor.index == 1
+    assert tutor.index == 0
+    assert progress.complete is False
+    assert tutor.coach_step(question.id) == 3
 
 
-def test_a_failed_answer_opens_the_readback_after_the_reveal():
-    """A mostly missing answer models the answer and waits for the repeat."""
+def test_a_failed_answer_opens_the_readback_after_the_ack():
+    """A mostly missing answer models the answer; ack opens the read-back."""
     tutor, question, _progress = _handler_harness("en")
     question.follow_up = None
 
@@ -613,11 +738,13 @@ def test_a_failed_answer_opens_the_readback_after_the_reveal():
 
     assert reveal["answer"] == question.expected_answer
     assert reveal["mode"] == "say"
+    assert reveal["reveal_id"]
     assert question.expected_answer not in [line for line, _ in spoken_before]
     assert tutor.revealed == [question.expected_answer]
-    assert tutor._readback_mode is True
-    assert tutor._readback_target == question.expected_answer
+    assert tutor._readback_mode is False
     assert tutor.index == 0
+    _ack_current_reveal(tutor, question.id)
+    assert tutor._readback_target == question.expected_answer
 
 
 def test_a_too_short_fragment_names_a_point_not_the_whole_answer():
@@ -630,23 +757,11 @@ def test_a_too_short_fragment_names_a_point_not_the_whole_answer():
     assert tutor.spoken
     line = tutor.spoken[0][0]
     assert line != question.expected_answer
-    assert line in question.expected_answer
+    # Off-track stalls repeat the authored prompt/hint, never answer words.
+    assert line in (question.hint, question.prompt)
     assert tutor.revealed == []
     assert tutor._readback_mode is False
-
-
-def test_a_duplicate_main_answer_does_not_close_the_follow_up():
-    tutor, question, progress = _handler_harness("en")
-    progress.stage = "followup"
-    tutor._last_student_text = question.expected_answer
-    before = len(tutor.sent)
-
-    asyncio.run(tutor.handle_student_text(question.expected_answer))
-
-    new_events = tutor.sent[before:]
-    assert not any(payload["type"] == "answer.reveal" for payload in new_events)
-    assert not any(payload["type"] == "transcript.final" for payload in new_events)
-    assert progress.stage == "followup"
+    assert tutor.coach_step(question.id) == 1
 
 
 def test_the_readback_cap_closes_for_practice_and_advances():
@@ -670,26 +785,113 @@ def test_the_readback_cap_closes_for_practice_and_advances():
     assert advances == [("", True)]
 
 
+def test_an_empty_readback_keeps_the_mode_and_cap_until_words_arrive():
+    tutor, question, _progress, closed = _readback_harness("en")
+
+    assert asyncio.run(tutor._start_readback(question, _progress)) is True
+    _ack_current_reveal(tutor, question.id)
+    assert tutor._readback_mode is True
+
+    class _Cap:
+        cancelled = False
+
+        def cancel(self):
+            self.cancelled = True
+
+        def done(self):
+            return False
+
+    cap = _Cap()
+    tutor._readback_cap_task = cap  # type: ignore[assignment]
+
+    asyncio.run(tutor.handle_readback_done(""))
+
+    # Nothing heard: mode, target and the armed cap all survive, so the
+    # child can still read the answer back (or the cap closes it).
+    assert tutor._readback_mode is True
+    assert tutor._readback_target == question.expected_answer
+    assert tutor._readback_cap_task is cap
+    assert cap.cancelled is False
+    assert closed == []
+
+    partial = " ".join(question.expected_answer.split()[:3])
+    asyncio.run(tutor.handle_readback_done(partial))
+
+    assert tutor._readback_mode is False
+    assert cap.cancelled is True
+    assert closed == [False]
+
+
+def test_needs_practice_is_spoken_under_the_practiced_question():
+    tutor, question, _progress, closed = _readback_harness("en")
+    events: list[tuple[str, str]] = []
+
+    async def speak(
+        text: str,
+        *,
+        parts=None,
+        echo_reference: bool = True,
+        pause_s: float = 0.0,
+        repeatable: bool = False,
+        reveal: bool = False,
+        reveal_id: str | None = None,
+        record: bool = True,
+    ) -> None:
+        tutor.spoken.append((text, echo_reference))
+        if reveal:
+            tutor.revealed.append(text)
+            tutor.reveal_ids.append(reveal_id)
+        events.append((text, tutor.questions[tutor.index].id))
+
+    def close(q, _p, *, complete):
+        events.append(("close", q.id))
+        closed.append(complete)
+        tutor.index += 1
+
+    tutor.speak = speak  # type: ignore[method-assign]
+    tutor._close_and_advance = close  # type: ignore[method-assign]
+
+    assert asyncio.run(tutor._start_readback(question, _progress)) is True
+    _ack_current_reveal(tutor, question.id)
+    partial = " ".join(question.expected_answer.split()[:3])
+    asyncio.run(tutor.handle_readback_done(partial))
+
+    needs = needs_practice_message("en")
+    assert [event for event in events if event[0] == needs] == [
+        (needs, "q-photosynthesis")
+    ]
+    spoken_texts = [text for text, _qid in events]
+    assert spoken_texts.index(needs) < spoken_texts.index("close")
+    assert closed == [False]
+    assert tutor.index == 1
+
+
 @pytest.mark.parametrize("language", ["hi", "mr"])
 def test_explicit_help_models_the_full_answer_and_reads_it_back(language):
-    """Help models the whole answer, then waits for the child to repeat it."""
+    """Help models the whole answer; the ack opens the read-back."""
     tutor, question, _progress = _handler_harness(language)
     help_text = "मुझे नहीं पता" if language == "hi" else "मला माहीत नाही"
 
     asyncio.run(tutor.handle_student_text(help_text, source="typed"))
 
-    assert tutor._readback_mode is True
-    assert tutor._awaiting_echo is True
+    assert tutor._readback_mode is False
+    assert tutor._awaiting_echo is False
     reveal = [m for m in tutor.sent if m["type"] == "answer.reveal"]
     assert reveal and reveal[0]["answer"] == question.expected_answer
+    assert reveal[0]["mode"] == "say"
+    assert reveal[0]["reveal_id"]
     assert tutor.spoken and tutor.spoken[0][0] == question.expected_answer
     assert not any("?" in text for text, _ in tutor.spoken)
+    _ack_current_reveal(tutor, question.id)
+    assert tutor._awaiting_echo is True
+    assert tutor._readback_target == question.expected_answer
 
 
-def test_next_question_during_readback_skips_instead_of_grading():
-    """A child asking for the next question must not be stuck in the read-along."""
+def test_next_question_cannot_bypass_readback_but_stop_still_works():
+    """Practice requires a submission or the cap; "next" is ignored."""
     tutor, _question, _progress = _handler_harness("en")
     tutor._readback_mode = True
+    tutor._readback_target = _question.expected_answer
     called: list[str] = []
 
     async def skip(text: str) -> None:
@@ -699,7 +901,18 @@ def test_next_question_during_readback_skips_instead_of_grading():
 
     asyncio.run(tutor.handle_student_text("next question", source="typed"))
 
-    assert called == ["next question"]
+    assert called == []
+    assert tutor._readback_mode is True
+    assert tutor.index == 0
+
+    finalized: list[bool] = []
+
+    async def finalize() -> None:
+        finalized.append(True)
+
+    tutor.finalize = finalize  # type: ignore[method-assign]
+    asyncio.run(tutor.handle_student_text("Can we stop?", source="typed"))
+    assert finalized == [True]
 
 
 def test_partial_readback_keeps_missing_points_after_the_real_close():
@@ -738,8 +951,8 @@ def test_complete_readback_clears_the_missing_points():
     assert progress.missing_labels == []
 
 
-def test_readback_fallback_target_credits_a_verbatim_read():
-    """Spoken and label may differ; reading the model target still counts."""
+def test_readback_fallback_target_is_practice_not_credit():
+    """Spoken and label may differ; a verbatim read-back is still practice."""
     tutor = _tutor()
     question = SimpleNamespace(
         id="q-fallback",
@@ -786,11 +999,18 @@ def test_readback_fallback_target_credits_a_verbatim_read():
     target = "leaves cook sugar"
 
     assert asyncio.run(tutor._start_readback(question, progress)) is True
+    assert tutor._readback_mode is False
+    _ack_current_reveal(tutor, question.id)
     assert tutor._readback_target == target
     asyncio.run(tutor.handle_readback_done(target))
 
-    assert progress.landed_labels == ["plants make their own food"]
-    assert closed == [True]
+    assert progress.landed_labels == []
+    assert progress.missing_labels == ["plants make their own food"]
+    assert dict(progress.chunk_states or {}) == {
+        "plants make their own food": "practiced"
+    }
+    assert closed == [False]
+    assert progress.complete is False
 
 
 def test_silence_with_no_attempts_does_not_arm_the_echo_flag():
@@ -819,8 +1039,6 @@ def test_silence_with_no_attempts_does_not_arm_the_echo_flag():
     tutor.progress = {question.id: progress}
     tutor.lock = asyncio.Lock()
     tutor._coach_steps = {question.id: 2}
-    tutor._nudge_key = None
-    tutor._nudge_at = 0.0
     tutor._said_lines = set()
     tutor._last_coach_line = ""
     tutor._pending_obs = []
@@ -833,8 +1051,8 @@ def test_silence_with_no_attempts_does_not_arm_the_echo_flag():
 
     tutor._run_db = run_db  # type: ignore[method-assign]
 
-    async def speak(text, *, parts=None, echo_reference=True, pause_s=0.0):
-        tutor.spoken.append((text, echo_reference))
+    async def speak(text, **kwargs):
+        tutor.spoken.append((text, kwargs.get("echo_reference", True)))
 
     tutor.speak = speak  # type: ignore[method-assign]
 
@@ -850,8 +1068,8 @@ def test_silence_with_no_attempts_does_not_arm_the_echo_flag():
     assert tutor._awaiting_echo is False
 
 
-def test_silence_models_the_full_answer_at_the_last_rung():
-    """The last rung models the whole answer and closes the question."""
+def test_silence_at_the_cap_enters_practice_reveal():
+    """At the shared cap, idle reveals the whole answer instead of assisting."""
     tutor = _tutor()
     question = SimpleNamespace(
         id="q-silence",
@@ -875,9 +1093,7 @@ def test_silence_models_the_full_answer_at_the_last_rung():
     tutor.questions = [question]
     tutor.progress = {question.id: progress}
     tutor.lock = asyncio.Lock()
-    tutor._coach_steps = {question.id: 2}
-    tutor._nudge_key = None
-    tutor._nudge_at = 0.0
+    tutor._coach_steps = {question.id: 3}
     tutor._said_lines = set()
     tutor._last_coach_line = ""
     tutor._pending_obs = []
@@ -909,10 +1125,40 @@ def test_silence_models_the_full_answer_at_the_last_rung():
     assert tutor.revealed == ["Plants make food."]
     assert [payload["type"] for payload in tutor.sent] == ["answer.reveal"]
     assert tutor.sent[0]["mode"] == "say"
+    assert tutor.sent[0]["reveal_id"]
+    assert tutor.sent[0]["question_id"] == "q-silence"
     assert advanced == []
-    assert tutor._readback_mode is True
-    assert tutor._awaiting_echo is True
+    # Read-back begins only on the correlated ack, and practice spends no
+    # further assistance.
+    assert tutor._readback_mode is False
+    assert tutor._awaiting_echo is False
     assert tutor._coach_steps[question.id] == 3
+    _ack_current_reveal(tutor, "q-silence")
+    assert tutor._awaiting_echo is True
+
+
+def test_a_repeat_request_while_speaking_is_a_no_op():
+    tutor = _tutor()
+    question = _question()
+    progress = SimpleNamespace(complete=False)
+    tutor.questions = [question]
+    tutor.index = 0
+    tutor.progress = {question.id: progress}
+    tutor._pending_reveal = None
+    prompts: list[str] = []
+
+    async def speak_question_prompt(q) -> None:
+        prompts.append(q.id)
+
+    tutor.speak_question_prompt = speak_question_prompt  # type: ignore[method-assign]
+
+    tutor._assistant_speaking = True
+    assert asyncio.run(tutor._tutor_control_frame(TutorRepeatFrame(), None)) is True
+    assert prompts == []
+
+    tutor._assistant_speaking = False
+    assert asyncio.run(tutor._tutor_control_frame(TutorRepeatFrame(), None)) is True
+    assert prompts == ["q1"]
 
 
 def test_apply_student_turn_propagates_explicit_help():
@@ -939,8 +1185,6 @@ def test_apply_student_turn_propagates_explicit_help():
     tutor._pending_obs = []
     tutor._coach_steps = {question.id: 0}
     tutor._last_student_text = ""
-    tutor._nudge_key = None
-    tutor._nudge_at = 0.0
     tutor._awaiting_echo = False
 
     result, _ = TutorProcessor._apply_student_turn(
@@ -949,9 +1193,13 @@ def test_apply_student_turn_propagates_explicit_help():
 
     assert result.meta["coach_reason"] == "explicit_help"
     assert result.meta["model_chunk"] == labels[0]
+    assert result.completion is not None
+    assert result.completion.reason == "practice"
     assert "awaiting_echo" not in result.meta
     assert tutor._awaiting_echo is False
     assert progress.landed_labels == []
+    # Grading alone spends nothing; only emitted assists count.
+    assert tutor._coach_steps == {question.id: 0}
 
 
 def test_pause_nudge_reads_the_whole_turn(monkeypatch):
@@ -982,8 +1230,6 @@ def test_pause_nudge_reads_the_whole_turn(monkeypatch):
     tutor._last_coach_at = 0.0
     tutor._last_coach_line = ""
     tutor._said_lines = set()
-    tutor._nudge_key = None
-    tutor._nudge_at = 0.0
     tutor._pending_timer = None
     tutor._last_interim_at = time.monotonic()
     tutor._pending_stt = " ".join(labels)
@@ -1015,8 +1261,8 @@ def test_pause_nudge_reads_the_whole_turn(monkeypatch):
     assert tutor.spoken == []
 
 
-def test_apply_student_turn_escalates_after_a_named_nudge():
-    """If the pause nudge just named the point, do not ask its cue next."""
+def test_apply_student_turn_never_resets_assists_on_landed_points():
+    """Newly landed points (echoed or not) never reset the shared budget."""
     tutor = _tutor()
     question = _seeded_question("hi")
     labels = [str(chunk["label"]) for chunk in question.recall_chunks]
@@ -1026,8 +1272,8 @@ def test_apply_student_turn_escalates_after_a_named_nudge():
         question_id=question.id,
         stage="collect",
         attempts=1,
-        landed_labels=labels[1:],
-        missing_labels=[labels[0]],
+        landed_labels=[],
+        missing_labels=labels,
         complete=False,
     )
     tutor.session = SimpleNamespace(
@@ -1037,21 +1283,22 @@ def test_apply_student_turn_escalates_after_a_named_nudge():
     tutor.questions = [question]
     tutor._pending_turns = []
     tutor._pending_obs = []
-    tutor._coach_steps = {question.id: 0}
+    tutor._coach_steps = {question.id: 2}
     tutor._last_student_text = ""
-    tutor._nudge_key = (labels[0], len(labels[1:]))
-    tutor._nudge_at = time.monotonic()
     tutor._awaiting_echo = False
 
+    first_spoken = str(question.recall_chunks[0].get("spoken") or labels[0])
     result, _ = TutorProcessor._apply_student_turn(
-        tutor, question, progress, "कहानी में एक बच्चा है", "typed"
+        tutor, question, progress, first_spoken, "typed"
     )
 
-    assert result.meta["coach_step"] == 3
+    # With assists already spent, the new match is covered as assisted, not
+    # independent mastery — and the budget still does not move.
+    states = dict(progress.chunk_states or {})
+    assert states.get(labels[0]) == "assisted"
+    assert labels[0] not in (progress.landed_labels or [])
+    assert tutor._coach_steps == {question.id: 2}
     assert "awaiting_echo" not in result.meta
-    assert result.advance is True
-    assert result.assistant_text == question.expected_answer
-    assert "?" not in result.assistant_text
 
 
 def test_speak_stops_the_rest_of_a_line_after_a_barge_in():

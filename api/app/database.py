@@ -238,6 +238,7 @@ def _ensure_question_content_columns() -> None:
     additions = {
         "origin": "TEXT DEFAULT 'seed'",
         "content_version": "INTEGER DEFAULT 0",
+        "required_words": "JSON",
     }
     with engine.begin() as connection:
         existing = {
@@ -260,14 +261,13 @@ def _ensure_question_content_columns() -> None:
 
 
 def _ensure_question_language_columns() -> None:
-    """Add the Marathi prompt and hint to older databases.
+    """Add the Marathi prompt to older databases.
 
     Like the chapter-language column, this is additive and there is no
     migration runner; Turso and SQLite both accept the idempotent ALTER.
     """
     additions = {
         "prompt_mr": "TEXT",
-        "hint_mr": "TEXT",
     }
     with engine.begin() as connection:
         existing = {
