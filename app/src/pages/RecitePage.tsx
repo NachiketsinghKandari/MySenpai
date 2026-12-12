@@ -31,7 +31,9 @@ import { waitForPlayable } from '../lib/liveOpening';
 import {
   chapterRequest,
   createSessionRequest,
+  dropCached,
   endSessionRequest,
+  HOME_CACHE_KEY,
   recitationSocketUrl,
   type ApiChapterDetail,
   type ApiProgress,
@@ -1692,6 +1694,9 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         return;
       case 'summary':
         clearReveal();
+        // Normal completion never hits the HTTP end-session call; drop the
+        // cached Home so it cannot offer Continue for this finished session.
+        dropCached(HOME_CACHE_KEY);
         if (event.summary) setSummary(event.summary);
         // End the live loop immediately so a queued restart cannot reopen the
         // mic after the session has finished.
