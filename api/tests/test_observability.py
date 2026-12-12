@@ -27,9 +27,11 @@ def test_every_response_carries_a_request_id_and_server_timing(client):
     request_id = response.headers["x-request-id"]
     assert request_id
     timing = response.headers["server-timing"]
-    assert "app;dur=" in timing
-    assert "db;dur=" in timing
-    assert "queries" in timing
+    # Measurements are comma-separated; parameters within one are semicolons.
+    measurements = [part.strip() for part in timing.split(",")]
+    assert measurements[0].startswith("app;dur=")
+    assert measurements[1].startswith("db;dur=")
+    assert "queries" in measurements[1]
 
 
 def test_inbound_request_id_is_preserved_and_invalid_values_are_replaced(client):

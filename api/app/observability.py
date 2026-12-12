@@ -66,7 +66,7 @@ def _metric(value: float, digits: int = 2) -> str:
 
 def _server_timing(metrics: RequestMetrics, duration_ms: float) -> str:
     return (
-        f"app;dur={_metric(duration_ms)};"
+        f"app;dur={_metric(duration_ms)}, "
         f"db;dur={_metric(metrics.db_ms)};"
         f'desc="{metrics.db_queries} queries"'
     )
