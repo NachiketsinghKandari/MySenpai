@@ -14,12 +14,13 @@ import {
   Send,
   ShieldCheck,
   Sprout,
-  Square,
   Volume2,
   X,
 } from 'lucide-react';
 import { AnswerReveal } from '../components/AnswerReveal';
 import { Readback } from '../components/Readback';
+import { ReciteComplete } from '../components/ReciteComplete';
+import { ReciteTopbar } from '../components/ReciteTopbar';
 import { ChapterModes } from '../components/ChapterModes';
 import { Modal } from '../components/Modal';
 import { TaraAvatar } from '../components/TaraAvatar';
@@ -27,6 +28,10 @@ import { Link, navigate, useLocation } from '../lib/router';
 import { useAuth } from '../lib/auth';
 import { TUTOR_NAME } from '../lib/tutor';
 import { waitForPlayable } from '../lib/liveOpening';
+import {
+  unlockFeedbackAudio,
+} from '../lib/feedbackAudio';
+import { useFeedbackCues } from '../lib/useFeedbackCues';
 import {
   chapterRequest,
   createSessionRequest,
@@ -162,6 +167,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   const [voiceProvider, setVoiceProvider] = useState<'sarvam' | 'browser'>('browser');
   const [sttProvider, setSttProvider] = useState<'sarvam' | 'deepgram' | 'browser'>('browser');
   const [transcriptOpen, setTranscriptOpen] = useState(false);
+  const { muted, toggleMuted, cueCorrect, cueComplete } = useFeedbackCues();
   // The socket handlers and startListening are bound on the first live render,
   // before setSttProvider has re-rendered. Reading the provider from state
   // there always saw "browser", so a Deepgram/Sarvam session silently ran
@@ -221,6 +227,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   const recognitionRestartRef = useRef<number | null>(null);
   const recognitionFailuresRef = useRef(0);
   const revealRef = useRef<AnswerRevealState | null>(null);
+  const progressRef = useRef<ApiProgress | null>(null);
   const revealIntervalRef = useRef<number | null>(null);
   const revealStartedRef = useRef(false);
   const revealExitTimerRef = useRef<number | null>(null);
@@ -1669,11 +1676,22 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         setLiveTranscript('');
         setStatus('thinking');
         return;
-      case 'progress':
-        if (event.progress) setProgress(event.progress);
+      case 'progress': {
+        const next = event.progress;
+        if (next) {
+          const previous = progressRef.current;
+          progressRef.current = next;
+          setProgress(next);
+          // A turn that lands every word goes straight on, with no reveal
+          // sheet, so the chime is the only sign it landed. Once per question.
+          if (next.complete && !(previous?.question_id === next.question_id && previous.complete) && !revealRef.current) {
+            cueCorrect();
+          }
+        }
         if (typeof event.index === 'number') setIndex(event.index);
         if (typeof event.total === 'number') setTotal(event.total);
         return;
+      }
       case 'thinking':
         setStatus('thinking');
         return;
@@ -1712,9 +1730,8 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         stopRecognition();
         stopCapture();
         stopAllAudio();
-        if (event.session_id) {
-          window.setTimeout(() => navigate(`/report/session/${event.session_id}`, { replace: true }), 700);
-        }
+        // D13: the completion cue is the accepted fanfare; the card holds.
+        cueComplete();
         return;
       case 'provider.error':
         setNotice(event.message ?? copy.notices.speechProviderTrouble);
@@ -1818,6 +1835,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     // prompt unattached until the child presses the mic orb.
     primePlayback();
     primeCaptureGraph();
+    unlockFeedbackAudio();
     void ensureMicrophone();
     // Keep the ref in step: socket.onopen runs before the passive stage effect.
     stageRef.current = 'live';
@@ -1991,38 +2009,23 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     !summary &&
     visibleChunks.length > 0;
 
+  if (summary) {
+    const chapterMeta = `${detail.chapter.class_level} ${detail.subject.name}`;
+    return <ReciteComplete summary={summary} chapterTitle={detail.chapter.title} chapterMeta={chapterMeta} sessionId={session?.session_id} copy={copy} />;
+  }
+
   return (
     <div className="recite-live-page">
-      <header className="exam-topbar recite-topbar">
-        <Link to="/" className="exam-brand" aria-label="MySenpai home">
-          <span className="mini-brand-mark" aria-hidden="true">
-            <Sprout size={18} />
-          </span>
-          <span>
-            <strong>MySenpai</strong>
-            <small>{copy.notices.topbarTagline}</small>
-          </span>
-        </Link>
-        <div className="exam-title">
-          <span>{detail.chapter.class_level} · {detail.subject.name}</span>
-          <strong>{detail.chapter.title}</strong>
-        </div>
-        <div className="exam-top-actions">
-          <span className="soft-note">
-            <Headphones size={14} /> {languageLabel(language)}
-          </span>
-          <button
-            type="button"
-            className="button button-quiet button-small recite-transcript-trigger"
-            onClick={() => setTranscriptOpen(true)}
-          >
-            {copy.conversationLabel}
-          </button>
-          <button type="button" className="button button-quiet button-small" onClick={() => setEndOpen(true)}>
-            <Square size={15} /> {copy.endSession}
-          </button>
-        </div>
-      </header>
+      <ReciteTopbar
+        chapterTitle={detail.chapter.title}
+        chapterMeta={`${detail.chapter.class_level} · ${detail.subject.name}`}
+        language={languageLabel(language)}
+        muted={muted}
+        copy={copy}
+        onToggleSound={toggleMuted}
+        onOpenTranscript={() => setTranscriptOpen(true)}
+        onEnd={() => setEndOpen(true)}
+      />
 
       {voiceNotice && (
         <div className="voice-notice" role="alert">
@@ -2112,6 +2115,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
                   onSubmit={submitReadback}
                   onRetry={retryReadback}
                   onToggleTyping={() => setReadbackTyped((open) => !open)}
+                  onLanded={cueCorrect}
                 />
               ) : (
                 <AnswerReveal

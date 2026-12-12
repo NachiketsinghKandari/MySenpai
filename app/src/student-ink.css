@@ -796,3 +796,36 @@
 .site-header{border-bottom:1px solid var(--lamp-line);background:var(--lamp-paper);backdrop-filter:none}
 .site-header .brand-mark{border:1px solid var(--lamp-line);border-radius:13px;background:var(--lamp-paper-raised);color:var(--lamp-ink)}
 .site-header .brand-name{font-family:var(--lamp-display)}
+
+/* R1: the start action is pinned. On a long chapter the six answers scroll,
+   the one gold does not. Mirrors the Stitch frame's bottom bar. */
+.ink-page-has-start {
+  padding-bottom: 140px;
+}
+
+.ink-start-bar {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 20;
+  border-top: 1px solid var(--lamp-line);
+  background: var(--lamp-paper);
+}
+
+.ink-start-bar-inner {
+  width: min(1040px, 100%);
+  margin: 0 auto;
+  padding: 12px 28px calc(12px + env(safe-area-inset-bottom));
+}
+
+@media (max-width: 720px) {
+  .ink-start-bar-inner {
+    padding: 10px 20px calc(10px + env(safe-area-inset-bottom));
+  }
+
+  .ink-start-bar .ink-primary {
+    justify-content: center;
+    width: 100%;
+  }
+}

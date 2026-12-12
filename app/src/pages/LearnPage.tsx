@@ -161,7 +161,7 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
   const { chapter, subject, questions } = detail;
 
   return (
-    <div className="ink-page">
+    <div className="ink-page ink-page-has-start">
       <Link to="/" className="ink-link">
         <ArrowLeft size={15} aria-hidden="true" /> {copy.notices.backHome}
       </Link>
@@ -255,11 +255,13 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
         </div>
       )}
 
-      <div className="ink-report-actions">
-        <Link to={`/recite/${chapter.id}`} className="ink-primary">
-          <Mic size={17} aria-hidden="true" /> Start: Question 1 of {questions.length}
-          <ArrowRight size={17} aria-hidden="true" />
-        </Link>
+      <div className="ink-start-bar">
+        <div className="ink-start-bar-inner">
+          <Link to={`/recite/${chapter.id}`} className="ink-primary">
+            <Mic size={17} aria-hidden="true" /> Start: Question 1 of {questions.length}
+            <ArrowRight size={17} aria-hidden="true" />
+          </Link>
+        </div>
       </div>
     </div>
   );

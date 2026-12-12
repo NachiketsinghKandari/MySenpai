@@ -96,6 +96,17 @@ export interface RecitationCopy {
   saving: string;
   finish: string;
   nextQuestion: string;
+  muteSound: string;
+  unmuteSound: string;
+
+  // Held completion card (D13/D22)
+  completeKicker: string;
+  completeAllLine: string;
+  completePartialLine: (complete: number, total: number) => string;
+  completeStatComplete: string;
+  completeStatRemaining: string;
+  completeSeeSummary: string;
+  completeBackHome: string;
 
   // Reading (Learn) page
   learnQuestionNumber: (number: number) => string;
@@ -249,6 +260,16 @@ const en: RecitationCopy = {
   saving: 'Saving…',
   finish: 'Finish',
   nextQuestion: 'Next question',
+  muteSound: 'Mute the chime',
+  unmuteSound: 'Turn the chime back on',
+  completeKicker: 'Chapter complete',
+  completeAllLine: 'Every answer came out in order.',
+  completePartialLine: (complete, total) =>
+    `${complete} of ${total} answers came out in order.`,
+  completeStatComplete: 'Complete',
+  completeStatRemaining: 'Need another pass',
+  completeSeeSummary: 'See my summary',
+  completeBackHome: 'Back to home',
 
   learnQuestionNumber: (number) => `Question ${number}`,
   hearAnswer: 'Hear the answer',
@@ -418,6 +439,16 @@ const hi: RecitationCopy = {
   saving: 'सेव हो रहा है…',
   finish: 'खत्म करो',
   nextQuestion: 'अगला सवाल',
+  muteSound: 'ध्वनि बंद करें',
+  unmuteSound: 'ध्वनि चालू करें',
+  completeKicker: 'अध्याय पूरा',
+  completeAllLine: 'हर जवाब सही क्रम में आया।',
+  completePartialLine: (complete, total) =>
+    `${total} में से ${complete} जवाब सही क्रम में आए।`,
+  completeStatComplete: 'पूरे',
+  completeStatRemaining: 'एक और बार',
+  completeSeeSummary: 'मेरा सारांश देखें',
+  completeBackHome: 'घर वापस',
 
   learnQuestionNumber: (number) => `सवाल ${number}`,
   hearAnswer: 'जवाब सुनो',
@@ -585,6 +616,16 @@ const mr: RecitationCopy = {
   saving: 'सेव्ह होत आहे…',
   finish: 'संपवा',
   nextQuestion: 'पुढचा प्रश्न',
+  muteSound: 'आवाज बंद करा',
+  unmuteSound: 'आवाज सुरू करा',
+  completeKicker: 'प्रकरण पूर्ण',
+  completeAllLine: 'प्रत्येक उत्तर क्रमाने आले.',
+  completePartialLine: (complete, total) =>
+    `${total} पैकी ${complete} उत्तरे क्रमाने आली.`,
+  completeStatComplete: 'पूर्ण',
+  completeStatRemaining: 'अजून एक फेरी',
+  completeSeeSummary: 'माझा सारांश पहा',
+  completeBackHome: 'मुख्यपृष्ठ',
 
   learnQuestionNumber: (number) => `प्रश्न ${number}`,
   hearAnswer: 'उत्तर ऐका',
