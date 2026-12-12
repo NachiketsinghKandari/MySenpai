@@ -1,7 +1,7 @@
 # Screen map
 
 Every journey stage, its screen ID, where it lives in the Stitch project, and
-what it must prove. **87 canvas frames**: 43 mobile and 44 desktop, with one
+what it must prove. **93 canvas frames**: 46 mobile and 47 desktop, with one
 design-system card. The journey map below is the 38-frame planning set; the canvas is the
 built set.
 
@@ -20,6 +20,8 @@ Status: **Generated** = frame exists in the project. All 38 are generated.
 | S6 Home | Home, assigned chapter | H1 | Student Home | Generated | One chapter, one gold, week strip |
 | S6 Home | Home, no assignment | H2 | Student Home — No Assignment | Generated | Upload is the one action |
 | S5 Upload | Upload question answers | U1 | Upload Question Answers | Generated | Photo first, review second |
+| S5 Upload | Reading the page (state) | U2 | Upload Question Answers — Reading the Page | Generated | Steps + skeletons; no spinner, no gold |
+| S5 Upload | Check your answers | U3 | Upload Question Answers — Check Your Answers | Generated | Mic per question; say it or type it |
 | S2 Read and recite | Read the answers | R1 | The Answers — Nutrition in Plants | Generated | Six cards, start once |
 | S2 Read and recite | First-run primer | L1 | First-Run Mic Primer | Generated | Rules before the first mic |
 | S2 Read and recite | Question and listening | L2 | Question 3 of 6 — Listening | Generated | Mic is the only control |
@@ -47,7 +49,8 @@ Status: **Generated** = frame exists in the project. All 38 are generated.
 | T3 Create | Create class | S3 | Create Class — New Class | Generated | Name, grade, medium, board only |
 | T2 Class | Class detail | S4 | Class Detail — Class 7B | Generated | Needs a look before roster |
 | T4 Upload | Upload a chapter | S5 | Add a Chapter — Upload PDF | Generated | Photos, PDF, paste |
-| T4 Review | Review extraction | S6 | Review Extraction — Check What We Read | Generated | Check against the page |
+| T4 Review | Review extraction | S6 | Review Extraction — Check What We Read | Generated | Check against the page; mic per question |
+| T4 Review | Reading the pages (state) | S6 | Review Extraction — Reading the Pages | Generated | Thumbnail strip + skeletons; nothing saved yet |
 | T4 Edit | Chapter editor | S7 | Chapter Editor — Nutrition in Plants | Generated | Not assigned gate |
 | T4 Assign | Assign to class | S8 | Assign to Class — Publish Gate | Generated | Assignment is the publish gate |
 | T5 Student | Student detail | S9 | Student Detail — Meera | Generated | Coverage rail, doubts, sessions |
@@ -75,7 +78,7 @@ Status: **Generated** = frame exists in the project. All 38 are generated.
 |---|---|---|---|
 | Student S1 Arrive | 3 | A1, A2, X-04 | Yes |
 | Student S6 Home | 2 | H1, H2 | Yes |
-| Student S5 Upload | 1 | U1 | Yes |
+| Student S5 Upload | 1 | U1, U2, U3 | Yes |
 | Student S2 Read and recite | 6 | R1, L1, L2, L3, L4, L5, L6 | Yes |
 | Student S3 Completion | 1 | L7 | Yes |
 | Student S4 Report | 1 | E1 | Yes |
@@ -83,7 +86,7 @@ Status: **Generated** = frame exists in the project. All 38 are generated.
 | Teacher T1 Arrive | 2 | S1, S2 | Yes |
 | Teacher T2 Class | 1 | S4 | Yes |
 | Teacher T3 Create | 1 | S3 | Yes |
-| Teacher T4 Content | 4 | S5, S6, S7, S8 | Yes |
+| Teacher T4 Content | 4 | S5, S6, S6 reading, S7, S8 | Yes |
 | Teacher T5 Student | 1 | S9 | Yes |
 | Teacher T6 Session | 1 | S10 | Yes |
 | Teacher Doubts | 1 | S11 | Yes |
@@ -99,13 +102,13 @@ Desktop is a second frame for every screen, not a new page: same content, one
 
 | Set | Count | Status |
 |---|---|---|
-| Mobile | 43 | Generated |
-| Desktop | 44 | Generated; includes Admin, which has no mobile frame |
-| Screens total | 87 | 43 mobile + 44 desktop |
-| Canvas items | 88 | 87 screens + the design system card |
+| Mobile | 46 | Generated |
+| Desktop | 47 | Generated; includes Admin, which has no mobile frame |
+| Screens total | 93 | 46 mobile + 47 desktop |
+| Canvas items | 94 | 93 screens + the design system card |
 
-Mobile is 43, not 44: the 44 unique screens include the Admin surface, which is
-desktop-first. Every other screen has both frames (86) plus Admin's one (87).
+Mobile is 46, not 47: the 47 unique screens include the Admin surface, which is
+desktop-first. Every other screen has both frames (92) plus Admin's one (93).
 
 No stale duplicates were found: the old L3, old R1, and old Class Board were
 replaced in place. The three "Tara" frame names were renamed to Senpai on

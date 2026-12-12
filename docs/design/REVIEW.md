@@ -12,7 +12,7 @@ This is the single place to record what you want changed in the Stitch reference
 
 - Per-screen spec: `docs/design/stitch/student-screens.md` and `teacher-screens.md`.
 
-- Visual baseline: the 87 frames in the Stitch project `7293747258423088128` — 43 mobile and 44 desktop frames. One design-system card.
+- Visual baseline: the 93 frames in the Stitch project `7293747258423088128` — 46 mobile and 47 desktop frames. One design-system card.
 
 - Review is not a license to reopen a locked decision. If a comment changes one, it must say which decision it supersedes and why.
 
@@ -52,7 +52,7 @@ This is the single place to record what you want changed in the Stitch reference
 - `Approved` — reviewed, no change.
 
 
-## The eight batches
+## The nine batches
 
 ### Batch 1 — Arrive and home — 14 frames
 
@@ -154,11 +154,22 @@ Focus gates: D23 scope choice, one gold, held completion, streak and words count
 | 8.2 | Spaced review — Question 2 of 5 (SR2) | `spaced-review-session.html` | `spaced-review-session-desktop.html` | Approved | L2 shell, review labels, square brick mic, no gold |
 | 8.3 | Spaced review — Complete (SR3) | `spaced-review-complete.html` | `spaced-review-complete-desktop.html` | Approved | Held card; counts toward the streak day and words said |
 
+### Batch 9 — Upload reading and check-answers — 8 frames (6 new, 2 rebuilt)
+
+Focus gates: D14 loading/error states, skeleton without spinner, D7 inline mic per question, one gold on review screens, zero gold while reading.
+
+| # | Frame | Mobile | Desktop | Status | Comment |
+|---|---|---|---|---|---|
+| 9.1 | Upload — Reading the Page (U2) | `upload-reading.html` | `upload-reading-desktop.html` | Approved | Steps card, skeletons, `Reading the page…` pill, quiet Cancel |
+| 9.2 | Upload — Check Your Answers (U3) | `upload-check-answers.html` | `upload-check-answers-desktop.html` | Approved | Mic + Edit per question; say the answer or type it |
+| 9.3 | Review Extraction — Reading the Pages (S6 state) | `chapter-reading.html` | `chapter-reading-desktop.html` | Approved | Thumbnail strip + six skeletons; nothing saved yet |
+| 9.4 | Review Extraction — Check What We Read (S6 rebuilt) | `review-extraction-check-what-we-read.html` | `review-extraction-check-what-we-read-desktop.html` | Approved | Rebuilt: per-question mics replace the disabled voice row |
+
 ## Sign-off gate
 
 The design is signed off only when all of these are true:
 
-- All 87 frames are `Approved` or `Done`.
+- All 93 frames are `Approved` or `Done`.
 
 - Zero open `Blocker` and zero open `Question` rows.
 
@@ -166,7 +177,7 @@ The design is signed off only when all of these are true:
 
 - The Stitch design-system card matches D2–D8 (currently the one open operational item).
 
-- The 87-frame audit passes: 0 hard bans, at most 2 un-authored soft tells per screen.
+- The 93-frame audit passes: 0 hard bans, at most 2 un-authored soft tells per screen.
 
 - Then, and only then, the app overhaul starts from the parked preview branch.
 
@@ -177,7 +188,7 @@ The design is signed off only when all of these are true:
 
 - Audio controls are live: sound toggle, inline replay, primary player exception.
 
-- The paper ruling is one shared 28px rule on all 87 frames. It was `.02` ink, which reads as no ruling at all on real displays; it is now `.055` and verified visible on paper.
+- The paper ruling is one shared 28px rule on all 93 frames. It was `.02` ink, which reads as no ruling at all on real displays; it is now `.055` and verified visible on paper.
 
 - Top-level screens carry a 56px sticky brand bar (surface fill, hairline under, the sprout app mark at left) instead of a “MySenpai” text wordmark; focus screens keep their logo-free app bar.
 
@@ -185,11 +196,13 @@ The design is signed off only when all of these are true:
 
 - The streak reads **days**, not weeks, across the register, specs, and six live frames.
 
-- Positive-feedback states are specified: all-correct (L4a), read-back landed (L4b), and the all-six completion variant (L7a). Frames are authored in `docs/design/stitch/frames/` and on the canvas (87 frames); the twelve local copies (six feedback, six spaced-review) are byte-identical to their canvas uploads.
+- Positive-feedback states are specified: all-correct (L4a), read-back landed (L4b), and the all-six completion variant (L7a). Frames are authored in `docs/design/stitch/frames/` and on the canvas (93 frames); the twenty local copies (six feedback, six spaced-review, six upload-flow, two rebuilt review-extraction) are byte-identical to their canvas uploads.
 
 - The correct and completion cues are specified and implemented as a synthesised module (`app/src/lib/feedbackAudio.ts`): C5–G5 450ms, C5–E5–G5 720ms, gesture-gated, muteable, no samples.
 
 - Lamp & Leaf, the diya, the Daily Leaf, Tara, and the Kokeshi mic are retired.
+
+- Upload processing is framed on both sides (U2 student reading, S6 teacher reading), and both review screens (U3 student, S6 teacher) carry a 44px mic per question: fix a line by saying it, or tap Edit to type it. The S6 rebuild retires the disabled pilot voice row.
 
 
 ## Start here
