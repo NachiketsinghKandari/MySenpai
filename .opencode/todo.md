@@ -2,7 +2,7 @@
 
 - [ ] Phase-wise implementation of compacted-session plans
   - [x] Phase 0 — Inventory + baseline gates (tsc/test clean, canvas fresh downloads verified)
-  - [/] Phase 1 — Frame completion pass: rebuild L3 partial-feedback mobile+desktop to spec (strip, no inline exchange), add D21 brand bar to doubts-board both frames, reconcile DECISIONS §6 / REVIEW rows
+  - [x] Phase 1 — Frame completion pass: rebuild L3 partial-feedback mobile+desktop to spec (strip, no inline exchange), add D21 brand bar to doubts-board both frames, reconcile DECISIONS §6 / REVIEW rows
   - [ ] Phase 1b — Frame SR1 nothing-due empty state mobile+desktop (needs Stitch composer creation)
   - [ ] Phase 2 — App token/type migration O5: --lamp-* to Marigold & Ink D3/D4, app paper ruling
   - [ ] Phase 3 — Recite core app parity: L1 double-Start, L3 sentence strip in app, mic checking/off glyphs + error ring, week-strip lit days from API
