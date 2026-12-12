@@ -300,8 +300,10 @@ type FakeSocketHandle = (typeof h.sockets)[number];
 async function startLiveSession(): Promise<FakeSocketHandle> {
   mountReact(<RecitePage chapterId="ch-1" />);
   await flushAsync();
+  // The Marigold & Ink setup (L1) names the next thing instead of the old
+  // generic "Start practice" step, which the spec retired.
   const startButton = [...document.querySelectorAll('button')].find((button) =>
-    button.textContent?.includes('Start practice'),
+    button.textContent?.includes('Start: Question'),
   );
   expect(startButton, 'start practice button').toBeTruthy();
   act(() => startButton?.click());

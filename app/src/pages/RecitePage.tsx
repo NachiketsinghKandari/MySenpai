@@ -2191,7 +2191,6 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
                 className={`mic-orb ${micStatus === 'listening' ? 'is-listening' : ''} ${status === 'thinking' ? 'is-checking' : ''} ${micStatus === 'denied' || micStatus === 'unsupported' ? 'is-off' : ''}`}
                 onClick={bargeIn}
                 tabIndex={reveal ? -1 : 0}
-                disabled={status === 'thinking' || micStatus === 'requesting'}
                 aria-label={isSpeaking ? copy.interruptAndSpeakAria : status === 'thinking' ? copy.statusChecking : micStatus === 'listening' ? copy.statusListening : copy.startSpeakingAria}
               >
                 <span className="mic-ring ring-one" aria-hidden="true" />

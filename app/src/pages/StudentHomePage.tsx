@@ -152,24 +152,19 @@ export function StudentHomePage() {
       : undefined) ??
     data.recent_sessions.find((session) => session.chapter.id === chapter.id) ??
     null;
-  const completed = Math.min(
-    focusSession?.summary?.completed_questions ??
-      focusSession?.progress.filter((item) => item.complete).length ??
-      0,
-    total,
-  );
+  // The home payload carries only the summary count (main slimmed it for
+  // cold-start latency), so an open session's exact position is unknown here.
+  const completed = Math.min(focusSession?.summary?.completed_questions ?? 0, total);
   const current =
-    completed >= total
-      ? 0
-      : focusSession && !focusSession.summary
-        ? Math.min(Math.max(focusSession.current_question_index + 1, 1), total)
-        : completed + 1;
+    completed >= total || !focusSession?.summary ? 0 : completed + 1;
   const startHref = `/recite/${chapter.id}${activeSessionId ? `?session=${activeSessionId}` : ''}`;
   const actionLabel =
     completed >= total
       ? 'Practise again'
       : activeSessionId
-        ? `Continue: Question ${current} of ${total}`
+        ? current > 0
+          ? `Continue: Question ${current} of ${total}`
+          : 'Continue'
         : `Start: Question 1 of ${total}`;
   const assignmentRoom = assignment
     ? data.classrooms.find((room) => room.id === assignment.classroom_id)
