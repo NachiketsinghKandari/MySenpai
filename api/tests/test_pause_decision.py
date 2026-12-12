@@ -15,11 +15,13 @@ from types import SimpleNamespace
 import pytest
 
 from app.providers.deepgram.word_alignment import ALIGNMENT_VERSION, ENVELOPE_VERSION
+from app.seed import QUESTIONS
 from app.tutor.engine import assistance, slot_turn
 from app.tutor.engine.graded_line import speak_graded_line
 from app.tutor.engine.tutor_processor import TutorProcessor
 from app.tutor.pedagogy.continuation import ContinuationSpan, advances_answer
-from app.tutor.text_utils import normalize
+from app.tutor.pedagogy.grading import evaluate_answer
+from app.tutor.text_utils import merge_transcript, normalize
 from app.voice.speech_assets import SAMPLE_RATE, TTSClip
 from app.voice.word_marks import WordMarks
 
@@ -72,6 +74,22 @@ def _question(answer: str = ANSWER) -> SimpleNamespace:
             {"label": "release oxygen", "spoken": "release oxygen"},
         ],
         prompt="What is photosynthesis?",
+    )
+
+
+def _seed_question() -> SimpleNamespace:
+    data = next(q for q in QUESTIONS if q["id"] == "q-photosynthesis")
+    return SimpleNamespace(
+        id=data["id"],
+        kind=data.get("kind", "recall"),
+        prompt=data["prompt"],
+        prompt_hi=data.get("prompt_hi"),
+        prompt_hinglish=data.get("prompt_hinglish"),
+        prompt_mr=data.get("prompt_mr"),
+        follow_up=data.get("follow_up"),
+        expected_answer=data["expected_answer"],
+        recall_chunks=data["recall_chunks"],
+        traps=data["traps"],
     )
 
 
@@ -722,8 +740,11 @@ def test_slot_graded_line_fires_before_continuation_and_skips_trap(monkeypatch):
         )
     )
     assert played is True
-    assert trapped.spoken == [LIT_AFTER_PROCESS]
+    # F1 graded twin: a trap result speaks its authored decision line via
+    # _emit_line, never the frontier continuation.
+    assert trapped.spoken == ["water"]
     assert SLOT_LINE not in trapped.spoken
+    assert LIT_AFTER_PROCESS not in trapped.spoken
 
 
 def test_slot_real_detector_fires_through_processor_wrapper(monkeypatch):
@@ -761,3 +782,200 @@ def test_slot_real_detector_fires_through_processor_wrapper(monkeypatch):
         graded._maybe_fire_slot_correction(heard, source="graded")
     ) is True
     assert graded.spoken == [expected.line]
+
+
+# --- F1: pause must grade trap / negated / help fragments -------------------
+
+
+def test_f1_trap_fragment_at_pause_is_graded_not_continued(monkeypatch):
+    _patch_settings(monkeypatch)
+    heard = "Plants get their food from the soil and use sunlight"
+    tutor = _tutor(_seed_question(), text=heard)
+
+    handled = asyncio.run(tutor._run_pause_nudge_body(heard))
+
+    assert handled is False
+    assert tutor.spoken == []
+    assert tutor._coach_steps == {}
+
+
+def test_f1_negated_fragment_at_pause_is_graded_not_continued(monkeypatch):
+    _patch_settings(monkeypatch)
+    heard = "Plants do not use sunlight"
+    tutor = _tutor(_seed_question(), text=heard)
+
+    handled = asyncio.run(tutor._run_pause_nudge_body(heard))
+
+    assert handled is False
+    assert tutor.spoken == []
+    assert tutor._coach_steps == {}
+
+
+def test_f1_help_clause_at_pause_is_graded_not_continued(monkeypatch):
+    _patch_settings(monkeypatch)
+    heard = "I don't know, photosynthesis is the process"
+    tutor = _tutor(_seed_question(), text=heard)
+
+    handled = asyncio.run(tutor._run_pause_nudge_body(heard))
+
+    assert handled is False
+    assert tutor.spoken == []
+    assert tutor._coach_steps == {}
+
+
+def test_f1_graded_trap_result_speaks_correction_not_continuation(monkeypatch):
+    _patch_settings(monkeypatch)
+    question = _seed_question()
+    heard = "Plants get their food from the soil and use sunlight"
+    result = evaluate_answer(question, heard, landed=[], stage="collect", attempts=0)
+    assert result.trap is not None
+    tutor = _tutor(question, text=heard)
+
+    played = asyncio.run(
+        speak_graded_line(tutor, question, result, heard, repeat_attempt=False)
+    )
+
+    assert played is True
+    assert tutor.spoken == [result.assistant_text]
+    assert tutor.spoken != ["use sunlight, carbon dioxide"]
+
+
+def test_f1_graded_negated_result_speaks_recast_not_continuation(monkeypatch):
+    _patch_settings(monkeypatch)
+    question = _seed_question()
+    heard = "Plants do not use sunlight"
+    result = evaluate_answer(question, heard, landed=[], stage="collect", attempts=0)
+    assert result.pending_label == "uses sunlight"
+    tutor = _tutor(question, text=heard)
+
+    played = asyncio.run(
+        speak_graded_line(tutor, question, result, heard, repeat_attempt=False)
+    )
+
+    assert played is True
+    assert tutor.spoken == ["Sunlight."]
+    assert "use sunlight, carbon dioxide" not in tutor.spoken
+
+
+# --- F2: thinking fragments are retained, not graded ------------------------
+
+
+def test_f2_thinking_fragment_at_pause_is_retained_without_grading(monkeypatch):
+    _patch_settings(monkeypatch)
+    heard = "I am still thinking"
+    tutor = _tutor(_question(), text=heard)
+    armed: list[bool] = []
+    tutor._arm_idle_after_silence = lambda: armed.append(True)  # type: ignore[method-assign]
+
+    handled = asyncio.run(tutor._run_pause_nudge_body(heard))
+
+    assert handled is True
+    assert tutor.spoken == []
+    assert tutor.graded == []
+    assert tutor._coach_steps == {}
+    assert tutor._pending_stt == heard
+    assert assistance.is_unchanged_buffer(tutor, heard, tutor.questions[0].id)
+    assert armed == [True]
+
+
+def test_f2_matched_one_word_answer_at_pause_is_not_a_thinking_fragment(monkeypatch):
+    _patch_settings(monkeypatch)
+    tutor = _tutor(_seed_question(), text="oxygen")
+
+    handled = asyncio.run(tutor._run_pause_nudge_body("oxygen"))
+
+    assert handled is False
+    assert tutor.spoken == []
+
+
+def test_f2_on_frontier_fragment_at_pause_is_not_a_thinking_fragment(monkeypatch):
+    _patch_settings(monkeypatch)
+    tutor = _tutor(_seed_question(), text="green plants")
+
+    handled = asyncio.run(tutor._run_pause_nudge_body("green plants"))
+
+    assert handled is False
+    assert tutor.spoken == []
+
+
+@pytest.mark.parametrize(
+    "heard",
+    ["stop", "next question", "I don't know"],
+)
+def test_f2_stop_next_help_at_pause_are_not_thinking_fragments(monkeypatch, heard):
+    _patch_settings(monkeypatch)
+    tutor = _tutor(_question(), text=heard)
+
+    handled = asyncio.run(tutor._run_pause_nudge_body(heard))
+
+    assert handled is False
+    assert tutor.spoken == []
+    assert tutor._buffer_fingerprint is None
+    assert not assistance.is_unchanged_buffer(tutor, heard, "q1")
+
+
+def test_f2_thinking_then_answer_grades_the_merged_turn_once(monkeypatch):
+    _patch_settings(monkeypatch)
+    thinking = "I am still thinking"
+    tutor = _tutor(_question(), text=thinking)
+    tutor._arm_idle_after_silence = lambda: None  # type: ignore[method-assign]
+
+    asyncio.run(tutor._decide_pending(thinking))
+    assert tutor.graded == []
+    assert tutor._pending_stt == thinking
+
+    # New speech bumps the epoch and appends the real answer.
+    assistance.bump_child_epoch(tutor)
+    merged = merge_transcript(thinking, ANSWER)
+    tutor._pending_stt = merged
+    asyncio.run(tutor._decide_pending(merged))
+
+    assert tutor.graded == [(merged, "sarvam")]
+    assert tutor._pending_stt == ""
+
+
+# --- F5: VAD gate must not fire when every point already matched ------------
+
+
+def test_f5_vad_gate_blocks_slot_when_all_points_matched(monkeypatch):
+    _slot_settings(monkeypatch)
+    calls = _patch_detector(monkeypatch)
+    question = _seed_question()
+    heard = (
+        "Photosynthesis is the process where plants use sunlight, "
+        "carbon dioxide and water to make their own food, which is glucose, "
+        "and release oxygen."
+    )
+    tutor = _tutor(question, text=heard)
+
+    fired = asyncio.run(tutor._maybe_fire_slot_correction(heard, source="vad_stop"))
+
+    assert fired is False
+    assert calls == []
+    assert tutor.spoken == []
+    assert tutor._coach_steps == {}
+
+
+# --- F6: graded comparison speaks the decision line --------------------------
+
+
+def test_f6_graded_comparison_speaks_decision_line_not_continuation(monkeypatch):
+    _patch_settings(monkeypatch)
+    question = _question()
+    question.kind = "compare"
+    heard = "Photosynthesis is the process"
+    tutor = _tutor(question, text=heard)
+
+    played = asyncio.run(
+        speak_graded_line(
+            tutor,
+            question,
+            _graded_result("What is photosynthesis?"),
+            heard,
+            repeat_attempt=False,
+        )
+    )
+
+    assert played is True
+    assert tutor.spoken == ["What is photosynthesis?"]
+    assert LIT_AFTER_PROCESS not in tutor.spoken

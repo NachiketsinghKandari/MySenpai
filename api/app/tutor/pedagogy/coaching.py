@@ -532,6 +532,7 @@ def decide(
     reason: str = "stalled",
     attempts: int = 0,
     heard: str = "",
+    comparison: bool = False,
 ) -> CoachDecision:
     """Pick the next spoken line for a stalled turn.
 
@@ -549,7 +550,7 @@ def decide(
         return _terminal_decision(question, index, missing, step, "explicit_help", chunk=missing[0])
     if step >= ASSISTANCE_BUDGET:
         return _terminal_decision(question, index, missing, step, "capped")
-    if repeated is None and heard:
+    if repeated is None and heard and not comparison:
         line = expected_continuation(question, heard, language=language)
         if line:
             return CoachDecision(text=line, step=step + 1, reason=reason)
@@ -559,27 +560,6 @@ def decide(
         step=step + 1,
         reason="repeated" if repeated is not None else reason,
     )
-
-
-def remaining_message(
-    question: Any,
-    *,
-    landed: list[str],
-    missing: list[str],
-    language: str = "en",
-    attempts: int = 0,
-    heard: str = "",
-) -> str:
-    """Pause line: continue an on-track recitation, else the stall ladder."""
-    if not missing:
-        return ""
-    line = expected_continuation(question, heard, language=language)
-    if line:
-        return line
-    # No step param here: attempts is its proxy for the stall ladder.
-    if attempts <= 0:
-        return prompt_text(question, language)
-    return _answer_start_line(question, language) or prompt_text(question, language)
 
 
 # Copy that never takes a value. One clip per language, shared by every chapter.
@@ -709,7 +689,6 @@ __all__ = [
     "needs_practice_message",
     "nudge_budget",
     "recast_chunk_message",
-    "remaining_message",
     "silence_may_advance",
     "spoken_chunk_lines",
     "spoken_of",

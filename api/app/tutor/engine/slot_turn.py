@@ -29,7 +29,7 @@ from typing import Any
 from app.settings import get_settings
 from app.tutor.text_utils import merge_transcript, normalize
 
-from ..pedagogy.grading import is_comparison_question
+from ..pedagogy.grading import chunk_labels, is_comparison_question, matched_labels
 from . import assistance, reveal_playback
 
 _DEFAULT_GET_SETTINGS = get_settings
@@ -222,6 +222,14 @@ def _resolve_gate(
     text = heard if heard and str(heard).strip() else _buffer(proc)
     if not str(text or "").strip():
         return None
+    labels = chunk_labels(resolved)
+    if labels:
+        landed = set(matched_labels(getattr(resolved, "recall_chunks", None) or [], text))
+        current = proc._current() if callable(getattr(proc, "_current", None)) else None
+        if current:
+            landed |= set(getattr(current[1], "landed_labels", None) or [])
+        if set(labels) <= landed:
+            return None
     if assistance.used(proc, qid) > config.max_budget_used:
         return None
     return resolved, qid, str(text)

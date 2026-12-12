@@ -15,7 +15,7 @@ or decides whether a transcript is even a turn. Those non-credit matchers use *d
 vocabularies* from the grader and from each other (§1.5, §10), and two of them can speak
 for an utterance that grading would have handled differently (§10, fault F1/F5).
 
-Mechanism index (19 live, 2 dead — §2.6):
+Mechanism index (19 live, 1 dormant — §2.6, F6):
 
 | # | Mechanism | Decides |
 |---|---|---|
@@ -30,15 +30,15 @@ Mechanism index (19 live, 2 dead — §2.6):
 | M9 | Slot detector (`detect_slot_correction`) | spoken recast span for one dropped word |
 | M10 | Slot triggers (VAD fast path, pause deadline, graded line) | when M9 may speak/spend |
 | M11 | Recast builder (`build_recast`, `recast_chunk_message`) | spoken correction for near/wrong points |
-| M12 | Stall ladder `decide`/`decide_with_terminal` + `remaining_message` | spoken prompt/opening/practice line |
-| M13 | `is_explicit_help` / `is_stop_request` / `is_next_request` | help→practice, stop→end, next→(mostly dead) |
+| M12 | Stall ladder `decide`/`decide_with_terminal` | spoken prompt/opening/practice line |
+| M13 | `is_explicit_help` / `is_stop_request` / `is_next_request` | help→practice, stop→end, next→close-as-practice (F3) |
 | M14 | `find_repetition` | ladder reason + slot suppression |
 | M15 | Echo guard, barge-in set, `_belongs_to_graded_turn`, `same_turn_text` | whether transcript is a turn at all |
 | M16 | Assistance budget + buffer fingerprint + `_said_lines` | spend accounting; double-speak prevention |
 | M17 | Read-back settlement (`settle_readback`) | practice marking; never credit |
 | M18 | `live_heard` partial chips | screen display only |
 | M19 | `merge_transcript`/`append_segment` | transcript assembly before any matcher sees it |
-| — | `coverage.check_coverage` + `semantic_landed` param | **dead**: never called/passed in `app/` (§2.6) |
+| — | `coverage.check_coverage` | **dormant**: no production caller (§2.6); `semantic_landed` param removed (F6) |
 
 ---
 
@@ -119,8 +119,9 @@ back to English (`tutor/language/registry.py:25-27`).
   `these/those`, `than`, but **not** `it`, `them`, `where`, `when`, `what`, `own`
   (`tutor/language/en.py:38-98`). Hindi/Marathi: Devanagari postpositions/auxiliaries
   (`tutor/language/hi.py:35-68`, `tutor/language/mr.py:35-68`). Hinglish: Roman Hindi
-  glue plus an English subset — notably missing `into its may might must over shall
-  should through` (`tutor/language/hinglish.py:36-126`).
+  glue plus an English subset — at HEAD it **does** include `into its may might must
+  over shall should through` (verified against `profile_for("hinglish").dangling_glue`)
+  (`tutor/language/hinglish.py:36-126`).
 - `conjunction`: `and` (en), `और` (hi), `आणि` (mr), `aur` (hinglish)
   (`tutor/language/profile.py:41`; `tutor/language/hi.py:34`; `tutor/language/mr.py:34`;
   `tutor/language/hinglish.py:35`). Used only by the continuation window's
@@ -311,19 +312,18 @@ Detection: `kind == "compare"` **or** any chunk with `side`/`group`
   setting default 1.2 s at `api/app/settings.py:236`). Any failure/timeout → `None` →
   silence; the deterministic grade still runs later. Precedence is §9(f).
 
-### 2.6 The dead semantic lane (verify before wiring anything)
+### 2.6 The dead semantic lane — resolved (F6)
 
-- `evaluate_answer(..., semantic_landed=None)` (`tutor/pedagogy/grading.py:916`) accepts
-  the parameter and **never reads it** — the name appears only in the signature in the
-  whole function (`:905-1081`). No caller in `app/` passes it:
-  `_apply_student_turn` calls `evaluate_answer` without it
-  (`tutor/session/session_writer.py:205-216`). Tests pin the no-credit behaviour
-  (`api/tests/test_grading.py:245-256`, `:644-657`).
-- `coverage.check_coverage` (`tutor/pedagogy/coverage.py:87-128`) is a complete,
-  working LLM coverage service with **no production caller** (only `api/tests/`).
-  The settings comment says so explicitly: "The recitation grader does not credit a
-  point through the model" (`api/app/settings.py:231-234`). Treat both as dormant;
-  fault F6 covers the risk.
+- `semantic_landed` is **removed**: `evaluate_answer` no longer accepts it
+  (`tutor/pedagogy/grading.py:914-927` now ends `correction_tries`, `force_practice`),
+  and the inertness-pin tests that passed it are deleted. There is no semantic
+  credit path to wire accidentally.
+- `coverage.check_coverage` (`tutor/pedagogy/coverage.py:125-168`) is
+  **dormant-definitive**: the module docstring now says so, it has **no
+  production caller** (only `api/tests/`), and it must not be wired into
+  grading without a live evaluation against the deterministic matcher first.
+  The settings comment says the same: "The recitation grader does not credit a
+  point through the model" (`api/app/settings.py:231-234`).
 
 ---
 
@@ -593,7 +593,7 @@ Detection: `kind == "compare"` **or** any chunk with `side`/`group`
 
 ## 9. Precedence chains as coded
 
-### (a) Pause-deadline turn — `_run_pause_nudge_body` (`tutor/engine/tutor_processor.py:939-1020`)
+### (a) Pause-deadline turn — `_run_pause_nudge_body` (`tutor/engine/tutor_processor.py:961-1029`, tail in `_schedule_pause_continuation` `:1031-1058`)
 
 Timer: `_flush_pending_stt` at turn-silence 2.0 s + 0.5 s grace
 (`api/app/settings.py:132,136`), reaching `_decide_pending` (`:1822-1853`) →
@@ -608,21 +608,28 @@ Timer: `_flush_pending_stt` at turn-silence 2.0 s + 0.5 s grace
 4. Budget spent → `False` (grade → practice path) (`:977-981`). Note ordering: the
    spent check precedes both the comparison LLM and the slot, so at cap the turn is
    graded/practised, never nudged.
-5. Comparison question → `_check_comparison_pause` (§9f), return `True` **either way**
-   (`:984-986`).
-6. Slot correction (source `pause_deadline`, §4 gates) → `True` if fired (`:987-988`).
-7. `continuation_span` → line; `None` → `False` (grade) (`:991-993`).
-8. Line already in `_said_lines` → `False` (`:995-997`).
-9. Raw `count_words(heard) < pause_nudge_min_words` (3) → `False` (`:998-999`).
-10. Cooldown < 4 s since `_last_coach_at` → `False` (`:1000-1001`).
-11. Speech resumed / lock held → `False` (`:1003-1004`).
+5. Comparison question → `_check_comparison_pause` (§9f), return `True` **either way**.
+6. **F1 must-grade guard** — `_must_grade_at_pause` (`tutor_processor.py:140-145`,
+   call at `:1009-1010`): `find_trap`, `has_negated_chunk` (`grading.py:593-597`), or
+   `is_explicit_help` → `False` (grade now; the authored correction/recast speaks).
+7. **F2 thinking-fragment retention** — `_is_thinking_fragment`
+   (`tutor_processor.py:148-155`, call at `:1011-1014`): not stop/next/help,
+   `is_too_short`, no `matched_labels`, `answer_position < 0` → fingerprint the
+   buffer (`remember_assisted_buffer`), arm idle, return `True` (retain, speak
+   nothing). Typed turns are exempt at the graded backstop (§9b).
+8. Slot correction (source `pause_deadline`, §4 gates) → `True` if fired.
+9. `continuation_span` → line; `None` → `False` (grade).
+10. Line already in `_said_lines` → `False`.
+11. `_schedule_pause_continuation` (`:1031-1058`): raw
+    `count_words(heard) < pause_nudge_min_words` (3) → `False`; cooldown → `False`;
+    speech resumed / lock held → `False`.
 12. Else speak via `_speak_pause_nudge` → `_emit_pause_continuation` →
     `emit_assistance` (clip slice preferred, live speech fallback; rechecks spent,
-    fingerprints the buffer) (`:1006-1020`, `:1038-1107`). `True` = buffer retained
-    for the eventual grade (`_decide_pending`, `:1833-1838`).
+    fingerprints the buffer). `True` = buffer retained for the eventual grade
+    (`_decide_pending`).
 
-There is **no trap, negation, or explicit-help check anywhere in steps 6–12** except
-inside the slot detector (step 6). That gap is fault F1.
+Order: spent → comparison → F1 → F2 → slot → continuation. The trap/negation/help
+gap that was fault F1 is closed by step 6 at this site (and by the graded twin, §9b).
 
 ### (b) Graded turn — `handle_student_text` → `evaluate_answer` → `speak_graded_line`
 
@@ -630,24 +637,32 @@ Engine gates (`tutor/engine/tutor_processor.py:1135-1337`), in order: inactive/e
 drop (`:1136-1140`); reveal-playback active → stop finalizes, next/other dropped
 (`:1141-1152`); read-back mode → stop finalizes, next ignored, tutor-speaking dropped,
 else accumulate + `readback.result` and return (`:1153-1197`); echo drop (`:1198-1200`);
-normalize-empty drop (`:1201-1203`); **stop → finalize** (`:1204-1208`); typed/browser
-epoch bump (`:1209-1211`); unchanged-buffer → arm idle, return (`:1212-1216`);
-8 s `same_turn_text` dedup → drop (`:1222-1232`); record graded text, `grade_epoch++`,
-cancel idle (`:1233-1239`); under lock, `_apply_student_turn` grades & persists
-(`:1241-1255` → `tutor/session/session_writer.py:194-261`); completion plan →
-deliver reveal and **return before any graded line** (`:1311-1314`).
+normalize-empty drop; **stop → finalize** (`tutor_processor.py:1242-1246`); beside stop,
+`force_practice = is_next_request(text)` is computed without returning (`:1247`, F3
+§9e); **F2 graded backstop** — non-typed thinking fragments log, arm idle and return
+before any epoch bump (`:1248-1253`; typed always grades); typed/browser epoch bump
+(`:1254-1256`); unchanged-buffer → arm idle, return, unless `force_practice`
+(`:1258-1265`); 8 s `same_turn_text` dedup → drop, unless `force_practice`
+(`:1271-1282`); record graded text, `grade_epoch++`, cancel idle; under lock,
+`_apply_student_turn(..., force_practice=force_practice)` grades & persists
+(`:1298-1306` → `tutor/session/session_writer.py:194-263`); completion plan →
+deliver reveal and **return before any graded line** (`:1362-1365`).
 
-`speak_graded_line` (`tutor/engine/graded_line.py:82-136`): completion plan →
-deliver (`:91-96`); terminal verdict without plan → speak uncounted (`:98-104`);
-spent **or** (explicit help with no plan) → enter practice reveal (`:106-112`);
-slot check iff no trap, no pending label, reason ≠ `correct_in_place` — fired →
-return `True` (`:114-126`); continuation span → emit and return its result, **never**
-fall through to the decision line (`:128-132`); else emit the decision line
-(`repeatable=True`) (`:133`). If nothing was heard and the question is not finished,
-arm idle (`tutor_processor.py:1316-1326`).
+`speak_graded_line` (`tutor/engine/graded_line.py:85-144`): completion plan →
+deliver (`:94-99`); terminal verdict without plan → speak uncounted (`:101-107`);
+spent **or** (explicit help with no plan) → enter practice reveal (`:109-115`);
+**F1 correction lane** — `correction = trap or pending_label or reason in
+{correct_in_place, super_wrong}` (`:117-122`) → emit the decision line and return,
+skipping both slot and continuation (`:123-126`); slot check iff not correction —
+fired → return `True` (`:128-134`); continuation span (never for comparisons:
+`_emit_continuation` returns `None` first, `graded_line.py:43-46`, F6) → emit and
+return its result, **never** fall through to the decision line; else emit the
+decision line (`repeatable=True`). If nothing was heard and the question is not
+finished, arm idle (`tutor_processor.py:1367-1377`).
 
-`evaluate_answer` internal order (`tutor/pedagogy/grading.py:905-1081`): attempts++
-(`:925`); **explicit help → practice result** (`:932-945`); trap find + strip (`:947-949`);
+`evaluate_answer` internal order (`tutor/pedagogy/grading.py:914-1116`): attempts++;
+**`force_practice` or explicit help → practice result** (`:941-954`; reason
+`next_question` when forced, else `explicit_help` — F3, §9e); trap find + strip;
 `assess_chunks` (`:949`); assisted relabel if `coach_step > 0` (`:950-957`); **trap
 branch** — trap chunk forced `wrong`, tries++, ≤1 → authored correction line, collect
 (`:959-972`); **pending near/wrong** — first label with tries < 3 → recast line,
@@ -671,7 +686,7 @@ timer** (`:277-279`): the deadline still runs, but the fingerprint makes it reta
 the unchanged buffer (§9a step 3) instead of re-nudging/re-grading. Resumed speech
 bumps the epoch (and usually changes the buffer), so the snapshot fails and nothing
 fires. Because 0.35 s < 2 s, this path normally pre-empts the pause-deadline slot
-check (step (a).6), which remains the backstop for paths without a VAD stop
+check (step (a).8), which remains the backstop for paths without a VAD stop
 (provider finals committing directly, `:2055-2060`).
 
 ### (d) Idle silence — `_coach_on_silence_body` (`tutor/engine/tutor_processor.py:1667-1732`)
@@ -701,10 +716,18 @@ never fires slot/recast/comparison mechanisms.
   `speak_graded_line`'s slot check. At the pause deadline the route converges:
   help text has no frontier (`content_words("I don't know")` is empty — `i/don/t/know`
   are filler/len-1) and the slot detector refuses help, so (a) returns `False` → grade
-  → practice. Edge: a help *clause inside* an on-track fragment
-  (`"I don't know, photosynthesis is the process"`) is not whole-turn help and step
-  (a).7 would speak a continuation before any grade — part of F1.
-- **Next** is dead in normal mode (F3, §6).
+  → practice. A help *clause inside* an on-track fragment
+  (`"I don't know, photosynthesis is the process"`) now hits the F1 guard (§9a step 6)
+  and is graded instead of continued.
+- **Next** — resolved as close-as-practice (F3, user-decided): in normal mode
+  `handle_student_text` computes `force_practice = is_next_request(text)` beside the
+  stop check (`tutor_processor.py:1247`) without returning, bypasses the
+  unchanged-buffer and same-turn dedup guards, and passes the flag through
+  `_apply_student_turn` (`session_writer.py:201,218`) to `evaluate_answer`, whose
+  help branch (`grading.py:941-954`) returns the practice plan with
+  `coach_reason="next_question"`. The flow then falls through normally: practice
+  reveal (say) + read-back, attempts+1, no assistance spend, landed credit preserved
+  from prior correct points. Reveal/read-back pre-checks still ignore "next".
 
 ### (f) Comparison questions at pause
 
@@ -918,9 +941,14 @@ Legend: **S** speaks a line · **$** spends assistance budget · **C** can award
 
 ---
 
-## 14. Fault lines (recommendations only — no code changed)
+## 14. Fault lines — F1–F6 resolved
 
-**F1 — High: pause-deadline continuation is trap/negation/help-blind.**
+**F1 — RESOLVED: pause-deadline continuation is trap/negation/help-blind.**
+Pause: `_must_grade_at_pause` (`tutor_processor.py:140-145`, used §9a step 6) returns
+`False` to grade on trap (`find_trap`), negated chunk (`has_negated_chunk`,
+`grading.py:593-597`), or explicit help. Graded twin: the correction lane in
+`speak_graded_line` (`graded_line.py:117-126`) emits the decision line for trap /
+pending / `correct_in_place` / `super_wrong` results, skipping slot and continuation.
 `_run_pause_nudge_body` steps 7–12 (`tutor_processor.py:991-1020`) speak the frontier
 line with no `find_trap`, negation, or `is_explicit_help` check, while the slot
 detector and grader both guard (§11.v, §10.1). A trap sentence or negated claim that
@@ -930,7 +958,12 @@ correction is deferred and may never speak. *Fix sketch:* in the pause body, bef
 negated-chunk check fires, or when `is_explicit_help(heard)` — reusing grading's
 helpers (export a small public predicate from `grading.py`).
 
-**F2 — High: thinking/filler-only turns are graded as answer attempts.**
+**F2 — RESOLVED: thinking/filler-only turns are graded as answer attempts.**
+`_is_thinking_fragment` (`tutor_processor.py:148-155`): pause retains the buffer,
+fingerprints it and arms idle (§9a step 7); the graded backstop
+(`tutor_processor.py:1248-1253`) retains non-typed fragments the same way. Typed
+turns always grade; matched one-word answers (`oxygen`) and on-frontier fragments
+(`green plants`) are exempt. Original fault:
 `is_too_short` (content < 3, `coaching.py:266-268`) is defined but unwired; the pause
 gate uses raw `count_words` (`tutor_processor.py:998`). `"I am still thinking"` burns
 an attempt + one assist (§11.vi). *Fix sketch:* in `_decide_pending`/`handle_student_text`,
@@ -938,14 +971,24 @@ treat content < 3 **and** `matched_labels` empty **and** frontier −1 as a non-
 (retain buffer, re-arm; keep the empty-normalize drop at `:1201-1203`). The
 `matched_labels` exemption protects genuine one-word answers (`oxygen`).
 
-**F3 — Medium: `"next question"` is a dead zone in normal mode.**
+**F3 — RESOLVED (close-as-practice, user-decided): `"next question"` is a dead zone in normal mode.**
+`force_practice` flag: computed at `tutor_processor.py:1247`, threaded through
+`_apply_student_turn` (`session_writer.py:201,218`) into `evaluate_answer`
+(`grading.py:941-954`, reason `next_question`); bypasses unchanged-buffer and
+same-turn dedup so a repeat "next" on the next question fires again. Original fault:
 `is_next_request` is only consulted where it is ignored (§6, §9e); elsewhere the
 phrase is graded as a missing attempt. *Fix sketch:* intercept in
 `handle_student_text` before grading (next to the stop check) — product decision
 needed on close-as-practice vs advance-without-credit — or at minimum skip the
 attempt/assist burn.
 
-**F4 — Medium: five small-word vocabularies, no single source (§1.7, §10.2).**
+**F4 — RESOLVED (pinned + audited): five small-word vocabularies, no single source (§1.7, §10.2).**
+`api/tests/test_small_word_vocabularies.py` pins the §1.7 matrix per word per
+mechanism (derived by running the sets at HEAD) plus the subset invariants.
+Ingestion is log-only: `contested_label_tokens` (`content/question_write.py:68-92`)
+flags grader-required but frontier/slot-invisible label tokens and
+`apply_question_content` warns per chunk (`_audit_contested_labels`) — no rejection.
+Original fault:
 `STOPWORDS`, `_FILLER`, en/hi/mr/hinglish `dangling_glue`, slot stops, and recast's
 stop/possessive/bad-start/conjunction sets each classify contested words differently
 (`which/where/own/their/not/into/it`). Individually defensible; jointly they produce
@@ -954,7 +997,13 @@ word per mechanism; consider deriving `_phrase_tokens` and glue from one registr
 per-mechanism opt-outs; audit uploaded-chunk labels containing `which/where/into…`
 at ingestion, since those words become grader-required invisibly.
 
-**F5 — Medium: slot pre-empts success on the VAD path; fires on stalls/paraphrase tails.**
+**F5 — RESOLVED: slot pre-empts success on the VAD path; fires on stalls/paraphrase tails.**
+All-matched gate in `_resolve_gate` (`slot_turn.py:225-233`): when every chunk label
+is already matched/landed the detector never runs. Stall tail guard in
+`_first_firing_gap` (`slot_correction.py:431-432`): a gap fires only when a content
+token follows the after-anchor — stalls ending on the after-anchor no longer fire,
+while past-anchor and §11.viii paraphrase-tail cases still do (pinned in
+`test_slot_correction.py`). Original fault:
 The detector has no matched-all guard, so a fully-credited recitation missing only a
 non-chunk word (`green`) hears slot-then-reveal (§11.ii); stalls and first-gap
 paraphrases also fire (§11.viii). *Fix sketch:* add a `matched_labels == all` early-out
@@ -962,7 +1011,14 @@ in the VAD gate (the pause body already has the equivalent at `:964-968`); consi
 requiring the after-anchor to not be the final heard token (child truly passed the
 slot), and/or requiring no substituted content after the gap.
 
-**F6 — Low: dead matchers invite misuse; comparison graded-path continuation unguarded.**
+**F6 — RESOLVED: dead matchers invite misuse; comparison graded-path continuation unguarded.**
+`semantic_landed` deleted (§2.6); `starts_answer` (continuation) and
+`remaining_message` (coaching) deleted, tests retargeted to `decide`;
+`coverage.py` marked dormant-definitive in its docstring. Comparison: `decide`
+gains `comparison=False` and its frontier lane requires `not comparison`
+(`coaching.py:522-562`); `evaluate_answer` passes `comparison=is_comparison_question`
+(`grading.py:1096`, forwarded by `decide_with_terminal`); `_emit_continuation`
+returns `None` for comparisons (`graded_line.py:43-46`). Original fault:
 `coverage.check_coverage` + `semantic_landed` (never called/passed, §2.6),
 `starts_answer`, `is_too_short` (until F2), and `remaining_message`'s duplicated
 ladder all read as live wiring. Separately, graded-path continuation lacks the

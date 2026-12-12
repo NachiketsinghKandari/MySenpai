@@ -1,5 +1,10 @@
 """Semantic coverage for one spoken answer.
 
+DORMANT: no production caller. ``check_coverage`` exists only for tests and
+possible future wiring; do not wire it into grading without a live evaluation
+against the deterministic matcher first (the Phase C builder exists since,
+but that does not make this service live).
+
 The deterministic matcher in :func:`dialogue.phrase_present` compares words. A
 child who says "objects which glow and produce light" has explained "objects
 that give out light", but the two phrases share only half their content words,

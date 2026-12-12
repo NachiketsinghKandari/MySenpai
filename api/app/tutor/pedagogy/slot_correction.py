@@ -428,6 +428,8 @@ def _first_firing_gap(
             continue
         if any(token in _NEGATORS for token in heard_tokens[max(0, after_heard - 2) : after_heard]):
             continue
+        if not any(_is_content(tok) for tok in heard_tokens[after_heard + 1 :]):
+            continue
         sent_start, sent_end = sentences[sentence_index]
         if sum(1 for exp, _ in anchors if sent_start <= exp < slot.start) < 2:
             continue

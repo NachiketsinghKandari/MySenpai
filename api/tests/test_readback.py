@@ -3,7 +3,7 @@ from __future__ import annotations
 import asyncio
 import threading
 import time
-from types import SimpleNamespace
+from types import MethodType, SimpleNamespace
 
 import pytest
 
@@ -430,7 +430,12 @@ def _handler_harness(language: str):
     async def run_db(work):
         return work()
 
-    def apply(question_, progress_, text, source, semantic_landed=None):
+    tutor.applied: list[dict] = []
+
+    def apply(question_, progress_, text, source, *, force_practice=False):
+        tutor.applied.append(
+            {"text": text, "source": source, "force_practice": force_practice}
+        )
         previous_landed = set(progress_.landed_labels or [])
         result = evaluate_answer(
             question_,
@@ -444,6 +449,7 @@ def _handler_harness(language: str):
             language=language,
             chunk_states=dict(progress_.chunk_states or {}),
             correction_tries=dict(progress_.correction_tries or {}),
+            force_practice=force_practice,
         )
         tutor._last_student_text = text
         progress_.stage = result.stage
@@ -677,7 +683,9 @@ def _drive_to_reveal(tutor, *, limit: int = 8):
     for text in _STALLS[:limit]:
         before_sent = len(tutor.sent)
         before_spoken = len(tutor.spoken)
-        asyncio.run(tutor.handle_student_text(text))
+        # Typed turns always grade: voice thinking fragments are retained
+        # by the F2 backstop and would never drive the stall ladder.
+        asyncio.run(tutor.handle_student_text(text, source="typed"))
         for payload in tutor.sent[before_sent:]:
             if payload["type"] == "answer.reveal":
                 return payload, tutor.spoken[:before_spoken]
@@ -1329,3 +1337,197 @@ def test_speak_stops_the_rest_of_a_line_after_a_barge_in():
     asyncio.run(run())
 
     assert len(pushed) == 1
+
+
+# --- F2 graded backstop / F3 next-question-as-practice ------------------------
+
+
+def test_f2_typed_thinking_grades_but_browser_thinking_does_not():
+    tutor, _question, progress = _handler_harness("en")
+    asyncio.run(tutor.handle_student_text("I am still thinking", source="typed"))
+    assert tutor.applied == [
+        {"text": "I am still thinking", "source": "typed", "force_practice": False}
+    ]
+    assert progress.attempts == 1
+
+    tutor, _question, progress = _handler_harness("en")
+    armed: list[bool] = []
+    tutor._arm_idle_after_silence = lambda: armed.append(True)  # type: ignore[method-assign]
+    asyncio.run(tutor.handle_student_text("I am still thinking", source="browser"))
+    assert tutor.applied == []
+    assert progress.attempts == 0
+    assert armed == [True]
+
+
+def test_f3_next_question_closes_as_practice_and_readback_settles():
+    tutor, question, progress = _handler_harness("en")
+    question.follow_up = None
+    labels = [str(chunk["label"]) for chunk in question.recall_chunks]
+    progress.landed_labels = [labels[0]]
+    progress.chunk_states = {labels[0]: "correct"}
+    progress.missing_labels = labels[1:]
+    closed: list[bool] = []
+
+    def close(q, p, *, complete):
+        closed.append(complete)
+        tutor.index += 1
+
+    tutor._close_and_advance = close  # type: ignore[method-assign]
+
+    async def fake_advance(intro: str = "", *, advanced: bool = False) -> None:
+        return None
+
+    tutor._advance = fake_advance  # type: ignore[method-assign]
+
+    asyncio.run(tutor.handle_student_text("next question", source="typed"))
+
+    assert tutor.applied == [
+        {"text": "next question", "source": "typed", "force_practice": True}
+    ]
+    assert progress.attempts == 1
+    assert tutor.coach_step(question.id) == 0
+    assert progress.landed_labels == [labels[0]]
+    reveal = next(p for p in tutor.sent if p["type"] == "answer.reveal")
+    assert reveal["mode"] == "say"
+    assert reveal["answer"] == question.expected_answer
+    assert reveal["question_id"] == question.id
+    assert tutor.index == 0
+    assert tutor._readback_mode is False
+
+    _ack_current_reveal(tutor, question.id)
+    assert tutor._readback_mode is True
+
+    asyncio.run(tutor.handle_readback_done(question.expected_answer))
+
+    assert progress.complete is False
+    states = dict(progress.chunk_states or {})
+    assert states[labels[0]] == "correct"
+    assert all(states[label] == "practiced" for label in labels[1:])
+    assert needs_practice_message("en") in [text for text, _echo in tutor.spoken]
+    assert closed == [False]
+    assert tutor.index == 1
+    progress_payloads = [p for p in tutor.sent if p["type"] == "progress"]
+    assert progress_payloads[-1]["progress"]["question_id"] == question.id
+
+
+def test_f3_last_question_finalizes_after_practice_settles():
+    tutor, question, progress = _handler_harness("en")
+    question.follow_up = None
+    finalized: list[bool] = []
+
+    async def fake_finalize() -> None:
+        finalized.append(True)
+
+    tutor.finalize = fake_finalize  # type: ignore[method-assign]
+    tutor._close_and_advance = MethodType(TutorProcessor._close_and_advance, tutor)  # type: ignore[method-assign]
+    tutor._advance = MethodType(TutorProcessor._advance, tutor)  # type: ignore[method-assign]
+    tutor._pending_timer = None
+    tutor._nudge_task = None
+    tutor._idle_timer = None
+
+    asyncio.run(tutor.handle_student_text("next question", source="typed"))
+    _ack_current_reveal(tutor, question.id)
+    asyncio.run(tutor.handle_readback_done(question.expected_answer))
+
+    assert progress.complete is False
+    assert tutor.index == 1
+    assert finalized == [True]
+
+
+def test_f3_skip_word_closes_as_practice():
+    tutor, question, progress = _handler_harness("en")
+    question.follow_up = None
+
+    asyncio.run(tutor.handle_student_text("skip", source="typed"))
+
+    assert tutor.applied == [
+        {"text": "skip", "source": "typed", "force_practice": True}
+    ]
+    reveal = next(p for p in tutor.sent if p["type"] == "answer.reveal")
+    assert reveal["mode"] == "say"
+    assert reveal["answer"] == question.expected_answer
+    assert progress.attempts == 1
+
+
+def test_f3_explicit_help_does_not_force_practice():
+    tutor, question, progress = _handler_harness("en")
+    question.follow_up = None
+
+    asyncio.run(tutor.handle_student_text("I don't know", source="typed"))
+
+    assert tutor.applied == [
+        {"text": "I don't know", "source": "typed", "force_practice": False}
+    ]
+    assert progress.attempts == 1
+
+
+def test_f3_answer_containing_next_grades_normally_without_force():
+    tutor, _question, progress = _handler_harness("en")
+
+    asyncio.run(
+        tutor.handle_student_text("plants next use sunlight", source="typed")
+    )
+
+    assert tutor.applied == [
+        {"text": "plants next use sunlight", "source": "typed", "force_practice": False}
+    ]
+    assert progress.attempts == 1
+    assert not [p for p in tutor.sent if p["type"] == "answer.reveal"]
+
+
+def test_f3_repeat_next_on_the_new_question_after_settle_fires_again():
+    tutor, question, progress = _handler_harness("en")
+    question.follow_up = None
+    data2 = QUESTIONS[1]
+    labels2 = [str(chunk["label"]) for chunk in data2["recall_chunks"]]
+    question2 = SimpleNamespace(
+        id=data2["id"],
+        prompt=data2.get("prompt", ""),
+        prompt_hi=data2.get("prompt_hi"),
+        prompt_hinglish=data2.get("prompt_hinglish"),
+        prompt_mr=data2.get("prompt_mr"),
+        follow_up=data2.get("follow_up"),
+        expected_answer=data2["expected_answer"],
+        recall_chunks=data2["recall_chunks"],
+        traps=data2.get("traps", []),
+        kind=data2.get("kind", "recall"),
+    )
+    progress2 = QuestionProgress(
+        id="prg-test-2",
+        session_id="ses-test",
+        question_id=question2.id,
+        stage="collect",
+        attempts=0,
+        landed_labels=[],
+        missing_labels=labels2,
+        complete=False,
+    )
+    tutor.questions = [question, question2]
+    tutor.progress[question2.id] = progress2
+
+    def close(q, p, *, complete):
+        tutor.index += 1
+
+    tutor._close_and_advance = close  # type: ignore[method-assign]
+
+    async def fake_advance(intro: str = "", *, advanced: bool = False) -> None:
+        return None
+
+    tutor._advance = fake_advance  # type: ignore[method-assign]
+
+    asyncio.run(tutor.handle_student_text("next question", source="typed"))
+    _ack_current_reveal(tutor, question.id)
+    asyncio.run(tutor.handle_readback_done(question.expected_answer))
+    assert tutor.index == 1
+
+    # Same text, inside the dedup window, on the new question: force
+    # practice must bypass both the unchanged-buffer and same-turn guards.
+    asyncio.run(tutor.handle_student_text("next question", source="typed"))
+
+    assert [call["force_practice"] for call in tutor.applied] == [True, True]
+    assert [call["text"] for call in tutor.applied] == ["next question", "next question"]
+    reveals = [p for p in tutor.sent if p["type"] == "answer.reveal"]
+    assert reveals[-1]["answer"] == question2.expected_answer
+    assert reveals[-1]["question_id"] == question2.id
+    assert tutor.index == 1
+    assert progress2.attempts == 1

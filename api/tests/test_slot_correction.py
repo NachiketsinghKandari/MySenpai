@@ -551,3 +551,38 @@ def test_backfill_refresh_recomputes_drops_and_fills(tmp_path):
     again = backfill.run_backfill(apply=True, refresh=True, session_factory=factory)
     assert again["refreshed"] == 0
     assert again["applied"] == 0
+
+
+def test_f5_stall_ending_on_the_after_anchor_does_not_fire():
+    # The child stopped exactly at "plants": they have not passed the
+    # missing "green" slot, so this is a stall, not a faithful recitation.
+    result = detect_slot_correction(
+        _question(),
+        "Photosynthesis is the process where plants",
+        language="en",
+    )
+    assert result is None
+
+
+def test_f5_counterpart_past_the_after_anchor_still_fires_green():
+    result = detect_slot_correction(
+        _question(),
+        "Photosynthesis is the process where plants use",
+        language="en",
+    )
+    assert result is not None
+    assert result.bag_token == "green"
+    assert result.line == "the process in which green plants use"
+
+
+def test_f5_paraphrase_tail_still_fires_carbon_dioxide():
+    # Section 11.viii characterisation: the first firing gap precedes the
+    # paraphrased ending ("prepare glucose and give out oxygen").
+    result = detect_slot_correction(
+        _question(),
+        "Plants use sunlight and water to prepare glucose and give out oxygen",
+        language="en",
+    )
+    assert result is not None
+    assert result.bag_token == "carbon dioxide"
+    assert result.line == "sunlight, carbon dioxide and water to make"

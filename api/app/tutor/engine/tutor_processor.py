@@ -48,16 +48,20 @@ from ..pedagogy.coaching import (
     ContinuationSpan,
     continuation_span,
     copy_for,
+    is_explicit_help,
     is_next_request,
     is_stop_request,
+    is_too_short,
     needs_practice_message,
     silence_may_advance,
 )
 from ..pedagogy.comparison import check_comparison_mistake
 from ..pedagogy.completion import finalize_lesson
-from ..pedagogy.continuation import advances_answer
+from ..pedagogy.continuation import advances_answer, answer_position
 from ..pedagogy.grading import (
     chunk_labels,
+    find_trap,
+    has_negated_chunk,
     is_comparison_question,
     matched_labels,
     question_text,
@@ -131,6 +135,24 @@ def same_turn_text(candidate: str, graded: str) -> bool:
         return True
     left_set, right_set = set(left_words), set(right_words)
     return len(left_set & right_set) / max(len(left_set), len(right_set)) >= 0.85
+
+
+def _must_grade_at_pause(question: Any, heard: str) -> bool:
+    return (
+        find_trap(getattr(question, "traps", None) or [], heard) is not None
+        or has_negated_chunk(getattr(question, "recall_chunks", None) or [], heard)
+        or is_explicit_help(heard)
+    )
+
+
+def _is_thinking_fragment(question: Any, heard: str, language: str = "en") -> bool:
+    if is_stop_request(heard) or is_next_request(heard) or is_explicit_help(heard):
+        return False
+    if not is_too_short(heard):
+        return False
+    if matched_labels(getattr(question, "recall_chunks", None) or [], heard):
+        return False
+    return answer_position(question, heard, language=language) < 0
 
 
 def pause_parts(text: str) -> list[str]:
@@ -984,6 +1006,12 @@ class TutorProcessor(SessionWriter, FrameProcessor):
         if is_comparison_question(question):
             await self._check_comparison_pause(question, heard)
             return True
+        if _must_grade_at_pause(question, heard):
+            return False
+        if _is_thinking_fragment(question, heard, self.session.language):
+            assistance.remember_assisted_buffer(self, heard, question.id)
+            self._arm_idle_after_silence()
+            return True
         if await slot_turn.maybe_fire_slot_correction(self, heard, source="pause_deadline"):
             return True
         # Only an on-track fragment gets the overlap; complete or off-track
@@ -995,15 +1023,25 @@ class TutorProcessor(SessionWriter, FrameProcessor):
         if normalize(line) in self._said_lines:
             # Already said: grade instead of repeating dead air.
             return False
+        pause_ms = self._silence_ms(time.monotonic())
+        return await self._schedule_pause_continuation(
+            question, span, line, pause_ms, heard
+        )
+
+    async def _schedule_pause_continuation(
+        self,
+        question: Question,
+        span: ContinuationSpan | None,
+        line: str,
+        pause_ms: int,
+        heard: str,
+    ) -> bool:
         if count_words(heard) < get_settings().pause_nudge_min_words:
             return False
         if time.monotonic() - self._last_coach_at < get_settings().pause_nudge_cooldown_s:
             return False
-        now = time.monotonic()
         if self._vad_speaking or self._assistant_speaking or self.lock.locked():
             return False
-
-        pause_ms = self._silence_ms(now)
         delay = max(
             0.0,
             float(getattr(get_settings(), "pause_nudge_delay_s", 0.0) or 0.0),
@@ -1206,11 +1244,22 @@ class TutorProcessor(SessionWriter, FrameProcessor):
             # Tara's own stop line cannot end the lesson).
             await self._stop_and_finalize(text, source)
             return
+        force_practice = is_next_request(text)
+        if source != "typed":
+            peek = self._current()
+            if peek and _is_thinking_fragment(peek[0], text, self.session.language):
+                logger.info("Thinking fragment, not a turn: %r", text[:60])
+                self._arm_idle_after_silence()
+                return
         if source in {"typed", "browser"}:
             # Each new typed/browser answer is a new speech epoch.
             assistance.bump_child_epoch(self)
         peek = self._current()
-        if peek and assistance.is_unchanged_buffer(self, text, peek[0].id):
+        if (
+            peek
+            and not force_practice
+            and assistance.is_unchanged_buffer(self, text, peek[0].id)
+        ):
             logger.info("Unchanged buffer after assist; not re-grading: %r", text[:60])
             self._arm_idle_after_silence()
             return
@@ -1221,6 +1270,7 @@ class TutorProcessor(SessionWriter, FrameProcessor):
         # interrupts the reply the first one produced.
         if (
             normalized
+            and not force_practice
             and time.monotonic() - self._graded_turn_at < 8.0
             and same_turn_text(text, self._graded_turn_text)
         ):
@@ -1251,6 +1301,7 @@ class TutorProcessor(SessionWriter, FrameProcessor):
                     progress,
                     text,
                     source,
+                    force_practice=force_practice,
                 )
             )
             logger.info(

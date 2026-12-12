@@ -197,6 +197,8 @@ class SessionWriter:
         progress: QuestionProgress,
         text: str,
         source: str,
+        *,
+        force_practice: bool = False,
     ) -> tuple[Any, dict]:
         """Grade one turn and persist everything it changed. Runs in a thread."""
         self._turn("student", text)
@@ -213,6 +215,7 @@ class SessionWriter:
             language=self.session.language,
             chunk_states=dict(progress.chunk_states or {}),
             correction_tries=dict(progress.correction_tries or {}),
+            force_practice=force_practice,
         )
         self._last_student_text = text
         previous_landed = set(progress.landed_labels or [])

@@ -354,15 +354,6 @@ def advances_answer(
     return current >= 0 and current > previous
 
 
-def starts_answer(question: Any, heard: str, *, language: str = "en") -> bool:
-    """True when the child has begun reciting the model answer."""
-    answer = content_words(model_answer(question))
-    spoken = content_words(heard)
-    if len(answer) < 2 or len(spoken) < 2:
-        return False
-    return same_word(answer[0], spoken[0]) and same_word(answer[1], spoken[1])
-
-
 def expected_continuation(
     question: Any,
     heard: str,
@@ -391,5 +382,4 @@ __all__ = [
     "answer_position",
     "continuation_span",
     "expected_continuation",
-    "starts_answer",
 ]

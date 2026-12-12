@@ -18,7 +18,6 @@ from app.tutor.pedagogy.coaching import (
     is_stop_request,
     is_too_short,
     nudge_budget,
-    remaining_message,
     silence_may_advance,
 )
 from app.tutor.pedagogy.grading import evaluate_answer, silence_message
@@ -158,9 +157,8 @@ def test_off_track_stall_ladder_is_prompt_opening_prompt_then_cap():
     assert step2.text == PHOTO_PROMPT
     assert capped.advance is True
     assert capped.text == q.expected_answer
-    # remaining_message has no step: attempts is its proxy for the ladder.
-    assert remaining_message(q, landed=[], missing=missing) == PHOTO_PROMPT
-    assert remaining_message(q, landed=[], missing=missing, attempts=1) == PHOTO_OPENING
+    assert decide(q, landed=[], missing=missing, stage="collect", step=0).text == PHOTO_PROMPT
+    assert decide(q, landed=[], missing=missing, stage="collect", step=1).text == PHOTO_OPENING
 
 
 def test_a_truncated_stomata_turn_ends_with_the_model_answer():
@@ -337,19 +335,21 @@ def test_a_longer_prefix_continues_even_after_a_point_lands():
 def test_a_paused_prefix_gets_the_next_words():
     q = question()
     heard = "Photosynthesis is the process"
-    line = remaining_message(q, landed=[], missing=labels(), heard=heard)
+    line = decide(q, landed=[], missing=labels(), stage="collect", step=0, heard=heard).text
     assert line == "the process in which green plants"
 
 
 def test_a_filler_inside_the_prefix_does_not_break_the_continuation():
     """An inserted filler is the child's glue, not a deviation."""
     q = question()
-    line = remaining_message(
+    line = decide(
         q,
         landed=[],
         missing=labels(),
+        stage="collect",
+        step=0,
         heard="Photosynthesis is, like, the process",
-    )
+    ).text
     assert line == "the process in which green plants"
 
 
@@ -374,12 +374,14 @@ def test_a_stopped_answer_continues_with_the_next_sentence_only():
 
 def test_a_reliable_later_fragment_continues():
     q = question()
-    line = remaining_message(
+    line = decide(
         q,
         landed=[],
         missing=labels(),
+        stage="collect",
+        step=0,
         heard="green plants use sunlight",
-    )
+    ).text
     assert line == "use sunlight, carbon dioxide"
 
 
@@ -849,7 +851,9 @@ def test_banned_phrases_cover_the_old_silence_copy():
 
 def test_pause_without_heard_words_gives_the_prompt_not_a_point():
     q = question()
-    line = remaining_message(q, landed=[labels()[0]], missing=labels()[1:])
+    line = decide(
+        q, landed=[labels()[0]], missing=labels()[1:], stage="collect", step=0
+    ).text
     assert line == PHOTO_PROMPT
     assert line != q.expected_answer
     assert "build it" not in line.lower()
@@ -1266,7 +1270,14 @@ def test_hindi_and_marathi_coaching_lines_are_not_english():
                 language=language,
             ).text,
             advance_message(q, missing=labels_[:2], language=language),
-            remaining_message(q, landed=labels_[1:], missing=labels_[:1], language=language),
+            decide(
+                q,
+                landed=labels_[1:],
+                missing=labels_[:1],
+                stage="collect",
+                step=0,
+                language=language,
+            ).text,
             decide(q, landed=[], missing=labels_, stage="collect", step=0, language=language).text,
             copy_for(language)["complete"],
         ]

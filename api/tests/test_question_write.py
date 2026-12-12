@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import logging
 from types import SimpleNamespace
 
 import pytest
 from sqlalchemy import select
 
-from app.content.question_write import apply_question_content
+from app.content.question_write import apply_question_content, contested_label_tokens
 from app.database import SessionLocal
 from app.database_models import (
     Chapter,
@@ -417,3 +418,29 @@ def test_the_transcript_uses_the_session_language_prompt():
 
         assert payload["turns"][0]["question"] == "कैननिकल हिंदी प्रश्न यहाँ है"
         assert payload["turns"][0]["question"] != "Canonical English prompt"
+
+
+def test_contested_label_tokens_flags_invisible_required_tokens():
+    assert contested_label_tokens(["which plants glow"], "en") == ["which"]
+    assert contested_label_tokens(["where plants grow"], "en") == ["where"]
+    assert contested_label_tokens(["into the river"], "en") == ["into"]
+    assert contested_label_tokens(["make their own food"], "en") == ["own"]
+    assert contested_label_tokens(["not use sunlight"], "en") == ["not"]
+
+
+def test_contested_label_tokens_clean_label_has_none():
+    assert contested_label_tokens(["uses sunlight"], "en") == []
+
+
+def test_contested_label_logs_a_warning_but_still_writes_the_row(caplog):
+    with SessionLocal() as db:
+        question = db.get(Question, "q-photosynthesis")
+        assert question is not None
+
+        with caplog.at_level(logging.WARNING, logger="app.content.question_write"):
+            _apply(db, question, key_points=["which plants glow", "uses sunlight"])
+
+        assert "contested label tokens" in caplog.text
+        assert "'which'" in caplog.text
+        # Log-only: the row is still written, with no rejection.
+        assert _chunk(question, "which plants glow")["label"] == "which plants glow"

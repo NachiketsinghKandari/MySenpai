@@ -67,6 +67,7 @@ __all__ = [
     "evaluate_answer",
     "find_trap",
     "first_pending",
+    "has_negated_chunk",
     "is_comparison_question",
     "is_question_covered",
     "matched_labels",
@@ -589,6 +590,13 @@ def _negated_chunk(chunk: dict, text: str) -> bool:
     return False
 
 
+def has_negated_chunk(chunks: Any, text: str) -> bool:
+    """True when any chunk is stated with an extra negation in ``text``."""
+    return any(
+        _negated_chunk(chunk, text) for chunk in (chunks or []) if isinstance(chunk, dict)
+    )
+
+
 def _chunk_is_wrong(question: Any, chunk: dict, text: str) -> bool:
     if _negated_chunk(chunk, text):
         return True
@@ -914,9 +922,9 @@ def evaluate_answer(
     previous_text: str = "",
     awaiting_echo: bool = False,
     language: str = "en",
-    semantic_landed: list[str] | None = None,
     chunk_states: dict[str, str] | None = None,
     correction_tries: dict[str, int] | None = None,
+    force_practice: bool = False,
 ) -> DialogueResult:
     labels = chunk_labels(question)
     copy = copy_for(language)
@@ -930,7 +938,7 @@ def evaluate_answer(
     }
     tries = {str(key): max(0, int(value)) for key, value in (correction_tries or {}).items()}
 
-    if is_explicit_help(text):
+    if force_practice or is_explicit_help(text):
         prior_correct = [label for label in labels if prior_states.get(label) == "correct"]
         return _practice_result(
             question,
@@ -941,7 +949,7 @@ def evaluate_answer(
             attempts=attempts,
             coach_step=coach_step,
             assistant_text=model_answer(question),
-            reason="explicit_help",
+            reason="next_question" if force_practice else "explicit_help",
             model_chunk=labels[0] if labels else "",
         )
 
@@ -1085,6 +1093,7 @@ def evaluate_answer(
         attempts=attempts,
         heard=text,
         states=states,
+        comparison=is_comparison_question(question),
     )
     completion = (
         plan_completion(question, states=states, missing=missing) if decision.advance else None

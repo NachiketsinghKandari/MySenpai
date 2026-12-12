@@ -19,6 +19,7 @@ from app.tutor.text_utils import normalize
 
 from ..pedagogy.coaching import is_explicit_help
 from ..pedagogy.continuation import continuation_span
+from ..pedagogy.grading import is_comparison_question
 from . import assistance, reveal_playback
 
 logger = logging.getLogger(__name__)
@@ -41,6 +42,8 @@ async def _play_span(tutor: Any, question: Any, span: Any, line: str) -> bool:
 
 async def _emit_continuation(tutor: Any, question: Any, result: Any, heard: str) -> bool | None:
     """True/False when a span was selected; None when the turn is off-track."""
+    if is_comparison_question(question):
+        return None
     span = continuation_span(question, heard, language=tutor.session.language)
     if span is None:
         return None
@@ -111,15 +114,19 @@ async def speak_graded_line(
         logger.info("Entering practice reveal for question=%s", question.id)
         return await reveal_playback.enter_practice(tutor, question)
 
-    maybe_slot = getattr(tutor, "_maybe_fire_slot_correction", None)
     coach_reason = (getattr(result, "meta", None) or {}).get("coach_reason")
-    if (
-        callable(maybe_slot)
-        and not getattr(result, "trap", None)
-        and not getattr(result, "pending_label", None)
-        and coach_reason != "correct_in_place"
-        and coach_reason != "super_wrong"
-    ):
+    correction = bool(
+        getattr(result, "trap", None)
+        or getattr(result, "pending_label", None)
+        or coach_reason in {"correct_in_place", "super_wrong"}
+    )
+    if correction:
+        return await _emit_line(
+            tutor, question, result, heard, repeat_attempt=repeat_attempt
+        )
+
+    maybe_slot = getattr(tutor, "_maybe_fire_slot_correction", None)
+    if callable(maybe_slot) and not correction:
         fired = maybe_slot(heard, source="graded")
         if inspect.isawaitable(fired):
             fired = await fired

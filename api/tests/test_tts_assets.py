@@ -12,7 +12,7 @@ from app.settings import Settings
 from app.database import SessionLocal, init_db
 from app.database_models import Chapter, Question, Subject, TTSAsset
 from app.providers.deepgram.word_alignment import ALIGNMENT_VERSION, Alignment
-from app.tutor.pedagogy.coaching import decide, remaining_message
+from app.tutor.pedagogy.coaching import decide
 from app.platform.object_storage import LocalObjectStorage
 from app.voice.speech_assets import (
     SAMPLE_RATE,
@@ -204,12 +204,14 @@ def test_an_off_track_correction_is_the_prompt_not_the_answer():
 
     # Off-track after a landed point, the tutor gives the prompt,
     # never a bare point label and never the whole answer.
-    line = remaining_message(
+    line = decide(
         question,
         landed=["uses sunlight"],
         missing=["makes food"],
+        stage="collect",
+        step=0,
         language="en",
-    )
+    ).text
     assert line == "What is photosynthesis?"
     assert line != question.expected_answer
     assert "What about" not in line
@@ -217,25 +219,28 @@ def test_an_off_track_correction_is_the_prompt_not_the_answer():
     assert line in compiled
 
     # Before anything is said, the tutor repeats the question.
-    opening = remaining_message(
+    opening = decide(
         question,
         landed=[],
         missing=["uses sunlight"],
+        stage="collect",
+        step=0,
         language="en",
-    )
+    ).text
     assert opening == "What is photosynthesis?"
     assert opening in compiled
 
-    # After an attempt (attempts is remaining_message's proxy for step),
-    # the tutor gives the opening words of the answer instead. That slice
-    # is taken from the answer clip, so it is not a compiled standalone line.
-    launched = remaining_message(
+    # At step 1 the tutor gives the opening words of the answer instead.
+    # That slice is taken from the answer clip, so it is not a compiled
+    # standalone line.
+    launched = decide(
         question,
         landed=["uses sunlight"],
         missing=["makes food"],
+        stage="collect",
+        step=1,
         language="en",
-        attempts=1,
-    )
+    ).text
     assert launched == "Plants use sunlight"
     assert launched != question.expected_answer
 

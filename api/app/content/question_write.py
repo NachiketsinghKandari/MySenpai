@@ -21,8 +21,8 @@ from sqlalchemy.orm import Session
 from app.content.language_detect import SCRIPT_BY_LANGUAGE, VARIANT_FIELD, script_of
 from app.database_models import Question, QuestionProgress
 from app.tutor.language.registry import profile_for
-from app.tutor.pedagogy.slot_correction import merge_required_words
-from app.tutor.text_utils import normalize
+from app.tutor.pedagogy.slot_correction import merge_required_words, slot_stopwords_for
+from app.tutor.text_utils import STOPWORDS, content_words, normalize
 
 logger = logging.getLogger(__name__)
 
@@ -63,6 +63,33 @@ def chunk_for(
     if pair:
         chunk["pair"] = pair
     return chunk
+
+
+def contested_label_tokens(points_or_labels: Any, language: str) -> list[str]:
+    """Grader-required label tokens invisible to frontier/slot mechanisms.
+
+    A token is required when the grader keeps it (``normalize`` tokens not in
+    ``STOPWORDS`` with len>1, mirroring ``grading._phrase_tokens``). It is
+    contested when that required token is also filler for ``content_words``,
+    a slot stop for ``language``, or in the language's dangling glue.
+    Log-only audit data; callers must not reject content on this basis.
+    """
+    if isinstance(points_or_labels, str):
+        items: list[Any] = [points_or_labels]
+    else:
+        items = list(points_or_labels or [])
+    invisible = slot_stopwords_for(language) | set(profile_for(language).dangling_glue)
+    contested: list[str] = []
+    for item in items:
+        label = str(item.get("label") or "") if isinstance(item, dict) else str(item or "")
+        for token in normalize(label).split():
+            if token in STOPWORDS or len(token) <= 1:
+                continue
+            if token in contested:
+                continue
+            if content_words(token) == [] or token in invisible:
+                contested.append(token)
+    return contested
 
 
 def _comparison_chunks(comparison: Any) -> tuple[list[dict[str, Any]], list[str]]:
@@ -514,6 +541,18 @@ def _write_content_fields(
         question.content_version = int(content_version)
 
 
+def _audit_contested_labels(new_chunks: list[dict[str, Any]], language: str) -> None:
+    for chunk in new_chunks:
+        label = str(chunk.get("label") or "")
+        contested = contested_label_tokens([label], language)
+        if contested:
+            logger.warning(
+                "contested label tokens %s in point %r: grader-required but frontier/slot-invisible",
+                contested,
+                label,
+            )
+
+
 def apply_question_content(
     db: Session,
     question: Question,
@@ -554,17 +593,13 @@ def apply_question_content(
         traps=traps, follow_up=follow_up, content_changed=content_changed,
         old_traps=old_traps, old_follow_up=old_follow_up,
     )
-    _apply_variants(
-        question,
-        language=language,
-        prompt=prompt,
-        prompt_changed=prompt_changed,
-        variants=variants,
-    )
+    _apply_variants(question, language=language, prompt=prompt,
+                    prompt_changed=prompt_changed, variants=variants)
     _write_content_fields(
         question, language, answer, new_chunks, new_key_points, is_compare,
         required_words_extras, new_traps, new_follow_up, origin, content_version,
     )
+    _audit_contested_labels(new_chunks, language)
     _remap_progress(
         db,
         question,
@@ -628,5 +663,6 @@ __all__ = [
     "check_language_switch",
     "chunk_for",
     "comparison_from_chunks",
+    "contested_label_tokens",
     "recanonicalize_prompts",
 ]

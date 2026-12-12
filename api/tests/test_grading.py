@@ -2,10 +2,12 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
+from app.tutor.pedagogy.coaching import decide
 from app.tutor.pedagogy.grading import (
     answer_matches_question,
     build_summary,
     evaluate_answer,
+    has_negated_chunk,
     is_comparison_question,
     matched_labels,
     paired_points,
@@ -240,18 +242,6 @@ def test_unrelated_answer_is_not_accepted_by_recall():
     )
     assert result.complete is False
     assert result.missing
-
-
-def test_semantic_hit_must_be_a_question_label():
-    result = evaluate_answer(
-        light_question(),
-        "A candle gives light.",
-        landed=[],
-        stage="collect",
-        attempts=0,
-        semantic_landed=["an invented point"],
-    )
-    assert "an invented point" not in result.landed
 
 
 def test_silence_after_an_attempt_gives_the_prompt_without_advancing():
@@ -642,36 +632,6 @@ def test_a_wrong_side_statement_does_not_credit_the_other_point():
 
     assert labels == []
     assert INDUSTRY_L1 not in labels
-
-
-def test_a_wrong_side_semantic_hit_does_not_credit_the_other_point():
-    """The LLM must not cross the column either."""
-    result = evaluate_answer(
-        industry_question(),
-        "Secondary industry obtains a product directly from nature.",
-        landed=[],
-        stage="collect",
-        attempts=0,
-        semantic_landed=[INDUSTRY_L1],
-    )
-
-    assert result.landed == []
-    assert INDUSTRY_L1 in result.missing
-    assert result.complete is False
-
-
-def test_a_semantic_hit_alone_does_not_credit_a_point():
-    result = evaluate_answer(
-        industry_question(),
-        "It gets the product straight from nature.",
-        landed=[],
-        stage="collect",
-        attempts=0,
-        semantic_landed=[INDUSTRY_L1],
-    )
-
-    assert result.landed == []
-    assert INDUSTRY_L1 in result.missing
 
 
 def test_the_whole_answer_gate_keeps_normal_recall_behavior():
@@ -1261,3 +1221,84 @@ def test_summary_credit_matches_success_and_practice_outcomes():
         "makes food",
         "releases oxygen",
     ]
+
+
+def test_has_negated_chunk_true_for_negated_point():
+    chunks = [
+        {"label": "uses sunlight", "spoken": "use sunlight"},
+        {"label": "glucose", "spoken": "glucose"},
+    ]
+    assert has_negated_chunk(chunks, "Plants do not use sunlight") is True
+
+
+def test_has_negated_chunk_false_for_affirmative_point():
+    chunks = [{"label": "uses sunlight", "spoken": "use sunlight"}]
+    assert has_negated_chunk(chunks, "Plants use sunlight") is False
+
+
+def test_has_negated_chunk_false_for_one_token_point():
+    chunks = [{"label": "glucose", "spoken": "glucose"}]
+    assert has_negated_chunk(chunks, "not glucose") is False
+
+
+def test_force_practice_closes_as_practice_with_next_question_reason():
+    result = evaluate_answer(
+        question(),
+        "next question",
+        landed=["uses sunlight"],
+        stage="collect",
+        attempts=0,
+        chunk_states={"uses sunlight": "correct"},
+        force_practice=True,
+    )
+    assert result.meta["coach_reason"] == "next_question"
+    assert result.meta["attempts"] == 1
+    assert result.landed == ["uses sunlight"]
+    assert result.complete is False
+    assert result.completion is not None
+    assert result.completion.reason == "practice"
+
+
+def test_explicit_help_without_force_practice_keeps_explicit_help_reason():
+    result = evaluate_answer(
+        question(),
+        "I don't know",
+        landed=[],
+        stage="collect",
+        attempts=0,
+        force_practice=False,
+    )
+    assert result.meta["coach_reason"] == "explicit_help"
+    assert result.completion is not None
+    assert result.completion.reason == "practice"
+
+
+def test_comparison_stall_evaluate_uses_ladder_not_continuation():
+    heard = "Primary industry obtains a product directly from nature"
+    result = evaluate_answer(
+        industry_question(), heard, landed=[], stage="collect", attempts=0
+    )
+    # The frontier would continue "that product and makes something new.";
+    # a comparison must get the stall ladder (the prompt at step 0) instead.
+    assert result.assistant_text == "Distinguish between primary and secondary industry."
+    decided = decide(
+        industry_question(),
+        landed=result.landed,
+        missing=result.missing,
+        stage="collect",
+        step=0,
+        heard=heard,
+        comparison=True,
+    )
+    assert decided.text == "Distinguish between primary and secondary industry."
+    # Non-comparison control: the same frontier lane continues on-track text.
+    control = decide(
+        question(),
+        landed=[],
+        missing=[chunk["label"] for chunk in question().recall_chunks],
+        stage="collect",
+        step=0,
+        heard="Plants use sunlight, carbon dioxide",
+        comparison=False,
+    )
+    assert control.text != ""
