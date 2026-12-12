@@ -1,7 +1,7 @@
 # Screen map
 
 Every journey stage, its screen ID, where it lives in the Stitch project, and
-what it must prove. **81 canvas frames**: 40 mobile and 41 desktop, with one
+what it must prove. **87 canvas frames**: 43 mobile and 44 desktop, with one
 design-system card. The journey map below is the 38-frame planning set; the canvas is the
 built set.
 
@@ -29,6 +29,9 @@ Status: **Generated** = frame exists in the project. All 38 are generated.
 | S2 Read and recite | Microphone denied | L6 | Question 3 of 6 — Mic Blocked | Generated | Type is the path, retry is quiet |
 | S3 Completion | Held completion card | L7 | Chapter Complete | Generated | Holds; four jade, two mustard |
 | S4 Report | Session report | E1 | Your Recitation — Session Report | Generated | Words + key points, two blocks |
+| SR Spaced review | Spaced review picker | SR1 | Spaced review — Due for review | Generated | Mix, subject, or chapter scope; one gold start |
+| SR Spaced review | Spaced review session | SR2 | Spaced review — Question 2 of 5 | Generated | L2 shell with review labels; no gold |
+| SR Spaced review | Spaced review complete | SR3 | Spaced review — Complete | Generated | Holds; counts like any session |
 | Doubts | Ask in context | D1 | Ask Senpai — Bottom Sheet | Generated | Senpai answers from the chapter |
 | Doubts | Doubts list | D2 | My Doubts | Generated | Private, grouped, no compose |
 | Doubts | Doubt detail | D3 | Doubt Detail — Answered by Senpai | Generated | Who answered; delete is brick |
@@ -86,6 +89,7 @@ Status: **Generated** = frame exists in the project. All 38 are generated.
 | Teacher Doubts | 1 | S11 | Yes |
 | Admin, later | 1 | S12 | Yes |
 | Progress | 2 | P1, P2 | Yes |
+| Spaced review | 3 | SR1, SR2, SR3 | Yes |
 | Cross-surface | 9 | X-01 to X-09 (X-01/X-03 reuse A1/A2) | Yes |
 
 ## Desktop
@@ -95,13 +99,13 @@ Desktop is a second frame for every screen, not a new page: same content, one
 
 | Set | Count | Status |
 |---|---|---|
-| Mobile | 40 | Generated |
-| Desktop | 41 | Generated; includes Admin, which has no mobile frame |
-| Screens total | 81 | 40 mobile + 41 desktop |
-| Canvas items | 82 | 81 screens + the design system card |
+| Mobile | 43 | Generated |
+| Desktop | 44 | Generated; includes Admin, which has no mobile frame |
+| Screens total | 87 | 43 mobile + 44 desktop |
+| Canvas items | 88 | 87 screens + the design system card |
 
-Mobile is 40, not 41: the 41 unique screens include the Admin surface, which is
-desktop-first. Every other screen has both frames (80) plus Admin's one (81).
+Mobile is 43, not 44: the 44 unique screens include the Admin surface, which is
+desktop-first. Every other screen has both frames (86) plus Admin's one (87).
 
 No stale duplicates were found: the old L3, old R1, and old Class Board were
 replaced in place. The three "Tara" frame names were renamed to Senpai on
