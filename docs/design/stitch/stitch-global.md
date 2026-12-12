@@ -88,7 +88,7 @@ everything you press or scan.
 Serif stack: `Iowan Old Style`, `Palatino`, `Georgia`, serif.
 Body and control stack: `Nunito`, then system UI. No third family, no script, no
 condensed display. Numerals are tabular in serif wherever a count is compared
-(`4 of 6`, `3 weeks in a row`).
+(`4 of 6`, `3 days in a row`).
 
 Stamps survive only on named objects: `TODAY'S RECITATION`, `LANDED`,
 `ONE NEXT STEP`. Never an uppercase tracking label above every block.
@@ -160,9 +160,9 @@ proximity, not a border per row.
   jade `#2F6B4F` fill with paper letter; a rest day is a 1px line and muted
   letter. Marigold is never used here: it is the action, not progress.
 - StreakMark: one 16px Lucide `Flame` outline, stroke 2, ink `#1C1B18`, beside a
-  serif count and `weeks in a row`. The flame counts **weeks**, the strip counts
+  serif count and `days in a row`. The flame counts **weeks**, the strip counts
   **days**; weekends are rest. The flame is never filled, coloured, animated,
-  larger than 20px, or alone. At 0 weeks it is hidden; at 30+ the count reads
+  larger than 20px, or alone. At 0 days it is hidden; at 30+ days the count reads
   `30+`. It never appears in the app bar or on L2–L6 while the child is speaking.
   There is no freeze, repair, countdown, or loss copy.
 
@@ -469,7 +469,7 @@ deferred.
 | My uploads | A student upload is personal practice; there is nowhere to return to it | Student home secondary section |
 | Subject creation | The content model allows it in the pilot | Inside teacher upload, T-04 |
 | Resume and mic-blocked states | The audit found both broken; neither is a designed state | `RecitePage` states |
-| Streak detail sheet | The week strip needs one place to explain "3 weeks in a row" | Home sheet, S-12 |
+| Streak detail sheet | The week strip needs one place to explain "3 days in a row" | Home sheet, S-12 |
 | Teacher first run | T1 leaves the no-class screen open | `/teacher` empty state |
 
 ### 4.5 Explicitly later

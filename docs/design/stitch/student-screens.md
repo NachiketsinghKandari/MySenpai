@@ -68,7 +68,7 @@ screen.
 | **Text link** | Ink text, marigold 2px underline, 44px target | The third action at most. Never a second route to the same place. |
 | **Surface card** | `#FFFDF7`, hairline, 18–22px radius, 20–24px padding | No nested cards. One card per idea. |
 | **Node rail** | Six 24px circles, 8px gap, plus `2 of 6 answered` | Answered: jade fill, paper number. Current: paper fill, 2px jade ring, ink number. Unasked: hairline circle, muted number. The percentage sits beside the rail, never inside the circle. Never a lock. |
-| **Week strip** | Seven 28px circles, M T W T F S S, plus two labels | Lit: jade fill, paper letter. Unlit: hairline. Weekend: dashed hairline. Today: 1.5px ink underline under the circle. Label `This week: 2 days`, then `3 weeks in a row`. |
+| **Week strip** | Seven 28px circles, M T W T F S S, plus two labels | Lit: jade fill, paper letter. Unlit: hairline. Weekend: dashed hairline. Today: 1.5px ink underline under the circle. Label `This week: 2 days`, then `3 days in a row`. |
 | **Chip** | 999px, 12px label, 6px dot optional | Landed: jade dot, ink text. Missing: dashed hairline, muted text. Rest: dashed hairline, muted. Never red. |
 | **Mic dock** | 88px square, 20px radius, surface fill, 1px line, 34px mic, 13px label under, two text links | Never gold. Listening is brick fill with a 20px paper stop square. Mic off is paper-deep with a muted mic and a brick slash (see L6). |
 | **Sheet** | Bottom sheet, 22px top corners, grab handle 36×4, max 90vh, body scrolls, action pinned | Desktop: the same content as a 480px centred dialog, focus trapped, Escape closes. |
@@ -259,7 +259,7 @@ The week strip is the only place a fake number is tempting. Mark every value.
 |---|---|---|---|
 | Lit day | `activity_days.local_date`, IST | **Real** for Mon–Fri: Monday and Tuesday lit, today Friday unlit | Seven hairline circles, no fill |
 | `This week: 2 days` | Count of lit days this week | **Real** | `This week: —` |
-| `3 weeks in a row` | Consecutive lit ISO weeks | **Placeholder**: the streak query is not shipped, the mock shows 3 | Hide the phrase. Never seed a 3. |
+| `3 days in a row` | Consecutive lit days | **Placeholder**: the streak query is not shipped, the mock shows 3 | Hide the phrase. Never seed a 3. |
 | Today's underline | Client date, Asia/Kolkata | **Real** | Use the server date, never the device clock |
 | `2 of 6 complete · 72% of words` | questions at 100% coverage; mean word coverage | **Real** | `Not started` |
 | `Due Mon` | `assignments.due_at` | **Real** | `No due date` |
@@ -291,7 +291,7 @@ Rule: **a number with no source is not shown.** The sentence stays, the number g
    - gold `Continue: Question 3 of 6`
    - text link `Read the answers first`
 3. Week card:
-   - seven circles, Monday and Tuesday jade, then `This week: 2 days` and `3 weeks in a row`
+   - seven circles, Monday and Tuesday jade, then `This week: 2 days` and `3 days in a row`
    - 12px muted `Saturday and Sunday are rest days.`
 4. Doubts row, full-width, 56px: `My doubts` at 15px, `2 waiting` at 12px muted, chevron.
 5. Below the fold: `Also assigned` at 13px muted, then one plain row `The Road Not Taken ·
@@ -315,7 +315,7 @@ Greeting row, chapter card, node rail, week strip, primary button, text link, do
 - Meta: `6 questions · about 6 minutes`
 - Progress: `2 of 6 complete · 72% of words`
 - Action: `Continue: Question 3 of 6` / `Start: Question 1 of 6` / `Practise again`
-- Week: `This week: 2 days` then `3 weeks in a row`
+- Week: `This week: 2 days` then `3 days in a row`
 - Rest note: `Saturday and Sunday are rest days.`
 - Doubts: `My doubts` / `2 waiting`
 
@@ -339,7 +339,7 @@ Style: STYLE.
 Screen: student home with one assigned chapter.
 Top: serif greeting "Good evening, Aryan." at 26px, muted date beneath, a 44px text button "More" at the right.
 Surface card: muted label "Class 7 Science · Due Mon", serif title "Nutrition in plants" at 26px, meta "6 questions · about 6 minutes", six numbered 24px circles, 1 and 2 jade complete with paper numbers and 3 paper with a 2px jade ring and ink number, 4-6 hairline, "2 of 6 answered", a full-width marigold button "Continue: Question 3 of 6", then a text link "Read the answers first".
-Below, a card with seven day circles M T W T F S S, Monday and Tuesday filled jade, Saturday and Sunday dashed, today Friday underlined, labels "This week: 2 days" and "3 weeks in a row", note "Saturday and Sunday are rest days."
+Below, a card with seven day circles M T W T F S S, Monday and Tuesday filled jade, Saturday and Sunday dashed, today Friday underlined, labels "This week: 2 days" and "3 days in a row", note "Saturday and Sunday are rest days."
 Then one row "My doubts · 2 waiting".
 No second gold, no XP, no streak number.
 ```
@@ -981,7 +981,7 @@ No mic mic, no pulsing ring, no "Tap to answer" text anywhere, no red illustrati
    Under the rail: `4 complete · 2 one more pass · 84% of words`.
 6. Surface card:
    - week strip, Monday, Tuesday and Friday jade, Wednesday and Thursday unlit, Saturday and Sunday dashed
-   - `This week: 3 days` then `3 weeks in a row`
+   - `This week: 3 days` then `3 days in a row`
    - the rest line at 12px muted
 7. 16px ink-soft `Four definitions came out in order. Two need another pass.`
 8. Gold `See my summary`, full width.
@@ -1023,7 +1023,7 @@ Week strip, node rail, primary button, text link.
 Style: STYLE.
 Screen: held chapter completion card, full screen.
 Paper background, centred 340px column. Small muted line "Chapter complete" at 13px. Serif headline at 34px: "Six questions. Said out loud." Then "Nutrition in plants" at 16px and "6 of 6 answered" at 13px muted.
-A numbered rail of six 24px circles: 1, 2, 3 and 5 jade complete; 4 and 6 mustard partial; numbers inside; no current ring. Under the rail: "4 complete - 2 one more pass - 84% of words". A surface card with a seven-day strip: Monday, Tuesday and Friday filled jade, Wednesday and Thursday unlit, Saturday and Sunday dashed, labels "This week: 3 days" and "3 weeks in a row".
+A numbered rail of six 24px circles: 1, 2, 3 and 5 jade complete; 4 and 6 mustard partial; numbers inside; no current ring. Under the rail: "4 complete - 2 one more pass - 84% of words". A surface card with a seven-day strip: Monday, Tuesday and Friday filled jade, Wednesday and Thursday unlit, Saturday and Sunday dashed, labels "This week: 3 days" and "3 days in a row".
 One line at 16px ink-soft: "Four definitions came out in order. Two need another pass."
 Full-width marigold button "See my summary", and a text link "Back to home".
 No confetti, no leaf, no mascot, no illustration, no second gold.
