@@ -69,6 +69,19 @@ def test_a_point_matching_by_accepts_or_spoken_keeps_the_old_label():
         assert "dhoop" in chunk["accepts"]
 
 
+def test_explicit_chunk_spoken_replaces_the_stored_wording():
+    with SessionLocal() as db:
+        question = db.get(Question, "q-photosynthesis")
+        assert question is not None
+        chunks = [dict(chunk) for chunk in question.recall_chunks]
+        target = next(c for c in chunks if c["label"] == "uses sunlight")
+        target["spoken"] = "sunshine"
+
+        _apply(db, question, recall_chunks=chunks)
+
+        assert _chunk(question, "uses sunlight")["spoken"] == "sunshine"
+
+
 def test_a_prompt_change_clears_variants_traps_and_follow_up():
     with SessionLocal() as db:
         question = db.get(Question, "q-photosynthesis")
