@@ -7,9 +7,11 @@ from app.tutor.pedagogy.coaching import (
     BANNED_PHRASES,
     MAX_LINE_WORDS,
     advance_message,
+    continuation_span,
     copy_for,
     copy_violations,
     decide,
+    expected_continuation,
     find_repetition,
     is_explicit_help,
     is_next_request,
@@ -51,10 +53,14 @@ def labels(data: dict = PHOTOSYNTHESIS) -> list[str]:
 
 
 def test_every_spoken_point_is_part_of_the_model_answer():
-    q = question()
-    answer = q.expected_answer.casefold()
-    for chunk in q.recall_chunks:
-        assert chunk["spoken"].casefold() in answer, chunk["spoken"]
+    """Correction copy must never add words the child did not hear."""
+    for group in (QUESTIONS, HINDI_QUESTIONS, MARATHI_QUESTIONS):
+        for data in group:
+            answer = data["expected_answer"].casefold()
+            for chunk in data["recall_chunks"]:
+                spoken = str(chunk.get("spoken") or "").casefold()
+                if spoken:
+                    assert spoken in answer, (data["id"], chunk["spoken"])
 
 
 # --- signals ---------------------------------------------------------------
@@ -269,64 +275,81 @@ def test_a_two_word_fragment_does_not_start_the_ladder():
 
 def test_a_prefix_of_the_expected_answer_gets_the_next_words():
     q = question()
-    result = evaluate_answer(
-        q,
-        "Photosynthesis is the process",
-        landed=[],
-        stage="ask",
-        attempts=0,
-    )
-    assert result.assistant_text == "Process in which green plants."
+    heard = "Photosynthesis is the process"
+    result = evaluate_answer(q, heard, landed=[], stage="ask", attempts=0)
+    assert result.assistant_text == expected_continuation(q, heard)
     assert result.landed == []
 
 
 def test_a_longer_prefix_continues_even_after_a_point_lands():
     q = question()
-    result = evaluate_answer(
-        q,
-        "Photosynthesis is the process in which green plants use sunlight",
-        landed=[],
-        stage="collect",
-        attempts=0,
-    )
+    heard = "Photosynthesis is the process in which green plants use sunlight"
+    result = evaluate_answer(q, heard, landed=[], stage="collect", attempts=0)
     assert "uses sunlight" in result.landed
-    assert result.assistant_text == "Sunlight, carbon dioxide and water."
+    assert result.assistant_text == expected_continuation(q, heard)
 
 
 def test_a_paused_prefix_gets_the_next_words():
     q = question()
-    line = remaining_message(
-        q,
-        landed=[],
-        missing=labels(),
-        heard="Photosynthesis is the process",
-    )
-    assert line == "Process in which green plants."
+    heard = "Photosynthesis is the process"
+    line = remaining_message(q, landed=[], missing=labels(), heard=heard)
+    assert line == expected_continuation(q, heard)
 
 
 def test_a_filler_inside_the_prefix_does_not_break_the_continuation():
     """An inserted filler is the child's glue, not a deviation."""
     q = question()
+    clean = "Photosynthesis is the process"
     line = remaining_message(
         q,
         landed=[],
         missing=labels(),
         heard="Photosynthesis is, like, the process",
     )
-    assert line == "Process in which green plants."
+    assert line == expected_continuation(q, clean)
 
 
 def test_a_skipped_word_of_glue_does_not_derail_the_continuation():
     """The child who drops "in which" is still reciting the same answer."""
     q = question()
-    result = evaluate_answer(
+    heard = "Photosynthesis is the process green plants use sunlight"
+    result = evaluate_answer(q, heard, landed=[], stage="collect", attempts=0)
+    assert result.assistant_text == expected_continuation(q, heard)
+
+
+def test_a_stopped_answer_repeats_the_last_three_words():
+    data = next(q for q in QUESTIONS if q["id"] == "q-stomata")
+    q = question(data)
+    span = continuation_span(q, "Stomata are tiny pores on leaves.")
+    assert span is not None
+    # Three echoed words, then two new content words: "allow gas".
+    assert span.text == "Pores on leaves. They allow gas."
+    assert span.start == 3
+
+
+def test_a_later_fragment_returns_to_the_answer_opening():
+    q = question()
+    line = remaining_message(
         q,
-        "Photosynthesis is the process green plants use sunlight",
         landed=[],
-        stage="collect",
-        attempts=0,
+        missing=labels(),
+        heard="green plants make food",
     )
-    assert result.assistant_text == "Sunlight, carbon dioxide and water."
+    assert line.startswith("Photosynthesis is the process")
+    # The point ladder must not answer this with a chunk phrase.
+    assert line not in {chunk["spoken"] for chunk in q.recall_chunks}
+
+
+def test_a_hindi_continuation_does_not_start_on_a_postposition():
+    q = question(HINDI_QUESTIONS[1])
+    span = continuation_span(
+        q,
+        "हामिद ने मेले से चिमटा खरीदा",
+        language="hi",
+    )
+    assert span is not None
+    assert span.text.startswith("चिमटा खरीदा")
+    assert not span.text.startswith("से")
 
 
 def test_a_landed_point_resets_the_ladder_and_returns_to_the_answer():
@@ -344,7 +367,7 @@ def test_a_landed_point_resets_the_ladder_and_returns_to_the_answer():
     )
     assert result.landed == ["uses sunlight"]
     assert result.meta["coach_step"] == 1
-    assert result.assistant_text == "Photosynthesis is the process in which."
+    assert result.assistant_text.startswith("Photosynthesis is the process")
 
 
 # --- repetition ------------------------------------------------------------
@@ -452,7 +475,7 @@ def test_a_later_fragment_returns_to_the_start_not_the_next_point():
     assert result.advance is False
     # The child skipped the opening, so a point phrase would not make the
     # answer correct. Start the answer again.
-    assert result.assistant_text == "Photosynthesis is the process in which."
+    assert result.assistant_text.startswith("Photosynthesis is the process")
     assert "Say the whole answer" not in result.assistant_text
 
 
@@ -1120,7 +1143,6 @@ def test_every_copy_key_is_reachable():
 
 
 def test_continuation_span_addresses_the_authored_tokens():
-    from app.tutor.pedagogy.coaching import continuation_span
     from app.tutor.pedagogy.recast import finish_line
 
     question = SimpleNamespace(
@@ -1131,11 +1153,12 @@ def test_continuation_span_addresses_the_authored_tokens():
     assert span is not None
     tokens = question.expected_answer.split()
     assert span.text == finish_line(" ".join(tokens[span.start : span.end]), "en")
-    assert span.text == "Process in which green plants."
+    assert span.start == 1  # "is the process": three echoed words
 
 
 def test_continuation_span_uses_the_model_answer_for_uploaded_chapters():
-    from app.tutor.pedagogy.coaching import continuation_span
+    from app.tutor.pedagogy.question_content import model_answer
+    from app.tutor.pedagogy.recast import finish_line
 
     question = SimpleNamespace(
         expected_answer="",
@@ -1147,7 +1170,10 @@ def test_continuation_span_uses_the_model_answer_for_uploaded_chapters():
     span = continuation_span(question, "plants make")
 
     assert span is not None
-    assert span.text == "Make food using sunlight."
+    answer = model_answer(question)
+    tokens = answer.split()
+    assert span.text == finish_line(" ".join(tokens[span.start : span.end]), "en")
+    assert "using sunlight" in span.text
 
 
 def test_pause_parts_splits_on_the_devanagari_danda():

@@ -15,6 +15,11 @@ from dataclasses import dataclass
 from typing import Any
 
 from ..language import copy_for
+from .continuation import (
+    ContinuationSpan,
+    continuation_span,
+    expected_continuation,
+)
 from .question_content import (
     chunk_index,
     model_answer,
@@ -26,7 +31,6 @@ from app.tutor.text_utils import (
     STOPWORDS,
     content_words,
     normalize,
-    same_word,
 )
 
 # No spoken line may need more than one breath. The chunk handed back is
@@ -548,115 +552,6 @@ def decide(
         step=max(1, step + 1) if step > 0 or repeated is not None or landed else 1,
         reason="repeated" if repeated is not None else reason,
     )
-
-
-# How many words of the model answer to hand back after the child's own words.
-# Four is roughly one breath and enough to restart a stalled sentence.
-CONTINUATION_WORDS = 4
-
-
-@dataclass(frozen=True, slots=True)
-class ContinuationSpan:
-    """Where the continuation sits in the model answer's token list.
-
-    ``start`` is the echoed word and ``end`` is exclusive. The indices address
-    the same whitespace tokens as the stored clip's word marks, so the caller
-    can slice the preloaded audio instead of synthesizing the text again.
-    """
-
-    start: int
-    end: int
-    text: str
-
-
-def _answer_position(expected: list[str], heard: str) -> int:
-    """Where in the model answer the child is, or ``-1`` when they are off it.
-
-    Only content words count. The result indexes ``expected``, not ``heard``.
-    ``0`` means a later fragment, so the tutor restarts at the answer opening.
-    """
-    spoken = content_words(heard)
-    first = next((index for index, token in enumerate(expected) if token not in STOPWORDS), -1)
-    if first < 0 or not spoken:
-        return -1
-
-    def walk(start: int) -> int:
-        position = -1
-        reach = start
-        for token in spoken:
-            found = -1
-            for index in range(reach, len(expected)):
-                if same_word(expected[index], token):
-                    found = index
-                    break
-            if found < 0:
-                return -1
-            position = found
-            reach = found + 1
-        return position
-
-    if same_word(expected[first], spoken[0]):
-        return walk(0)
-    # Not from the start. If every word is on the answer's track, the child
-    # is quoting a later part and should be taken back to the opening.
-    return 0 if walk(0) >= 0 else -1
-
-
-def continuation_span(
-    question: Any,
-    heard: str,
-    *,
-    language: str = "en",
-    next_words: int = CONTINUATION_WORDS,
-) -> ContinuationSpan | None:
-    """The model answer from the child's last word onward, one breath long.
-
-    The child's words match on content only, so fillers and skipped glue do not
-    break the run. Indices address the same whitespace tokens as the clip's
-    word marks, so the caller can slice stored audio.
-    """
-    answer = model_answer(question)
-    if not answer or not str(heard or "").strip():
-        return None
-    expected = normalize(answer).split()
-    # The authored surface keeps commas and capitals; fall back to the
-    # normalized tokens when normalisation changed the token count.
-    surface = answer.split()
-    if len(surface) != len(expected):
-        surface = expected
-    if len(content_words(heard)) < 2:
-        return None
-    start = _answer_position(expected, heard)
-    if start < 0 or start >= len(expected) - 1:
-        return None
-    # Echo the child's last word, then give the next few of the answer.
-    end = min(len(expected), start + 1 + max(1, int(next_words)))
-    # Do not stop the model on "and" or "in"; carry the phrase to the next
-    # content word so the child hears a usable run.
-    while end < len(expected) and expected[end - 1] in STOPWORDS:
-        end += 1
-    return ContinuationSpan(
-        start=start,
-        end=end,
-        text=finish_line(" ".join(surface[start:end]), language),
-    )
-
-
-def expected_continuation(
-    question: Any,
-    heard: str,
-    *,
-    language: str = "en",
-    next_words: int = CONTINUATION_WORDS,
-) -> str:
-    """The continuation line, or ``""`` when there is nothing to continue."""
-    span = continuation_span(
-        question,
-        heard,
-        language=language,
-        next_words=next_words,
-    )
-    return span.text if span else ""
 
 
 def too_short_message(

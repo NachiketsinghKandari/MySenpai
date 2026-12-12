@@ -775,7 +775,9 @@ def test_a_near_miss_is_corrected_in_place_and_then_lands():
     )
     assert fixed.landed == ["small industries are attached to home"]
     assert fixed.chunk_states["small industries are attached to home"] == "correct"
-    assert "provide work in villages" in fixed.assistant_text
+    # The continuation gives two content words, then the child supplies the
+    # rest of the point ("in villages").
+    assert "provide work" in fixed.assistant_text
     assert "Say the whole answer" not in fixed.assistant_text
 
     done = evaluate_answer(

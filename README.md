@@ -97,10 +97,10 @@ Two things keep it low:
    model answer, so a question never closes on a fragment. The only question
    the child hears is the authored prompt. A line is synthesized once for the
    whole product, not once per child. One line is not stored on its own, though: a continuation. When the
-   child stops inside the model answer, the tutor echoes their last word and
-   gives the next few words. The answer clip is already in the session cache
-   with word marks, so this is a byte slice of that clip (from the echoed
-   word's `start_ms` to the last continuation word's `end_ms`), not a new
+   child stops inside the model answer, the tutor echoes their last three words
+   and gives the next two content words. The answer clip is already in the
+   session cache with word marks, so this is a byte slice of that clip (from
+   the first echoed word's `start_ms` to the last continuation word's `end_ms`), not a new
    synthesis and not a provider call inside the pause. If the clip is missing
    or its marks are the local envelope rather than the aligned pass, the same
    line falls back to live synthesis. The compiler also records word

@@ -516,7 +516,7 @@ class TutorProcessor(SessionWriter, FrameProcessor):
             "type": "answer.reveal",
             "question_id": question.id,
             "answer": plan.answer,
-            "points": spoken_points(question),
+            "points": chunk_labels(question),
             "mode": mode,
         }
         reveal.update(await self._answer_marks(plan.answer))
@@ -1597,7 +1597,7 @@ class TutorProcessor(SessionWriter, FrameProcessor):
             "type": "answer.reveal",
             "question_id": question.id,
             "answer": answer,
-            "points": spoken_points(question),
+            "points": chunk_labels(question),
             "mode": "say",
         }
         reveal.update(await self._answer_marks(answer))

@@ -43,9 +43,12 @@ def question_out(question: Question) -> QuestionOut:
 def study_question_out(question: Question) -> StudyQuestionOut:
     points: list[str] = []
     for chunk in question.recall_chunks or []:
-        spoken = str(chunk.get("spoken") or chunk.get("label") or "").strip()
-        if spoken and spoken not in points:
-            points.append(spoken)
+        # Show the grader's point label, not the correction copy. ``spoken`` is
+        # the short phrase the tutor uses mid-turn; the reading screen must show
+        # the point the child is actually being assessed on.
+        point = str(chunk.get("label") or chunk.get("spoken") or "").strip()
+        if point and point not in points:
+            points.append(point)
     return StudyQuestionOut(
         id=question.id,
         number=question.number,

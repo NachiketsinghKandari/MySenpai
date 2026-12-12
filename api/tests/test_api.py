@@ -117,11 +117,22 @@ def test_chapter_study_exposes_answers_but_detail_does_not(client, headers):
     assert len(body["questions"]) == 6
     first = body["questions"][0]
     assert first["answer"].startswith("Photosynthesis")
-    assert "sunlight" in first["points"]
+    assert any("sunlight" in point for point in first["points"])
 
     detail = client.get("/api/chapters/chp-nutrition", headers=headers).json()
     assert "expected_answer" not in detail["questions"][0]
     assert "recall_chunks" not in detail["questions"][0]
+
+
+def test_chapter_study_shows_grading_labels_not_spoken_copy(client, headers):
+    from app.seed import QUESTIONS
+
+    study = client.get("/api/chapters/chp-nutrition/study", headers=headers).json()
+    stomata = next(q for q in study["questions"] if q["id"] == "q-stomata")
+    data = next(q for q in QUESTIONS if q["id"] == "q-stomata")
+    labels = [chunk["label"] for chunk in data["recall_chunks"]]
+    assert stomata["points"] == labels
+    assert stomata["points"] != [chunk["spoken"] for chunk in data["recall_chunks"]]
 
 
 def test_create_and_end_session(client, headers):
@@ -258,7 +269,19 @@ def test_websocket_short_prefix_continues_the_model_answer(client, auth):
             if event["type"] == "assistant":
                 break
         assert events[-1]["type"] == "assistant"
-        assert events[-1]["text"] == "Process in which green plants."
+        from types import SimpleNamespace
+
+        from app.seed import QUESTIONS
+        from app.tutor.pedagogy.continuation import expected_continuation
+
+        data = next(q for q in QUESTIONS if q["id"] == "q-photosynthesis")
+        q = SimpleNamespace(
+            expected_answer=data["expected_answer"],
+            recall_chunks=data["recall_chunks"],
+        )
+        assert events[-1]["text"] == expected_continuation(
+            q, "Photosynthesis is the process"
+        )
         socket.send_json({"type": "end"})
         while socket.receive_json()["type"] != "summary":
             pass
