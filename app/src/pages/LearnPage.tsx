@@ -20,10 +20,10 @@ import {
 } from '../lib/api';
 import { isTtsSupported, speakText, stopSpeaking } from '../lib/speech';
 import { TUTOR_NAME } from '../lib/tutor';
-import { BACK_HOME } from '../lib/navigation';
 import { recitationCopy } from '../lib/recitationCopy';
 import { asAnswerLanguage, type AnswerLanguage } from '../lib/languages';
 import { usePerfReady } from '../lib/usePerfReady';
+import { useUiCopy } from '../lib/useUiCopy';
 import { startTtsTiming } from '../lib/perf';
 
 // A compiled clip should start in milliseconds. If the provider is having a
@@ -47,6 +47,7 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
   // The server voice is primary; the browser voice is only a fallback.
   const canSpeak = isTtsSupported();
   const copy = recitationCopy(detail?.chapter.language ?? 'en');
+  const uiCopy = useUiCopy();
 
   useEffect(() => {
     let cancelled = false;
@@ -196,7 +197,7 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
         <h1>{copy.notices.chapterNotReady}</h1>
         <p className="muted">{loadError}</p>
         <Link to="/" className="button button-secondary">
-          {BACK_HOME}
+          {uiCopy.backHome}
         </Link>
       </section>
     );
@@ -225,7 +226,7 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
     <div className="page learn-page">
       <div className="learn-top">
         <Link to="/" className="back-link">
-          <ArrowLeft size={17} /> {BACK_HOME}
+          <ArrowLeft size={17} /> {uiCopy.backHome}
         </Link>
         <ChapterModes chapterId={chapter.id} active="learn" />
       </div>

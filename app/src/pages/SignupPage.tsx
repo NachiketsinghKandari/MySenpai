@@ -158,7 +158,7 @@ export function SignupPage() {
                 </label>
 
                 <label className="field">
-                  <span>Learning language</span>
+                  <span>App language</span>
                   <select
                     value={primaryLanguage}
                     onChange={(event) =>
@@ -172,7 +172,7 @@ export function SignupPage() {
                     ))}
                   </select>
                   <small className="field-hint">
-                    This sets the chapters on your home screen.
+                    This changes the buttons and labels you see.
                   </small>
                 </label>
               </>

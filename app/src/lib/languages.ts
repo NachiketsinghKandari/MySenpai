@@ -47,7 +47,7 @@ export const ANSWER_LANGUAGES: readonly AnswerLanguage[] = LANGUAGE_OPTIONS.map(
   (option) => option.value,
 );
 
-/** The Home content tracks, in the order a child meets them. */
+/** The app-language options, in the order a child meets them. */
 export const PRIMARY_LANGUAGE_OPTIONS: readonly LanguageOption[] = [
   LANGUAGE_OPTIONS.find((option) => option.value === 'en')!,
   LANGUAGE_OPTIONS.find((option) => option.value === 'hinglish')!,

@@ -17,6 +17,7 @@ import { HOME_CACHE_KEY, homeRequest, readCached, type ApiHome } from '../lib/ap
 import { languageLabel } from '../lib/languages';
 import { TUTOR_NAME } from '../lib/tutor';
 import { usePerfReady } from '../lib/usePerfReady';
+import { useUiCopy } from '../lib/useUiCopy';
 import { formatDateIST, hourIST } from '../lib/time';
 import { TaraAvatar } from '../components/TaraAvatar';
 
@@ -32,6 +33,7 @@ function friendlyDate(iso?: string | null): string {
 
 export function StudentHomePage() {
   const { user } = useAuth();
+  const uiCopy = useUiCopy();
   const [data, setData] = useState<ApiHome | null>(() => readCached<ApiHome>(HOME_CACHE_KEY));
   const [error, setError] = useState('');
 
@@ -47,7 +49,7 @@ export function StudentHomePage() {
     return () => {
       cancelled = true;
     };
-  }, [user?.primary_language]);
+  }, []);
   usePerfReady('home', Boolean(data || error));
 
   if (error) {
@@ -133,7 +135,7 @@ export function StudentHomePage() {
   const startHref = `/recite/${chapter.id}${activeSessionId ? `?session=${activeSessionId}` : ''}`;
   const trackLabel = user.primary_language
     ? languageLabel(user.primary_language)
-    : 'Your language';
+    : null;
   const recent = data.recent_sessions[0];
   const recentComplete = recent?.summary?.completed_questions ?? 0;
   const recentTotal = recent?.summary?.total_questions ?? chapter.question_count;
@@ -163,9 +165,11 @@ export function StudentHomePage() {
             <span>
               <CheckCircle2 size={16} /> Speak or type
             </span>
-            <span>
-              <CheckCircle2 size={16} /> {trackLabel}
-            </span>
+            {trackLabel && (
+              <span>
+                <CheckCircle2 size={16} /> Labels in {trackLabel}
+              </span>
+            )}
             <span>
               <CheckCircle2 size={16} /> No timer pressure
             </span>
@@ -306,12 +310,12 @@ export function StudentHomePage() {
                       <Link
                         to={`/learn/${item.chapter.id}`}
                         className="text-link"
-                        aria-label={`Read the questions and answers for ${item.chapter.title}`}
+                        aria-label={`${uiCopy.readAnswers}: ${item.chapter.title}`}
                       >
-                        Read answers
+                        {uiCopy.readAnswers}
                       </Link>
                       <Link to={href} className="button button-secondary button-small">
-                        {item.active_session_id ? 'Continue' : 'Start'}
+                        {item.active_session_id ? uiCopy.continue : uiCopy.start}
                       </Link>
                     </div>
                   </li>

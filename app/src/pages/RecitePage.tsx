@@ -25,7 +25,7 @@ import { Modal } from '../components/Modal';
 import { TaraAvatar } from '../components/TaraAvatar';
 import { Link, navigate, useLocation } from '../lib/router';
 import { useAuth } from '../lib/auth';
-import { BACK_HOME } from '../lib/navigation';
+import { useUiCopy } from '../lib/useUiCopy';
 import { TUTOR_NAME } from '../lib/tutor';
 import { waitForPlayable } from '../lib/liveOpening';
 import {
@@ -56,6 +56,7 @@ import {
   type WordMarks,
 } from '../lib/wordTiming';
 import { mergeHeard } from '../lib/readback';
+import { shouldShowSaidPoints } from '../lib/recitePresentation';
 import {
   base64ToPcm16,
   floatToPcm16,
@@ -140,6 +141,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   const [stage, setStage] = useState<ReciteStage>('setup');
   const [language, setLanguage] = useState<AnswerLanguage>('en');
   const copy = recitationCopy(language);
+  const uiCopy = useUiCopy();
   const [session, setSession] = useState<ApiSessionCreated | null>(null);
   const [question, setQuestion] = useState<ApiQuestion | null>(null);
   const [progress, setProgress] = useState<ApiProgress | null>(null);
@@ -1881,7 +1883,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         <h1>{copy.notices.chapterNotReady}</h1>
         <p className="muted">{loadError}</p>
         <Link to="/" className="button button-primary">
-          {BACK_HOME}
+          {uiCopy.backHome}
         </Link>
       </section>
     );
@@ -1902,7 +1904,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       <div className="page recite-setup-page">
         <div className="chapter-mode-row">
           <Link to="/" className="back-link">
-            <ArrowLeft size={17} /> {BACK_HOME}
+            <ArrowLeft size={17} /> {uiCopy.backHome}
           </Link>
           <ChapterModes chapterId={detail.chapter.id} active="practice" />
         </div>
@@ -1985,11 +1987,10 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   const visibleChunks = chunkStates.filter((chunk) => chunk.state !== 'missing');
   const correctPoints = chunkStates.filter((chunk) => chunk.state === 'correct');
   const saidTotal = chunkStates.length;
-  const showPointsSaid =
-    stage === 'live' &&
-    !reveal &&
-    !summary &&
-    visibleChunks.length > 0;
+  const showPointsSaid = shouldShowSaidPoints({
+    stage, reveal: Boolean(reveal), summary: Boolean(summary),
+    progress, questionId: question?.id ?? null, visibleCount: visibleChunks.length,
+  });
 
   return (
     <div className="recite-live-page">

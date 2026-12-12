@@ -139,7 +139,7 @@ export function AppHeader() {
 
                 {user?.role !== 'teacher' && (
                   <label className="account-language">
-                    <span>Learning language</span>
+                    <span>App language</span>
                     <select
                       value={user?.primary_language ?? ''}
                       disabled={languageBusy}

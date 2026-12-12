@@ -34,7 +34,6 @@ from .api_schemas import (
 )
 from .core import authorization as access
 from .time_utils import to_local
-from .tutor.language.preference import content_languages_for
 from .tutor.pedagogy.question_content import display_point, display_points
 
 
@@ -354,11 +353,8 @@ def home_recent_sessions(
 
 
 def _visible_chapter_filters(db: Session, user: User) -> list:
-    languages = content_languages_for(user.primary_language)
-    filters = [Chapter.published.is_(True), access.content_clause(db, user)]
-    if languages:
-        filters.append(Chapter.language.in_(languages))
-    return filters
+    # The app-language preference changes labels, not the chapter catalog.
+    return [Chapter.published.is_(True), access.content_clause(db, user)]
 
 
 def home_out(db: Session, user: User) -> HomeOut:
