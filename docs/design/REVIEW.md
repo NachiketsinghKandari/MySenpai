@@ -165,6 +165,10 @@ The design is signed off only when all of these are true:
 
 - The streak reads **days**, not weeks, across the register, specs, and six live frames.
 
+- Positive-feedback states are specified: all-correct (L4a), read-back landed (L4b), and the all-six completion variant (L7a). Frames are authored in `docs/design/stitch/frames/`; the canvas upload is blocked on MCP screen creation.
+
+- The correct and completion cues are specified and implemented as a synthesised module (`app/src/lib/feedbackAudio.ts`): C5–G5 450ms, C5–E5–G5 720ms, gesture-gated, muteable, no samples.
+
 - Lamp & Leaf, the diya, the Daily Leaf, Tara, and the Kokeshi mic are retired.
 
 
