@@ -636,6 +636,29 @@ async def test_service_happy_path_only_fills_derived_fields(monkeypatch):
     assert after["recall_chunks"][1] == before["recall_chunks"][1]
 
 
+async def test_service_skips_when_content_changes_during_the_call(monkeypatch):
+    chapter_id, question_id = _make_row()
+
+    async def mutating_chat_json(system, user, **kwargs):
+        with SessionLocal() as db:
+            stored = db.get(Question, question_id)
+            assert stored is not None
+            stored.expected_answer = "Teachers edited this in a second session."
+            db.commit()
+        return _happy_reply(system, user)
+
+    monkeypatch.setattr("app.content.enrichment.chat_json", mutating_chat_json)
+
+    outcome = await _run(question_id, chapter_id, _ready_settings())
+
+    assert outcome.skipped == "stale"
+    assert outcome.admitted == {"variants": 0, "accepts": 0, "traps": 0, "implied_by": 0}
+    after = _row(question_id)
+    assert after["expected_answer"] == "Teachers edited this in a second session."
+    assert after["prompt_hi"] is None
+    assert "sunlight rays" not in (after["recall_chunks"][0]["accepts"] or [])
+
+
 async def test_service_compare_question_gets_variants_and_accepts(monkeypatch):
     chunks = [
         {

@@ -706,6 +706,17 @@ def _validate_reply(data: dict[str, Any], snapshot: dict[str, Any]):
             traps_rejected, implied, implied_rejected, implied_admitted)
 
 
+def _is_stale(db, question, chapter, snapshot) -> bool:
+    """True when stored content changed since the snapshot was taken.
+
+    LLM calls take seconds; a mid-call teacher edit must not be overwritten.
+    Every snapshot key is content or derived from it, so compare whole dicts.
+    """
+    db.refresh(question)
+    db.refresh(chapter)
+    return _snapshot(db, question, chapter) != snapshot
+
+
 def _persist_enrichment(db, question, snapshot, variants, accepts, traps=(), implied_by=None):
     variants_full = {
         code: variants.get(code) or snapshot["existing_variants"].get(code)
@@ -750,6 +761,9 @@ async def enrich_question(db, question, chapter, *, settings=None) -> Enrichment
         (variants, variants_rejected, accepts, accepts_rejected, traps,
          traps_rejected, implied, implied_rejected, implied_admitted) = (
             _validate_reply(data, snapshot))
+        if _is_stale(db, question, chapter, snapshot):
+            logger.info("Enrichment skipped stale question %s: content changed", question_id)
+            return _outcome(skipped="stale")
         accepts_count = sum(len(values) for values in accepts.values())
         if not variants and accepts_count == 0 and not traps and not implied_admitted:
             return _outcome(

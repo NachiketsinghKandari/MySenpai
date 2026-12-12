@@ -361,8 +361,7 @@ def _merge_chunks(
         label = labels[index]
         if matched is not None:
             label_map[_label_of(matched)] = label
-            # Explicit caller wording wins (seed spoken-copy fixes, teacher
-            # edits); the stored wording only fills a caller that gave none.
+            # Explicit caller wording wins; stored fills only when none given.
             spoken = _spoken_of(chunk) or _spoken_of(matched)
             accepts = _clean_accepts(
                 list(matched.get("accepts") or []) + list(chunk.get("accepts") or [])
