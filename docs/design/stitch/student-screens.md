@@ -97,9 +97,12 @@ a faded gold fill.
 | **S2** | **L2 Question and listening** | `/recite/:chapterId` | Ask one question, hear one answer | Home (returning child), L1 (first run), a retry, a next card | L3, L4, L5, L6 |
 | **S2** | **L3 Partial feedback** | `/recite/:chapterId` | Say what landed, name one gap | L2 or L4 evaluation | L2 retry, L4 model, D1 |
 | **S2** | **L4 Model and read-back** | `/recite/:chapterId` | Hear the model, read it back | L3 `Show the words`, `I don't know`, attempt cap | L3 landed, next card |
+| **S2** | **L4a All correct (state)** | `/recite/:chapterId` | Confirm every point landed, then move on | grading with `complete: true` | next card, L7 |
+| **S2** | **L4b Read-back landed (state)** | `/recite/:chapterId` | Confirm the child read the whole answer | read-back match | next card, L7 |
 | **S2** | **L5 Typing fallback** | `/recite/:chapterId` | Answer without the mic | Any card, mic denied | L3, L4 |
 | **S2** | **L6 Mic denied** | `/recite/:chapterId` | Recover from a blocked microphone | Permission denial, insecure origin | L5, L2 |
 | **S3** | **L7 Held completion** | `/recite/:chapterId` (end state) | Mark the chapter, hold, one next step | Last question, early end | `/report/session/:id` |
+| **S3** | **L7a Held completion, all six (variant)** | `/recite/:chapterId` (end state) | Close a clean chapter | Last question, all six complete | `/report/session/:id` |
 | **S4** | **E1 Report** | `/report/session/:id` | Show what landed and what is pending | L7, home recent row | `/recite/:chapterId`, `/` |
 | **D** | **D1 Doubt sheet** | Overlay on `/recite/:chapterId` | Ask Senpai in context; she answers from the chapter, and the teacher is the escalation | `Ask what this means` | Back to L2 or L3, `/doubts` |
 | **D** | **D2 Doubts list** | `/doubts` **proposed** | See every doubt and its state | Home footer, D1 | D3 |
@@ -799,6 +802,27 @@ No red, no cross, no score, no idea chips, no key-point chips.
    dotted hairline; a 12px status shows `7 of 20 words`. No score, no percentage bar.
 9. When every word matches: `You read all of it.` at 16px ink, gold `Next question`.
 
+#### L4a — All correct (state of L4)
+
+Reached when every required point landed on the first attempt. It is a state, not a new route.
+
+1. The question's rail node becomes jade fill with the 2px jade ring; the label shows
+   `Question N of M · 100%`.
+2. The model card is unchanged. Every required phrase is underlined jade — including the words
+   that were dotted on an earlier attempt. No mustard remains on the card.
+3. `20 of 20 words` replaces the partial count.
+4. Status line: 16px volume icon in jade + `Senpai is reading the answer.`
+5. One gold `Next question`; quiet `Hear it again` carrying a volume icon. `Skip for now` is gone.
+6. Sound: the correct cue (C5–G5, 450ms) fires once, after the recorder closes, and only when
+   `complete` is true. It is muteable and never plays at zero or partial coverage.
+
+#### L4b — Read-back landed (state of L4)
+
+1. Same card and rail as L4a: node jade, `100%`, every phrase underlined jade.
+2. The status line becomes `You read all of it.` at 16px ink, with no icon.
+3. The cue fires on this transition only.
+4. Gold `Next question` is the only action; `Hear it again` stays quiet and icon-led.
+
 **Poem variant:** the model is shown as stanzas, and the read-back runs stanza by stanza, one
 stanza per screen height, with `Next stanza` replacing `Read it back` between stanzas. The status
 counts words in the current stanza only.
@@ -961,6 +985,13 @@ No mic mic, no pulsing ring, no "Tap to answer" text anywhere, no red illustrati
 ---
 
 ### S3 · Completion
+
+
+**All-six variant:** all six rail nodes are jade with no current ring, and the label reads
+`6 complete · 100% of words`. The one true line becomes something like
+`All six answers came out in order.` Gold `See my summary`, text `Back to home`; no second gold.
+No confetti, mascot, trophy, or stamp. The completion cue is the three-note arpeggio (C5–E5–G5,
+720ms); the rail fills once, then stills, and reduced motion shows the final frame on first paint.
 
 #### L7 — Held completion card
 
