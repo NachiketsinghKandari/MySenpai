@@ -3,9 +3,8 @@ import { useEffect, useState } from 'react';
 import { ArrowRight, Loader2, Sprout } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { joinClassRequest } from '../lib/api';
+import { BrandMark } from '../components/BrandMark';
 import { Link, navigate } from '../lib/router';
-import { AuthBrand } from '../components/AuthBrand';
-import { FormError } from '../components/FormError';
 import {
   clearPendingJoin,
   readPendingJoin,
@@ -42,7 +41,15 @@ export function JoinPage({ token }: { token?: string }) {
     <div className="auth-page auth-page-single">
       <section className="auth-panel">
         <div className="auth-card">
-          <AuthBrand size={20} />
+          <div className="auth-brand">
+            <span className="brand-mark" aria-hidden="true">
+              <BrandMark size={40} />
+            </span>
+            <span>
+              <strong>MySenpai</strong>
+              <small>Learn by saying it out loud</small>
+            </span>
+          </div>
 
           <h2>Join your class</h2>
 
@@ -102,7 +109,11 @@ export function JoinPage({ token }: { token?: string }) {
                 </label>
               )}
 
-              <FormError>{error}</FormError>
+              {error && (
+                <p className="form-error" role="alert">
+                  {error}
+                </p>
+              )}
 
               <button
                 type="submit"

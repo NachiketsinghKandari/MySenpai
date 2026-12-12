@@ -6,9 +6,8 @@ import { useRef, useState } from 'react';
 import { ArrowLeft, Loader2, Sprout } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { readPendingJoin } from '../lib/join';
+import { BrandMark } from '../components/BrandMark';
 import { Link, navigate } from '../lib/router';
-import { AuthBrand } from '../components/AuthBrand';
-import { FormError } from '../components/FormError';
 
 export function SignupPage() {
   const { signUp } = useAuth();
@@ -60,7 +59,15 @@ export function SignupPage() {
     <div className="auth-page auth-page-single">
       <section className="auth-panel">
         <div className="auth-card">
-          <AuthBrand size={20} />
+          <div className="auth-brand">
+            <span className="brand-mark" aria-hidden="true">
+              <BrandMark size={40} />
+            </span>
+            <span>
+              <strong>MySenpai</strong>
+              <small>Learn by saying it out loud</small>
+            </span>
+          </div>
 
           <h2>Make your account</h2>
           <p className="muted">
@@ -172,7 +179,11 @@ export function SignupPage() {
               </>
             )}
 
-            <FormError>{error}</FormError>
+            {error && (
+              <p className="form-error" role="alert">
+                {error}
+              </p>
+            )}
 
             <button
               type="submit"
