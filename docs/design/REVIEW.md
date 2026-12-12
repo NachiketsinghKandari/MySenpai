@@ -76,7 +76,7 @@ Focus gates: Token, action, mic, audio, paper, copy, state, mascot, accessibilit
 |---|---|---|---|---|---|
 | 2.1 | First-run mic primer | `first-run-mic-primer.html` | `first-run-mic-primer-desktop.html` | Pending | |
 | 2.2 | Question 3 of 6 — listening | `question-3-of-6-listening.html` | `question-3-of-6-listening-desktop.html` | Pending | |
-| 2.3 | Question 3 of 6 — partial feedback | `question-3-of-6-partial-feedback.html` | `question-3-of-6-partial-feedback-desktop.html` | Pending | |
+| 2.3 | Question 3 of 6 — partial feedback | `question-3-of-6-partial-feedback.html` | `question-3-of-6-partial-feedback-desktop.html` | Approved | Rebuilt to L3: sentence strip, status + coverage lines; inline exchange removed |
 | 2.4 | Question 3 of 6 — model answer | `question-3-of-6-model-answer.html` | `question-3-of-6-model-answer-desktop.html` | Pending | |
 | 2.5 | Question 3 of 6 — type instead | `question-3-of-6-type-instead.html` | `question-3-of-6-type-instead-desktop.html` | Pending | |
 | 2.6 | Question 3 of 6 — mic blocked | `question-3-of-6-mic-blocked.html` | `question-3-of-6-mic-blocked-desktop.html` | Pending | |
@@ -119,7 +119,7 @@ Focus gates: Token, action, mic/audio, paper, copy, state, accessibility.
 | 5.2 | Review extraction — check what we read | `review-extraction-check-what-we-read.html` | `review-extraction-check-what-we-read-desktop.html` | Pending | |
 | 5.3 | Chapter editor — Nutrition in Plants | `chapter-editor-nutrition-in-plants.html` | `chapter-editor-nutrition-in-plants-desktop.html` | Pending | |
 | 5.4 | Assign to class — publish gate | `assign-to-class-publish-gate.html` | `assign-to-class-publish-gate-desktop.html` | Pending | |
-| 5.5 | Doubts board — Class 7B | `doubts-board-class-7b.html` | `doubts-board-class-7b-desktop.html` | Pending | |
+| 5.5 | Doubts board — Class 7B | `doubts-board-class-7b.html` | `doubts-board-class-7b-desktop.html` | Approved | Brand bar + account control present (D21) |
 | 5.6 | My doubts | `my-doubts.html` | `my-doubts-desktop.html` | Pending | |
 | 5.7 | Doubt detail — answered by Senpai | `doubt-detail-answered-by-senpai.html` | `doubt-detail-answered-by-senpai-desktop.html` | Pending | |
 | 5.8 | Your account — settings | `your-account-settings.html` | `your-account-settings-desktop.html` | Pending | |
@@ -196,7 +196,7 @@ The design is signed off only when all of these are true:
 
 - The streak reads **days**, not weeks, across the register, specs, and six live frames.
 
-- Positive-feedback states are specified: all-correct (L4a), read-back landed (L4b), and the all-six completion variant (L7a). Frames are authored in `docs/design/stitch/frames/` and on the canvas (93 frames); the twenty local copies (six feedback, six spaced-review, six upload-flow, two rebuilt review-extraction) are byte-identical to their canvas uploads.
+- Positive-feedback states are specified: all-correct (L4a), read-back landed (L4b), and the all-six completion variant (L7a). Frames are authored in `docs/design/stitch/frames/` and on the canvas (93 frames); the twenty-four local copies (eight feedback including the rebuilt partial-feedback pair, six spaced-review, six upload-flow, two rebuilt review-extraction, two doubts-board) are byte-identical to their canvas uploads.
 
 - The correct and completion cues are specified and implemented as a synthesised module (`app/src/lib/feedbackAudio.ts`): C5–G5 450ms, C5–E5–G5 720ms, gesture-gated, muteable, no samples.
 
