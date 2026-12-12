@@ -64,10 +64,6 @@ export function LoginPage() {
           <span className="brand-mark" aria-hidden="true">
             <BrandMark size={40} />
           </span>
-          <span>
-            <strong>MySenpai</strong>
-            <small>Learn by saying it out loud</small>
-          </span>
         </div>
         <p className="eyebrow">A voice-first study companion</p>
         <h1>

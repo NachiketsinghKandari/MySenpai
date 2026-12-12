@@ -1,6 +1,6 @@
 # Journey playbook
 
-The exact click-through order for the 38 Stitch frames. Use it to review a flow
+The exact click-through order for the 81 Stitch frames (41 unique screens). Use it to review a flow
 screen by screen, or to connect the frames in Stitch's prototype mode.
 
 Project: `https://stitch.google.com/projects/7293747258423088128`

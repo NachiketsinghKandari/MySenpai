@@ -46,7 +46,7 @@ export function ReciteTopbar({
         <button
           type="button"
           className="recite-sound-toggle"
-          aria-pressed={muted}
+          aria-pressed={!muted}
           aria-label={muted ? copy.unmuteSound : copy.muteSound}
           onClick={onToggleSound}
         >
