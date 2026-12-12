@@ -157,7 +157,9 @@ The design is signed off only when all of these are true:
 
 - Audio controls are live: sound toggle, inline replay, primary player exception.
 
-- The paper ruling is 75/75 exact: one `.02` rule, no grain, no strong variant.
+- The paper ruling is one shared 28px rule on all 75 frames. It was `.02` ink, which reads as no ruling at all on real displays; it is now `.055` and verified visible on paper.
+
+- Top-level screens carry a 56px sticky brand bar (surface fill, hairline under, the green/white leaf mark at left) instead of a “MySenpai” text wordmark; focus screens keep their logo-free app bar.
 
 - `my-progress` percentile and `class-board` top-three podium are removed.
 
