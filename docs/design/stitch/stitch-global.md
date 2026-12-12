@@ -101,8 +101,11 @@ Stamps survive only on named objects: `TODAY'S RECITATION`, `LANDED`,
 - Section gap: 24px mobile, 48px desktop.
 - Student measure: one 640px column, centred on 1440. Cards never stretch wider.
 - Teacher measure: 240px rail plus one 880px column, max 1140px total.
-- Fixed shell: 56px app bar, one docked action at the bottom inside the safe
-  area. No second docked bar.
+- Fixed shell: top-level screens open with a 56px sticky brand bar (surface fill,
+  1px hairline under, 28px leaf mark at left, account at right when the page has
+  one), then one docked action at the bottom inside the safe area. While
+  reciting, the 44px focus app bar replaces it: close, centre label, sound
+  toggle, no logo. No page carries two bars.
 
 ### 2.5 Radii
 
@@ -122,10 +125,11 @@ No 24px card, no 8px input, no rounded button at 999px.
 - Primary button: a 3px `#7A4E00` bottom ledge, not a blur. Press moves the
   button down 1px and the ledge to 1px.
 - Every other separation is a 1px `line` hairline or 24px of space.
-- Page ruling: one 1px rule at `rgba(28,27,24,.02)` every 28px, starting 18px
+- Page ruling: one 1px rule at `rgba(28,27,24,.055)` every 28px, starting 18px
   from the top, fixed to the viewport, on every screen. It is ink at low alpha,
   never a new hue. One strength everywhere: no grain, no margin rule, no second
-  ruling value, no clear masks.
+  ruling value, no clear masks. At `.02` the rule disappears on real displays,
+  which reads as screens having no ruling at all; `.055` is the floor.
 - No inner shadows, no glow, no bevel, no glass, no texture image.
 
 ### 2.7 Buttons
@@ -500,7 +504,7 @@ rest. No new column, no second panel, no footer.
 ### X-01 Sign in
 
 Job: return to the one assigned chapter. One action: sign in.
-Mobile: wordmark 20px top left, 48px below a serif H1 "Sign in", one line "Say
+Mobile: leaf mark 28px top left, 48px below a serif H1 "Sign in", one line "Say
 the chapter out loud.", a paper card with Email and Password, the marigold
 button "Sign in", and one text link "New here? Create an account". Nothing else.
 States: empty fields with no pre-filled demo values; field error; wrong password
@@ -509,7 +513,7 @@ MySenpai. Your details are still here. Try again."; loading "Signing in…".
 
 ```text
 Screen: Sign in, mobile 390x844 then desktop 1440x900.
-Top to bottom: small wordmark, serif heading "Sign in", one line "Say the
+Top to bottom: 28px leaf mark, serif heading "Sign in", one line "Say the
 chapter out loud.", a single paper card with two fields (Email, Password)
 and the marigold button "Sign in", then one ink text link "New here? Create
 an account". Nothing else on the page.
@@ -686,7 +690,7 @@ Review checklist, run on every generated screen:
 |---|---|
 | Squint | One focal point: the primary action. Nothing else competes. |
 | Grayscale | Hierarchy survives with no colour; the action is still the loudest object. |
-| Swap logo | Replace the wordmark with another ed-tech logo. If it still fits, the screen is generic. |
+| Swap logo | Replace the leaf mark with another ed-tech logo. If it still fits, the screen is generic. |
 | Five seconds | A stranger can name the one action without reading the body. |
 | Read aloud | Copy sounds like a teacher, not a brochure: no praise, no filler, no "let's". |
 | 320px | No horizontal scroll, no clipped label, docked action clears the safe area. |
