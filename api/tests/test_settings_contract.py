@@ -21,7 +21,13 @@ from factories import settings as _settings
 
 ENV_EXAMPLE = Path(__file__).resolve().parents[1] / ".env.example"
 
-FIXED_KEYS = ("STT_PREROLL_MS", "STT_TAIL_MS", "R2_BUCKET", "SEED_DEMO")
+FIXED_KEYS = (
+    "STT_PREROLL_MS",
+    "STT_TAIL_MS",
+    "R2_BUCKET",
+    "SEED_DEMO",
+    "LLM_PROMPT_FRAGMENTS_ENABLED",
+)
 
 DOCUMENTED_PREFIXES = (
     "CONTINUATION_",

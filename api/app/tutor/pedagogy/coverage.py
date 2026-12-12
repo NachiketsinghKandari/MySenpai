@@ -22,7 +22,7 @@ from typing import Any
 
 from app.settings import Settings, get_settings
 from app.platform.llm_client import chat_json
-from app.tutor.language.registry import prompt_text
+from app.tutor.language.registry import profile_for, prompt_text
 from app.tutor.text_utils import count_words, normalize
 
 _SYSTEM = """You decide which key points a student's answer already covers.
@@ -38,6 +38,38 @@ Rules:
 - Return every covered point, in the order given.
 - Return only JSON: {"covered": ["<exact point>", ...]}. Use an empty list when nothing is covered.
 """
+
+
+def _fragments_enabled(enabled: bool | None = None) -> bool:
+    """Explicit argument wins; else settings; else on (pure callers)."""
+    if enabled is not None:
+        return bool(enabled)
+    try:
+        return bool(get_settings().llm_prompt_fragments_enabled)
+    except Exception:  # noqa: BLE001 - pure callers may have no settings
+        return True
+
+
+def _append_parts(core: str, *parts: str) -> str:
+    """Append stripped, non-empty parts after the core prompt."""
+    kept = [part.strip() for part in parts if part and part.strip()]
+    if not kept:
+        return core
+    return core.rstrip("\n") + "\n\n" + "\n\n".join(kept) + "\n"
+
+
+def coverage_system_for(
+    language: str | None = None,
+    *,
+    enabled: bool | None = None,
+) -> str:
+    """_SYSTEM plus the language coverage fragment."""
+    if not _fragments_enabled(enabled):
+        return _SYSTEM
+    fragment = (
+        profile_for(language).prompt_fragments.get("coverage", "") if language else ""
+    )
+    return _append_parts(_SYSTEM, fragment)
 
 
 def _labels(question: Any) -> list[str]:
@@ -99,6 +131,7 @@ async def check_coverage(
     the answer and found no point covered.
     """
     settings = settings or get_settings()
+    fragments_on = getattr(settings, "llm_prompt_fragments_enabled", True)
     if not settings.semantic_grader_enabled or not settings.llm_ready:
         return None
     text = (text or "").strip()
@@ -109,15 +142,16 @@ async def check_coverage(
         return None
 
     expected = str(getattr(question, "expected_answer", "") or "").strip()
+    profile = profile_for(language)
     user = (
-        f"Language: {language}\n"
+        f"Language: {profile.llm_label or profile.label if fragments_on else language}\n"
         f"Question: {prompt_text(question, language)}\n"
         f"Expected answer: {expected or '(not supplied)'}\n"
         f"Key points:\n{_points_block(question, labels)}\n"
         f"Student answer: \"{text[:2000]}\"\n"
     )
     data = await chat_json(
-        _SYSTEM,
+        coverage_system_for(language, enabled=fragments_on),
         user,
         max_tokens=180,
         temperature=0.0,
@@ -129,4 +163,4 @@ async def check_coverage(
     return _parse(data, labels)
 
 
-__all__ = ["check_coverage"]
+__all__ = ["check_coverage", "coverage_system_for"]

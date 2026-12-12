@@ -125,6 +125,13 @@ PROFILE = LanguageProfile(
         }
     ),
     copy=COPY,
+    llm_label="Hinglish (Roman script, Hindi-English mix — keep Roman script)",
+    prompt_fragments={
+        "extract": "The material is in Hinglish (Roman script, Hindi-English mix): copy it in Roman script only, exactly as printed. Never convert it to Devanagari, and never translate it into pure English or pure Hindi.",
+        "vision": "The page is in Hinglish (Roman script, Hindi-English mix): transcribe it in Roman script only, exactly as printed, and never convert it to Devanagari.",
+        "coverage": "The child is answering in Hinglish (Roman script, Hindi-English mix); match the meaning whatever script the key points are in, and expect Roman script from the child.",
+        "comparison": "Write say in Hinglish in Roman script only, never Devanagari.",
+    },
 )
 
 __all__ = ["COPY", "PROFILE"]

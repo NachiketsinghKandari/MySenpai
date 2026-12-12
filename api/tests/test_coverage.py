@@ -49,6 +49,7 @@ def settings(*, ready: bool = True):
         semantic_grader_enabled=True,
         llm_ready=ready,
         semantic_grader_timeout_s=1.0,
+        llm_prompt_fragments_enabled=True,
     )
 
 

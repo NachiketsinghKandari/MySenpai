@@ -42,6 +42,7 @@ def settings(*, ready: bool = True, semantic: bool = True) -> SimpleNamespace:
         llm_ready=ready,
         semantic_grader_enabled=semantic,
         semantic_grader_timeout_s=0.9,
+        llm_prompt_fragments_enabled=True,
     )
 
 

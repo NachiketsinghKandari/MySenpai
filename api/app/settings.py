@@ -234,6 +234,9 @@ class Settings(BaseSettings):
     # still be run without a code change.
     semantic_grader_enabled: bool = True
     semantic_grader_timeout_s: float = 1.2
+    # Per-language prompt fragments and subject overlays. Off restores today's
+    # four prompt strings byte-for-byte. Env: LLM_PROMPT_FRAGMENTS_ENABLED.
+    llm_prompt_fragments_enabled: bool = True
 
     # How long after Senpai stops speaking the mic is treated as echoing it.
     echo_guard_ms: int = 1500

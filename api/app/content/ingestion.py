@@ -25,7 +25,9 @@ from app.settings import get_settings
 from app.platform.llm_client import LLMError, chat_json, vision_text
 from app.platform.object_storage import get_object_storage, material_image_key
 from app.content.language_detect import detect_language
+from app.content.subject_prompts import subject_overlay
 from app.content.question_write import build_question_row, chunk_for, comparison_from_chunks
+from app.tutor.language.registry import profile_for
 from app.content.source_split import (
     EXTRACT_CHUNK_CHARS,
     EXTRACT_OVERLAP_CHARS,
@@ -118,6 +120,60 @@ Rules:
   printed order.
 - If a word is genuinely unreadable, write [unclear] in its place. Never guess.
 """
+
+
+def _fragments_enabled(enabled: bool | None = None) -> bool:
+    """Explicit argument wins; else settings; else on (pure callers)."""
+    if enabled is not None:
+        return bool(enabled)
+    try:
+        return bool(get_settings().llm_prompt_fragments_enabled)
+    except Exception:  # noqa: BLE001 - pure callers may have no settings
+        return True
+
+
+def _append_parts(core: str, *parts: str) -> str:
+    """Append stripped, non-empty parts after the core prompt."""
+    kept = [part.strip() for part in parts if part and part.strip()]
+    if not kept:
+        return core
+    return core.rstrip("\n") + "\n\n" + "\n\n".join(kept) + "\n"
+
+
+def extract_system_for(
+    language: str | None = None,
+    subject_code: str | None = None,
+    *,
+    enabled: bool | None = None,
+) -> str:
+    """EXTRACT_SYSTEM plus the language fragment and subject style overlay."""
+    if not _fragments_enabled(enabled):
+        return EXTRACT_SYSTEM
+    fragment = (
+        profile_for(language).prompt_fragments.get("extract", "") if language else ""
+    )
+    overlay = subject_overlay(subject_code)
+    style = (
+        f"Style guidance for this subject (style only; the verbatim rules above "
+        f"win over this style guidance): {overlay}"
+        if overlay
+        else ""
+    )
+    return _append_parts(EXTRACT_SYSTEM, fragment, style)
+
+
+def vision_system_for(
+    language: str | None = None,
+    *,
+    enabled: bool | None = None,
+) -> str:
+    """VISION_SYSTEM plus the language vision fragment."""
+    if not _fragments_enabled(enabled):
+        return VISION_SYSTEM
+    fragment = (
+        profile_for(language).prompt_fragments.get("vision", "") if language else ""
+    )
+    return _append_parts(VISION_SYSTEM, fragment)
 
 
 @dataclass(slots=True)
@@ -601,10 +657,13 @@ def parse_extraction(
     return ExtractionResult(title=title, questions=questions)
 
 
-async def transcribe_images(images: list[tuple[bytes, str]]) -> str:
+async def transcribe_images(
+    images: list[tuple[bytes, str]], *, language: str | None = None
+) -> str:
     """Read photos with the vision model; returns one concatenated transcript."""
     if not images:
         return ""
+    system = vision_system_for(language)
     pages: list[str] = []
     semaphore = asyncio.Semaphore(3)
 
@@ -612,7 +671,7 @@ async def transcribe_images(images: list[tuple[bytes, str]]) -> str:
         async with semaphore:
             try:
                 text = await vision_text(
-                    VISION_SYSTEM,
+                    system,
                     "Transcribe this page exactly.",
                     data,
                     mime or "image/jpeg",
@@ -652,7 +711,9 @@ def _merge_extractions(
     return ExtractionResult(title=title or fallback_title, questions=questions)
 
 
-async def extract_questions(text: str, *, fallback_title: str = "Uploaded chapter") -> ExtractionResult:
+async def extract_questions(
+    text: str, *, fallback_title: str = "Uploaded chapter", language: str | None = None,
+    subject_code: str | None = None) -> ExtractionResult:
     text = (text or "").strip()
     if len(text) < 20:
         raise LLMError("There is not enough text to extract questions from.")
@@ -666,13 +727,16 @@ async def extract_questions(text: str, *, fallback_title: str = "Uploaded chapte
         )
         text = text[:MAX_TEXT_CHARS]
 
+    resolved_language = language or detect_language(text)
+    system = extract_system_for(resolved_language, subject_code)
     chunks = split_source(text)
+    logger.info("Extracting questions: language=%s subject=%s chunks=%d", resolved_language, subject_code, len(chunks))
     results: list[ExtractionResult] = []
     failures = 0
     for index, chunk in enumerate(chunks, start=1):
         try:
             data = await chat_json(
-                EXTRACT_SYSTEM,
+                system,
                 f"Material:\n\n{chunk}",
                 max_tokens=EXTRACT_MAX_TOKENS,
                 temperature=0.0,
@@ -741,6 +805,7 @@ __all__ = [
     "comparison_from_chunks",
     "detect_language",
     "extract_questions",
+    "extract_system_for",
     "max_images",
     "parse_comparison",
     "parse_extraction",
@@ -749,4 +814,5 @@ __all__ = [
     "split_source",
     "store_images",
     "transcribe_images",
+    "vision_system_for",
 ]

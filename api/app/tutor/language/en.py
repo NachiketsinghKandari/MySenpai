@@ -94,6 +94,13 @@ PROFILE = LanguageProfile(
         }
     ),
     copy=COPY,
+    llm_label="English",
+    prompt_fragments={
+        "extract": "",
+        "vision": "",
+        "coverage": "",
+        "comparison": "",
+    },
 )
 
 __all__ = ["COPY", "PROFILE"]

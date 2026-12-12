@@ -51,11 +51,13 @@ export function materialLimitsRequest() {
 export function extractMaterialRequest(input: {
   text?: string;
   title?: string;
+  subject_id?: string;
   files?: File[];
 }) {
   const form = new FormData();
   if (input.text?.trim()) form.append('text', input.text);
   if (input.title?.trim()) form.append('title', input.title);
+  if (input.subject_id?.trim()) form.append('subject_id', input.subject_id);
   for (const file of input.files ?? []) form.append('files', file);
   return api<ApiMaterialExtraction>('/api/materials/extract', {
     method: 'POST',

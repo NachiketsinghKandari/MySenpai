@@ -67,6 +67,13 @@ PROFILE = LanguageProfile(
         }
     ),
     copy=COPY,
+    llm_label="Marathi (मराठी, Devanagari script)",
+    prompt_fragments={
+        "extract": "The material is in Marathi (मराठी, Devanagari script): copy every question, answer, matra and letter such as ळ/ऱ exactly as printed, and never translate it into English or Hindi. Hindi and Marathi share Devanagari, so keep the printed wording itself — do not change a Marathi word to a Hindi one or the reverse.",
+        "vision": "The page is in Marathi (मराठी, Devanagari script): transcribe it in Devanagari exactly as printed, keeping every matra and letter such as ळ/ऱ, and do not translate or transliterate.",
+        "coverage": "The child is answering in Marathi (मराठी, Devanagari script); match the meaning of the Marathi against the key points whatever script they are in.",
+        "comparison": "Write say in Marathi in Devanagari script.",
+    },
 )
 
 __all__ = ["COPY", "PROFILE"]

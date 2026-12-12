@@ -185,6 +185,7 @@ export function UploadPage() {
         text: tab === 'text' ? text : undefined,
         files: tab === 'photos' ? files : undefined,
         title: title.trim() || undefined,
+        subject_id: subjectId || undefined,
       });
       const normalized = (extraction.questions ?? []).map(normalizeExtractedQuestion);
       setResult({ ...extraction, questions: normalized });

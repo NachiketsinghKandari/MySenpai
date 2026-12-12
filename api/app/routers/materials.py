@@ -208,12 +208,28 @@ def material_limits(user: CurrentUser) -> MaterialLimitsOut:
     return MaterialLimitsOut(max_pages=max_images())
 
 
+async def _read_image_uploads(
+    files: list[UploadFile],
+) -> tuple[list[tuple[bytes, str]], list[tuple[bytes, str, str]]]:
+    images: list[tuple[bytes, str]] = []
+    originals: list[tuple[bytes, str, str]] = []
+    for upload in files:
+        if not (upload.content_type or "").startswith("image/"):
+            raise HTTPException(status_code=400, detail="Only image files can be read as photos.")
+        data = await upload.read()
+        mime = upload.content_type or "image/jpeg"
+        images.append((data, mime))
+        originals.append((data, mime, upload.filename or ""))
+    return images, originals
+
+
 @router.post("/extract", response_model=ExtractOut)
 async def extract_material(
     user: CurrentUser,
     db: DbSession,
     text: str = Form(default=""),
     title: str = Form(default=""),
+    subject_id: str = Form(default=""),
     files: list[UploadFile] = File(default_factory=list),  # noqa: B008
 ) -> ExtractOut:
     if not text.strip() and not files:
@@ -224,15 +240,7 @@ async def extract_material(
             status_code=400, detail=f"Add at most {limit} photos at a time."
         )
 
-    images: list[tuple[bytes, str]] = []
-    originals: list[tuple[bytes, str, str]] = []
-    for upload in files:
-        if not (upload.content_type or "").startswith("image/"):
-            raise HTTPException(status_code=400, detail="Only image files can be read as photos.")
-        data = await upload.read()
-        mime = upload.content_type or "image/jpeg"
-        images.append((data, mime))
-        originals.append((data, mime, upload.filename or ""))
+    images, originals = await _read_image_uploads(files)
 
     # Persist the pages before the model sees them: if extraction or the
     # network fails, the child's notebook is still in R2/local storage.
@@ -255,13 +263,18 @@ async def extract_material(
     # Commit even when no images were stored: this ends the auth read
     # transaction before the vision/extraction calls, which can take minutes.
     db.commit()
+    language_hint, subject_code = _extract_hints(db, subject_id)
 
     source = text.strip()
     try:
         if images:
-            source = f"{source}\n\n{await transcribe_images(images)}".strip()
+            transcript = await transcribe_images(images, language=language_hint)
+            source = f"{source}\n\n{transcript}".strip()
         result = await extract_questions(
-            source, fallback_title=title.strip() or "Uploaded chapter"
+            source,
+            fallback_title=title.strip() or "Uploaded chapter",
+            language=language_hint,
+            subject_code=subject_code,
         )
     except LLMError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
@@ -284,6 +297,18 @@ async def extract_material(
 
 
 _SUBJECT_LANGUAGE_BY_CODE = {"ENG": "en", "HIN": "hi", "MAR": "mr"}
+
+
+def _extract_hints(db, subject_id: str) -> tuple[str | None, str | None]:
+    """Prompt hints from the chosen subject; an unknown id is ignored, never fatal."""
+    if not (subject_id or "").strip():
+        return None, None
+    subject = db.get(Subject, subject_id)
+    if not subject:
+        logger.warning("Unknown subject_id %s on extract; continuing without hints", subject_id)
+        return None, None
+    language = _SUBJECT_LANGUAGE_BY_CODE.get(subject.code) if subject.is_language else None
+    return language, subject.code
 
 
 def _detect_import_language(

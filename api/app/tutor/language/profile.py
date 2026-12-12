@@ -43,6 +43,10 @@ class LanguageProfile:
     # auxiliaries and possessives that only make sense with a following word.
     dangling_glue: frozenset[str] = field(default_factory=frozenset)
     copy: dict[str, str] = field(default_factory=dict)
+    # How the language is named inside an LLM prompt, and the per-task prompt
+    # fragments appended to a core system prompt for this language.
+    llm_label: str = ""
+    prompt_fragments: dict[str, str] = field(default_factory=dict)
 
 
 def authored_field(question: Any, field: str, language: str | None = None) -> str:
