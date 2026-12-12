@@ -1,6 +1,6 @@
 # Journey playbook
 
-The exact click-through order for the 87 Stitch frames (44 unique screens). Use it to review a flow
+The exact click-through order for the 93 Stitch frames (47 unique screens). Use it to review a flow
 screen by screen, or to connect the frames in Stitch's prototype mode.
 
 Project: `https://stitch.google.com/projects/7293747258423088128`
@@ -37,6 +37,18 @@ Branches from Listening:
 
 `Join a class` → Join Your Class. A wrong code stays on Join Your Class; an
 expired code goes to Join Your Class — Expired Invite → `Try this code`.
+
+## Student: upload a chapter
+
+| Step | Frame | Tap | Goes to |
+|---|---|---|---|
+| 1 | Upload Question Answers | `Take a photo` | Upload Question Answers — Reading the Page |
+| 2 | Upload Question Answers — Reading the Page | (automatic) | Upload Question Answers — Check Your Answers |
+| 3 | Upload Question Answers — Check Your Answers | mic or `Edit` on any card, fix the line | stays on the card |
+| 4 | Upload Question Answers — Check Your Answers | `Practise these questions` | The Answers — Nutrition in Plants |
+
+`Cancel` on Reading returns to Upload Question Answers. A photo that cannot be read returns to the
+U1 error state with `Take another photo`.
 
 ## Student: read first
 

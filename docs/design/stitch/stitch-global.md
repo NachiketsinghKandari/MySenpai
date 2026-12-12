@@ -488,7 +488,7 @@ deferred.
 | Notification digest | Open question 28; not designed yet |
 | Poem line and stanza editing | `content-model.md`: a later addition |
 
-Coverage: 44 unique canvas screens (87 frames); 11 student or teacher
+Coverage: 47 unique canvas screens (93 frames); 11 student or teacher
 surfaces still unowned, 4 of them states; 10 cross-surface rows, 9 specified
 below; 8 deferred surfaces.
 

@@ -500,14 +500,14 @@ headline 28 `Check what we read.` Name field. Class and subject row. `Check agai
 horizontal strip of page thumbnails 72px, tap to open full screen, with a 13px note under it when a
 page fell back to an image. `Summary` editable paragraph. `Notes` chips with `Add a note`. Six question
 cards separated by hairlines, each with `Question 1` label, serif prompt 20, answer 15 ink-soft,
-`4 key points` expandable, quiet `Edit` on the right. Card 3 carries a brick note when the answer looks
-short. Voice cue row. Sticky `Save and continue`.
+`4 key points` expandable, quiet `Edit` and a 44px mic button on the right. Card 3 carries a brick note when the answer looks
+short. Muted voice hint under the cards. Sticky `Save and continue`.
 
 **Desktop** Two columns: 420px left sticky holds page thumbnails and the summary; 620px right holds
-the question cards. The voice cue sits under the summary. The single save action sits top right in the
+the question cards. The voice hint sits under the summary; every question card carries its mic beside `Edit`. The single save action sits top right in the
 header; there is no second docked action on desktop.
 
-**Components** `QuestionRow` (editable), thumbnail strip, `SubjectPicker`, chips, voice cue row,
+**Components** `QuestionRow` (editable, per-question mic), thumbnail strip, `SubjectPicker`, chips,
 `ActionBar`.
 
 **Copy**
@@ -520,25 +520,27 @@ header; there is no second docked action on desktop.
 - Notes: `chlorophyll` · `stomata` · `guard cells` · `Add a note`
 - Question 1: `What is photosynthesis?` / answer / `4 key points`
 - Question 3 note: `The answer is short. Check the page.`
-- Voice cue: `Or say the change: "Make question 3 about stomata."` · disabled mic · `Voice edits come
-  after the pilot.`
+- Voice: a 44px mic on every question card (`Say the change for question N`); hint
+  `Tap a mic and say the change, or tap Edit to type it.` (Replaces the pilot's disabled voice row,
+  12 Dec 2026.)
 - Primary: `Save and continue`
 - Blocker: `Write the question and answer for every item before saving.`
 
 **States**
-- Loading — six 120px skeletons and a 72px thumbnail strip, `Reading the pages`.
+- Loading — six 120px skeletons and a 72px thumbnail strip, `Reading the pages`. Framed mobile +
+  desktop as Review Extraction — Reading the Pages, the screen this loading state sits on.
 - Empty — extraction found nothing: `We could not find questions on these pages.` + `Paste the text
   instead` (switches to the paste tab with the pages kept).
 - Error — per item: the short-answer note is a warning, not an error. Save failure: `The chapter was
   not saved. Your edits are still here.` + `Try again`.
 - Disabled — `Save and continue` is paper-deep while any question has an empty prompt or answer, with
-  the blocker line above it. The mic is disabled with its reason always visible.
+  the blocker line above it. While saving, the per-question mics disable with the fields.
 - Focus — editing a question moves focus to its prompt and back to `Edit` on save.
 - 320px — the page strip becomes two thumbnails plus `+2 pages`, question cards lose the side `Edit`
   and gain a full-width quiet `Edit` at the bottom.
 - Reduced motion — no accordion easing; `4 key points` opens instantly.
-- 200% text — answer and key points reflow, the 72px thumbnails stay 72px, the voice cue becomes three
-  lines and the disabled mic moves under its text.
+- 200% text — answer and key points reflow, the 72px thumbnails stay 72px, the per-question mic row
+  wraps under the prompt.
 
 **Stitch prompt**
 ```text
@@ -551,7 +553,7 @@ Block "Check against the page": a horizontal strip of three 72px page thumbnails
 Block "Summary": an editable two-line paragraph "Green plants make food using sunlight, water and carbon dioxide."
 Block "Notes": three chips "chlorophyll", "stomata", "guard cells", plus a quiet "Add a note".
 Six question cards, hairline separated: label "Question 1", serif prompt 20px "What is photosynthesis?", answer 15px ink-soft, "4 key points" expandable, quiet "Edit" right. Question 3 shows a brick note "The answer is short. Check the page."
-Voice row: mic glyph, "Or say the change: \"Make question 3 about stomata.\"", a disabled 44px mic button, muted "Voice edits come after the pilot."
+Each card header also carries a 44px mic button beside Edit (aria-label "Say the change for question N"); muted hint under the cards: "Tap a mic and say the change, or tap Edit to type it."
 Sticky bottom: marigold "Save and continue".
 1440: 420px sticky left column with pages and summary, 620px right with the question cards.
 No illustration, no confetti, no second filled button.
