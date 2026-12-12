@@ -6,7 +6,7 @@
  * translated, so a Hindi or Marathi chapter does not sit inside English
  * buttons and hints. Unknown languages fall back to English.
  *
- * Tara is the tutor and reads as female: Hindi uses feminine verb forms and
+ * Senpai is the tutor and reads as female: Hindi uses feminine verb forms and
  * Marathi uses the natural feminine forms (बोलते आहे, ऐकते आहे).
  */
 
@@ -223,7 +223,7 @@ const en: RecitationCopy = {
   noExamVoiceBody:
     'You can stop, pause, or say “I don’t know” without losing the session.',
 
-  revealAria: 'The answer Tara read',
+  revealAria: 'The answer Senpai read',
   keyPoints: 'Key points',
   pointsSaid: (landed, total) => `${landed} of ${total} points said exactly`,
   pointStateCorrect: 'exact',
@@ -289,13 +289,13 @@ const en: RecitationCopy = {
     voiceCouldNotOpen:
       'Your browser could not open the audio player. Reload the page, or type your answer.',
     voiceDidNotStart:
-      "Tara's voice did not start. Her words are on screen — you can type your answer, or tap the mic to speak.",
+      "Senpai's voice did not start. Her words are on screen — you can type your answer, or tap the mic to speak.",
     voiceCouldNotPlay:
-      "Tara's voice could not play. You can still read the question and type your answer.",
+      "Senpai's voice could not play. You can still read the question and type your answer.",
     voiceBlocked:
-      "Your browser blocked Tara's voice. Tap the page to allow sound, or type your answer.",
+      "Your browser blocked Senpai's voice. Tap the page to allow sound, or type your answer.",
     browserCannotPlay:
-      "This browser cannot play Tara's voice. You can still read the question and type every answer.",
+      "This browser cannot play Senpai's voice. You can still read the question and type every answer.",
     voiceUnavailable: (tutor) =>
       `${tutor}'s voice is unavailable, so your browser voice is reading the question.`,
     micSecure:

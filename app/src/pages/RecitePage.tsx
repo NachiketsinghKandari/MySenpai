@@ -1938,7 +1938,8 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
             <p className="muted">{copy.startCardBody(TUTOR_NAME)}</p>
           </div>
           <button type="button" className="button button-primary button-large" onClick={() => void startSession()}>
-            <Mic size={20} /> {copy.startPractice} <ArrowRight size={18} />
+            <Mic size={20} /> Start: Question 1 of {detail.chapter.question_count}{' '}
+            <ArrowRight size={18} />
           </button>
           <p className="tiny-print">
             {session ? copy.continuingSession : copy.micPermission}
@@ -2061,7 +2062,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
           <div className="progress-dots" aria-hidden="true">
             {Array.from({ length: total || detail.chapter.question_count }, (_, dot) => (
               <span key={dot} className={`progress-dot ${dot < index ? 'is-done' : ''} ${dot === index ? 'is-current' : ''}`}>
-                {dot < index ? <Check size={11} /> : dot + 1}
+                {dot + 1}
               </span>
             ))}
           </div>
@@ -2171,16 +2172,11 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
               <button
                 ref={micRef}
                 type="button"
-                className={`mic-orb ${micStatus === 'listening' ? 'is-listening' : ''}`}
+                className={`mic-orb ${micStatus === 'listening' ? 'is-listening' : ''} ${status === 'thinking' ? 'is-checking' : ''} ${micStatus === 'denied' || micStatus === 'unsupported' ? 'is-off' : ''}`}
                 onClick={bargeIn}
                 tabIndex={reveal ? -1 : 0}
-                aria-label={
-                  isSpeaking
-                    ? copy.interruptAndSpeakAria
-                    : micStatus === 'listening'
-                      ? copy.statusListening
-                      : copy.startSpeakingAria
-                }
+                disabled={status === 'thinking' || micStatus === 'requesting'}
+                aria-label={isSpeaking ? copy.interruptAndSpeakAria : status === 'thinking' ? 'Checking your answer' : micStatus === 'listening' ? copy.statusListening : copy.startSpeakingAria}
               >
                 <span className="mic-ring ring-one" aria-hidden="true" />
                 <span className="mic-ring ring-two" aria-hidden="true" />
@@ -2192,10 +2188,12 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
                     {micStatus === 'requesting'
                       ? copy.openingMic
                       : micStatus === 'listening'
-                        ? copy.listeningSpeakNaturally
-                        : isSpeaking
-                          ? copy.speakingTalkOver
-                          : copy.tapToAnswer}
+                        ? 'Listening'
+                        : status === 'thinking'
+                          ? 'Checking your answer…'
+                          : isSpeaking
+                            ? 'Senpai is speaking'
+                            : copy.tapToAnswer}
                   </strong>
                   <p>
                     {micStatus === 'listening'
@@ -2248,6 +2246,9 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
                 )}
 
                 <div className="exam-controls recite-controls">
+                  <button type="button" className="ink-link" onClick={() => void retryVoice()}>
+                    Hear it again
+                  </button>
                   {!typedOpen ? (
                     <button type="button" className="button button-secondary" onClick={() => setTypedOpen(true)}>
                       <Mic size={17} /> {copy.typeInstead}

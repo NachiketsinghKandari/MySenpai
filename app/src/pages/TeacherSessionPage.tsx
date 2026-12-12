@@ -27,7 +27,7 @@ const SPEEDS = [1, 1.5, 2];
 
 function speakerName(turn: TeacherTurn, studentName: string): string {
   if (turn.speaker === 'student') return studentName;
-  if (turn.speaker === 'assistant') return 'Tara';
+  if (turn.speaker === 'assistant') return 'Senpai';
   return 'System';
 }
 
