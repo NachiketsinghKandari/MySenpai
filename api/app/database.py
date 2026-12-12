@@ -290,6 +290,7 @@ def _ensure_question_language_columns() -> None:
     """
     additions = {
         "prompt_mr": "TEXT",
+        "prompt_en": "TEXT",
     }
     with engine.begin() as connection:
         existing = {

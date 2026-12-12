@@ -39,7 +39,8 @@ def test_every_profile_resolves_voice_copy_and_punctuation():
 
 def test_prompt_reads_the_profile_fields():
     question = SimpleNamespace(
-        prompt="English prompt",
+        prompt="Canonical prompt",
+        prompt_en="English prompt",
         prompt_hi="हिंदी",
         prompt_hinglish="Hinglish",
         prompt_mr="मराठी",

@@ -915,9 +915,9 @@ def test_apply_a_comparison_round_trips_with_an_audit_row(
     assert response.status_code == 200, response.text
     body = response.json()
     assert body["kind"] == "compare"
-    # The funnel keeps a matched chunk's spoken point and merges accepts, so
-    # the new wording lands in accepts rather than replacing the label.
-    assert body["comparison"]["left"]["points"] == ["stays the same"]
+    # Explicit caller wording replaces the matched chunk's spoken point
+    # (the label still follows the matched chunk); accepts merge as before.
+    assert body["comparison"]["left"]["points"] == ["stays exactly the same"]
     assert body["comparison"]["right"] == new_comparison["right"]
 
     row = _row(question_id)

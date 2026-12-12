@@ -8,7 +8,13 @@ from types import SimpleNamespace
 import pytest
 from sqlalchemy import select
 
-from app.content.question_write import apply_question_content, contested_label_tokens
+from app.content.question_write import (
+    apply_question_content,
+    check_language_switch,
+    contested_label_tokens,
+    recanonicalize_prompts,
+)
+from app.tutor.language.registry import prompt_text
 from app.database import SessionLocal
 from app.database_models import (
     Chapter,
@@ -80,6 +86,27 @@ def test_explicit_chunk_spoken_replaces_the_stored_wording():
         _apply(db, question, recall_chunks=chunks)
 
         assert _chunk(question, "uses sunlight")["spoken"] == "sunshine"
+
+
+def test_language_round_trip_preserves_the_english_prompt():
+    with SessionLocal() as db:
+        question = db.get(Question, "q-photosynthesis")
+        assert question is not None
+        english = question.prompt
+        hindi = question.prompt_hi
+        assert english and hindi and english != hindi
+
+        check_language_switch("en", "hi", [question])
+        recanonicalize_prompts([question], "hi", "en")
+        assert question.prompt == hindi
+        assert question.prompt_en == english
+        assert prompt_text(question, "en") == english
+        assert prompt_text(question, "hi") == hindi
+
+        # Switching back must pass the script check on the preserved original.
+        check_language_switch("hi", "en", [question])
+        recanonicalize_prompts([question], "en", "hi")
+        assert question.prompt == english
 
 
 def test_a_prompt_change_clears_variants_traps_and_follow_up():

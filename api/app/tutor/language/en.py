@@ -30,7 +30,10 @@ PROFILE = LanguageProfile(
     # fallback when the Sarvam key is absent.
     readback_provider="sarvam",
     readback_voice="flux-priya-en",
-    prompt_field="prompt",
+    # prompt_en holds the English original once the canonical prompt has
+    # been recanonicalized to another language; authored_field falls back
+    # to the canonical prompt while prompt_en is unset (the common case).
+    prompt_field="prompt_en",
     terminal=".",
     dangling_glue=frozenset(
         {

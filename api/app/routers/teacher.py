@@ -490,8 +490,9 @@ def update_chapter(
     if payload.summary is not None:
         chapter.summary = payload.summary.strip()
     if language is not None:
+        old_language = chapter.language or "en"
         chapter.language = language
-        recanonicalize_prompts(chapter.questions, language)
+        recanonicalize_prompts(chapter.questions, language, old_language)
     db.commit()
     return _teacher_chapter_detail(db, user, chapter)
 

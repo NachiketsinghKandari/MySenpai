@@ -474,8 +474,15 @@ def _apply_variants(
         question.prompt_hinglish = _variant_value(variants, "hinglish")
         question.prompt_mr = _variant_value(variants, "mr")
         question.prompt = _effective_prompt(prompt, variants, language)
+        english = _variant_value(variants, "en")
+        if english and str(english).strip():
+            question.prompt_en = english
+        elif language == "en":
+            question.prompt_en = question.prompt
         return
     question.prompt = prompt
+    if language == "en":
+        question.prompt_en = prompt
     if not prompt_changed:
         return
     question.prompt_hi = None
@@ -624,6 +631,8 @@ def check_language_switch(old: str, new: str, questions: Any) -> None:
     label = profile_for(new_code).label
     for question in questions or []:
         value = getattr(question, field, None)
+        if new_code == "en":
+            value = getattr(question, "prompt_en", None) or value
         if same_script:
             if not value or not str(value).strip():
                 logger.warning(
@@ -645,13 +654,25 @@ def check_language_switch(old: str, new: str, questions: Any) -> None:
             )
 
 
-def recanonicalize_prompts(questions: Any, new_language: str) -> None:
-    """Make the canonical prompt the new language's variant when one exists."""
+def recanonicalize_prompts(
+    questions: Any, new_language: str, old_language: str | None = None
+) -> None:
+    """Make the canonical prompt the new language's variant when one exists.
+
+    The English original is stamped into ``prompt_en`` before the canonical
+    prompt is overwritten, and restored when switching back to English.
+    """
     code = (new_language or "en").strip().lower()
+    old_code = (old_language or "en").strip().lower()
     field = VARIANT_FIELD.get(code, "prompt")
-    if field == "prompt":
-        return
     for question in questions or []:
+        if old_code == "en" and not getattr(question, "prompt_en", None):
+            question.prompt_en = question.prompt
+        if field == "prompt":
+            english = getattr(question, "prompt_en", None)
+            if english and str(english).strip():
+                question.prompt = english
+            continue
         value = getattr(question, field, None)
         if value and str(value).strip():
             question.prompt = value

@@ -134,6 +134,9 @@ class Question(Base):
     number: Mapped[int] = mapped_column(Integer)
     kind: Mapped[str] = mapped_column(String(30), default="recall")
     prompt: Mapped[str] = mapped_column(Text)
+    # The English original, kept when the canonical prompt is recanonicalized
+    # to another chapter language; English has no variant field of its own.
+    prompt_en: Mapped[str | None] = mapped_column(Text, nullable=True)
     prompt_hi: Mapped[str | None] = mapped_column(Text, nullable=True)
     prompt_hinglish: Mapped[str | None] = mapped_column(Text, nullable=True)
     prompt_mr: Mapped[str | None] = mapped_column(Text, nullable=True)
