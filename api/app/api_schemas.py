@@ -174,6 +174,15 @@ class PageSegregationOut(BaseModel):
     page_index: int
     kind: str = "unknown"  # textbook | notes | stray
     suggested_discard: bool = False
+    chapter_key: str = "chapter-1"
+
+
+class ChapterGroupOut(BaseModel):
+    """Pages grouped by lesson when one dump spans several chapters."""
+
+    key: str
+    page_indexes: list[int] = Field(default_factory=list)
+    is_primary: bool = False
 
 
 class ExtractedQuestionOut(BaseModel):

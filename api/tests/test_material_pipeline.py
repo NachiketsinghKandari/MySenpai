@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
@@ -70,8 +71,9 @@ def test_segregate_falls_back_to_notes_when_model_is_absent(monkeypatch):
         return None
 
     monkeypatch.setattr(pipeline, "chat_json", no_model)
-    kinds, content_kind, glossary = asyncio.run(pipeline.segregate_pages(["a", "b"]))
+    kinds, keys, content_kind, glossary = asyncio.run(pipeline.segregate_pages(["a", "b"]))
     assert kinds == ["notes", "notes"]
+    assert keys == ["chapter-1", "chapter-1"]
     assert content_kind == "prose"
     assert glossary == []
 
@@ -95,10 +97,11 @@ def test_segregate_parses_kinds_glossary_and_dedupes(monkeypatch):
         }
 
     monkeypatch.setattr(pipeline, "chat_json", fake)
-    kinds, content_kind, glossary = asyncio.run(
+    kinds, keys, content_kind, glossary = asyncio.run(
         pipeline.segregate_pages(["t1", "n1", "s1"])
     )
     assert kinds == ["textbook", "notes", "stray"]
+    assert keys == ["chapter-1", "chapter-1", "chapter-1"]
     assert content_kind == "poem"
     assert [(pair.word, pair.meaning) for pair in glossary] == [("उत्सव", "समारोह")]
 
@@ -395,3 +398,169 @@ def test_import_cloze_kind_persists_without_touching_recall(client: TestClient):
         ).all()
     assert [q.kind for q in stored] == ["recall", "cloze"]
     assert stored[1].expected_answer == "over"
+
+
+# --- chapter grouping ----------------------------------------------------------
+
+
+def test_primary_chapter_prefers_most_textbook_pages_and_groups_order():
+    kinds = ["textbook", "notes", "textbook", "textbook"]
+    keys = ["gender", "gender", "mangalyaan", "mangalyaan"]
+    primary = pipeline.primary_chapter(kinds, keys)
+    assert primary == "mangalyaan"
+    groups = pipeline.chapter_groups(keys, primary)
+    assert [(g.key, g.page_indexes, g.is_primary) for g in groups] == [
+        ("mangalyaan", [3, 4], True),
+        ("gender", [1, 2], False),
+    ]
+    text = pipeline.assemble_textbook(
+        ["g book", "g notes", "m book one", "m book two"], kinds, keys, primary
+    )
+    assert text == "m book one\n\nm book two"
+
+
+# --- PDF rasterizer ------------------------------------------------------------
+
+
+class _FakePixmap:
+    def tobytes(self, kind: str) -> bytes:
+        return b"png-bytes"
+
+
+class _FakePage:
+    def get_pixmap(self, dpi: int):
+        return _FakePixmap()
+
+
+class _FakeDocument:
+    def __init__(self, pages: int):
+        self.page_count = pages
+        self._pages = [_FakePage() for _ in range(pages)]
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+    def __iter__(self):
+        return iter(self._pages)
+
+
+def test_rasterize_pdf_renders_pages_and_enforces_cap(monkeypatch):
+    import sys
+    import types
+
+    fake_module = types.ModuleType("pymupdf")
+    fake_module.open = lambda stream, filetype: _FakeDocument(2)  # noqa: ARG005
+    monkeypatch.setitem(sys.modules, "pymupdf", fake_module)
+    assert pipeline.rasterize_pdf(b"%PDF", max_pages=60) == [
+        (b"png-bytes", "image/png"),
+        (b"png-bytes", "image/png"),
+    ]
+    with pytest.raises(ValueError, match="at most"):
+        pipeline.rasterize_pdf(b"%PDF", max_pages=1)
+
+
+def test_rasterize_pdf_without_library_is_a_clear_error(monkeypatch):
+    import sys
+
+    monkeypatch.setitem(sys.modules, "pymupdf", None)
+    with pytest.raises(ValueError, match="not installed"):
+        pipeline.rasterize_pdf(b"%PDF", max_pages=60)
+
+
+# --- background extract jobs + PDF uploads --------------------------------------
+
+
+def _install_extract_fakes(monkeypatch, *, explode: bool = False):
+    from app.content.ingestion import ExtractionResult
+    from app.platform.llm_client import LLMError
+    from app.routers import materials
+
+    async def fake_transcribe(images, language=None):
+        return "--- Page 1 ---\nThe word Mangal means Mars."
+
+    async def fake_extract(source, **kwargs):
+        if explode:
+            raise LLMError("model is down")
+        return ExtractionResult(
+            title="Job chapter",
+            questions=[
+                ExtractedQuestion(
+                    question="What does Mangal mean?",
+                    answer="Mangal means Mars.",
+                    key_points=["Mangal means Mars"],
+                )
+            ],
+            source_chars=len(source),
+        )
+
+    async def fake_enrich(transcripts, questions):
+        return pipeline.EnrichedMaterial(
+            pages=[pipeline.PageInfo(index=1, kind="notes", transcript="t")],
+            textbook_text="The word Mangal means Mars.",
+            content_kind="prose",
+            questions=questions,
+        )
+
+    monkeypatch.setattr(materials, "transcribe_images", fake_transcribe)
+    monkeypatch.setattr(materials, "extract_questions", fake_extract)
+    monkeypatch.setattr(materials, "enrich_material", fake_enrich)
+
+
+def test_extract_job_runs_in_background_and_reports_result(client: TestClient, monkeypatch):
+    _install_extract_fakes(monkeypatch)
+    headers = _login(client)
+    response = client.post(
+        "/api/materials/extract-job",
+        headers=headers,
+        data={"title": "Job chapter"},
+        files=[("files", ("page.jpg", b"fake-jpeg", "image/jpeg"))],
+    )
+    assert response.status_code == 200, response.text
+    job_id = response.json()["job_id"]
+    status = client.get(f"/api/materials/extract-jobs/{job_id}", headers=headers)
+    assert status.status_code == 200, status.text
+    body = status.json()
+    assert body["status"] == "done"
+    assert body["result"]["title"] == "Job chapter"
+    assert body["result"]["textbook_text"].startswith("The word Mangal")
+
+
+def test_extract_job_failure_is_reported_for_polling(client: TestClient, monkeypatch):
+    _install_extract_fakes(monkeypatch, explode=True)
+    headers = _login(client)
+    response = client.post(
+        "/api/materials/extract-job",
+        headers=headers,
+        data={"title": "Job chapter"},
+        files=[("files", ("page.jpg", b"fake-jpeg", "image/jpeg"))],
+    )
+    assert response.status_code == 200, response.text
+    status = client.get(
+        f"/api/materials/extract-jobs/{response.json()['job_id']}", headers=headers
+    )
+    assert status.json()["status"] == "failed"
+    assert "model is down" in status.json()["error"]
+
+
+def test_pdf_upload_is_rasterized_into_pages(client: TestClient, monkeypatch):
+    _install_extract_fakes(monkeypatch)
+    from app.routers import materials
+
+    monkeypatch.setattr(
+        materials,
+        "rasterize_pdf",
+        lambda data, max_pages: [(b"png-1", "image/png"), (b"png-2", "image/png")],
+    )
+    response = client.post(
+        "/api/materials/extract",
+        headers=_login(client),
+        data={"title": "PDF chapter"},
+        files=[("files", ("chapter.pdf", b"%PDF-fake", "application/pdf"))],
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert len(body["images"]) == 2
+    assert body["images"][0]["page_index"] == 1

@@ -18,10 +18,11 @@ from sqlalchemy import func, select
 
 from ..dependencies import CurrentUser, DbSession
 from ..database import SessionLocal
-from ..database_models import Chapter, MaterialImage, Question, Subject
+from ..database_models import Chapter, MaterialImage, Question, Subject, UploadJob
 from ..settings import get_settings
 from ..content.enrichment import enrich_question
 from ..api_schemas import (
+    ChapterGroupOut,
     ComparisonOut,
     ComparisonSideOut,
     ExtractedQuestionOut,
@@ -40,7 +41,12 @@ from ..content.ingestion import (
     store_images,
     transcribe_images,
 )
-from ..content.material_pipeline import PageInfo, enrich_material, split_page_transcripts
+from ..content.material_pipeline import (
+    PageInfo,
+    enrich_material,
+    rasterize_pdf,
+    split_page_transcripts,
+)
 from ..content.question_write import apply_question_content
 from ..tutor.language.registry import profile_for
 from ..tutor.text_utils import normalize
@@ -86,6 +92,7 @@ class ExtractOut(BaseModel):
     glossary: list[GlossaryPairOut] = Field(default_factory=list)
     units: list[RecitationUnitOut] = Field(default_factory=list)
     pages: list[PageSegregationOut] = Field(default_factory=list)
+    chapters: list[ChapterGroupOut] = Field(default_factory=list)
 
 
 class ImportRequest(BaseModel):
@@ -304,17 +311,37 @@ def material_limits(user: CurrentUser) -> MaterialLimitsOut:
 
 
 async def _read_image_uploads(
-    files: list[UploadFile],
+    files: list[UploadFile], limit: int
 ) -> tuple[list[tuple[bytes, str]], list[tuple[bytes, str, str]]]:
+    """Read photo uploads; PDF files are rasterized into page images."""
     images: list[tuple[bytes, str]] = []
     originals: list[tuple[bytes, str, str]] = []
-    for upload in files:
-        if not (upload.content_type or "").startswith("image/"):
-            raise HTTPException(status_code=400, detail="Only image files can be read as photos.")
-        data = await upload.read()
-        mime = upload.content_type or "image/jpeg"
+
+    def add_page(data: bytes, mime: str, name: str) -> None:
         images.append((data, mime))
-        originals.append((data, mime, upload.filename or ""))
+        originals.append((data, mime, name))
+        if len(images) > limit:
+            raise HTTPException(
+                status_code=400, detail=f"Add at most {limit} pages at a time."
+            )
+
+    for upload in files:
+        data = await upload.read()
+        filename = upload.filename or ""
+        if (upload.content_type or "") == "application/pdf" or filename.lower().endswith(".pdf"):
+            try:
+                pages = rasterize_pdf(data, max_pages=limit)
+            except ValueError as exc:
+                raise HTTPException(status_code=400, detail=str(exc)) from exc
+            stem = filename[:-4] if filename.lower().endswith(".pdf") else "document"
+            for number, (page_bytes, mime) in enumerate(pages, start=1):
+                add_page(page_bytes, mime, f"{stem} page {number}")
+        elif (upload.content_type or "").startswith("image/"):
+            add_page(data, upload.content_type or "image/jpeg", filename)
+        else:
+            raise HTTPException(
+                status_code=400, detail="Only image and PDF files can be read as pages."
+            )
     return images, originals
 
 
@@ -330,6 +357,7 @@ def _persist_page_results(db, upload_id: str, pages: list[PageInfo]) -> None:
             continue
         row.transcript = page.transcript or None
         row.page_kind = page.kind
+        row.chapter_key = page.chapter_key or None
     db.commit()
 
 
@@ -437,31 +465,22 @@ def _build_extract_out(title, result, enriched, stored, upload_id) -> ExtractOut
                 page_index=page.index,
                 kind=page.kind,
                 suggested_discard=page.kind == "stray",
+                chapter_key=page.chapter_key,
             )
             for page in enriched.pages
+        ],
+        chapters=[
+            ChapterGroupOut(
+                key=group.key, page_indexes=group.page_indexes, is_primary=group.is_primary
+            )
+            for group in enriched.chapters
         ],
     )
 
 
-@router.post("/extract", response_model=ExtractOut)
-async def extract_material(
-    user: CurrentUser,
-    db: DbSession,
-    text: str = Form(default=""),
-    title: str = Form(default=""),
-    subject_id: str = Form(default=""),
-    files: list[UploadFile] = File(default_factory=list),  # noqa: B008
-) -> ExtractOut:
-    if not text.strip() and not files:
-        raise HTTPException(status_code=400, detail="Paste the questions or add a photo.")
-    limit = max_images()
-    if len(files) > limit:
-        raise HTTPException(
-            status_code=400, detail=f"Add at most {limit} photos at a time."
-        )
-
-    images, originals = await _read_image_uploads(files)
-
+async def _prepare_upload(db, user, files: list[UploadFile]):
+    """Read, store, and register one upload's pages before any model call."""
+    images, originals = await _read_image_uploads(files, max_images())
     # Persist the pages before the model sees them: if extraction or the
     # network fails, the child's notebook is still in R2/local storage.
     try:
@@ -484,6 +503,21 @@ async def extract_material(
     # Commit even when no images were stored: this ends the auth read
     # transaction before the vision/extraction calls, which can take minutes.
     db.commit()
+    return upload_id, stored, images
+
+
+@router.post("/extract", response_model=ExtractOut)
+async def extract_material(
+    user: CurrentUser,
+    db: DbSession,
+    text: str = Form(default=""),
+    title: str = Form(default=""),
+    subject_id: str = Form(default=""),
+    files: list[UploadFile] = File(default_factory=list),  # noqa: B008
+) -> ExtractOut:
+    if not text.strip() and not files:
+        raise HTTPException(status_code=400, detail="Paste the questions or add a photo.")
+    upload_id, stored, images = await _prepare_upload(db, user, files)
     language_hint, subject_code = _extract_hints(db, subject_id)
 
     return await _run_extract(
@@ -495,6 +529,109 @@ async def extract_material(
         upload_id=upload_id,
         language_hint=language_hint,
         subject_code=subject_code,
+    )
+
+
+class ExtractJobOut(BaseModel):
+    job_id: str
+    upload_id: str = ""
+    status: str
+
+
+class ExtractJobStatusOut(BaseModel):
+    job_id: str
+    upload_id: str = ""
+    status: str
+    stage: str = ""
+    error: str = ""
+    result: ExtractOut | None = None
+
+
+async def _run_extract_job(
+    job_id: str,
+    *,
+    upload_id: str,
+    text: str,
+    title: str,
+    subject_id: str,
+    images: list,
+    stored: list,
+) -> None:
+    """Run one queued extraction in the background and record its outcome."""
+    with SessionLocal() as db:
+        job = db.get(UploadJob, job_id)
+        if job is None:
+            return
+        job.status = "running"
+        job.stage = "reading"
+        db.commit()
+        language_hint, subject_code = _extract_hints(db, subject_id)
+        try:
+            out = await _run_extract(
+                db,
+                text=text,
+                title=title,
+                images=images,
+                stored=stored,
+                upload_id=upload_id,
+                language_hint=language_hint,
+                subject_code=subject_code,
+            )
+        except Exception as exc:  # noqa: BLE001 - record any failure for polling
+            job.status = "failed"
+            job.stage = "failed"
+            job.error = str(getattr(exc, "detail", exc))[:500]
+            db.commit()
+            logger.warning("Extract job %s failed: %s", job_id, exc)
+            return
+        job.result = out.model_dump()
+        job.status = "done"
+        job.stage = "done"
+        db.commit()
+
+
+@router.post("/extract-job", response_model=ExtractJobOut)
+async def extract_material_job(
+    user: CurrentUser,
+    db: DbSession,
+    background_tasks: BackgroundTasks,
+    text: str = Form(default=""),
+    title: str = Form(default=""),
+    subject_id: str = Form(default=""),
+    files: list[UploadFile] = File(default_factory=list),  # noqa: B008
+) -> ExtractJobOut:
+    if not text.strip() and not files:
+        raise HTTPException(status_code=400, detail="Paste the questions or add a photo.")
+    upload_id, stored, images = await _prepare_upload(db, user, files)
+    job = UploadJob(user_id=user.id, upload_id=upload_id, status="queued", stage="queued")
+    db.add(job)
+    db.commit()
+    db.refresh(job)
+    background_tasks.add_task(
+        _run_extract_job,
+        job.id,
+        upload_id=upload_id,
+        text=text,
+        title=title,
+        subject_id=subject_id,
+        images=images,
+        stored=stored,
+    )
+    return ExtractJobOut(job_id=job.id, upload_id=upload_id, status=job.status)
+
+
+@router.get("/extract-jobs/{job_id}", response_model=ExtractJobStatusOut)
+def extract_job_status(job_id: str, user: CurrentUser, db: DbSession) -> ExtractJobStatusOut:
+    job = db.get(UploadJob, job_id)
+    if job is None or job.user_id != user.id:
+        raise HTTPException(status_code=404, detail="That upload job does not exist.")
+    return ExtractJobStatusOut(
+        job_id=job.id,
+        upload_id=job.upload_id or "",
+        status=job.status,
+        stage=job.stage or "",
+        error=job.error or "",
+        result=ExtractOut(**job.result) if job.result else None,
     )
 
 

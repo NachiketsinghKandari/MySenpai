@@ -51,6 +51,9 @@ every page:
 - "notes": a handwritten notebook page (handwritten questions and answers).
 - "stray": a page that belongs to a different lesson or chapter than the rest
   of the upload (a different lesson number or title that does not fit).
+- "chapter": a short slug naming the lesson the page belongs to (for example
+  "mangalyaan" or "gender"). Pages from the same lesson share one slug; use a
+  different slug when the lesson changes inside the upload.
 
 Also report:
 - "content_kind": "poem" when the chapter's main text is verses, else "prose".
@@ -60,7 +63,8 @@ Also report:
   empty list when the pages contain no word meanings.
 
 Return ONLY JSON in this shape:
-{"pages": [{"page": 1, "kind": "textbook"}], "content_kind": "prose",
+{"pages": [{"page": 1, "kind": "textbook", "chapter": "mangalyaan"}],
+ "content_kind": "prose",
  "glossary": [{"word": "...", "meaning": "..."}]}
 No prose outside the JSON.
 """
@@ -107,6 +111,14 @@ class PageInfo:
     index: int  # 1-based, matching the upload order
     kind: str  # textbook | notes | stray
     transcript: str
+    chapter_key: str = "chapter-1"
+
+
+@dataclass(slots=True)
+class ChapterGroup:
+    key: str
+    page_indexes: list[int] = field(default_factory=list)
+    is_primary: bool = False
 
 
 @dataclass(slots=True)
@@ -120,6 +132,7 @@ class EnrichedMaterial:
     # Language exercises with printed answers (fill-blank, voice changes).
     # Kept separate from `questions` because they are never spell-corrected.
     exercises: list[ExtractedQuestion] = field(default_factory=list)
+    chapters: list[ChapterGroup] = field(default_factory=list)
 
 
 def split_page_transcripts(joined: str) -> list[str]:
@@ -159,13 +172,23 @@ def _parse_glossary(raw: object) -> list[GlossaryPair]:
     return pairs
 
 
+def _chapter_slug(raw: object) -> str:
+    slug = re.sub(r"[^a-z0-9]+", "-", str(raw or "").strip().lower()).strip("-")
+    return slug[:64] or "chapter-1"
+
+
 async def segregate_pages(
     transcripts: list[str],
-) -> tuple[list[str], str, list[GlossaryPair]]:
-    """Label pages and detect poem/prose + glossary; safe fallback copies notes."""
+) -> tuple[list[str], list[str], str, list[GlossaryPair]]:
+    """Label pages, group chapters, detect poem/prose + glossary.
+
+    Falls back to every page counting as single-chapter notes when the model
+    cannot answer, which keeps extraction behaviour unchanged.
+    """
     kinds = ["notes"] * len(transcripts)
+    keys = ["chapter-1"] * len(transcripts)
     if not transcripts:
-        return kinds, "prose", []
+        return kinds, keys, "prose", []
     blocks = [
         f"--- Page {index} ---\n{text[:_PAGE_PROMPT_CHARS]}"
         for index, text in enumerate(transcripts, start=1)
@@ -179,7 +202,7 @@ async def segregate_pages(
     )
     if not data:
         logger.info("Segregation skipped; treating %d page(s) as notes", len(transcripts))
-        return kinds, "prose", []
+        return kinds, keys, "prose", []
     for item in data.get("pages") or []:
         if not isinstance(item, dict):
             continue
@@ -187,22 +210,79 @@ async def segregate_pages(
             position = int(item.get("page") or 0) - 1
         except (TypeError, ValueError):
             continue
+        if not (0 <= position < len(kinds)):
+            continue
         kind = str(item.get("kind") or "").strip().lower()
-        if 0 <= position < len(kinds) and kind in PAGE_KINDS:
+        if kind in PAGE_KINDS:
             kinds[position] = kind
+        keys[position] = _chapter_slug(item.get("chapter"))
     content_kind = str(data.get("content_kind") or "prose").strip().lower()
     if content_kind not in CONTENT_KINDS:
         content_kind = "prose"
-    return kinds, content_kind, _parse_glossary(data.get("glossary"))
+    return kinds, keys, content_kind, _parse_glossary(data.get("glossary"))
 
 
-def assemble_textbook(transcripts: list[str], kinds: list[str]) -> str:
+def primary_chapter(kinds: list[str], keys: list[str]) -> str:
+    """The chapter owning the most textbook pages (earliest wins ties)."""
+    if not keys:
+        return "chapter-1"
+    stats: dict[str, list[int]] = {}
+    for position, key in enumerate(keys):
+        entry = stats.setdefault(key, [0, 0, position])
+        entry[1] += 1
+        if kinds[position] == "textbook":
+            entry[0] += 1
+    return max(stats, key=lambda key: (stats[key][0], stats[key][1], -stats[key][2]))
+
+
+def chapter_groups(
+    keys: list[str], primary: str
+) -> list[ChapterGroup]:
+    """Group page indexes by chapter slug, primary group first."""
+    grouped: dict[str, list[int]] = {}
+    for position, key in enumerate(keys, start=1):
+        grouped.setdefault(key, []).append(position)
+    ordered = sorted(grouped, key=lambda key: (key != primary, grouped[key][0]))
+    return [
+        ChapterGroup(key=key, page_indexes=grouped[key], is_primary=key == primary)
+        for key in ordered
+    ]
+
+
+def assemble_textbook(
+    transcripts: list[str],
+    kinds: list[str],
+    chapter_keys: list[str] | None = None,
+    primary: str | None = None,
+) -> str:
     """Join textbook-kind pages in reading order into the source of truth."""
     return "\n\n".join(
         text.strip()
-        for text, kind in zip(transcripts, kinds)
-        if kind == "textbook" and text.strip()
+        for position, text in enumerate(transcripts)
+        if kinds[position] == "textbook"
+        and text.strip()
+        and (primary is None or chapter_keys[position] == primary)
     )
+
+
+def rasterize_pdf(data: bytes, *, max_pages: int) -> list[tuple[bytes, str]]:
+    """Render PDF pages to PNG images for the vision transcription step."""
+    try:
+        import pymupdf
+    except ImportError as exc:  # pragma: no cover - exercised via monkeypatch
+        raise ValueError("PDF reading is not installed on the server.") from exc
+    try:
+        document = pymupdf.open(stream=data, filetype="pdf")
+    except Exception as exc:
+        raise ValueError("That PDF could not be opened.") from exc
+    with document:
+        if document.page_count > max_pages:
+            raise ValueError(
+                f"That PDF has {document.page_count} pages; add at most {max_pages}."
+            )
+        return [
+            (page.get_pixmap(dpi=150).tobytes("png"), "image/png") for page in document
+        ]
 
 
 def _still_present(phrases: list[str], answer: str) -> list[str]:
@@ -438,15 +518,16 @@ async def enrich_material(
     transcripts: list[str], questions: list[ExtractedQuestion]
 ) -> EnrichedMaterial:
     """Run segregation, correction, and unit splitting for one upload."""
-    kinds, content_kind, glossary = await segregate_pages(transcripts)
-    textbook_text = assemble_textbook(transcripts, kinds)
+    kinds, keys, content_kind, glossary = await segregate_pages(transcripts)
+    primary = primary_chapter(kinds, keys)
+    textbook_text = assemble_textbook(transcripts, kinds, keys, primary)
     corrected = _normalize_cloze_prompts(await correct_questions(questions, textbook_text))
     exercises = _dedupe_exercises(
         await extract_exercises("\n\n".join(transcripts)), corrected
     )
     return EnrichedMaterial(
         pages=[
-            PageInfo(index=i + 1, kind=kinds[i], transcript=text)
+            PageInfo(index=i + 1, kind=kinds[i], transcript=text, chapter_key=keys[i])
             for i, text in enumerate(transcripts)
         ],
         textbook_text=textbook_text,
@@ -455,6 +536,7 @@ async def enrich_material(
         units=recitation_units(textbook_text, content_kind),
         questions=corrected,
         exercises=exercises,
+        chapters=chapter_groups(keys, primary),
     )
 
 
@@ -465,12 +547,16 @@ __all__ = [
     "GlossaryPair",
     "PageInfo",
     "RecitationUnit",
+    "ChapterGroup",
     "assemble_textbook",
+    "chapter_groups",
     "correct_questions",
     "enrich_material",
     "extract_exercises",
     "is_cloze_question",
     "normalize_cloze_prompt",
+    "primary_chapter",
+    "rasterize_pdf",
     "recitation_units",
     "segregate_pages",
     "split_page_transcripts",

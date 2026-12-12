@@ -359,7 +359,33 @@ class MaterialImage(Base):
     transcript: Mapped[str | None] = mapped_column(Text, nullable=True)
     page_kind: Mapped[str | None] = mapped_column(String(20), nullable=True, default="unknown")
     discarded: Mapped[bool | None] = mapped_column(Boolean, nullable=True, default=False)
+    # Lesson slug assigned during segregation when one dump spans chapters.
+    chapter_key: Mapped[str | None] = mapped_column(String(64), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class UploadJob(Base):
+    """One background textbook/notes extraction, polled by the upload UI.
+
+    The synchronous extract endpoint stays for small uploads; large mixed
+    dumps (textbook + notes, dozens of pages) run here so the teacher is not
+    staring at a spinner for minutes. `result` holds the ExtractOut payload
+    once the job finishes.
+    """
+
+    __tablename__ = "upload_jobs"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("job"))
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    upload_id: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    status: Mapped[str] = mapped_column(String(20), default="queued")  # queued|running|done|failed
+    stage: Mapped[str] = mapped_column(String(40), default="")
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    result: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow
+    )
 
 
 class Observation(Base):
