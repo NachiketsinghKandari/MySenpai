@@ -19,6 +19,7 @@ from .coaching import (
 from .lesson_policy import CompletionPlan, plan_completion
 from .question_content import (
     chunk_labels,
+    display_point,
     hint_text,
     prompt_text as question_text,
 )
@@ -165,18 +166,8 @@ def _in_pair_order(question: Any, labels: list[str]) -> list[str]:
 
 
 def _chunk_display(question: Any, label: str) -> str:
-    """The child-facing sentence for one point, with its comparison side."""
-    for chunk in question.recall_chunks or []:
-        if not isinstance(chunk, dict):
-            continue
-        if str(chunk.get("label", "")).strip() != label:
-            continue
-        text = str(chunk.get("spoken") or label).strip()
-        group = _chunk_group(chunk)
-        if group and normalize(group) not in normalize(text):
-            return f"{group}: {text}"
-        return text
-    return label
+    """The child-facing words for one point, taken from the model answer."""
+    return display_point(question, label)
 
 
 def _phrase_tokens(phrase: str) -> list[str]:

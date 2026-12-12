@@ -10,7 +10,9 @@ import {
   meRequest,
   registerRequest,
   setToken,
+  updateProfileRequest,
   type ApiUser,
+  type PrimaryLanguage,
   type RegisterInput,
 } from './api';
 
@@ -40,6 +42,7 @@ interface AuthContextValue {
   error: string;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (input: RegisterInput) => Promise<ApiUser>;
+  updatePrimaryLanguage: (language: PrimaryLanguage) => Promise<void>;
   signOut: () => void;
   refresh: () => Promise<void>;
 }
@@ -131,6 +134,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const updatePrimaryLanguage = useCallback(async (language: PrimaryLanguage) => {
+    const nextUser = await updateProfileRequest(language);
+    clearApiCache();
+    cacheUser(nextUser);
+    setUser(nextUser);
+  }, []);
+
   const signOut = useCallback(() => {
     clearApiCache();
     setToken(null);
@@ -139,8 +149,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, loading, error, signIn, signUp, signOut, refresh }),
-    [user, loading, error, signIn, signUp, signOut, refresh],
+    () => ({
+      user,
+      loading,
+      error,
+      signIn,
+      signUp,
+      updatePrimaryLanguage,
+      signOut,
+      refresh,
+    }),
+    [
+      user,
+      loading,
+      error,
+      signIn,
+      signUp,
+      updatePrimaryLanguage,
+      signOut,
+      refresh,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

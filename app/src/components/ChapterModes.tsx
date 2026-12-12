@@ -1,17 +1,15 @@
 import { useEffect } from 'react';
 import { BookOpen, Mic } from 'lucide-react';
 import { prefetchChapter, prefetchStudy } from '../lib/api';
+import { CHAPTER_MODE_LABEL, PRACTICE, READ } from '../lib/navigation';
 import { Link } from '../lib/router';
-import { recitationCopy, type RecitationCopy } from '../lib/recitationCopy';
 
 export function ChapterModes({
   chapterId,
   active,
-  copy = recitationCopy('en'),
 }: {
   chapterId: string;
   active: 'learn' | 'practice';
-  copy?: RecitationCopy;
 }) {
   // The two tabs are separate routes with separate payloads. Warm the other
   // one while the child is reading or practising, so a tab switch is a cache
@@ -27,14 +25,14 @@ export function ChapterModes({
   }, [active, chapterId]);
 
   return (
-    <nav className="chapter-modes" aria-label={copy.chapterModeLabel}>
+    <nav className="chapter-modes" aria-label={CHAPTER_MODE_LABEL}>
       <Link
         to={`/learn/${chapterId}`}
         className={`chapter-mode ${active === 'learn' ? 'is-active' : ''}`}
         aria-current={active === 'learn' ? 'page' : undefined}
       >
         <BookOpen size={16} aria-hidden="true" />
-        {copy.readNav}
+        {READ}
       </Link>
       <Link
         to={`/recite/${chapterId}`}
@@ -42,7 +40,7 @@ export function ChapterModes({
         aria-current={active === 'practice' ? 'page' : undefined}
       >
         <Mic size={16} aria-hidden="true" />
-        {copy.practiceNav}
+        {PRACTICE}
       </Link>
     </nav>
   );

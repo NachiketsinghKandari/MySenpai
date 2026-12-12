@@ -138,6 +138,7 @@ def _upgrade_legacy_schema() -> None:
     _ensure_enrollment_state_columns()
     _ensure_progress_chunk_columns()
     _ensure_session_cost_column()
+    _ensure_user_primary_language_column()
     _ensure_tts_asset_marks_column()
 
 
@@ -176,6 +177,19 @@ def init_db() -> None:
     from .seed import sync_authored_questions
 
     sync_authored_questions()
+
+
+def _ensure_user_primary_language_column() -> None:
+    """Add the content-track preference to pre-Alembic user tables."""
+    with engine.begin() as connection:
+        existing = {
+            row[1]
+            for row in connection.execute(text("PRAGMA table_info('users')")).all()
+        }
+        if "primary_language" not in existing:
+            connection.execute(
+                text("ALTER TABLE users ADD COLUMN primary_language VARCHAR(20)")
+            )
 
 
 def _ensure_tts_asset_marks_column() -> None:

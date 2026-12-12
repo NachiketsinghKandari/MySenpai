@@ -20,6 +20,7 @@ import {
 } from '../lib/api';
 import { isTtsSupported, speakText, stopSpeaking } from '../lib/speech';
 import { TUTOR_NAME } from '../lib/tutor';
+import { BACK_HOME } from '../lib/navigation';
 import { recitationCopy } from '../lib/recitationCopy';
 import { asAnswerLanguage, type AnswerLanguage } from '../lib/languages';
 import { usePerfReady } from '../lib/usePerfReady';
@@ -195,7 +196,7 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
         <h1>{copy.notices.chapterNotReady}</h1>
         <p className="muted">{loadError}</p>
         <Link to="/" className="button button-secondary">
-          {copy.notices.backHome}
+          {BACK_HOME}
         </Link>
       </section>
     );
@@ -224,9 +225,9 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
     <div className="page learn-page">
       <div className="learn-top">
         <Link to="/" className="back-link">
-          <ArrowLeft size={17} /> {copy.notices.backHome}
+          <ArrowLeft size={17} /> {BACK_HOME}
         </Link>
-        <ChapterModes chapterId={chapter.id} active="learn" copy={copy} />
+        <ChapterModes chapterId={chapter.id} active="learn" />
       </div>
 
       <header className="learn-head">

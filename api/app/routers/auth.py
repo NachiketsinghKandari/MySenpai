@@ -8,7 +8,13 @@ from ..settings import get_settings
 from ..dependencies import CurrentUser, DbSession
 from ..database_models import User
 from ..rate_limit import check_rate_limit, client_key, rate_limit
-from ..api_schemas import LoginRequest, RegisterRequest, TokenResponse, UserOut
+from ..api_schemas import (
+    LoginRequest,
+    RegisterRequest,
+    TokenResponse,
+    UpdateProfileRequest,
+    UserOut,
+)
 from ..auth_security import create_access_token, hash_password, verify_password
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -48,6 +54,7 @@ def register(
         role=payload.role,
         avatar_tone="amber" if payload.role == "teacher" else "teal",
         class_level=(payload.class_level or "").strip() or None,
+        primary_language=payload.primary_language,
     )
     db.add(user)
     try:
@@ -94,4 +101,17 @@ def login(payload: LoginRequest, request: Request, db: DbSession) -> TokenRespon
 
 @router.get("/me", response_model=UserOut)
 def me(user: CurrentUser) -> UserOut:
+    return UserOut.model_validate(user)
+
+
+@router.patch("/me", response_model=UserOut)
+def update_me(
+    payload: UpdateProfileRequest,
+    user: CurrentUser,
+    db: DbSession,
+) -> UserOut:
+    """Change the content track without changing the chapter language."""
+    user.primary_language = payload.primary_language
+    db.commit()
+    db.refresh(user)
     return UserOut.model_validate(user)

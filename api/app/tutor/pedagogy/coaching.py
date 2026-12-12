@@ -19,6 +19,7 @@ from .continuation import (
     ContinuationSpan,
     continuation_span,
     expected_continuation,
+    starts_answer,
 )
 from .question_content import (
     chunk_index,
@@ -467,6 +468,26 @@ def model_sentence_for(question: Any, label: str, language: str = "en") -> str:
     return best if score else answer
 
 
+def _target_line(question: Any, label: str, language: str) -> str:
+    """The authored sentence for a point, or the point's own words."""
+    return model_sentence_for(question, label, language) or spoken_of(
+        chunk_index(question), label
+    )
+
+
+def _stall_hint(
+    question: Any,
+    heard: str,
+    index: dict[str, dict],
+    label: str,
+    target: str,
+) -> str:
+    """Name the point when a partial recitation cannot be continued."""
+    if heard and starts_answer(question, heard):
+        return spoken_of(index, label)
+    return target
+
+
 def decide(
     question: Any,
     *,
@@ -510,9 +531,7 @@ def decide(
         index, missing[0]
     )
     target_label = missing[step % len(missing)]
-    target = model_sentence_for(question, target_label, language) or spoken_of(
-        index, target_label
-    )
+    target = _target_line(question, target_label, language)
 
     # Help is the strongest signal: say the exact point. The child repeats it,
     # not the whole answer; the rest is already tracked.
@@ -547,6 +566,8 @@ def decide(
             advance=True,
         )
 
+    target = _stall_hint(question, heard, index, target_label, target)
+
     return CoachDecision(
         text=target,
         step=max(1, step + 1) if step > 0 or repeated is not None or landed else 1,
@@ -568,6 +589,10 @@ def too_short_message(
     label = missing[0] if missing else ""
     if not label:
         return ""
+    if heard and starts_answer(question, heard):
+        # A one-word fragment at the top of the answer gets the point's own
+        # words, never a single-sentence model answer read out in full.
+        return spoken_of(index, label)
     # The child has spoken, even if only a fragment. Give the model sentence
     # that carries the point, not a bare label or a new cue question.
     return model_sentence_for(question, label, language) or spoken_of(index, label)
@@ -594,6 +619,8 @@ def remaining_message(
         return line
     index = chunk_index(question)
     if landed or attempts > 0:
+        if heard and starts_answer(question, heard):
+            return spoken_of(index, missing[0])
         return model_sentence_for(question, missing[0], language) or spoken_of(
             index, missing[0]
         )

@@ -34,6 +34,8 @@ from .api_schemas import (
 )
 from .core import authorization as access
 from .time_utils import to_local
+from .tutor.language.preference import content_languages_for
+from .tutor.pedagogy.question_content import display_point, display_points
 
 
 def question_out(question: Question) -> QuestionOut:
@@ -41,14 +43,9 @@ def question_out(question: Question) -> QuestionOut:
 
 
 def study_question_out(question: Question) -> StudyQuestionOut:
-    points: list[str] = []
-    for chunk in question.recall_chunks or []:
-        # Show the grader's point label, not the correction copy. ``spoken`` is
-        # the short phrase the tutor uses mid-turn; the reading screen must show
-        # the point the child is actually being assessed on.
-        point = str(chunk.get("label") or chunk.get("spoken") or "").strip()
-        if point and point not in points:
-            points.append(point)
+    # A point is a slice of the authored answer, never the conceptual grader
+    # key. The key stays internal so stored progress is not migrated.
+    points = list(dict.fromkeys(point for point in display_points(question) if point))
     return StudyQuestionOut(
         id=question.id,
         number=question.number,
@@ -114,14 +111,10 @@ def progress_out(
             label = str(chunk.get("label", "") or "").strip()
             if not label:
                 continue
-            spoken = str(chunk.get("spoken") or label).strip()
-            group = str(chunk.get("group", "") or "").strip()
-            if group and group.casefold() not in spoken.casefold():
-                spoken = f"{group}: {spoken}"
             chunks.append(
                 ProgressChunk(
                     label=label,
-                    text=spoken,
+                    text=display_point(question, label),
                     state=(
                         "correct"
                         if label in landed
@@ -360,9 +353,18 @@ def home_recent_sessions(
     return recent
 
 
+def _visible_chapter_filters(db: Session, user: User) -> list:
+    languages = content_languages_for(user.primary_language)
+    filters = [Chapter.published.is_(True), access.content_clause(db, user)]
+    if languages:
+        filters.append(Chapter.language.in_(languages))
+    return filters
+
+
 def home_out(db: Session, user: User) -> HomeOut:
     classrooms = enrolled_classrooms(db, user)
     classroom = classrooms[0] if classrooms else None
+    chapter_filters = _visible_chapter_filters(db, user)
     subjects = db.scalars(select(Subject).order_by(Subject.sort_order, Subject.name)).all()
 
     # The newest assignment across every class the student is in decides the
@@ -378,14 +380,13 @@ def home_out(db: Session, user: User) -> HomeOut:
         focus_chapter = db.scalar(
             select(Chapter).where(
                 Chapter.id == focus_assignment.chapter_id,
-                Chapter.published.is_(True),
-                access.content_clause(db, user),
+                *chapter_filters,
             )
         )
     if not focus_chapter:
         focus_chapter = db.scalar(
             select(Chapter)
-            .where(Chapter.published.is_(True), access.content_clause(db, user))
+            .where(*chapter_filters)
             .order_by(Chapter.sort_order)
             .limit(1)
         )
@@ -444,7 +445,7 @@ def home_out(db: Session, user: User) -> HomeOut:
     chapter_rows = list(
         db.scalars(
             select(Chapter)
-            .where(Chapter.published.is_(True), access.content_clause(db, user))
+            .where(*chapter_filters)
             .order_by(Chapter.sort_order, Chapter.title)
         ).all()
     )

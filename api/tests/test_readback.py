@@ -103,19 +103,19 @@ def test_readback_models_the_whole_answer_and_waits():
     assert tutor._echo_reference == ""
 
 
-def test_readback_reveal_lists_grading_labels_not_spoken_copy():
+def test_readback_reveal_lists_answer_words_not_grading_labels():
     tutor = _tutor()
-    question = _question()
+    question = _question("Plants make food and release oxygen.")
     question.recall_chunks = [
-        {"label": "tiny pores on leaves", "spoken": "tiny pores"},
-        {"label": "carbon dioxide in", "spoken": "carbon dioxide goes in"},
+        {"label": "plants make food", "spoken": "plants make food"},
+        {"label": "releases oxygen", "spoken": "release oxygen"},
     ]
 
     started = asyncio.run(tutor._start_readback(question, SimpleNamespace()))
 
     assert started is True
     reveal = tutor.sent[0]
-    assert reveal["points"] == ["tiny pores on leaves", "carbon dioxide in"]
+    assert reveal["points"] == ["plants make food", "release oxygen"]
 
 
 def test_readback_without_a_written_answer_uses_the_key_points():

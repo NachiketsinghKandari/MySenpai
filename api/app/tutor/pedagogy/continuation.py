@@ -261,6 +261,43 @@ def continuation_span(
     )
 
 
+def answer_position(question: Any, heard: str, *, language: str = "en") -> int:
+    """Index of the last answer token the child has reached, or ``-1``."""
+    answer = model_answer(question)
+    if not answer or not str(heard or "").strip():
+        return -1
+    return _answer_position(normalize(answer).split(), heard)
+
+
+def advances_answer(
+    question: Any,
+    before: str,
+    after: str,
+    *,
+    language: str = "en",
+) -> bool:
+    """True when the new words move the child further into the model answer.
+
+    Fillers, repeats and off-track words do not move the position. The pause
+    deadline uses this so a thinking pause is not extended by "uh" or by the
+    same fragment arriving twice from the provider.
+    """
+    if normalize(after) == normalize(before):
+        return False
+    previous = answer_position(question, before, language=language)
+    current = answer_position(question, after, language=language)
+    return current >= 0 and current > previous
+
+
+def starts_answer(question: Any, heard: str, *, language: str = "en") -> bool:
+    """True when the child has begun reciting the model answer."""
+    answer = content_words(model_answer(question))
+    spoken = content_words(heard)
+    if len(answer) < 2 or len(spoken) < 2:
+        return False
+    return same_word(answer[0], spoken[0]) and same_word(answer[1], spoken[1])
+
+
 def expected_continuation(
     question: Any,
     heard: str,
@@ -282,6 +319,9 @@ __all__ = [
     "CONTINUATION_CONTENT_WORDS",
     "CONTINUATION_OVERLAP_TOKENS",
     "ContinuationSpan",
+    "advances_answer",
+    "answer_position",
     "continuation_span",
     "expected_continuation",
+    "starts_answer",
 ]

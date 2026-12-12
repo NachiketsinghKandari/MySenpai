@@ -25,6 +25,7 @@ import { Modal } from '../components/Modal';
 import { TaraAvatar } from '../components/TaraAvatar';
 import { Link, navigate, useLocation } from '../lib/router';
 import { useAuth } from '../lib/auth';
+import { BACK_HOME } from '../lib/navigation';
 import { TUTOR_NAME } from '../lib/tutor';
 import { waitForPlayable } from '../lib/liveOpening';
 import {
@@ -1880,7 +1881,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         <h1>{copy.notices.chapterNotReady}</h1>
         <p className="muted">{loadError}</p>
         <Link to="/" className="button button-primary">
-          {copy.notices.backHome}
+          {BACK_HOME}
         </Link>
       </section>
     );
@@ -1901,9 +1902,9 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       <div className="page recite-setup-page">
         <div className="chapter-mode-row">
           <Link to="/" className="back-link">
-            <ArrowLeft size={17} /> {copy.notices.backHome}
+            <ArrowLeft size={17} /> {BACK_HOME}
           </Link>
-          <ChapterModes chapterId={detail.chapter.id} active="practice" copy={copy} />
+          <ChapterModes chapterId={detail.chapter.id} active="practice" />
         </div>
         <section className="recite-setup-hero">
           <div>

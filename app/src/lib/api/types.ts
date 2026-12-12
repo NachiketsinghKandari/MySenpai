@@ -1,4 +1,6 @@
 /** Shared wire types for the MySenpai API. */
+export type PrimaryLanguage = 'en' | 'hinglish' | 'hi' | 'mr';
+
 export interface ApiUser {
   id: string;
   name: string;
@@ -6,6 +8,7 @@ export interface ApiUser {
   role: 'student' | 'teacher';
   avatar_tone: string;
   class_level: string | null;
+  primary_language: PrimaryLanguage | null;
   streak: number;
   xp: number;
 }
@@ -473,4 +476,5 @@ export interface RegisterInput {
   password: string;
   role: 'student' | 'teacher';
   class_level?: string | null;
+  primary_language?: PrimaryLanguage | null;
 }

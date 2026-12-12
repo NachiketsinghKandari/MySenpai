@@ -48,6 +48,7 @@ from ..pedagogy.coaching import (
     silence_may_advance,
 )
 from ..pedagogy.comparison import check_comparison_mistake
+from ..pedagogy.continuation import advances_answer
 from ..pedagogy.grading import (
     chunk_labels,
     hint_text,
@@ -66,7 +67,7 @@ from ..session.control_frames import (
     TutorRepeatFrame,
     TutorSilenceFrame,
 )
-from ..pedagogy.question_content import model_answer
+from ..pedagogy.question_content import display_points, model_answer
 from ..pedagogy.readback import settle_readback
 from app.tutor.text_utils import (
     append_segment,
@@ -288,9 +289,9 @@ class TutorProcessor(SessionWriter, FrameProcessor):
         self._pending_timer: asyncio.Task | None = None
         self._pending_deadline = 0.0
         self._pending_armed_at = 0.0
-        # Deepgram can hold a speech_final while the VAD still hears the child.
-        # Remember it so the eventual VAD stop commits immediately instead of
-        # charging a second full silence window.
+        self._pending_armed_text = ""
+        # Deepgram can hold speech_final while the VAD hears the child; remember
+        # it so the VAD stop commits instead of charging a second silence window.
         self._pending_speech_final = False
         self._nudge_task: asyncio.Task | None = None
         # One id per turned-over transcript. A grade bumps the epoch; a
@@ -516,7 +517,7 @@ class TutorProcessor(SessionWriter, FrameProcessor):
             "type": "answer.reveal",
             "question_id": question.id,
             "answer": plan.answer,
-            "points": chunk_labels(question),
+            "points": display_points(question),
             "mode": mode,
         }
         reveal.update(await self._answer_marks(plan.answer))
@@ -1597,7 +1598,7 @@ class TutorProcessor(SessionWriter, FrameProcessor):
             "type": "answer.reveal",
             "question_id": question.id,
             "answer": answer,
-            "points": chunk_labels(question),
+            "points": display_points(question),
             "mode": "say",
         }
         reveal.update(await self._answer_marks(answer))
@@ -1861,19 +1862,35 @@ class TutorProcessor(SessionWriter, FrameProcessor):
             await asyncio.gather(*pending, return_exceptions=True)
         await super().cleanup()
 
+    def _transcript_advanced(self, before: str, after: str) -> bool:
+        """True when new words move the child further into the answer."""
+        if not str(after or "").strip():
+            return False
+        current = self._current()
+        if not current:
+            return normalize(after) != normalize(before)
+        question, _ = current
+        return advances_answer(
+            question, before, after, language=self.session.language
+        )
+
     def _reset_pending_timer(self, *, started_at: float | None = None) -> None:
+        current = merge_transcript(self._pending_stt, self._last_interim)
+        if not current:
+            return
         if self._pending_timer and not self._pending_timer.done():
-            # Already waiting on this turn.
-            return
+            if not self._transcript_advanced(self._pending_armed_text, current):
+                # A duplicate final, a filler or a repeated fragment must not
+                # buy another full silence window.
+                return
         self._cancel_pending_timer()
-        if not merge_transcript(self._pending_stt, self._last_interim):
-            return
         now = time.monotonic()
         if started_at is not None and started_at <= 0:
             started_at = None
         start = now if started_at is None else min(started_at, now)
         self._pending_epoch = self._grade_epoch
         self._pending_armed_at = now
+        self._pending_armed_text = current
         self._pending_deadline = max(now, start + self.turn_silence_s)
         self._pending_timer = asyncio.create_task(self._flush_pending_stt())
 
@@ -1908,6 +1925,23 @@ class TutorProcessor(SessionWriter, FrameProcessor):
         if not pending or text.strip().startswith(pending):
             self._pending_stt = ""
         self._last_interim = ""
+
+    def _arm_confirmation_after_final(self) -> None:
+        current = merge_transcript(self._pending_stt, self._last_interim)
+        if not self._pending_timer or self._transcript_advanced(
+            self._pending_armed_text, current
+        ):
+            self._reset_pending_timer()
+
+    def _restart_pending_if_advanced(self) -> bool:
+        """Restart the pause only when later words advance the answer."""
+        if self._last_interim_at <= self._pending_armed_at:
+            return False
+        current = merge_transcript(self._pending_stt, self._last_interim)
+        if not self._transcript_advanced(self._pending_armed_text, current):
+            return False
+        self._reset_pending_timer()
+        return True
 
     async def _flush_pending_stt(self) -> None:
         window = self.turn_silence_s
@@ -1950,10 +1984,7 @@ class TutorProcessor(SessionWriter, FrameProcessor):
             logger.info("Turn backstop held: the child is still speaking.")
             self._reset_pending_timer()
             return
-        if self._last_interim_at > self._pending_armed_at:
-            # New words arrived after the timer was armed. They belong to the
-            # same answer, so the pause starts again from the newer speech.
-            self._reset_pending_timer()
+        if self._restart_pending_if_advanced():
             return
         # The provider's own final for the last segment can land after this
         # window. The live partial is the only record of those words.
@@ -2122,10 +2153,10 @@ class TutorProcessor(SessionWriter, FrameProcessor):
                             "heard": self.live_heard(partial),
                         }
                     )
-                    # Only arm the confirmation window while the child is not
-                    # speaking; VAD start cancels it otherwise.
+                    # A final that adds no forward words must not extend a
+                    # pause; VAD start cancels the window while speaking.
                     if not self._vad_speaking:
-                        self._reset_pending_timer()
+                        self._arm_confirmation_after_final()
                 return
 
             source = frame.user_id if frame.user_id in {"typed", "browser"} else self.stt_provider

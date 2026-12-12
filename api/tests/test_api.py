@@ -124,15 +124,19 @@ def test_chapter_study_exposes_answers_but_detail_does_not(client, headers):
     assert "recall_chunks" not in detail["questions"][0]
 
 
-def test_chapter_study_shows_grading_labels_not_spoken_copy(client, headers):
+def test_chapter_study_points_are_answer_words_not_grading_labels(client, headers):
     from app.seed import QUESTIONS
+    from app.tutor.text_utils import normalize
 
     study = client.get("/api/chapters/chp-nutrition/study", headers=headers).json()
     stomata = next(q for q in study["questions"] if q["id"] == "q-stomata")
     data = next(q for q in QUESTIONS if q["id"] == "q-stomata")
-    labels = [chunk["label"] for chunk in data["recall_chunks"]]
-    assert stomata["points"] == labels
-    assert stomata["points"] != [chunk["spoken"] for chunk in data["recall_chunks"]]
+    answer = normalize(data["expected_answer"])
+    assert stomata["points"]
+    for point in stomata["points"]:
+        assert normalize(point) in answer, point
+    assert "carbon dioxide goes in" in stomata["points"]
+    assert "carbon dioxide in" not in stomata["points"]
 
 
 def test_create_and_end_session(client, headers):

@@ -63,6 +63,20 @@ def test_every_spoken_point_is_part_of_the_model_answer():
                     assert spoken in answer, (data["id"], chunk["spoken"])
 
 
+def test_every_displayed_point_is_part_of_the_model_answer():
+    """Learn/reveal points are answer words, not conceptual grader labels."""
+    from app.tutor.pedagogy.question_content import display_points
+    from app.tutor.text_utils import normalize
+
+    for group in (QUESTIONS, HINDI_QUESTIONS, MARATHI_QUESTIONS):
+        for data in group:
+            q = question(data)
+            answer = normalize(data["expected_answer"])
+            for point in display_points(q):
+                assert normalize(point) in answer, (data["id"], point)
+    assert "plants make their own food" not in display_points(question())
+
+
 # --- signals ---------------------------------------------------------------
 
 
@@ -279,6 +293,24 @@ def test_a_prefix_of_the_expected_answer_gets_the_next_words():
     result = evaluate_answer(q, heard, landed=[], stage="ask", attempts=0)
     assert result.assistant_text == expected_continuation(q, heard)
     assert result.landed == []
+
+
+def test_a_pause_with_a_filler_still_gets_the_next_words():
+    """A live "uh, in which" pause must not fall back to the full answer."""
+    q = question()
+    heard = "Photosynthesis is the process, uh, in which"
+    result = evaluate_answer(q, heard, landed=[], stage="ask", attempts=0)
+    assert result.assistant_text == expected_continuation(q, heard)
+    assert result.assistant_text != q.expected_answer
+
+
+def test_off_track_after_the_opening_gets_a_short_hint():
+    """An aside after the opening must not reveal a one-sentence answer."""
+    q = question()
+    heard = "Photosynthesis is the process, uh, I think"
+    result = evaluate_answer(q, heard, landed=[], stage="collect", attempts=0)
+    assert result.assistant_text != q.expected_answer
+    assert count_words(result.assistant_text) <= MAX_LINE_WORDS
 
 
 def test_a_longer_prefix_continues_even_after_a_point_lands():

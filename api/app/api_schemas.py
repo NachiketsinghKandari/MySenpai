@@ -28,6 +28,11 @@ class RegisterRequest(BaseModel):
     password: str = Field(min_length=1, max_length=128)
     role: Literal["student", "teacher"] = "student"
     class_level: str | None = Field(default=None, max_length=30)
+    primary_language: Literal["en", "hinglish", "hi", "mr"] | None = None
+
+
+class UpdateProfileRequest(BaseModel):
+    primary_language: Literal["en", "hinglish", "hi", "mr"]
 
 
 class UserOut(ORMModel):
@@ -37,6 +42,7 @@ class UserOut(ORMModel):
     role: str
     avatar_tone: str
     class_level: str | None = None
+    primary_language: str | None = None
     streak: int
     xp: int
 

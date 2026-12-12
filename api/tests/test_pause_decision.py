@@ -8,7 +8,11 @@ from types import SimpleNamespace
 
 from app.providers.deepgram.word_alignment import ALIGNMENT_VERSION, ENVELOPE_VERSION
 from app.tutor.engine.tutor_processor import TutorProcessor
-from app.tutor.pedagogy.continuation import continuation_span, expected_continuation
+from app.tutor.pedagogy.continuation import (
+    advances_answer,
+    continuation_span,
+    expected_continuation,
+)
 from app.tutor.text_utils import normalize
 from app.voice.speech_assets import SAMPLE_RATE, TTSClip
 from app.voice.word_marks import WordMarks
@@ -122,6 +126,53 @@ def test_a_mid_answer_pause_is_nudged_not_graded(monkeypatch):
         expected_continuation(_question(), "Photosynthesis is the process")
     ]
     assert tutor.graded == []
+
+
+def test_a_filler_inside_the_answer_still_gets_the_continuation(monkeypatch):
+    """A spoken "uh" is not a new word; it must not break the pause nudge."""
+    _patch_settings(monkeypatch)
+    heard = "Photosynthesis is the process, uh, in which"
+    tutor = _tutor(_question(), text=heard)
+
+    handled = asyncio.run(tutor._run_pause_nudge_body(tutor._pending_stt))
+
+    line = expected_continuation(_question(), heard)
+    assert line
+    assert handled is True
+    assert tutor.spoken == [line]
+    assert line != _question().expected_answer
+    assert tutor.graded == []
+
+
+def test_only_words_that_advance_the_answer_restart_the_pause():
+    q = _question()
+    assert not advances_answer(
+        q,
+        "Photosynthesis is the process",
+        "Photosynthesis is the process, uh",
+    )
+    assert not advances_answer(
+        q,
+        "Photosynthesis is the process",
+        "Photosynthesis is the process, uh, in which",
+    )
+    assert advances_answer(
+        q,
+        "Photosynthesis is the process",
+        "Photosynthesis is the process in which green plants",
+    )
+
+
+def test_a_filler_does_not_restart_the_tutor_timer():
+    tutor = _tutor(_question())
+    assert tutor._transcript_advanced(
+        "Photosynthesis is the process",
+        "Photosynthesis is the process, uh",
+    ) is False
+    assert tutor._transcript_advanced(
+        "Photosynthesis is the process",
+        "Photosynthesis is the process in which green plants",
+    ) is True
 
 
 def test_a_complete_answer_is_graded_not_nudged(monkeypatch):

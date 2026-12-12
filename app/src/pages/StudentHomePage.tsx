@@ -14,6 +14,7 @@ import {
 import { Link } from '../lib/router';
 import { useAuth } from '../lib/auth';
 import { HOME_CACHE_KEY, homeRequest, readCached, type ApiHome } from '../lib/api';
+import { languageLabel } from '../lib/languages';
 import { TUTOR_NAME } from '../lib/tutor';
 import { usePerfReady } from '../lib/usePerfReady';
 import { formatDateIST, hourIST } from '../lib/time';
@@ -46,7 +47,7 @@ export function StudentHomePage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [user?.primary_language]);
   usePerfReady('home', Boolean(data || error));
 
   if (error) {
@@ -130,6 +131,9 @@ export function StudentHomePage() {
 
   const { chapter, subject, assignment, active_session_id: activeSessionId } = focus;
   const startHref = `/recite/${chapter.id}${activeSessionId ? `?session=${activeSessionId}` : ''}`;
+  const trackLabel = user.primary_language
+    ? languageLabel(user.primary_language)
+    : 'Your language';
   const recent = data.recent_sessions[0];
   const recentComplete = recent?.summary?.completed_questions ?? 0;
   const recentTotal = recent?.summary?.total_questions ?? chapter.question_count;
@@ -160,7 +164,7 @@ export function StudentHomePage() {
               <CheckCircle2 size={16} /> Speak or type
             </span>
             <span>
-              <CheckCircle2 size={16} /> English for now
+              <CheckCircle2 size={16} /> {trackLabel}
             </span>
             <span>
               <CheckCircle2 size={16} /> No timer pressure

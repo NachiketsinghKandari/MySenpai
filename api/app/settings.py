@@ -205,9 +205,10 @@ class Settings(BaseSettings):
     # child has said enough for the pause to be a stall rather than a breath.
     pause_nudge_min_words: int = 3
     pause_nudge_cooldown_s: float = 4.0
-    # After the turn deadline decides the child is stalled, wait this long
-    # before speaking the nudge. A child who resumes in the gap keeps the turn.
-    pause_nudge_delay_s: float = 2.0
+    # The turn deadline already waits for the pause. Speak the nudge as soon
+    # as it decides the child is stalled; a second wait made the tutor feel
+    # unresponsive. A child who resumes still cancels the nudge.
+    pause_nudge_delay_s: float = 0.0
 
     # Optional semantic coverage used by experiments. The recitation grader
     # does not credit a point through the model: the chunk must be exact or an
