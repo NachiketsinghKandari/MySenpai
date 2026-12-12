@@ -8,11 +8,11 @@
 - [x] Tests + live smoke on Mangalyaan and Hindi poem sample folders
 - [x] Cloze/transform exercises (dash blanks, voice changes; printed answers only)
 
-## Phase 2 limits & ingestion (next)
-- [ ] PDF upload support (rasterize pages)
-- [ ] Background job for extract with progress polling
-- [ ] Multi-chapter split import
+## Phase 2 limits & ingestion
+- [x] PDF upload support (rasterize pages)
+- [x] Background job for extract with progress polling
+- [x] Multi-chapter grouping in segregation (primary chapter drives import; other lessons discardable per page)
 
-## Phase 3 review UI (next)
-- [ ] UploadPage: segregation view, correction diffs, discard/restore pages, glossary + units preview
-- [ ] Marigold & Ink audit + screenshots per AGENTS.md definition of done
+## Phase 3 review UI
+- [x] UploadPage: segregation view, correction diffs, discard/restore pages, glossary + units preview
+- [x] Marigold & Ink audit + screenshots per AGENTS.md definition of done

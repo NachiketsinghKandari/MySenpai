@@ -409,6 +409,7 @@ export interface ApiExtractedQuestion {
   /** True when the extraction is unsure of the wording. */
   needs_review?: boolean;
   comparison?: ApiComparison | null;
+  kind?: string;
 }
 
 export interface ApiMaterialImage {
@@ -416,6 +417,32 @@ export interface ApiMaterialImage {
   content_type: string;
   byte_size: number;
   original_name: string;
+  page_index?: number;
+  page_kind?: string;
+  discarded?: boolean;
+}
+
+export interface ApiGlossaryPair {
+  word: string;
+  meaning: string;
+}
+
+export interface ApiRecitationUnit {
+  label: string;
+  lines: string[];
+}
+
+export interface ApiPageSegregation {
+  page_index: number;
+  kind: string;
+  suggested_discard: boolean;
+  chapter_key: string;
+}
+
+export interface ApiChapterGroup {
+  key: string;
+  page_indexes: number[];
+  is_primary: boolean;
 }
 
 export interface ApiMaterialExtraction {
@@ -424,6 +451,12 @@ export interface ApiMaterialExtraction {
   source_chars: number;
   upload_id: string;
   images: ApiMaterialImage[];
+  textbook_text?: string;
+  content_kind?: string;
+  glossary?: ApiGlossaryPair[];
+  units?: ApiRecitationUnit[];
+  pages?: ApiPageSegregation[];
+  chapters?: ApiChapterGroup[];
 }
 
 export interface ApiMaterialImport {
@@ -433,6 +466,7 @@ export interface ApiMaterialImport {
   image_count: number;
   language: string;
   warning: string;
+  unit_count?: number;
 }
 
 export interface ApiMaterialImportInput {
@@ -441,6 +475,26 @@ export interface ApiMaterialImportInput {
   subject_id: string;
   upload_id?: string;
   questions: ApiExtractedQuestion[];
+  textbook_text?: string;
+  content_kind?: string;
+  glossary?: ApiGlossaryPair[];
+  units?: ApiRecitationUnit[];
+  discarded_page_indexes?: number[];
+}
+
+export interface ApiExtractJob {
+  job_id: string;
+  upload_id: string;
+  status: string;
+}
+
+export interface ApiExtractJobStatus {
+  job_id: string;
+  upload_id: string;
+  status: string;
+  stage: string;
+  error: string;
+  result: ApiMaterialExtraction | null;
 }
 
 export interface ApiMaterialLimits {
