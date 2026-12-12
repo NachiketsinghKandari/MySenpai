@@ -118,6 +118,7 @@ async def speak_graded_line(
         and not getattr(result, "trap", None)
         and not getattr(result, "pending_label", None)
         and coach_reason != "correct_in_place"
+        and coach_reason != "super_wrong"
     ):
         fired = maybe_slot(heard, source="graded")
         if inspect.isawaitable(fired):

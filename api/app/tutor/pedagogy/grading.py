@@ -13,6 +13,7 @@ from .coaching import (
     is_explicit_help,
     needs_practice_message,
     recast_chunk_message,
+    super_wrong_line,
 )
 from .lesson_policy import CompletionPlan, plan_completion
 from .mastery import ASSISTANCE_BUDGET
@@ -1003,6 +1004,32 @@ def evaluate_answer(
             )
         # Correction budget spent: keep the point red for the report.
         states[pending] = "wrong"
+
+    verdict_line = (
+        super_wrong_line(
+            question,
+            text,
+            previous_text=previous_text,
+            language=language,
+            comparison=is_comparison_question(question),
+        )
+        if labels
+        and coach_step == 1
+        and len(states) == len(labels)
+        and all(state == "missing" for state in states.values())
+        else ""
+    )
+    if verdict_line:
+        return _collect_result(
+            verdict_line,
+            correct,
+            missing,
+            states,
+            tries,
+            attempts,
+            coach_step + 1,
+            reason="super_wrong",
+        )
 
     unseen = [label for label in labels if states.get(label) == "missing"]
     covered = correct + [label for label in labels if states.get(label) == "assisted"]

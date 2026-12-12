@@ -63,6 +63,7 @@ def test_every_profile_has_the_same_copy_keys():
         "stop",
         "try_again",
         "next_question",
+        "not_right_answer",
     }
     for code, profile in LANGUAGES.items():
         assert set(profile.copy) == expected, code

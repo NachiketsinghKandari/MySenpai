@@ -11,6 +11,7 @@ COPY = {
     "stop": "Okay. Let's stop here.",
     "try_again": "Let's try that again.",
     "next_question": "Next question.",
+    "not_right_answer": "That is not the right answer.",
 }
 
 PROFILE = LanguageProfile(

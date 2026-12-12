@@ -735,6 +735,19 @@ def test_a_full_comparison_naming_both_groups_succeeds():
     assert result.stage == "complete"
 
 
+def test_a_wholly_wrong_comparison_turn_gets_no_verdict():
+    result = evaluate_answer(
+        industry_question(),
+        "purple elephant",
+        landed=[],
+        stage="collect",
+        attempts=1,
+        coach_step=1,
+    )
+    assert "That is not the right answer." not in result.assistant_text
+    assert result.meta["coach_reason"] != "super_wrong"
+
+
 # --- in-place chunk correction --------------------------------------------
 
 
@@ -805,6 +818,22 @@ def test_a_near_miss_is_corrected_in_place_and_then_lands():
     assert done.complete is True
     assert done.missing == []
     assert done.assistant_text == "That's right — you explained it fully."
+
+
+def test_a_near_miss_at_step_one_is_corrected_in_place_without_the_verdict():
+    q = industry_home_question()
+    result = evaluate_answer(
+        q,
+        "industries are near home",
+        landed=[],
+        stage="collect",
+        attempts=1,
+        coach_step=1,
+    )
+    assert result.assistant_text == "Small industries are attached to home."
+    assert result.chunk_states["small industries are attached to home"] == "near"
+    assert result.meta["coach_reason"] == "correct_in_place"
+    assert "That is not the right answer." not in result.assistant_text
 
 
 def test_a_repeated_near_miss_gets_a_stronger_line_not_silence():

@@ -16,6 +16,7 @@ from typing import Any
 from app.tutor.text_utils import (
     STOPWORDS,
     content_words,
+    count_words,
     normalize,
 )
 
@@ -502,6 +503,22 @@ def _stall_line(question: Any, language: str, step: int) -> str:
     return prompt_text(question, language)
 
 
+def super_wrong_line(question, heard, *, previous_text="", language="en", comparison=False) -> str:
+    """Verdict + answer opening for a second wholly-wrong turn, or ""."""
+    if comparison or len(content_words(heard)) < 2:
+        return ""
+    if is_next_request(heard) or find_repetition(heard, previous_text) is not None:
+        return ""
+    if continuation_span(question, heard, language=language) is not None:
+        return ""
+    verdict = copy_for(language).get("not_right_answer", "").strip()
+    opening = _answer_start_line(question, language)
+    if not verdict or not opening:
+        return ""
+    line = f"{verdict} {opening}"
+    return line if count_words(line) <= MAX_LINE_WORDS else ""
+
+
 def decide(
     question: Any,
     *,
@@ -572,6 +589,7 @@ FIXED_COPY_KEYS = (
     "stop",
     "try_again",
     "next_question",
+    "not_right_answer",
 )
 
 
@@ -695,4 +713,5 @@ __all__ = [
     "silence_may_advance",
     "spoken_chunk_lines",
     "spoken_of",
+    "super_wrong_line",
 ]

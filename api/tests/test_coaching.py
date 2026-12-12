@@ -12,6 +12,7 @@ from app.tutor.pedagogy.coaching import (
     copy_violations,
     decide,
     find_repetition,
+    fixed_lines,
     is_explicit_help,
     is_next_request,
     is_stop_request,
@@ -499,7 +500,7 @@ def _drive_ladder(q, heard, *, landed, attempts=0):
 
 
 def test_an_off_track_answer_closes_for_practice_at_the_shared_cap():
-    """Prompt, opening, then prompt assists, then the model answer for practice."""
+    """Prompt, verdict plus opening, then prompt, then the model answer for practice."""
     q = question()
     landed: list[str] = []
     states: dict[str, str] = {}
@@ -520,7 +521,12 @@ def test_an_off_track_answer_closes_for_practice_at_the_shared_cap():
         states = result.chunk_states
         step = result.meta["coach_step"]
 
-    assert [r.assistant_text for r in results[:3]] == [PHOTO_PROMPT, PHOTO_OPENING, PHOTO_PROMPT]
+    assert [r.assistant_text for r in results[:3]] == [
+        PHOTO_PROMPT,
+        "That is not the right answer. " + PHOTO_OPENING,
+        PHOTO_PROMPT,
+    ]
+    assert results[1].meta["coach_reason"] == "super_wrong"
     assert [r.meta["coach_step"] for r in results[:3]] == [1, 2, 3]
     assert [r.advance for r in results[:3]] == [False, False, False]
     done = results[3]
@@ -531,6 +537,166 @@ def test_an_off_track_answer_closes_for_practice_at_the_shared_cap():
     assert done.completion is not None
     assert done.completion.answer == q.expected_answer
     assert done.completion.reason == "practice"
+
+
+# --- super-wrong verdict ---------------------------------------------------
+
+
+def test_a_second_wholly_wrong_turn_gets_the_verdict_and_the_opening():
+    q = question()
+    first = evaluate_answer(
+        q, "blue sky", landed=[], stage="collect", attempts=0, coach_step=0
+    )
+    result = evaluate_answer(
+        q,
+        "red mango",
+        landed=first.landed,
+        stage="collect",
+        attempts=1,
+        coach_step=first.meta["coach_step"],
+        previous_text="blue sky",
+        chunk_states=first.chunk_states,
+    )
+    assert result.assistant_text == "That is not the right answer. " + PHOTO_OPENING
+    assert result.meta["coach_step"] == 2
+    assert result.meta["coach_reason"] == "super_wrong"
+    assert result.advance is False
+    assert result.complete is False
+    assert result.completion is None
+    assert result.landed == []
+    assert set(result.chunk_states.values()) == {"missing"}
+
+
+def test_the_verdict_fires_only_on_the_second_off_track_turn():
+    q = question()
+    landed: list[str] = []
+    states: dict[str, str] = {}
+    step = 0
+    previous_text = ""
+    results = []
+    for turn, heard in enumerate(["blue sky", "red mango", "green rock", "purple elephant"]):
+        result = evaluate_answer(
+            q,
+            heard,
+            landed=landed,
+            stage="collect",
+            attempts=turn,
+            coach_step=step,
+            previous_text=previous_text,
+            chunk_states=states,
+        )
+        results.append(result)
+        landed = result.landed
+        states = result.chunk_states
+        step = result.meta["coach_step"]
+        previous_text = heard
+
+    assert [r.meta["coach_reason"] for r in results] == [
+        "stalled",
+        "super_wrong",
+        "stalled",
+        "capped",
+    ]
+    assert ["That is not the right answer." in r.assistant_text for r in results] == [
+        False,
+        True,
+        False,
+        False,
+    ]
+
+
+def test_the_verdict_stays_silent_for_short_thinking_and_skip_turns():
+    q = question()
+    for heard in ("I am thinking", "um", "yes", "next question"):
+        result = evaluate_answer(
+            q,
+            heard,
+            landed=[],
+            stage="collect",
+            attempts=1,
+            coach_step=1,
+            previous_text="blue sky",
+        )
+        assert result.assistant_text == PHOTO_OPENING, heard
+        assert result.meta["coach_reason"] == "stalled", heard
+        assert "That is not the right answer." not in result.assistant_text, heard
+
+    continued = evaluate_answer(
+        q,
+        "green plants explode",
+        landed=[],
+        stage="collect",
+        attempts=1,
+        coach_step=1,
+        previous_text="blue sky",
+    )
+    assert continued.assistant_text == "green plants use sunlight,"
+    assert "That is not the right answer." not in continued.assistant_text
+
+    landed_gate = evaluate_answer(
+        q,
+        "blue sky",
+        landed=[labels()[0]],
+        stage="collect",
+        attempts=1,
+        coach_step=1,
+        previous_text="blue sky",
+        chunk_states={labels()[0]: "correct"},
+    )
+    assert landed_gate.assistant_text == PHOTO_OPENING
+    assert "That is not the right answer." not in landed_gate.assistant_text
+
+
+def test_a_trap_at_step_one_corrects_without_the_verdict():
+    data = next(q for q in QUESTIONS if q["id"] == "q-chlorophyll")
+    result = evaluate_answer(
+        question(data),
+        "Chlorophyll is the plant's food.",
+        landed=[],
+        stage="collect",
+        attempts=1,
+        coach_step=1,
+        previous_text="blue sky",
+    )
+    assert result.trap is not None
+    correction = data["traps"][0]["correction"]
+    assert f"{correction} Let's try that again." in result.assistant_text
+    assert "That is not the right answer." not in result.assistant_text
+
+
+def test_silence_at_step_one_gets_the_opening_without_the_verdict():
+    q = question()
+    line = silence_message(q, landed=[], stage="ask", step=1, attempts=1)
+    assert line == PHOTO_OPENING
+    assert "That is not the right answer." not in line
+
+
+def test_the_verdict_line_is_spoken_in_every_language():
+    cases = (
+        ("en", QUESTIONS[0], "blue sky"),
+        ("hi", HINDI_QUESTIONS[0], "लाल आम"),
+        ("hinglish", QUESTIONS[0], "lal aam"),
+        ("mr", MARATHI_QUESTIONS[0], "लाल आंबा"),
+    )
+    for language, data, heard in cases:
+        result = evaluate_answer(
+            question(data),
+            heard,
+            landed=[],
+            stage="collect",
+            attempts=1,
+            coach_step=1,
+            language=language,
+        )
+        verdict = copy_for(language)["not_right_answer"]
+        assert result.assistant_text.startswith(verdict + " "), (language, result.assistant_text)
+        assert count_words(result.assistant_text) <= MAX_LINE_WORDS, (
+            language,
+            result.assistant_text,
+        )
+        assert copy_violations(result.assistant_text) == [], (language, result.assistant_text)
+        assert result.meta["coach_reason"] == "super_wrong", (language, result.meta)
+        assert verdict in fixed_lines(language), language
 
 
 # --- no whole-answer retell ------------------------------------------------
@@ -1195,6 +1361,7 @@ def test_every_copy_key_is_reachable():
         "stop",
         "try_again",
         "next_question",
+        "not_right_answer",
     }
     for language in ("en", "hi", "mr", "hinglish"):
         assert set(copy_for(language)) == expected

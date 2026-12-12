@@ -168,6 +168,7 @@ def test_spoken_lines_match_the_tutor_segments():
     assert "uses sunlight" in lines
     assert "makes food" in lines
     assert "That's right — you explained it fully." in lines
+    assert "That is not the right answer." in lines
     # No line is compiled twice.
     assert len(lines) == len(set(lines))
 
