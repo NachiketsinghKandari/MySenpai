@@ -1,5 +1,8 @@
 # Duolingo reference analysis
 
+> **Naming superseded, 12 Dec 2026.** This is a research record. Read *The Daily Leaf* as the
+> held completion card, "Tara's voice" as the tutor's voice, and Lamp & Leaf as Marigold & Ink.
+
 Status: research record, 10 Dec 2026. Reference only — no Duolingo asset is copied into MySenpai.
 Source: <https://pixlpin.com/apps/duolingo> (322 web screens, 82 flows), saved as
 `docs/design/research/duolingo-reference/page.html`.

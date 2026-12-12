@@ -1,5 +1,9 @@
 # Student screens — Stitch prompt pack
 
+> **Mic and audio superseded, 12 Dec 2026.** The 72px mic, the five-bar waveform, and the
+> 1.5px hairline below are historical. Use the 88px/72px square mic and the audio controls in
+> `docs/design/DECISIONS.md` D6–D7. The rest of this pack is still the per-screen spec.
+
 Status: prompt pack, 9 Dec 2026. Branch `design/foundation`.
 Surface: student only. Teacher surfaces, the class doubt board, and the library shelf are out of scope.
 
@@ -66,7 +70,7 @@ screen.
 | **Node rail** | Six 24px circles, 8px gap, plus `2 of 6 answered` | Answered: jade fill, paper number. Current: paper fill, 2px jade ring, ink number. Unasked: hairline circle, muted number. The percentage sits beside the rail, never inside the circle. Never a lock. |
 | **Week strip** | Seven 28px circles, M T W T F S S, plus two labels | Lit: jade fill, paper letter. Unlit: hairline. Weekend: dashed hairline. Today: 1.5px ink underline under the circle. Label `This week: 2 days`, then `3 weeks in a row`. |
 | **Chip** | 999px, 12px label, 6px dot optional | Landed: jade dot, ink text. Missing: dashed hairline, muted text. Rest: dashed hairline, muted. Never red. |
-| **Mic dock** | 72px orb, surface fill, 1.5px ink hairline, 13px label under, two text links | Never gold. Listening adds a 3px brick ring and the word `Listening`. Mic off removes the orb entirely (see L6). |
+| **Mic dock** | 88px square, 20px radius, surface fill, 1px line, 34px mic, 13px label under, two text links | Never gold. Listening is brick fill with a 20px paper stop square. Mic off is paper-deep with a muted mic and a brick slash (see L6). |
 | **Sheet** | Bottom sheet, 22px top corners, grab handle 36×4, max 90vh, body scrolls, action pinned | Desktop: the same content as a 480px centred dialog, focus trapped, Escape closes. |
 | **Status pill** | 13px, paper-deep fill, ink text | `Listening`, `Checking`, `Mic off`, `Sent`. Always text, never colour alone. |
 | **Inline notice** | Paper-deep strip, 2px left edge in brick or jade, 16px text, one action | One sentence. Never a paragraph. Never a transport error string. |
@@ -640,16 +644,16 @@ No separate setup heading, no illustration, no second button.
    - status line at 13px: `Senpai is asking…` / `Listening` / `Tap to answer` / `Checking your answer…`
 4. Three text buttons in one row under the prompt: `Hear it again`, `Ask what this means`,
    `Type instead`. Each 44px.
-5. Dock on paper: 72px mic orb. Idle is surface with a 1.5px ink ring and the label
-   `Tap to answer`. Listening is the same orb filled brick `#B3402E` with a stop glyph inside, a live
-   five-bar waveform, and the single label `Listening`; tapping the orb stops the turn. There is no
-   separate stop control and no `Tap to stop` text.
+5. Dock on paper: 88px rounded square (20px radius), surface fill, 1px line, 34px mic, and the label
+   `Tap to answer`. Listening is the same square filled brick `#B3402E` with a 20px paper stop square
+   and the single label `Listening`; tapping the square stops the turn. The waveform lives in the
+   status line, never on the button. There is no separate stop control and no `Tap to stop` text.
 6. Nothing else. The card never scrolls away from the mic.
 
 **Desktop 1440**
 
 Two columns: the card at 600px, a 300px rail with the chapter summary, the six nodes, and
-`Ask what this means`. The mic sits under the card at 72px. `Enter` submits a typed answer,
+`Ask what this means`. The mic sits under the card at 72px (16px radius, 28px glyph). `Enter` submits a typed answer,
 `Escape` opens the leave sheet. The prompt is never wider than 34 characters per line at 28px.
 
 **Components**
@@ -660,19 +664,19 @@ App bar, node rail, surface card, mic dock, status pill, text buttons.
 
 - Status: `Senpai is asking…`, `Listening`, `Tap to answer`, `Checking your answer…`
 - Secondary: `Hear it again`, `Ask what this means`, `Type instead`
-- Mic label: `Listening` while recording, `Tap to answer` when idle; the orb toggles itself, with no
+- Mic label: `Listening` while recording, `Tap to answer` when idle; the mic toggles itself, with no
   second stop control
 
 **States**
 
 | State | Behaviour |
 |---|---|
-| Loading | `Connecting…` at 13px muted, orb quiet-outlined and non-interactive, rail visible. After 8s: `Voice is slow to connect. You can type instead.` |
+| Loading | `Connecting…` at 13px muted, mic quiet-outlined and non-interactive, rail visible. After 8s: `Voice is slow to connect. You can type instead.` |
 | Empty | Not applicable; a chapter with no questions never reaches this state. |
 | Error | Socket loss keeps the card, the prompt and the transcript, and shows one notice: `Senpai lost the connection. Your words are safe. Try again.` Gold `Try again`, text link `Type instead`. Never a fall-through to setup. |
-| Disabled | The orb while `Checking`. Label `Checking your answer…`, no pulse, no tap. |
-| Focus | The prompt receives focus on card entry and is announced. The orb has a state-dependent name: `Answer question 3`, `Listening, tap to stop`, `Checking your answer`, `Senpai is speaking`, `Microphone off`. |
-| 320 px | Prompt 24px, rail circles 20px, the three text buttons wrap to two rows, orb 64px. No horizontal scroll. |
+| Disabled | The mic while `Checking`. Label `Checking your answer…`, no pulse, no tap. |
+| Focus | The prompt receives focus on card entry and is announced. The mic has a state-dependent name: `Answer question 3`, `Listening, tap to stop`, `Checking your answer`, `Senpai is speaking`, `Microphone off`. |
+| 320 px | Prompt 24px, rail circles 20px, the three text buttons wrap to two rows, mic 64px. No horizontal scroll. |
 | Reduced motion | No pulse, no waveform. The brick ring appears instantly. Status is text, so nothing is lost. |
 | 200% text | The prompt grows and the card scrolls internally while the dock stays pinned. The rail collapses to the text `2 of 6` only. The dock is never clipped. |
 | Muted | The sound toggle shows `Sound off`, Senpai's audio stops, the prompt stays on screen. The child can still speak. |
@@ -686,7 +690,7 @@ Top bar: 44px close, centre "3 of 6" at 13px, 44px sound toggle.
 A numbered six-node rail: 24px circles with numbers inside; 1 and 2 jade complete with paper numbers; 3 paper with a 2px jade ring and ink number; 4-6 paper with a hairline. Under the rail "Question 3 of 6" in 12px muted.
 A large surface card, 22px radius, 24px padding: small muted label "Question 3", serif prompt at 28px "What is chlorophyll?", muted line "Answer in one or two sentences.", a 16px ink-soft live transcript "It is the green colour in the leaf…", and a 13px status "Listening".
 Under the prompt, three 44px text buttons: "Hear it again", "Ask what this means", "Type instead".
-Bottom dock on paper: a 72px mic orb filled brick #B3402E with a stop glyph inside and a live 5-bar waveform, one label "Listening" beneath it. No second stop control, no "Tap to stop" text.
+Bottom dock on paper: an 88px square mic filled brick #B3402E with a 20px paper stop square, one label "Listening" beneath it; the waveform is in the status line. No second stop control, no "Tap to stop" text.
 No gold button on this screen.
 ```
 
@@ -716,7 +720,7 @@ No gold button on this screen.
    the next words, `sunlight` muted and dashed.
 4. One line at 15px ink-soft: `You have 7 of 10 words. Next: "that captures".`
 5. Coverage line at 13px: `69% · One more pass` in mustard. The percentage is never inside a circle.
-6. Dock: the mic orb, idle, labelled `Answer again`; gold `Show the words`; text buttons
+6. Dock: the mic mic, idle, labelled `Answer again`; gold `Show the words`; text buttons
    `Ask what this means` and `Type instead` on one wrap-safe row.
 7. No red. No cross. No score. No `Two of three ideas`. No key-point chips on the child screen.
 
@@ -749,7 +753,7 @@ buttons.
 | Empty | Not applicable; an evaluated turn always has a spoken prefix or zero words. Zero words shows the whole strip muted and `0 of 10 words`. |
 | Error | The turn is kept on screen. One notice: `We could not check that answer. It is still here. Try again.` Gold `Try again`, text `Type instead`. |
 | Disabled | `Show the words` is never disabled. A `Next question` control does not appear on this screen at all. |
-| Focus | The new strip and status are announced politely. Focus stays on the orb; the feedback is not a dialog. |
+| Focus | The new strip and status are announced politely. Focus stays on the mic; the feedback is not a dialog. |
 | 320 px | The strip wraps at word boundaries, the status wraps to four lines, the dock stays pinned. |
 | Reduced motion | The prefix and underline appear without a stagger. |
 | 200% text | The card scrolls; the dock and the gold stay reachable; the strip wraps rather than shrinking. |
@@ -763,7 +767,7 @@ Top bar: 44px close, centre "3 of 6" at 13px, 44px sound toggle.
 Numbered six-node rail: circles 1 and 2 jade complete, 3 mustard partial with a 2px jade ring, 4-6 hairline; numbers inside the circles. Under the rail "Question 3 of 6 - 69%".
 Surface card, 22px radius, 24px padding: label "Question 3" at 12px muted, serif prompt "What is chlorophyll?" at 24px.
 A sentence strip at 19px serif: jade "Chlorophyll is the green pigment in leaves", then the next words "that captures" in ink with a 2px jade underline, then "sunlight" muted with a dashed underline. One line "You have 7 of 10 words. Next: "that captures"." A mustard line "69% - One more pass".
-Bottom dock: mic orb labelled "Answer again", full-width marigold "Show the words", text buttons "Ask what this means" and "Type instead".
+Bottom dock: mic mic labelled "Answer again", full-width marigold "Show the words", text buttons "Ask what this means" and "Type instead".
 No red, no cross, no score, no idea chips, no key-point chips.
 ```
 
@@ -915,7 +919,7 @@ No red, no character counter, no second gold.
 4. Text buttons `Try the mic again` and `How to turn it on`.
 5. `How to turn it on` opens a small sheet: three numbered steps for Chrome, three for Safari, and
    one line `On a shared phone, ask before changing settings.`
-6. No pulsing orb. The words `Tap to answer` appear nowhere while the mic is off.
+6. No pulsing mic. The words `Tap to answer` appear nowhere while the mic is off.
 
 **Insecure-origin variant:** `Voice needs a secure connection. Type your answer instead.` Same
 layout, no settings steps.
@@ -950,7 +954,7 @@ Screen: microphone blocked during a question.
 Same top bar and numbered coverage rail. The question stays at the top of the card.
 Where the mic dock was, a paper-deep panel with 18px radius: brick label "Mic off" at 13px, serif "Senpai cannot hear you." at 22px, body at 16px "Your browser blocked the microphone. Type your answer, or turn the mic back on in your browser settings."
 Full-width marigold button "Type your answer". Under it two text buttons: "Try the mic again" and "How to turn it on".
-No mic orb, no pulsing ring, no "Tap to answer" text anywhere, no red illustration.
+No mic mic, no pulsing ring, no "Tap to answer" text anywhere, no red illustration.
 ```
 
 ---

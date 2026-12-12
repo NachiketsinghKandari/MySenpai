@@ -1,5 +1,10 @@
 # MySenpai: the Lamp & Leaf design constitution
 
+> **Superseded, 12 Dec 2026.** This file is a historical record. The direction is now
+> **Marigold & Ink** with a flame, no mascot, a rounded-square mic, and one `.02` paper rule.
+> The decisions, tokens, and pass/fail gates are in `docs/design/DECISIONS.md`. Do not build
+> from the Lamp & Leaf palette, the diya, *The Daily Leaf*, or Tara below.
+
 This is the project-specific layer of the skill. Read it with `SKILL.md` before touching a page.
 It records the direction, the tokens, the authored exceptions, and the current migration state.
 

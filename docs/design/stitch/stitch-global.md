@@ -111,7 +111,7 @@ Stamps survive only on named objects: `TODAY'S RECITATION`, `LANDED`,
 | card | 20px | cards, sheets, modals |
 | control | 13px | buttons, inputs, segmented controls |
 | stamp | 2px | stamped labels only |
-| pill | 999px | chips and the mic button, nothing else |
+| pill | 999px | chips, progress circles, and the avatar only; never the mic |
 
 No 24px card, no 8px input, no rounded button at 999px.
 
@@ -184,8 +184,9 @@ Decorative icons are removed, not hidden.
 | sheet | 300ms out | hint, type, leave, account |
 | settle | 300–380ms | completion card only |
 
-No ambient loop, no bounce, no parallax, no confetti. One recording pulse is
-allowed while the mic is live and stops the moment it closes. Reduced motion
+No ambient loop, no bounce, no parallax, no confetti. One status-line waveform is
+allowed while the mic is live and stops the moment it closes. The mic button
+itself does not pulse. Reduced motion
 removes the pulse, the card flight, and the settle to a 120ms opacity change,
 and keeps every word and action.
 
@@ -196,7 +197,7 @@ and keeps every word and action.
 | rest | as specified above |
 | hover | 4% ink overlay, pointer devices only, no lift |
 | pressed | 1px down, ledge to 1px |
-| focus | 3px ink ring at 2px offset, visible on every control including links |
+| focus | 2px ink ring at 2px offset, visible on every control including links |
 | disabled | paper-deep fill, muted label, no ledge, and the reason in visible text |
 
 | Screen state | Rule |
@@ -292,7 +293,8 @@ tap stops the turn. There is no separate stop control.
   final state.
 - Focus is a 2px ink ring at 4px offset. No shake, no bounce, no pulse.
 - The waveform lives in the card status line, never on the button.
-- The mic is never marigold. Gold is the action only.
+- The mic is never marigold. Gold is the action only. The kokeshi is not in the product: Senpai is
+ the tutor's voice, and the only mic is this square control.
 
 Reference prototype: `app/public/design/square-mic.html`.
 
@@ -318,8 +320,9 @@ Its design is archived at `app/public/design/senpai-mascot.html` and
   `Everyone who practised this week` list with 8px jade marks and no counts. No
   bottom, no zeros, no rank number. Footer: `Your teacher chooses whether the
   class sees this board.`
-- **Percentile:** top half only, metric and period named, never "keep going",
-  never on home or while reciting.
+- **Percentile:** not shown to the child. The teacher may see coverage, but no
+  rank, percentile, or league. The class board is participation-only and off by
+  default.
 - **Never:** a full ranked child list, a bottom-of-class, medals, crowns, a
   countdown, a freeze, a repair, or a second gold.
 
@@ -341,18 +344,18 @@ get a 240px rail plus one 880px column. Never invent extra pages.
 Style: Marigold & Ink. A child's notebook on a warm desk. Cream paper,
 near-black ink, one marigold action, jade for progress, brick for error.
 Flat paper, hairline rules, generous space. No gradients, no glass, no blur,
-no glow, no decorative blobs or doodles, no 3D, no texture, no emoji. The
-Senpai companion is the one authored blob, and only in the mic/companion role.
+no glow, no decorative blobs or doodles, no 3D, no texture, no emoji. There
+is no character and no mascot; the tutor is a voice.
 
 Colour, use only these: paper #F6EFDF, paper-deep #EFE5D2, surface #FFFDF7,
 ink #1C1B18, ink-soft #3E3A33, muted #5E5A50, action #F2B134, action-ink
 #1C1B18, action-text #7A4E00, progress #2F6B4F, partial #C98A00, error #B3402E,
 line rgba(28,27,24,0.14).
 
-Type: serif for headings, chapter titles, the question, and numbers (Iowan
-Old Style / Palatino / Georgia). Nunito for body, labels and controls, then
-system UI. Sentence case everywhere except one optional stamp. No third
-family, no novelty display face.
+Type: Crimson Pro for headings, chapter titles, the question, and numbers
+(Iowan Old Style / Palatino / Georgia as the app fallback). Nunito for body,
+labels and controls, then system UI. Sentence case everywhere except one
+optional stamp. No third family, no novelty display face.
 
 Rules:
 - ONE primary action: marigold fill, ink label, 13px radius, 48px tall, 3px
@@ -363,9 +366,12 @@ Rules:
 - The question rail is numbered. Complete is jade, 50–99% is mustard, 0–49% is
   brick, unasked is paper with a hairline, and the current question keeps a 2px
   jade ring. Show the percentage beside the rail, never inside the circle.
-- The mic is one toggle: idle surface, listening brick with the waveform and a
-  stop glyph inside the same orb, checking paper-deep, Senpai speaking jade ring,
-  off brick hairline, error brick ring. No separate stop control.
+- The mic is one square control: 88px on mobile, 72px in the desktop dock
+  (20px/16px radius, 34px/28px glyph). Idle surface, listening brick with a
+  20px paper stop square, checking paper-deep with three ink dots, off
+  paper-deep with a muted mic and a brick slash, error 2px brick ring, disabled
+  45% opacity. No separate stop control, no orb, no mascot. The waveform lives
+  in the card status line, never on the button.
 - Ordered-word grading is the child-facing truth: spoken words jade, remaining
   words muted and dashed, the next words underlined, one line "You have 7 of 10
   words. Next: "that captures"."
@@ -382,8 +388,8 @@ Rules:
   ranked child leaderboard, no streak freeze, no confetti. The streak flame is a
   16px ink glyph, never a character. The teacher may order the roster; the class
   board is participation-only, alphabetical, and off by default.
-- No diya, no lamp, no leaf, no Daily Leaf. The streak is a seven-day strip
-  with weekends as rest.
+- No diya, no lamp, no leaf, no Daily Leaf. The streak is a flame beside a
+  seven-day strip, with weekends as rest.
 - No dashboard, no pricing table, no chat, no parent portal, no admin
   console, no settings hub, no fake navigation.
 
@@ -698,7 +704,7 @@ Review checklist, run on every generated screen:
 | Keep the palette roles and one shadow | Generate a chat app, message thread, or inbox |
 | Write real Indian classroom copy | Generate a full ranked child list, a bottom-of-class, medals, or a rank number. A top-three highlight and a participation list are allowed (§2.17). |
 | Start mobile at 390 × 844 | Generate hearts, lives, XP badges, leagues, or streak freezes |
-| Give each state its own generation | Copy Duolingo's green owl, its flame character, confetti, or button slab. Senpai is the one authored companion. |
+| Give each state its own generation | Copy Duolingo's green owl, its flame character, confetti, or button slab. Senpai is the tutor's voice; there is no character. |
 | Keep 44px targets and a visible focus ring | Use emoji, gradients, glass, blur, glow, decorative blobs, or doodles |
 | Show the week strip as information | Add a diya, lamp, leaf, or a Daily Leaf masthead |
 | Use serif for voice and Nunito for controls | Use a novelty display face, all-caps sentences, or tracked eyebrows |

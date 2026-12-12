@@ -6,6 +6,9 @@
 > at that contrast the rule cut through labels and needed per-block clears. One
 > value, everywhere.
 
+> **Research record, not the build recipe.** The decision box above is the rule. The grain,
+> margin rule, clear masks, and 0.085 value in the body are the rejected study.
+
 Notebook stock for the app background: warm paper, a soft grain, a 1px ruling, and an optional
 margin rule. Study date 10 Dec 2026. Prototype: `app/public/design/paper-surface.html` (self-contained,
 no network requests, no motion).

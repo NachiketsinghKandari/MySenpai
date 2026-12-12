@@ -1,6 +1,6 @@
 ---
 name: Interface Craft
-description: Use for any UI/UX work in this repo — pages, components, CSS, layout, typography, color, icons, motion, copy, empty/loading/error states, or screenshot review. Enforces the Lamp & Leaf design contract, removes visual/copy/interaction bloat, and requires a visual audit before finishing.
+description: Use for any UI/UX work in this repo — pages, components, CSS, layout, typography, color, icons, motion, copy, empty/loading/error states, or screenshot review. Applies MySenpai's design decision register, removes visual/copy/interaction bloat, and requires a visual audit before finishing.
 ---
 
 # Interface Craft
@@ -8,16 +8,23 @@ description: Use for any UI/UX work in this repo — pages, components, CSS, lay
 > Slop is design with no author: the statistical average of ten thousand interfaces, rendered cleanly.
 > The fix is not more decoration. It is fewer, more deliberate decisions.
 
-This skill is the design authority for MySenpai. Load it before changing anything a person
-sees, reads, clicks, or hears. It applies to new work and to cleanup of existing work.
+> **Direction superseded, 12 Dec 2026.** The design authority is now
+> `docs/design/DECISIONS.md` — **Marigold & Ink**, a flame, no mascot. The Lamp & Leaf palette,
+> diya, *Daily Leaf*, and Tara in this skill and in `references/mysenpai.md` are kept only as
+> history. Use this skill for the craft principles and the audit method; use the register for
+> colour, type, the mic, audio, paper, and copy.
 
-The project's direction is **Lamp & Leaf**: a child's field notebook at dusk, not a SaaS landing
-page. Warm paper, deep ink, jade, gold, one vermilion stamp. A diya for the streak, a six-card deck
-for the recitation, a newspaper front page for the finish. The full direction, tokens, and screen
-specs are in `references/mysenpai.md`; the prototype is `app/public/design/`.
+This skill is the craft authority for MySenpai. Load it before changing anything a person sees,
+reads, clicks, or hears. It applies to new work and to cleanup of existing work.
 
-**Before editing, read `references/mysenpai.md`.** It has the exact tokens, the authored
-exceptions, and the per-screen rules. Do not design from the summary alone.
+The project's direction is **Marigold & Ink**: a child's notebook on a warm desk, not a SaaS
+landing page. Cream paper, near-black ink, one marigold action, jade for progress, brick for error.
+A flame for the streak, a rounded-square mic, and a held completion card. The exact tokens and the
+pass/fail gates are in `docs/design/DECISIONS.md`; the screen specs are in
+`docs/design/stitch/`.
+
+**Before editing, read `docs/design/DECISIONS.md` and `references/mysenpai.md`.** The register has
+the locked decisions; the reference has the craft rules. Do not design from this summary alone.
 
 ## The design contract
 

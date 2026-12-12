@@ -1,8 +1,9 @@
 # Screen map
 
 Every journey stage, its screen ID, where it lives in the Stitch project, and
-what it must prove. **38 unique frames**: 19 student, 12 teacher, 7 unique
-cross-surface. X-01 and X-03 are the same frames as A1 and A2.
+what it must prove. **75 canvas frames**: 37 mobile and 38 desktop, with one
+design-system card. The journey map below is the 38-frame planning set; the canvas is the
+built set.
 
 Project: `https://stitch.google.com/projects/7293747258423088128`
 Design system: `MySenpai — Marigold & Ink`
