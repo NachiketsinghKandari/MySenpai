@@ -26,7 +26,11 @@ from app.platform.llm_client import LLMError, chat_json, vision_text
 from app.platform.object_storage import get_object_storage, material_image_key
 from app.content.language_detect import detect_language
 from app.content.question_write import build_question_row, chunk_for, comparison_from_chunks
-from app.content.source_split import EXTRACT_CHUNK_CHARS, split_source
+from app.content.source_split import (
+    EXTRACT_CHUNK_CHARS,
+    EXTRACT_OVERLAP_CHARS,
+    split_source,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -652,7 +656,14 @@ async def extract_questions(text: str, *, fallback_title: str = "Uploaded chapte
     text = (text or "").strip()
     if len(text) < 20:
         raise LLMError("There is not enough text to extract questions from.")
-    if len(text) > MAX_TEXT_CHARS:
+    total = len(text)
+    if total > MAX_TEXT_CHARS:
+        logger.warning(
+            "Source truncated to %d chars (dropped %d of %d)",
+            MAX_TEXT_CHARS,
+            total - MAX_TEXT_CHARS,
+            total,
+        )
         text = text[:MAX_TEXT_CHARS]
 
     chunks = split_source(text)
@@ -719,6 +730,7 @@ def settings_ready() -> bool:
 __all__ = [
     "EXTRACT_CHUNK_CHARS",
     "EXTRACT_MAX_TOKENS",
+    "EXTRACT_OVERLAP_CHARS",
     "MAX_IMAGES_CEILING",
     "Comparison",
     "ComparisonSide",

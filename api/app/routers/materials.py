@@ -29,6 +29,7 @@ from ..content.ingestion import (
     transcribe_images,
 )
 from ..content.question_write import apply_question_content
+from ..tutor.language.registry import profile_for
 from ..tutor.text_utils import normalize
 
 logger = logging.getLogger(__name__)
@@ -75,6 +76,8 @@ class ImportOut(BaseModel):
     title: str
     question_count: int
     image_count: int = 0
+    language: str
+    warning: str = ""
 
 
 class MaterialLimitsOut(BaseModel):
@@ -280,6 +283,32 @@ async def extract_material(
     )
 
 
+_SUBJECT_LANGUAGE_BY_CODE = {"ENG": "en", "HIN": "hi", "MAR": "mr"}
+
+
+def _detect_import_language(
+    subject: Subject, questions: list[QuestionIn]
+) -> tuple[str, str]:
+    """Detect the chapter language and warn when it fights the subject.
+
+    The detected language still wins for the chapter; the warning only tells
+    the teacher the subject and the copied text disagree.
+    """
+    language = detect_language(
+        "\n".join(f"{question.question} {question.answer}" for question in questions)
+    )
+    implied = _SUBJECT_LANGUAGE_BY_CODE.get(subject.code) if subject.is_language else None
+    if implied is None or implied == language:
+        return language, ""
+    label = profile_for(language).label
+    warning = (
+        f"These questions look like {label}, but the subject is {subject.name}. "
+        f"The chapter was saved as {label}; change the subject or the chapter "
+        "language if that is wrong."
+    )
+    return language, warning
+
+
 @router.post("/import", response_model=ImportOut)
 def import_material(
     payload: ImportRequest,
@@ -300,15 +329,7 @@ def import_material(
         or 0
     ) + 1
 
-    # The chapter's language decides which voice reads the questions during
-    # recitation. Detect it from the copied text instead of defaulting to
-    # English, or Hindi answers get an English voice.
-    language = detect_language(
-        "\n".join(
-            f"{question.question} {question.answer}"
-            for question in payload.questions
-        )
-    )
+    language, warning = _detect_import_language(subject, payload.questions)
 
     chapter = Chapter(
         subject_id=subject.id,
@@ -353,11 +374,21 @@ def import_material(
         len(payload.questions),
         image_count,
     )
+    if warning:
+        logger.warning(
+            "Import language mismatch on chapter %s: subject %s (%s) vs detected %s",
+            chapter.id,
+            subject.code,
+            subject.name,
+            language,
+        )
     return ImportOut(
         chapter_id=chapter.id,
         title=chapter.title,
         question_count=len(payload.questions),
         image_count=image_count,
+        language=language,
+        warning=warning,
     )
 
 

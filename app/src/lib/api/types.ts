@@ -416,6 +416,8 @@ export interface ApiMaterialImport {
   title: string;
   question_count: number;
   image_count: number;
+  language: string;
+  warning: string;
 }
 
 export interface ApiMaterialImportInput {

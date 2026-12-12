@@ -7,6 +7,8 @@ from being reworded, corrected, or invented.
 
 from __future__ import annotations
 
+import logging
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
@@ -567,7 +569,7 @@ def test_split_source_keeps_page_blocks_intact():
     page_one = ("--- Page 1 ---\n" + "alpha " * 10).strip()
     page_two = ("--- Page 2 ---\n" + "beta " * 10).strip()
 
-    chunks = split_source(f"{page_one}\n\n{page_two}", limit=80)
+    chunks = split_source(f"{page_one}\n\n{page_two}", limit=80, overlap=0)
 
     assert len(chunks) == 2
     assert chunks[0] == page_one
@@ -580,11 +582,42 @@ def test_split_source_hard_splits_an_oversized_page():
     ]
     page = "--- Page 1 ---\n" + "\n\n".join(paragraphs)
 
-    chunks = split_source(page, limit=120)
+    chunks = split_source(page, limit=120, overlap=0)
 
     assert len(chunks) > 1
     assert all(len(chunk) <= 120 for chunk in chunks)
     assert sum("--- Page 1 ---" in chunk for chunk in chunks) == 1
+
+
+def test_extract_overlap_chars_is_800():
+    assert source_split.EXTRACT_OVERLAP_CHARS == 800
+    assert materials.EXTRACT_OVERLAP_CHARS == 800
+
+
+def test_split_source_overlap_starts_on_a_word_boundary():
+    text = " ".join(f"word{index}" for index in range(100))
+    whole_words = set(text.split())
+
+    chunks = split_source(text, limit=200, overlap=50)
+
+    assert len(chunks) == len(split_source(text, limit=200, overlap=0))
+    head = chunks[1].split("\n\n", 1)[0]
+    assert head.split()
+    assert all(word in whole_words for word in head.split())
+
+
+def test_split_source_overlap_drops_the_previous_page_marker():
+    page_one = ("--- Page 1 ---\n" + "alpha " * 10).strip()
+    page_two = ("--- Page 2 ---\n" + "beta " * 10).strip()
+
+    chunks = split_source(f"{page_one}\n\n{page_two}", limit=80, overlap=800)
+
+    assert len(chunks) == 2
+    assert chunks[0] == page_one
+    head = chunks[1].split("\n\n", 1)[0]
+    assert head.startswith("alpha")
+    assert "--- Page 1 ---" not in chunks[1]
+    assert chunks[1].count("--- Page 2 ---") == 1
 
 
 ALPHA_ANSWER = "alpha is the first letter of the Greek alphabet."
@@ -659,6 +692,75 @@ async def test_duplicate_prompts_across_chunks_merge(monkeypatch):
 
     assert len(result.questions) == 1
     assert result.questions[0].key_points == ["first letter", "Greek alphabet"]
+
+
+async def test_a_prompt_carried_by_overlap_dedupes_to_one_question(monkeypatch):
+    source = f"{_alpha_page(1)}\n\n{_beta_page(2)}"
+    calls: list[str] = []
+
+    async def fake_chat_json(system, user, *, max_tokens=0, **kwargs):
+        calls.append(user)
+        if "What is alpha?" in user:
+            return {"questions": [ALPHA_ITEM]}
+        return {"questions": [BETA_ITEM]}
+
+    monkeypatch.setattr(source_split, "EXTRACT_CHUNK_CHARS", 100)
+    monkeypatch.setattr(materials, "chat_json", fake_chat_json)
+
+    result = await materials.extract_questions(source)
+
+    # The second chunk reaches alpha only through its overlap head, so both
+    # calls return the alpha item and the merge keeps exactly one question.
+    assert len(calls) == 2
+    assert [question.question for question in result.questions] == ["What is alpha?"]
+
+
+async def test_an_overlong_source_is_truncated_with_a_warning(monkeypatch, caplog):
+    # Exactly 45,000 chars once extract_questions strips the text.
+    source = "word " * 8999 + "words"
+    assert len(source) == 45_000
+    item = {
+        "question": "word",
+        "answer": "word word word word word",
+        "source_question": "word",
+        "source_answer": "word word word word word",
+        "key_points": ["word"],
+    }
+    chunks_seen: list[str] = []
+
+    async def fake_chat_json(system, user, *, max_tokens=0, **kwargs):
+        chunks_seen.append(user.removeprefix("Material:\n\n"))
+        return {"questions": [item]}
+
+    # Overlap off so the chunk total measures the truncated text alone.
+    monkeypatch.setattr(source_split, "EXTRACT_OVERLAP_CHARS", 0)
+    monkeypatch.setattr(materials, "chat_json", fake_chat_json)
+
+    with caplog.at_level(logging.WARNING, logger="app.content.ingestion"):
+        result = await materials.extract_questions(source)
+
+    assert "Source truncated to 40000 chars (dropped 5000 of 45000)" in caplog.text
+    assert sum(len(chunk) for chunk in chunks_seen) <= 40_000
+    assert result.source_chars == 40_000
+    assert len(result.questions) == 1
+
+
+async def test_one_failed_chunk_logs_the_failure_summary(monkeypatch, caplog):
+    source = f"{_alpha_page(1)}\n\n{_beta_page(2)}"
+
+    async def fake_chat_json(system, user, *, max_tokens=0, **kwargs):
+        if "beta" in user:
+            raise LLMError("chunk timed out")
+        return {"questions": [ALPHA_ITEM]}
+
+    monkeypatch.setattr(source_split, "EXTRACT_CHUNK_CHARS", 100)
+    monkeypatch.setattr(materials, "chat_json", fake_chat_json)
+
+    with caplog.at_level(logging.WARNING, logger="app.content.ingestion"):
+        result = await materials.extract_questions(source)
+
+    assert [question.question for question in result.questions] == ["What is alpha?"]
+    assert "Extraction completed with 1 failed chunk(s) out of 2" in caplog.text
 
 
 async def test_one_failed_chunk_does_not_drop_the_others(monkeypatch):
@@ -854,6 +956,60 @@ def _import_questions(client: TestClient, questions: list[dict]):
             "questions": questions,
         },
     )
+
+
+def _import_with_subject(client: TestClient, subject_id: str, questions: list[dict]):
+    return client.post(
+        "/api/materials/import",
+        headers=_login(client),
+        json={
+            "title": "Control notes",
+            "subject_id": subject_id,
+            "questions": questions,
+        },
+    )
+
+
+_ENGLISH_QUESTION = {
+    "question": "What is photosynthesis?",
+    "answer": ANSWER,
+    "key_points": ["green plants", "sunlight"],
+}
+_HINDI_QUESTION = {
+    "question": "भक्ति किसे कहते हैं?",
+    "answer": "भक्ति का अर्थ ईश्वर के प्रति प्रेम है।",
+    "key_points": ["ईश्वर के प्रति प्रेम"],
+}
+_MARATHI_QUESTION = {
+    "question": "भुलूला कशाची भीती वाटत होती?",
+    "answer": "भुलूला मोठ्या आवाजाची भीती वाटत होती।",
+    "key_points": ["मोठ्या आवाजाची भीती"],
+}
+
+
+@pytest.mark.parametrize(
+    "subject_id,question,expected_language,expect_warning",
+    [
+        ("sub-science-7", _ENGLISH_QUESTION, "en", False),
+        ("sub-hindi-7", _HINDI_QUESTION, "hi", False),
+        ("sub-marathi-7", _HINDI_QUESTION, "hi", True),
+        ("sub-hindi-7", _ENGLISH_QUESTION, "en", True),
+        ("sub-science-7", _MARATHI_QUESTION, "mr", False),
+    ],
+)
+def test_import_reports_detected_language_and_subject_mismatch(
+    client: TestClient, subject_id, question, expected_language, expect_warning
+):
+    response = _import_with_subject(client, subject_id, [question])
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["language"] == expected_language
+    assert bool(body["warning"]) is expect_warning
+    if expect_warning:
+        assert "subject is" in body["warning"]
+    with SessionLocal() as db:
+        assert db.get(Chapter, body["chapter_id"]).language == expected_language
 
 
 def test_import_without_key_points_is_rejected(client: TestClient):
