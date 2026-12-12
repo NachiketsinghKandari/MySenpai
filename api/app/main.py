@@ -18,6 +18,7 @@ from .routers import (
     materials,
     sessions,
     teacher,
+    teacher_edits,
     voice_readback,
 )
 from .api_schemas import VoiceConfig
@@ -141,6 +142,7 @@ app.include_router(auth.router)
 app.include_router(chapter_catalog.router)
 app.include_router(sessions.router)
 app.include_router(teacher.router)
+app.include_router(teacher_edits.router)
 app.include_router(classrooms.student_router)
 app.include_router(classrooms.teacher_router)
 app.include_router(materials.router)

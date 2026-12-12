@@ -419,6 +419,26 @@ class TeacherQuestionUpdate(BaseModel):
     comparison: ComparisonOut | None = None
 
 
+class EditByInstructionRequest(BaseModel):
+    instruction: str = Field(min_length=1, max_length=1000)
+
+
+class EditByInstructionProposalOut(BaseModel):
+    proposal: TeacherQuestionUpdate
+    override_required: bool
+    unsupported_sentences: list[str] = Field(default_factory=list)
+    base_fingerprint: str
+    would_clear_traps: bool
+
+
+class ApplyEditByInstructionRequest(BaseModel):
+    proposal: TeacherQuestionUpdate
+    instruction: str = Field(min_length=1, max_length=1000)
+    input_kind: Literal["text", "dictated"]
+    answer_override: bool = False
+    base_fingerprint: str = Field(min_length=64, max_length=64)
+
+
 class TeacherClassCard(BaseModel):
     id: str
     name: str

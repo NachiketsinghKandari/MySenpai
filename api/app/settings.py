@@ -237,6 +237,12 @@ class Settings(BaseSettings):
     # Per-language prompt fragments and subject overlays. Off restores today's
     # four prompt strings byte-for-byte. Env: LLM_PROMPT_FRAGMENTS_ENABLED.
     llm_prompt_fragments_enabled: bool = True
+    # Edit-by-instruction suggestions for teacher question corrections. Off
+    # returns 503 from the suggest endpoint only; applying a suggestion that
+    # was already made stays available. Env: EDIT_BY_INSTRUCTION_ENABLED and
+    # EDIT_BY_INSTRUCTION_TIMEOUT_S.
+    edit_by_instruction_enabled: bool = True
+    edit_by_instruction_timeout_s: float = 30.0
 
     # How long after Senpai stops speaking the mic is treated as echoing it.
     echo_guard_ms: int = 1500

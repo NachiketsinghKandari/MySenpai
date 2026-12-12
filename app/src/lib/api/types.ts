@@ -61,6 +61,21 @@ export interface ApiTeacherChapterQuestion {
   comparison: ApiComparison | null;
 }
 
+export interface ApiTeacherQuestionUpdate {
+  prompt: string;
+  answer: string;
+  key_points: string[];
+  comparison: ApiComparison | null;
+}
+
+export interface ApiEditProposal {
+  proposal: ApiTeacherQuestionUpdate;
+  override_required: boolean;
+  unsupported_sentences: string[];
+  base_fingerprint: string;
+  would_clear_traps: boolean;
+}
+
 export interface ApiTeacherChapterDetail {
   id: string;
   title: string;

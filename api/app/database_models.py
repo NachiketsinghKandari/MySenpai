@@ -153,6 +153,9 @@ class Question(Base):
     content_version: Mapped[int] = mapped_column(Integer, default=0)
 
     chapter: Mapped[Chapter] = relationship(back_populates="questions")
+    edits: Mapped[list[QuestionEdit]] = relationship(
+        back_populates="question", cascade="all, delete-orphan"
+    )
 
 
 class TTSAsset(Base):
@@ -350,3 +353,28 @@ class Observation(Base):
     label: Mapped[str] = mapped_column(String(180))
     note: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class QuestionEdit(Base):
+    """One applied edit-by-instruction on a question.
+
+    The audit row keeps the teacher's instruction, whether it was dictated,
+    and the full before/after content snapshots, so a suggestion that added
+    new wording (``override``) can be told apart from one the teacher only
+    claimed needed it (``override_claimed``).
+    """
+
+    __tablename__ = "question_edits"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("qed"))
+    question_id: Mapped[str] = mapped_column(ForeignKey("questions.id"), index=True)
+    teacher_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    instruction: Mapped[str] = mapped_column(Text)
+    input_kind: Mapped[str] = mapped_column(String(20))  # text | dictated
+    override: Mapped[bool] = mapped_column(Boolean, default=False)
+    override_claimed: Mapped[bool] = mapped_column(Boolean, default=False)
+    before: Mapped[dict] = mapped_column(JSON)
+    after: Mapped[dict] = mapped_column(JSON)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    question: Mapped[Question] = relationship(back_populates="edits")
