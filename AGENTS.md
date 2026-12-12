@@ -3,25 +3,27 @@
 ## Design authority
 
 Before any UI/UX change — a page, component, CSS rule, layout, type choice, icon, motion, empty
-state, or line of user-facing copy — load `.opencode/skills/interface-craft/SKILL.md`. It is the
-project's design contract.
+state, or line of user-facing copy — read **`docs/design/DECISIONS.md`**. It is the decision
+register: what is locked, what is superseded, what is open, and the pass/fail gates. It wins when
+another document disagrees.
 
-The direction is **Lamp & Leaf**: warm paper, deep ink, jade, gold, one vermilion stamp; a diya for
-the streak, a six-card recitation deck, and *The Daily Leaf* completion. There is no separate
-research brief; the reference is the prototype at `app/public/design/` (`design.css :root` holds the
-intended tokens), and `.opencode/skills/interface-craft/references/mysenpai.md` is the enforcement
-layer.
+Then load `.opencode/skills/interface-craft/SKILL.md` for craft principles and the audit method.
+The skill's **Lamp & Leaf** palette, diya, *Daily Leaf*, and Tara are superseded by the register;
+do not use them.
+
+The direction is **Marigold & Ink**: a child's notebook on a warm desk. Cream paper, near-black
+ink, one marigold action, jade for progress, brick for recording and error; a flame for the streak,
+a rounded-square mic, and a held completion card.
 
 Non-negotiables:
 
 - No emoji as icons or illustration. No `Sparkles`. No decorative blobs, doodles, gradients, or
-  colored glows outside the Lamp & Leaf paper/glow/flash exceptions.
+  coloured glows.
 - One primary action per view. Never link the same destination twice above the fold.
-- Use the Lamp & Leaf tokens, not raw hex, one-off radii, or new shadows in markup. The live set is
-  `--lamp-*` in `app/src/learn.css` (paper `#f3ebdc`, ink `#17251f`, jade `#1f5c4d`, gold `#e0a63c`,
-  stamp `#b64a35`); `app/public/design/design.css` is the prototype; `app/src/styles.css` still
-  carries the legacy palette (`--cream`, `--teal`, `--amber`, `--coral`) and is being migrated.
-  `references/mysenpai.md` documents the roles.
+- Use the Marigold & Ink tokens in `docs/design/DECISIONS.md` D3. The app's `--lamp-*` block in
+  `app/src/learn.css` still carries the old palette and type stack; it is a migration target, not a
+  source of new values. `app/src/styles.css` still carries the legacy `--cream`, `--teal`,
+  `--amber`, `--coral` palette and is also being migrated.
 - Gold is the action; jade is progress; vermilion is recording/error. No new hue.
 - Copy is plain, specific, and free of reassurance filler.
 - Design loading, empty, error, disabled, focus, 320px, reduced-motion, muted, and 200% text

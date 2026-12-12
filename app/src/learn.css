@@ -3,18 +3,18 @@
    changing every page at once. */
 
 :root {
-  --lamp-paper: #f3ebdc;
-  --lamp-paper-deep: #e9dfcc;
-  --lamp-paper-raised: #fbf6ea;
-  --lamp-ink: #17251f;
-  --lamp-ink-soft: #40544a;
-  --lamp-muted: #6e7c72;
-  --lamp-jade: #1f5c4d;
-  --lamp-gold: #e0a63c;
-  --lamp-gold-deep: #a86c12;
-  --lamp-stamp: #b64a35;
-  --lamp-line: rgba(23, 37, 31, 0.15);
-  --lamp-shadow-card: 0 2px 0 rgba(23, 37, 31, 0.08), 0 18px 38px -24px rgba(23, 37, 31, 0.45);
+  --lamp-paper: #f6efdf;
+  --lamp-paper-deep: #efe5d2;
+  --lamp-paper-raised: #fffdf7;
+  --lamp-ink: #1c1b18;
+  --lamp-ink-soft: #3e3a33;
+  --lamp-muted: #5e5a50;
+  --lamp-jade: #2f6b4f;
+  --lamp-gold: #f2b134;
+  --lamp-gold-deep: #7a4e00;
+  --lamp-stamp: #b3402e;
+  --lamp-line: rgba(28, 27, 24, 0.14);
+  --lamp-shadow-card: 0 2px 0 rgba(28, 27, 24, 0.08), 0 18px 38px -24px rgba(28, 27, 24, 0.45);
   --lamp-display: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
 }
 

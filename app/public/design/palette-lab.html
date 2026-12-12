@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Palette lab — MySenpai</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Nunito, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-synthesis: none;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #e9e5dc;
+      color: #1a1a1a;
+    }
+    .wrap {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 36px 20px 72px;
+    }
+    .intro { max-width: 760px; }
+    .intro h1 {
+      margin: 0 0 8px;
+      font-family: "Iowan Old Style", Palatino, Georgia, serif;
+      font-size: clamp(28px, 4vw, 44px);
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+    }
+    .intro p {
+      margin: 0 0 10px;
+      max-width: 64ch;
+      color: #4d4a43;
+      font-size: 15px;
+      line-height: 1.5;
+    }
+    .note {
+      display: inline-block;
+      margin-top: 4px;
+      padding: 6px 10px;
+      border: 1px solid #c9c2b4;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #4d4a43;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+      margin-top: 30px;
+    }
+    .direction {
+      background: var(--paper);
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 20px;
+    }
+    .direction header { margin-bottom: 14px; }
+    .direction h2 {
+      margin: 0 0 4px;
+      font-family: "Iowan Old Style", Palatino, Georgia, serif;
+      font-size: 24px;
+      line-height: 1.1;
+      letter-spacing: -0.01em;
+    }
+    .direction .feel {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .swatches {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin: 14px 0 18px;
+    }
+    .swatch {
+      min-height: 66px;
+      border-radius: 12px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .swatch span:last-child { font-weight: 600; letter-spacing: 0; text-transform: none; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .eyebrow {
+      margin: 0 0 8px;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .card h3 {
+      margin: 0 0 4px;
+      font-family: "Iowan Old Style", Palatino, Georgia, serif;
+      font-size: 22px;
+      line-height: 1.15;
+    }
+    .meta {
+      margin: 0 0 14px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .btn {
+      display: block;
+      width: 100%;
+      min-height: 46px;
+      border: 0;
+      border-radius: 13px;
+      background: var(--action);
+      color: var(--action-ink);
+      font: inherit;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 3px 0 color-mix(in srgb, var(--action) 55%, var(--ink));
+    }
+    .btn.secondary {
+      margin-top: 8px;
+      min-height: 40px;
+      background: transparent;
+      color: var(--ink);
+      border: 1px solid var(--line);
+      box-shadow: none;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+    .chip {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 5px 9px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .chip.landed { color: var(--progress); border-color: color-mix(in srgb, var(--progress) 40%, transparent); }
+    .chip.pending { color: var(--error); border-color: color-mix(in srgb, var(--error) 40%, transparent); }
+    .week {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      margin-top: 14px;
+    }
+    .day {
+      width: 30px;
+      height: 30px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 50%;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--muted);
+    }
+    .day.lit {
+      background: var(--action);
+      color: var(--action-ink);
+      border-color: transparent;
+    }
+    .week-label {
+      margin-left: 4px;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.3;
+    }
+    .teacher {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 14px;
+      margin-top: 14px;
+    }
+    .teacher .row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: baseline;
+      margin-bottom: 8px;
+    }
+    .teacher strong { font-size: 14px; }
+    .teacher .count { color: var(--muted); font-size: 12px; }
+    .teacher .next {
+      color: var(--progress);
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .teacher .link {
+      color: var(--action);
+      font-size: 12px;
+      font-weight: 800;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+    .foot {
+      margin-top: 30px;
+      color: #4d4a43;
+      font-size: 13px;
+      line-height: 1.5;
+      max-width: 80ch;
+    }
+    @media (max-width: 980px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 420px) {
+      .wrap { padding: 24px 14px 48px; }
+      .direction { padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <section class="intro">
+      <h1>Three directions, one decision.</h1>
+      <p>
+        The lesson loop is not the question. The question is what the product
+        feels like when a child opens it on a shared phone, and when a teacher
+        opens it on a laptop. Each direction uses one action colour, one
+        progress colour, and one error colour. No gradients, no glass, no
+        decorative illustration.
+      </p>
+      <span class="note">Design lab, not production. Raw values live here only.</span>
+    </section>
+
+    <section class="grid">
+      <article class="direction" style="
+        --paper: #F6EFDF;
+        --surface: #FFFDF7;
+        --ink: #1C1B18;
+        --muted: #5E5A50;
+        --action: #F2B134;
+        --action-ink: #1C1B18;
+        --progress: #2F6B4F;
+        --error: #B3402E;
+        --line: rgba(28, 27, 24, 0.14);
+      ">
+        <header>
+          <h2>A. Marigold &amp; Ink</h2>
+          <p class="feel">A child’s notebook on a warm desk. Familiar, Indian classroom, not a SaaS page.</p>
+        </header>
+        <div class="swatches">
+          <div class="swatch" style="background: var(--paper); color: var(--ink); border: 1px solid var(--line);"><span>Paper</span><span>#F6EFDF</span></div>
+          <div class="swatch" style="background: var(--surface); color: var(--ink); border: 1px solid var(--line);"><span>Surface</span><span>#FFFDF7</span></div>
+          <div class="swatch" style="background: var(--ink); color: #FFFDF7;"><span>Ink</span><span>#1C1B18</span></div>
+          <div class="swatch" style="background: var(--action); color: var(--action-ink);"><span>Action</span><span>#F2B134</span></div>
+          <div class="swatch" style="background: var(--progress); color: #FFFDF7;"><span>Progress</span><span>#2F6B4F</span></div>
+          <div class="swatch" style="background: var(--error); color: #FFFDF7;"><span>Error</span><span>#B3402E</span></div>
+        </div>
+        <div class="card">
+          <p class="eyebrow">Today’s recitation</p>
+          <h3>Nutrition in plants</h3>
+          <p class="meta">6 questions · Class 7 Science</p>
+          <button class="btn" type="button">Start: Question 1 of 6</button>
+          <button class="btn secondary" type="button">See the answers first</button>
+          <div class="chips">
+            <span class="chip landed">landed: chlorophyll</span>
+            <span class="chip pending">pending: stomata</span>
+          </div>
+          <div class="week" aria-label="This week">
+            <span class="day lit">M</span><span class="day">T</span><span class="day">W</span>
+            <span class="day">T</span><span class="day">F</span><span class="day">S</span><span class="day">S</span>
+            <span class="week-label">3 weeks<br>in a row</span>
+          </div>
+        </div>
+        <div class="teacher">
+          <div class="row"><strong>Class 7B</strong><span class="count">84 of 120 answered</span></div>
+          <div class="row"><span class="next">36 to go</span><span class="link">Review 4 pending</span></div>
+        </div>
+      </article>
+
+      <article class="direction" style="
+        --paper: #FFF8F0;
+        --surface: #FFFFFF;
+        --ink: #23202B;
+        --muted: #625D6B;
+        --action: #E85D04;
+        --action-ink: #23202B;
+        --progress: #0E7C66;
+        --error: #C62828;
+        --line: rgba(35, 32, 43, 0.14);
+      ">
+        <header>
+          <h2>B. Tangerine &amp; Teal</h2>
+          <p class="feel">A bright playground, not a cartoon. The most Duolingo-like energy without the green.</p>
+        </header>
+        <div class="swatches">
+          <div class="swatch" style="background: var(--paper); color: var(--ink); border: 1px solid var(--line);"><span>Paper</span><span>#FFF8F0</span></div>
+          <div class="swatch" style="background: var(--surface); color: var(--ink); border: 1px solid var(--line);"><span>Surface</span><span>#FFFFFF</span></div>
+          <div class="swatch" style="background: var(--ink); color: #FFF8F0;"><span>Ink</span><span>#23202B</span></div>
+          <div class="swatch" style="background: var(--action); color: var(--action-ink);"><span>Action</span><span>#E85D04</span></div>
+          <div class="swatch" style="background: var(--progress); color: #FFFFFF;"><span>Progress</span><span>#0E7C66</span></div>
+          <div class="swatch" style="background: var(--error); color: #FFFFFF;"><span>Error</span><span>#C62828</span></div>
+        </div>
+        <div class="card">
+          <p class="eyebrow">Today’s recitation</p>
+          <h3>Nutrition in plants</h3>
+          <p class="meta">6 questions · Class 7 Science</p>
+          <button class="btn" type="button">Start: Question 1 of 6</button>
+          <button class="btn secondary" type="button">See the answers first</button>
+          <div class="chips">
+            <span class="chip landed">landed: chlorophyll</span>
+            <span class="chip pending">pending: stomata</span>
+          </div>
+          <div class="week" aria-label="This week">
+            <span class="day lit">M</span><span class="day">T</span><span class="day">W</span>
+            <span class="day">T</span><span class="day">F</span><span class="day">S</span><span class="day">S</span>
+            <span class="week-label">3 weeks<br>in a row</span>
+          </div>
+        </div>
+        <div class="teacher">
+          <div class="row"><strong>Class 7B</strong><span class="count">84 of 120 answered</span></div>
+          <div class="row"><span class="next">36 to go</span><span class="link">Review 4 pending</span></div>
+        </div>
+      </article>
+
+      <article class="direction" style="
+        --paper: #F6F5F2;
+        --surface: #FFFFFF;
+        --ink: #1A1A1A;
+        --muted: #5C5C5C;
+        --action: #1F4FD8;
+        --action-ink: #FFFFFF;
+        --progress: #0F7B5A;
+        --error: #C0392B;
+        --line: rgba(26, 26, 26, 0.14);
+      ">
+        <header>
+          <h2>C. Cobalt &amp; Chalk</h2>
+          <p class="feel">A quiet studio. The most Attio-like: crisp, professional, calm.</p>
+        </header>
+        <div class="swatches">
+          <div class="swatch" style="background: var(--paper); color: var(--ink); border: 1px solid var(--line);"><span>Paper</span><span>#F6F5F2</span></div>
+          <div class="swatch" style="background: var(--surface); color: var(--ink); border: 1px solid var(--line);"><span>Surface</span><span>#FFFFFF</span></div>
+          <div class="swatch" style="background: var(--ink); color: #FFFFFF;"><span>Ink</span><span>#1A1A1A</span></div>
+          <div class="swatch" style="background: var(--action); color: var(--action-ink);"><span>Action</span><span>#1F4FD8</span></div>
+          <div class="swatch" style="background: var(--progress); color: #FFFFFF;"><span>Progress</span><span>#0F7B5A</span></div>
+          <div class="swatch" style="background: var(--error); color: #FFFFFF;"><span>Error</span><span>#C0392B</span></div>
+        </div>
+        <div class="card">
+          <p class="eyebrow">Today’s recitation</p>
+          <h3>Nutrition in plants</h3>
+          <p class="meta">6 questions · Class 7 Science</p>
+          <button class="btn" type="button">Start: Question 1 of 6</button>
+          <button class="btn secondary" type="button">See the answers first</button>
+          <div class="chips">
+            <span class="chip landed">landed: chlorophyll</span>
+            <span class="chip pending">pending: stomata</span>
+          </div>
+          <div class="week" aria-label="This week">
+            <span class="day lit">M</span><span class="day">T</span><span class="day">W</span>
+            <span class="day">T</span><span class="day">F</span><span class="day">S</span><span class="day">S</span>
+            <span class="week-label">3 weeks<br>in a row</span>
+          </div>
+        </div>
+        <div class="teacher">
+          <div class="row"><strong>Class 7B</strong><span class="count">84 of 120 answered</span></div>
+          <div class="row"><span class="next">36 to go</span><span class="link">Review 4 pending</span></div>
+        </div>
+      </article>
+    </section>
+
+    <p class="foot">
+      The sample is deliberately one card, one action, one week strip, and one
+      teacher row. If a direction cannot make those four things feel right, it
+      will not survive the real screens. The next step is to pick a direction,
+      then replace the tokens in <code>learn.css</code> and migrate the five
+      student surfaces.
+    </p>
+  </main>
+</body>
+</html>

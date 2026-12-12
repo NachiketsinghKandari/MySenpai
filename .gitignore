@@ -56,3 +56,6 @@ recordings/
 
 # Python build metadata
 *.egg-info/
+
+# Local reference captures (third-party assets, not for the public repo)
+docs/design/research/duolingo-reference/
