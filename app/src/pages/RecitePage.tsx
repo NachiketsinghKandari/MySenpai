@@ -26,6 +26,7 @@ import { TaraAvatar } from '../components/TaraAvatar';
 import { Link, navigate, useLocation } from '../lib/router';
 import { useAuth } from '../lib/auth';
 import { TUTOR_NAME } from '../lib/tutor';
+import { waitForPlayable } from '../lib/liveOpening';
 import {
   chapterRequest,
   createSessionRequest,
@@ -148,6 +149,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   const [voiceNotice, setVoiceNotice] = useState('');
   const [liveTranscript, setLiveTranscript] = useState('');
   const [conversation, setConversation] = useState<Array<{ role: 'assistant' | 'student'; text: string }>>([]);
+  const [tutorLine, setTutorLine] = useState('');
   const transcriptRef = useRef<HTMLDivElement | null>(null);
   const [typedOpen, setTypedOpen] = useState(false);
   const [draft, setDraft] = useState('');
@@ -458,9 +460,8 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       speakingRef.current = false;
       setIsSpeaking(false);
       setStatus('ready');
-      if (revealRef.current?.mode === 'say' && revealRef.current.phase === 'read') {
-        maybeBeginReadback();
-      }
+      if (revealRef.current?.mode === 'say' && revealRef.current.phase === 'read') maybeBeginReadback();
+      else if (stageRef.current === 'live' && !revealRef.current) void startListening();
     }, 5000);
   }
 
@@ -1381,6 +1382,11 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     }
   }
 
+  function resumeAfterGate() {
+    if (stageRef.current !== 'live' || speakingRef.current) return;
+    void startListening(true);
+  }
+
   function bargeIn() {
     if (revealRef.current?.mode === 'say') {
       // The answer is on screen. Tapping the mic during the model read skips
@@ -1530,7 +1536,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         if (event.progress) setProgress(event.progress);
         if (typeof event.index === 'number') setIndex(event.index);
         if (typeof event.total === 'number') setTotal(event.total);
-        setLiveTranscript('');
+        setLiveTranscript(''); setTutorLine('');
         // A question change must not throw away an answer being typed.
         if (!(typedOpenRef.current && document.activeElement?.id === 'recite-typed')) {
           typedOpenRef.current = false;
@@ -1540,6 +1546,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         return;
       case 'assistant': {
         const text = event.text ?? '';
+        setTutorLine(text);
         const isReveal = Boolean(
           event.reveal ||
             (revealRef.current && text.trim() === revealRef.current.answer),
@@ -1730,23 +1737,13 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   }
 
   async function sendReadyWhenPlayable() {
-    // The server holds the first question until this frame. Wait for the
-    // playback context to actually run (a suspended context swallows the
-    // opening words), and give the mic prompt a short window to resolve. The
-    // ten-second cap keeps a dismissed prompt from leaving the lesson silent.
+    // The server holds the first question until this frame. Wait for playback
+    // to run (a suspended context swallows the opening words), never for the
+    // mic: the first tutor turn opens it when its clip ends.
     if (readySentRef.current) return;
     const context = playbackContextRef.current ?? openPlaybackContext();
     playbackContextRef.current = context;
-    try {
-      await context.resume();
-    } catch {
-      // The watchdog reports a blocked context; send ready anyway so the
-      // server is not left waiting for a prompt nobody can answer.
-    }
-    await Promise.race([
-      micPromiseRef.current ?? Promise.resolve(null),
-      new Promise((resolve) => window.setTimeout(resolve, 10000)),
-    ]);
+    await waitForPlayable(context);
     if (readySentRef.current) return;
     readySentRef.current = true;
     send({ type: 'ready' });
@@ -1776,12 +1773,8 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     socket.onopen = () => {
       setStatus('ready');
       setNotice('');
-      // Duplex from the first frame: the child can interrupt the greeting or
-      // the question, and every second of mic audio is recorded.
-      void startListening(true);
-      // Tell the server the browser can actually play audio and has had a
-      // chance to resolve the mic prompt. Without this, the first question
-      // starts into a suspended context and its opening words are lost.
+      // The first turn owns the mic: the server speaks the question and the
+      // audio-ended paths (or the voice watchdog) open it when that clip ends.
       void sendReadyWhenPlayable();
     };
     socket.onmessage = (message) => {
@@ -1826,6 +1819,8 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     primePlayback();
     primeCaptureGraph();
     void ensureMicrophone();
+    // Keep the ref in step: socket.onopen runs before the passive stage effect.
+    stageRef.current = 'live';
     setStage('live');
     setStatus('connecting');
     setNotice('');
@@ -1866,6 +1861,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     stopRecognition();
     stopCapture();
     setEndOpen(false);
+    stageRef.current = 'ended';
     setStage('ended');
     send({ type: 'end' });
     if (socketRef.current?.readyState !== WebSocket.OPEN && session) {
@@ -2131,6 +2127,9 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
             ) : (
               <div className="question-copy">
                 <h1 className="exam-question-text">{prompt}</h1>
+                {tutorLine && tutorLine.trim() !== prompt.trim() && (
+                  <p className="recite-tutor-line" aria-live="polite">{tutorLine}</p>
+                )}
                 {showPointsSaid && (
                   <div className="recite-points-said">
                     <p className="recite-points-count">
@@ -2254,9 +2253,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
                       <Mic size={17} /> {copy.typeInstead}
                     </button>
                   ) : (
-                    <button type="button" className="button button-ghost" onClick={() => setTypedOpen(false)}>
-                      {copy.hideTyping}
-                    </button>
+                    <button type="button" className="button button-ghost" onClick={() => { typedOpenRef.current = false; setTypedOpen(false); resumeAfterGate(); }}>{copy.hideTyping}</button>
                   )}
                 </div>
                 <p className="auto-listen-note">
@@ -2286,14 +2283,12 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
             >
               {conversation.length === 0 ? (
                 <p className="muted">{copy.conversationEmpty(TUTOR_NAME)}</p>
-              ) : (
-                conversation.map((turn, turnIndex) => (
-                  <div key={`${turn.role}-${turnIndex}`} className={`recite-turn ${turn.role === 'student' ? 'is-student' : 'is-tutor'}`}>
-                    <span>{turn.role === 'student' ? user?.name ?? 'You' : TUTOR_NAME}</span>
-                    <p>{turn.text}</p>
-                  </div>
-                ))
-              )}
+              ) : conversation.map((turn, turnIndex) => (
+                <div key={`${turn.role}-${turnIndex}`} className={`recite-turn ${turn.role === 'student' ? 'is-student' : 'is-tutor'}`}>
+                  <span>{turn.role === 'student' ? user?.name ?? 'You' : TUTOR_NAME}</span>
+                  <p>{turn.text}</p>
+                </div>
+              ))}
             </div>
           </section>
         </main>
@@ -2333,12 +2328,12 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
 
       <Modal
         open={endOpen}
-        onClose={() => setEndOpen(false)}
+        onClose={() => { endOpenRef.current = false; setEndOpen(false); resumeAfterGate(); }}
         title={copy.notices.endPracticeTitle}
       >
         <p className="muted">{copy.notices.endPracticeBody}</p>
         <div className="modal-actions">
-          <button type="button" className="button button-secondary" onClick={() => setEndOpen(false)}>
+          <button type="button" className="button button-secondary" onClick={() => { endOpenRef.current = false; setEndOpen(false); resumeAfterGate(); }}>
             {copy.notices.keepGoing}
           </button>
           <button type="button" className="button button-primary" onClick={requestEnd}>

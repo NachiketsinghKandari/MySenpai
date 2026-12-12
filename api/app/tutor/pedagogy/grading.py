@@ -20,10 +20,9 @@ from .lesson_policy import CompletionPlan, plan_completion
 from .question_content import (
     chunk_labels,
     hint_text,
-)
-from .question_content import (
     prompt_text as question_text,
 )
+from .terminal import decide_with_terminal
 from app.tutor.text_utils import STOPWORDS, content_words, natural_list, normalize, same_word
 
 # Words that turn a trap phrase into its opposite. Kept explicit even though a
@@ -1143,7 +1142,7 @@ def evaluate_answer(
     repeated = None if newly else find_repetition(text, previous_text)
     # A new point resets the ladder: the child is making progress, not stuck.
     effective_step = 0 if newly else coach_step
-    decision = decide(
+    decision = decide_with_terminal(
         question,
         landed=correct,
         missing=unseen,
@@ -1151,9 +1150,9 @@ def evaluate_answer(
         step=effective_step,
         repeated=repeated,
         language=language,
-        reason="stalled",
         attempts=attempts,
         heard=text,
+        states=states,
     )
     completion = (
         plan_completion(
