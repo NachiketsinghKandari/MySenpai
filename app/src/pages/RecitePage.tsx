@@ -92,7 +92,7 @@ type ReciteStage = 'setup' | 'live' | 'ended';
 type VoiceStatus = 'connecting' | 'ready' | 'speaking' | 'listening' | 'thinking' | 'error';
 
 export function RecitePage({ chapterId }: { chapterId: string }) {
-  const { user } = useAuth();
+  const { user, refresh } = useAuth();
   const { query } = useLocation();
   const [detail, setDetail] = useState<ApiChapterDetail | null>(null);
   const [loadError, setLoadError] = useState('');
@@ -1730,6 +1730,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         // Normal completion never hits the HTTP end-session call; drop the
         // cached Home so it cannot offer Continue for this finished session.
         dropCached(HOME_CACHE_KEY);
+        void refresh();
         if (event.summary) setSummary(event.summary);
         // End the live loop immediately so a queued restart cannot reopen the
         // mic after the session has finished.
@@ -1899,7 +1900,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     send({ type: 'end' });
     if (socketRef.current?.readyState !== WebSocket.OPEN && session) {
       void endSessionRequest(session.session_id)
-        .catch(() => undefined)
+        .then(() => { dropCached(HOME_CACHE_KEY); void refresh(); }).catch(() => undefined)
         .finally(() => navigate(`/report/session/${session.session_id}`, { replace: true }));
     }
   }

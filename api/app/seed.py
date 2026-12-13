@@ -735,7 +735,6 @@ def seed_demo_data() -> None:
                 role="student",
                 avatar_tone="teal",
                 class_level="Class 7",
-                streak=3,
                 xp=240,
             )
             db.add(student)

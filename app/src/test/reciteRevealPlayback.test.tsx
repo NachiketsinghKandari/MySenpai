@@ -158,7 +158,8 @@ const h = vi.hoisted(() => {
       avatar_tone: '',
       class_level: 'Class 7',
       primary_language: 'en' as const,
-      streak: 0,
+      streak_weeks: 0,
+      this_week_days: 0,
       xp: 0,
     },
     detail: {
@@ -189,7 +190,7 @@ vi.mock('../lib/api', () => ({
 }));
 
 vi.mock('../lib/auth', () => ({
-  useAuth: () => ({ user: h.user }),
+  useAuth: () => ({ user: h.user, refresh: vi.fn(async () => undefined) }),
 }));
 
 vi.mock('../lib/router', async () => {
