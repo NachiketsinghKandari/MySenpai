@@ -27,6 +27,7 @@ import {
 } from '../lib/api';
 import { Link } from '../lib/router';
 import { StudioError, StudioLoading, SessionList } from '../components/StudioBits';
+import { TeacherLeaderboard } from '../components/TeacherLeaderboard';
 import { FormError } from '../components/FormError';
 import { Modal } from '../components/Modal';
 import { AssignmentEditModal } from '../components/AssignmentEditModal';
@@ -41,8 +42,7 @@ export function TeacherClassPage({ classId }: { classId: string }) {
   const [detail, setDetail] = useState<TeacherClassDetail | null>(null);
   const [error, setError] = useState('');
 
-  const [inviting, setInviting] = useState(false);
-  const [inviteBusy, setInviteBusy] = useState(false);
+  const [inviting, setInviting] = useState(false); const [inviteBusy, setInviteBusy] = useState(false);
   const [inviteError, setInviteError] = useState('');
   const [confirmInvite, setConfirmInvite] = useState<'link' | 'code' | 'revoke' | null>(null);
   const [studentEmail, setStudentEmail] = useState('');
@@ -55,8 +55,7 @@ export function TeacherClassPage({ classId }: { classId: string }) {
   const [assignTitle, setAssignTitle] = useState('');
   const [dueDate, setDueDate] = useState('');
 
-  const [editingAssignment, setEditingAssignment] = useState<TeacherAssignmentSummary | null>(null);
-  const [editTitle, setEditTitle] = useState('');
+  const [editingAssignment, setEditingAssignment] = useState<TeacherAssignmentSummary | null>(null); const [editTitle, setEditTitle] = useState('');
   const [editDueDate, setEditDueDate] = useState('');
   const [editActive, setEditActive] = useState(true);
   const [editBusy, setEditBusy] = useState(false);
@@ -355,6 +354,8 @@ export function TeacherClassPage({ classId }: { classId: string }) {
           </Link>
         )}
       </header>
+
+      {students.length > 0 && <TeacherLeaderboard students={students} />}
 
       <section className="studio-section" aria-labelledby="roster-heading">
         <div className="studio-section-head">

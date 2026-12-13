@@ -800,3 +800,69 @@
 .studio-review-head .studio-review-tag {
   margin-top: 8px;
 }
+
+/* Class leaderboard (teacher-only, owner 13 Dec 2026): XP order over the
+   roster data the class payload already carries. No child-facing rank. */
+.studio-leaderboard {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--mg-line);
+  border-radius: 18px;
+  background: var(--mg-surface);
+  overflow: hidden;
+}
+
+.studio-leaderboard-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  min-height: 52px;
+}
+
+.studio-leaderboard-row + .studio-leaderboard-row {
+  border-top: 1px solid var(--mg-line);
+}
+
+.studio-leaderboard-place {
+  min-width: 22px;
+  font-family: var(--mg-display);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--mg-ink);
+  text-align: right;
+}
+
+.studio-leaderboard-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.studio-leaderboard-stat {
+  flex: 0 0 auto;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--mg-action-text);
+}
+
+.studio-leaderboard-stat.muted {
+  color: var(--mg-muted);
+  font-weight: 600;
+}
+
+@media (max-width: 560px) {
+  .studio-leaderboard-row {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+  }
+
+  .studio-leaderboard-name {
+    flex-basis: calc(100% - 110px);
+  }
+}
