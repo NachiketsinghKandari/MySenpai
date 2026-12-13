@@ -132,6 +132,11 @@ select.ink-select:disabled {
   cursor: not-allowed;
 }
 
+select.ink-select option {
+  background-color: var(--mg-surface);
+  color: var(--mg-ink);
+}
+
 .ink-select-chevron {
   position: absolute;
   top: 50%;
