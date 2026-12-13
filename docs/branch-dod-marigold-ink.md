@@ -136,6 +136,11 @@ aliases), sprout brand mark, legacy display/radius/focus remap.
 - Mic tap while Listening = stop & check (browser `recognition.stop()` flush; pipecat 8×100ms silence burst → VAD stop → pending flush; nothing-heard tap aborts to idle). Browser path harness-tested (stopCalls/transcript frame/checking state); pipecat burst has no automated proof — live voice smoke owed.
 - Upload U1 desktop enforced: 720px column, drop zone `width:100%` (240px centred ≥1024px), disabled primary quiet + reason line. Spec already matched; code-only fix, no canvas change owed (U1 frames already show this measure).
 
+13 Dec 2026 post-session rulings (DECISIONS D26) — app code landed by integrator:
+
+- Dock pill: listening/speaking now a compact bars+label pill (~172×56); idle square mic 72px. Stop-&-check / interrupt tap semantics unchanged; pipecat burst still live-unproven (owner session: red square read as doing nothing).
+- Red Pause/Play: 44px brick button on the focus bar toggles a client-side pause (audio stopped/dropped, capture stopped ungraded, auto-listen gated, typed controls hidden, paused panel with gold Resume + quiet End replaces the dock). End session keeps the leave-sheet confirm; stop-square glyph retired for a Power icon. Canvas recite frames owed the same topbar/dock update.
+
 ## 3. Owner rulings blocking build (PRD 003 §9)
 
 - [ ] D22 zero-tap auto-advance vs gold `Next question` on L4 frames (G8)

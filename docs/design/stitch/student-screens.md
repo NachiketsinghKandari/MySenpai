@@ -770,7 +770,7 @@ Top bar: 44px close, centre "3 of 6" at 13px, 44px sound toggle.
 A numbered six-node rail: 24px circles with numbers inside; 1 and 2 jade complete with paper numbers; 3 paper with a 2px jade ring and ink number; 4-6 paper with a hairline. Under the rail "Question 3 of 6" in 12px muted.
 A large surface card, 22px radius, 24px padding: small muted label "Question 3", serif prompt at 28px "What is chlorophyll?", muted line "Answer in one or two sentences.", a 16px ink-soft live transcript "It is the green colour in the leaf…", and a 13px status "Listening".
 Under the prompt, three 44px text buttons: "Hear it again", "Ask what this means", "Type instead".
-Bottom dock on paper: an 88px square mic filled brick #B3402E with a 20px paper stop square, one label "Listening" beneath it; the waveform is in the status line. No second stop control, no "Tap to stop" text.
+Bottom dock on paper (amended 13 Dec 2026, D26): a 72px rounded-square mic at rest; while listening or while Senpai speaks it becomes one compact pill (~172×56) with animated equaliser bars and its label ("Listening" / "Speaking") — brick when listening, surface with ink bars when speaking. The pill stays the tap target (stop & check / interrupt). The focus bar carries the session's one red control: a 44px brick Pause/Play button; pausing shows a paused panel (gold Resume, quiet End) in place of the dock. End session is a quiet Power-icon button opening the leave sheet.
 No gold button on this screen.
 ```
 
@@ -800,8 +800,10 @@ No gold button on this screen.
    tutor lines and the child's prior attempts, newest at the bottom, auto-scrolling. This is the one
    history surface (D22) — no transcript sheet, no side history.
 5. Dock: the mic mic, idle, labelled `Answer again`; gold `Show the words`; text buttons
-   `Ask what this means` and `Type instead` on one wrap-safe row. Tapping the mic while it is
-   listening stops the attempt and checks what was heard (D25 stop-&-check).
+   `Ask what this means` and `Type instead` on one wrap-safe row. While listening or while
+   Senpai speaks the dock becomes a compact pill with equaliser bars and its label (D26);
+   tapping it while listening still stops the attempt and checks what was heard
+   (D25 stop-&-check). The focus bar's red button pauses/resumes the session (D26).
 6. No red. No cross. No score. No `Two of three ideas`. No key-point chips on the child screen.
 
 **Poem variant.** Unchanged for the L4 reveal/read-back. L3 prints no strip on any variant (D25).

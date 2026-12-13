@@ -22,6 +22,7 @@ import { ReciteSideCards } from '../components/ReciteSideCards';
 import { ReviewDueLine, ReviewEyebrow } from '../components/ReviewLiveMeta';
 import { ConversationTurns, type ConversationTurn } from '../components/ConversationTurns';
 import { MicDock } from '../components/MicDock';
+import { RecitePausedPanel } from '../components/RecitePausedPanel';
 import { Modal } from '../components/Modal';
 import { Link, navigate } from '../lib/router';
 import { isNothingDueError, reviewHeaderLabel, type ReviewRouteParams } from '../lib/reviewSession';
@@ -112,6 +113,8 @@ export function RecitePage(props: RecitePageProps) {
   const [index, setIndex] = useState(0);
   const [total, setTotal] = useState(0);
   const [status, setStatus] = useState<VoiceStatus>('ready');
+  const [paused, setPaused] = useState(false);
+  const pausedRef = useRef(false);
   const [notice, setNotice] = useState('');
   const [voiceNotice, setVoiceNotice] = useState('');
   const [liveTranscript, setLiveTranscript] = useState('');
@@ -672,6 +675,7 @@ export function RecitePage(props: RecitePageProps) {
   }
 
   function queueAssistantAudio(encoded: string, sampleRate = PLAYBACK_SAMPLE_RATE) {
+    if (pausedRef.current) return;
     if (!encoded) return;
     try {
       const samples = base64ToPcm16(encoded);
@@ -961,6 +965,7 @@ export function RecitePage(props: RecitePageProps) {
   }
 
   function submitTyped() {
+    if (pausedRef.current) return;
     // Typed input is not accepted while the model answer is still playing.
     if (revealRef.current?.phase === 'read') return;
     const text = draft.trim();
@@ -1339,6 +1344,7 @@ export function RecitePage(props: RecitePageProps) {
   }
 
   async function startListening(force = false) {
+    if (pausedRef.current) return;
     if (stageRef.current !== 'live' || summary) return;
     if (revealRef.current && revealRef.current.phase !== 'say') return;
     if (force) {
@@ -1443,7 +1449,39 @@ export function RecitePage(props: RecitePageProps) {
     }
   }
 
+  // Pause/play for the whole session (D26): pausing stops tutor audio and
+  // capture without grading or ending anything; the socket and question
+  // stay put. Audio arriving while paused is dropped at the playback
+  // guards, and auto-listen is gated on pausedRef. Resuming reopens the
+  // mic for the current question (or the read-back, when one is mounted).
+  function togglePause() {
+    if (pausedRef.current) {
+      pausedRef.current = false;
+      setPaused(false);
+      if (!revealRef.current && stageRef.current === 'live') void startListening(true);
+      else if (revealRef.current?.phase === 'say') void startListening(true);
+      return;
+    }
+    pausedRef.current = true;
+    setPaused(true);
+    stopAllAudio();
+    heardThisAttemptRef.current = false;
+    setLiveTranscript('');
+    if (recognitionRef.current) {
+      browserMicWantedRef.current = false;
+      stopRecognition();
+    } else if (captureActiveRef.current) {
+      stopCapture();
+    }
+    setMicStatus('idle');
+    setStatus('ready');
+  }
+
   function bargeIn() {
+    if (pausedRef.current) {
+      togglePause();
+      return;
+    }
     const currentReveal = revealRef.current;
     if (currentReveal && currentReveal.phase === 'read') {
       // Explicit skip: the answer is on screen and the child taps the mic
@@ -1474,6 +1512,7 @@ export function RecitePage(props: RecitePageProps) {
     isReveal = false,
     revealId?: string,
   ) {
+    if (pausedRef.current) return;
     // The mic stays open: barge-in is handled by stopping playback, not by
     // closing the capture stream.
     if (!base64) {
@@ -1545,6 +1584,7 @@ export function RecitePage(props: RecitePageProps) {
   }
 
   function speakFallback(text: string, isReveal = false, revealId?: string) {
+    if (pausedRef.current) return;
     if (!isTtsSupported()) {
       reportVoiceIssue(
         copy.notices.browserCannotPlay,
@@ -2087,8 +2127,10 @@ export function RecitePage(props: RecitePageProps) {
         chapterMeta={isReview ? 'Spaced review' : `${detail?.chapter.class_level ?? ''} · ${detail?.subject.name ?? ''}`}
         language={languageLabel(language)}
         muted={muted}
+        paused={paused}
         copy={copy}
         onToggleSound={toggleMuted}
+        onTogglePause={togglePause}
         onEnd={() => setEndOpen(true)}
       />
 
@@ -2190,18 +2232,22 @@ export function RecitePage(props: RecitePageProps) {
               </div>
             )}
 
-            <MicDock
-              copy={copy}
-              micStatus={micStatus}
-              voiceStatus={status}
-              isSpeaking={isSpeaking}
-              liveTranscript={liveTranscript}
-              revealActive={Boolean(reveal)}
-              buttonRef={micRef}
-              onPress={bargeIn}
-            />
+            {paused ? (
+              <RecitePausedPanel copy={copy} onResume={togglePause} onEnd={() => setEndOpen(true)} />
+            ) : (
+              <MicDock
+                copy={copy}
+                micStatus={micStatus}
+                voiceStatus={status}
+                isSpeaking={isSpeaking}
+                liveTranscript={liveTranscript}
+                revealActive={Boolean(reveal)}
+                buttonRef={micRef}
+                onPress={bargeIn}
+              />
+            )}
 
-            {!reveal && (
+            {!reveal && !paused && (
               <>
                 {notice && (
                   <div className="inline-notice" role="status">

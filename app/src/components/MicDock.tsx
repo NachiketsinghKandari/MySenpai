@@ -3,10 +3,13 @@ import type { RefObject } from 'react';
 import type { RecitationCopy } from '../lib/recitationCopy';
 
 /**
- * The square mic dock (D6): one 88px rounded-square control with six states.
- * Playfulness comes from motion, never hue: a 2px press, three checking dots.
- * Off and error stay tappable so the mic is always its own retry path (D22);
- * checking and disabled are inert while the typed answer stays below.
+ * The mic dock (D6, amended D26): a rounded-square control at rest, and a
+ * compact status pill while listening or while Senpai speaks — animated
+ * bars plus a label, so the state reads at a glance instead of one large
+ * square. Playfulness comes from motion, never hue: a 2px press, three
+ * checking dots, equaliser bars. Off and error stay tappable so the mic is
+ * always its own retry path (D22); checking and disabled are inert while
+ * the typed answer stays below.
  */
 export type MicDockState = 'idle' | 'listening' | 'checking' | 'off' | 'error' | 'disabled';
 
@@ -69,8 +72,19 @@ function statusTitle(
   return copy.tapToAnswer;
 }
 
-function MicGlyph({ state }: { state: MicDockState }) {
-  if (state === 'listening') return <span className="mic-stop" aria-hidden="true" />;
+function MicEq() {
+  return (
+    <span className="mic-eq" aria-hidden="true">
+      <i />
+      <i />
+      <i />
+    </span>
+  );
+}
+
+function MicGlyph({ state, isSpeaking }: { state: MicDockState; isSpeaking: boolean }) {
+  if (state === 'listening') return <MicEq />;
+  if (isSpeaking && state === 'idle') return <MicEq />;
   if (state === 'checking') {
     return (
       <span className="mic-dots" aria-hidden="true">
@@ -103,12 +117,13 @@ export function MicDock({
   onPress,
 }: MicDockProps) {
   const state = deriveMicState(micStatus, voiceStatus);
+  const speaking = isSpeaking && state === 'idle';
   return (
     <div className="recite-voice-zone">
       <button
         ref={buttonRef}
         type="button"
-        className={`mic-orb is-${state}`}
+        className={`mic-orb is-${state}${speaking ? ' is-speaking' : ''}`}
         data-state={state}
         onClick={onPress}
         tabIndex={revealActive ? -1 : 0}
@@ -116,7 +131,9 @@ export function MicDock({
         aria-pressed={state === 'listening' ? true : undefined}
         aria-label={micAriaLabel(copy, state, isSpeaking)}
       >
-        <MicGlyph state={state} />
+        <MicGlyph state={state} isSpeaking={isSpeaking} />
+        {state === 'listening' && <span className="mic-state-label">{copy.statusListening}</span>}
+        {speaking && <span className="mic-state-label">{copy.statusSpeaking}</span>}
       </button>
       {!revealActive && (
         <div className="voice-copy">

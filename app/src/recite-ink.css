@@ -350,8 +350,8 @@
 .recite-live-page .mic-orb {
   position: relative;
   display: inline-flex;
-  width: 88px;
-  height: 88px;
+  width: 72px;
+  height: 72px;
   align-items: center;
   justify-content: center;
   border: 1px solid var(--mg-line);
@@ -372,18 +372,6 @@
   box-shadow: 0 3px 0 var(--mg-error-deep);
 }
 
-.recite-live-page .mic-orb.is-listening svg {
-  display: none;
-}
-
-.recite-live-page .mic-orb.is-listening::after {
-  width: 20px;
-  height: 20px;
-  border-radius: 2px;
-  background: var(--mg-surface);
-  content: '';
-}
-
 .recite-live-page .mic-orb.is-checking,
 .recite-live-page .mic-orb.is-off {
   background: var(--mg-paper-deep);
@@ -392,8 +380,8 @@
 }
 
 .recite-live-page .recite-question-card.is-revealing .mic-orb {
-  width: 88px;
-  height: 88px;
+  width: 72px;
+  height: 72px;
   margin-left: 0;
   border-radius: 20px;
 }
@@ -675,8 +663,8 @@
   }
 }
 
-/* D6: the square mic's six states (MicDock). Brick is recording and error
-   only; the stop square, checking dots, and slash carry the glyphs. */
+/* D6/D26: the mic dock's states (MicDock). Brick is recording and error
+   only; equaliser bars, checking dots, and the slash carry the glyphs. */
 .recite-live-page .mic-orb {
   transition: transform 120ms ease, box-shadow 120ms ease,
     background 160ms ease, border-color 160ms ease;
@@ -695,16 +683,72 @@
   box-shadow: 0 1px 0 var(--mg-error-deep);
 }
 
-/* The stop square is .mic-stop now; the legacy ::after square is retired. */
+/* D26 retired the stop-square glyph; listening is the equaliser pill. */
 .recite-live-page .mic-orb.is-listening::after {
   content: none;
 }
 
-.recite-live-page .mic-stop {
-  width: 20px;
-  height: 20px;
-  border-radius: 2px;
+/* D26: listening and speaking read as one compact status pill — animated
+   equaliser bars plus a label — instead of the full-size square. The pill
+   stays the tap target (stop & check / interrupt), just legible. */
+.recite-live-page .mic-orb.is-listening,
+.recite-live-page .mic-orb.is-speaking {
+  width: auto;
+  min-width: 172px;
+  height: 56px;
+  padding: 0 20px;
+  gap: 10px;
+  border-radius: 16px;
+}
+
+.recite-live-page .mic-orb.is-speaking {
+  border-color: var(--mg-line);
   background: var(--mg-surface);
+  color: var(--mg-ink);
+  box-shadow: 0 3px 0 rgba(28, 27, 24, 0.1);
+}
+
+.recite-live-page .mic-state-label {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.recite-live-page .mic-eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 18px;
+}
+
+.recite-live-page .mic-eq i {
+  width: 3px;
+  border-radius: 2px;
+  background: currentColor;
+  transform-origin: bottom;
+  animation: mic-eq 0.9s ease-in-out infinite alternate;
+}
+
+.recite-live-page .mic-eq i:nth-child(1) {
+  height: 8px;
+}
+
+.recite-live-page .mic-eq i:nth-child(2) {
+  height: 16px;
+  animation-delay: 0.15s;
+}
+
+.recite-live-page .mic-eq i:nth-child(3) {
+  height: 11px;
+  animation-delay: 0.3s;
+}
+
+@keyframes mic-eq {
+  from {
+    transform: scaleY(0.45);
+  }
+  to {
+    transform: scaleY(1);
+  }
 }
 
 .recite-live-page .mic-orb.is-checking,
@@ -792,6 +836,73 @@
     animation: none;
     opacity: 0.6;
   }
+
+  .recite-live-page .mic-eq i {
+    animation: none;
+  }
+}
+
+/* D26: the brick pause/play on the focus bar is the one red control in the
+   topbar; ending stays quiet beside it. */
+.recite-live-page .recite-pause-toggle {
+  display: inline-flex;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--mg-error-deep);
+  border-radius: 13px;
+  background: var(--mg-error);
+  color: var(--mg-surface);
+  box-shadow: 0 3px 0 var(--mg-error-deep);
+}
+
+.recite-live-page .recite-pause-toggle:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--mg-error-deep);
+}
+
+.recite-live-page .recite-pause-toggle:focus-visible {
+  outline: 2px solid var(--mg-ink);
+  outline-offset: 3px;
+}
+
+.recite-live-page .recite-paused-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 0 6px;
+  text-align: center;
+}
+
+.recite-live-page .recite-paused-icon {
+  display: inline-flex;
+  width: 52px;
+  height: 52px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--mg-line);
+  border-radius: 16px;
+  background: var(--mg-paper-deep);
+  color: var(--mg-ink-soft);
+}
+
+.recite-live-page .recite-paused-panel h2 {
+  margin: 2px 0 0;
+  font-size: 20px;
+}
+
+.recite-live-page .recite-paused-panel p {
+  margin: 0;
+  max-width: 340px;
+  color: var(--mg-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.recite-live-page .recite-paused-panel .button-primary {
+  margin-top: 6px;
 }
 
 /* SR2/SR3 spaced review (D23): source eyebrow and due line in the live

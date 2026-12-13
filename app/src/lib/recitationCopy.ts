@@ -41,6 +41,10 @@ export interface RecitationCopy {
   speakingTalkOver: string;
   tapToAnswer: string;
   pauseWhenDone: string;
+  pauseSession: string;
+  resumeSession: string;
+  sessionPausedTitle: string;
+  sessionPausedBody: string;
   typeBelowHint: string;
   thinkingWithYou: string;
   typeInsteadLabel: string;
@@ -206,6 +210,10 @@ const en: RecitationCopy = {
   speakingTalkOver: 'Speaking — talk over me any time',
   tapToAnswer: 'Tap to answer',
   pauseWhenDone: 'Pause when you finish. The question stays open until you do.',
+  pauseSession: 'Pause session',
+  resumeSession: 'Resume session',
+  sessionPausedTitle: 'Paused',
+  sessionPausedBody: 'The session is held. Nothing is graded while you are away.',
   typeBelowHint: 'You can also type below if the mic is not available.',
   thinkingWithYou: 'Let me think with you…',
   typeInsteadLabel: 'Type your answer instead',
@@ -388,6 +396,10 @@ const hi: RecitationCopy = {
   speakingTalkOver: 'बोल रही हूँ — बीच में बोल सकते हो',
   tapToAnswer: 'जवाब देने के लिए दबाओ',
   pauseWhenDone: 'पूरा होने पर रुक जाओ। जब तक तुम नहीं रुकते, सवाल खुला रहता है।',
+  pauseSession: 'सत्र रोकें',
+  resumeSession: 'सत्र फिर शुरू करें',
+  sessionPausedTitle: 'रुका हुआ',
+  sessionPausedBody: 'सत्र रुका है। आपके दूर रहने पर कुछ भी जाँचा नहीं जाएगा।',
   typeBelowHint: 'अगर माइक नहीं चल रहा, तो नीचे टाइप भी कर सकते हो।',
   thinkingWithYou: 'ज़रा साथ में सोचूँ…',
   typeInsteadLabel: 'अपना जवाब टाइप करो',
@@ -569,6 +581,10 @@ const mr: RecitationCopy = {
   speakingTalkOver: 'बोलते आहे — मधे बोलू शकता',
   tapToAnswer: 'उत्तर द्यायला टॅप करा',
   pauseWhenDone: 'झाले की थांबा. तुम्ही थांबेपर्यंत प्रश्न खुला राहतो.',
+  pauseSession: 'सत्र थांबवा',
+  resumeSession: 'सत्र पुन्हा सुरू करा',
+  sessionPausedTitle: 'थांबवले',
+  sessionPausedBody: 'सत्र थांबवले आहे. तुम्ही दूर असताना काहीही तपासले जाणार नाही.',
   typeBelowHint: 'माइक नसेल तर खाली टाइपही करू शकता.',
   thinkingWithYou: 'थोडं सोबत विचार करते…',
   typeInsteadLabel: 'तुमचं उत्तर टाइप करा',
