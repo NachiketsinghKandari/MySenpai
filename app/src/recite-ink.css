@@ -127,18 +127,13 @@
     font-size: 36px;
   }
 
-  /* Owner correction (13 Dec 2026, amends D24 R5 placement): the card stacks
-     centred on desktop — primer text centred above, the one gold button
-     centred below it, instead of text-left/button-right (which also dropped
-     the button to the left edge whenever the row wrapped). */
   .recite-setup-page .recite-start-card {
-    flex-direction: column;
+    flex-wrap: wrap;
     align-items: center;
-    text-align: center;
   }
 
   .recite-setup-page .recite-start-card > div:not(.recite-review-nothing) {
-    flex: none;
+    flex: 1 1 320px;
     max-width: 520px;
   }
 
