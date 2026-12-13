@@ -426,3 +426,92 @@ def test_complete_stage_round_trips_through_progress(monkeypatch):
     # Grading's rung number never overwrites the emitted-assist count.
     assert tutor._coach_steps == {question.id: 0}
 
+
+def test_provider_final_waits_for_the_turn_deadline(monkeypatch):
+    """A provider final must not commit before its tail segment can land."""
+    from app.tutor.engine import input_state
+
+    tutor = _handler_tutor(QUESTIONS[0])
+    tutor._vad_speaking = False
+    tutor._pending_stt = "Plants use sunlight"
+    tutor._last_interim = ""
+    calls: list[str] = []
+
+    def arm(_tutor) -> None:
+        calls.append("arm")
+
+    async def commit() -> None:
+        calls.append("commit")
+
+    monkeypatch.setattr(input_state, "arm_final_settle", arm)
+    tutor._commit_pending_stt = commit
+    asyncio.run(
+        input_state.accumulate_provider_final(
+            tutor,
+            "and water",
+            is_final=True,
+            speech_final=True,
+            from_finalize=False,
+        )
+    )
+
+    assert "and water" in tutor._pending_stt
+    assert calls == ["arm"]
+
+
+def test_non_final_segment_keeps_the_pause_deadline(monkeypatch):
+    """A phrase boundary is not a turn end; do not shorten the pause."""
+    from app.tutor.engine import input_state
+
+    tutor = _handler_tutor(QUESTIONS[0])
+    tutor._vad_speaking = False
+    tutor._pending_stt = "Plants use"
+    tutor._last_interim = ""
+    tutor._pending_speech_final = False
+    calls: list[str] = []
+
+    def short(_tutor) -> None:
+        calls.append("short")
+
+    def long() -> None:
+        calls.append("long")
+
+    monkeypatch.setattr(input_state, "arm_final_settle", short)
+    tutor._arm_confirmation_after_final = long
+    asyncio.run(
+        input_state.accumulate_provider_final(
+            tutor,
+            "sunlight",
+            is_final=False,
+            speech_final=False,
+            from_finalize=False,
+        )
+    )
+
+    assert calls == ["long"]
+    assert tutor._pending_speech_final is False
+
+
+def test_idle_coach_waits_for_ready_input():
+    """Typing or an unresolved mic prompt is not a thinking pause."""
+    from app.tutor.engine import input_state
+
+    tutor = _handler_tutor(QUESTIONS[0])
+    tutor.idle_coach_s = 30
+    tutor._asked_first = True
+    tutor._advance_after_reveal = None
+    tutor._pending_stt = ""
+    tutor._last_interim = ""
+
+    async def run() -> None:
+        input_state.set_input_state(tutor, "typing")
+        assert tutor._idle_timer is None
+        input_state.set_input_state(tutor, "opening")
+        assert tutor._idle_timer is None
+        input_state.set_input_state(tutor, "ready")
+        assert tutor._idle_timer is not None
+        tutor._idle_timer.cancel()
+        tutor._idle_timer = None
+
+    asyncio.run(run())
+

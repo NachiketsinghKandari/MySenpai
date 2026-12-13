@@ -208,12 +208,14 @@ export function SessionReportPage({ sessionId }: { sessionId: string }) {
         <div>
           <p className="eyebrow">Next step</p>
           <h2>{summary.next_step}</h2>
-          <p className="muted">
-            One answer, said out loud, is enough for today.
-          </p>
+          {summary.completed_questions < 2 && (
+            <p className="muted">
+              One answer, said out loud, is enough for today.
+            </p>
+          )}
         </div>
         <Link to={`/recite/${session.chapter.id}`} className="button button-primary">
-          Practise this next <ArrowRight size={17} />
+          Start chapter practice <ArrowRight size={17} />
         </Link>
       </section>
 

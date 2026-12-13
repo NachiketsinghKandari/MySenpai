@@ -47,6 +47,17 @@ export function isTtsSupported(): boolean {
   return typeof window !== 'undefined' && 'speechSynthesis' in window;
 }
 
+/**
+ * True where neither getUserMedia nor SpeechRecognition can run.
+ *
+ * localhost is a secure context, so this only fires on a LAN address or a
+ * plain-http domain — the usual first VPS deploy. The browser's own error
+ * ("not allowed", "audio-capture") sends people looking at permissions.
+ */
+export function voiceNeedsSecureOrigin(): boolean {
+  return typeof window !== 'undefined' && !window.isSecureContext;
+}
+
 export function localeForLanguage(language: AnswerLanguage): SpeechLocale {
   return languageOption(language).locale;
 }

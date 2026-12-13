@@ -8,6 +8,9 @@ from fastapi.testclient import TestClient
 from app.database import SessionLocal
 from app.database_models import Chapter, Question
 
+HI_ANSWER = "जो भाग नहीं बदलता।"
+HI_POINT = "नहीं बदलता"
+
 
 def _temp_chapter(
     teacher_id: str | None,
@@ -18,6 +21,8 @@ def _temp_chapter(
     prompt_hi: str | None = None,
     prompt_hinglish: str | None = None,
     prompt_mr: str | None = None,
+    answer: str = "The part that does not change.",
+    key_points: list[str] | None = None,
 ) -> Chapter:
     with SessionLocal() as db:
         chapter = Chapter(
@@ -43,7 +48,7 @@ def _temp_chapter(
                 prompt_hi=prompt_hi,
                 prompt_hinglish=prompt_hinglish,
                 prompt_mr=prompt_mr,
-                expected_answer="The part that does not change.",
+                expected_answer=answer,
                 recall_chunks=[
                     {
                         "label": "does not change",
@@ -51,7 +56,7 @@ def _temp_chapter(
                         "spoken": "does not change",
                     }
                 ],
-                key_points=["does not change"],
+                key_points=key_points or ["does not change"],
                 traps=[],
             )
         )
@@ -183,7 +188,12 @@ def test_cross_script_language_change_without_target_prompts_is_refused(
 def test_english_to_hindi_is_allowed_when_every_question_has_a_hindi_prompt(
     client: TestClient,
 ):
-    _temp_chapter("usr-meera", prompt_hi=HI_PROMPT)
+    _temp_chapter(
+        "usr-meera",
+        prompt_hi=HI_PROMPT,
+        answer=HI_ANSWER,
+        key_points=[HI_POINT],
+    )
     try:
         headers = login(client, "meera@mysenpai.app")
         response = client.patch(
@@ -238,7 +248,13 @@ def test_cross_script_change_with_only_some_hindi_prompts_is_refused(
 
 def test_hindi_to_marathi_uses_the_marathi_prompt_when_present(client: TestClient):
     _temp_chapter(
-        "usr-meera", language="hi", prompt=HI_PROMPT, prompt_hi=HI_PROMPT, prompt_mr=MR_PROMPT
+        "usr-meera",
+        language="hi",
+        prompt=HI_PROMPT,
+        prompt_hi=HI_PROMPT,
+        prompt_mr=MR_PROMPT,
+        answer=HI_ANSWER,
+        key_points=[HI_POINT],
     )
     try:
         headers = login(client, "meera@mysenpai.app")
@@ -259,7 +275,14 @@ def test_hindi_to_marathi_uses_the_marathi_prompt_when_present(client: TestClien
 def test_hindi_to_marathi_without_a_marathi_prompt_keeps_the_current_prompt(
     client: TestClient,
 ):
-    _temp_chapter("usr-meera", language="hi", prompt=HI_PROMPT, prompt_hi=HI_PROMPT)
+    _temp_chapter(
+        "usr-meera",
+        language="hi",
+        prompt=HI_PROMPT,
+        prompt_hi=HI_PROMPT,
+        answer=HI_ANSWER,
+        key_points=[HI_POINT],
+    )
     try:
         headers = login(client, "meera@mysenpai.app")
         response = client.patch(
@@ -278,7 +301,13 @@ def test_hindi_to_marathi_without_a_marathi_prompt_keeps_the_current_prompt(
 
 def test_marathi_to_hindi_uses_the_hindi_prompt_when_present(client: TestClient):
     _temp_chapter(
-        "usr-meera", language="mr", prompt=MR_PROMPT, prompt_hi=HI_PROMPT, prompt_mr=MR_PROMPT
+        "usr-meera",
+        language="mr",
+        prompt=MR_PROMPT,
+        prompt_hi=HI_PROMPT,
+        prompt_mr=MR_PROMPT,
+        answer=HI_ANSWER,
+        key_points=[HI_POINT],
     )
     try:
         headers = login(client, "meera@mysenpai.app")

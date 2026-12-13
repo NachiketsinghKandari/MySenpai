@@ -35,7 +35,6 @@ from app.database_models import (
 )
 from app.settings import get_settings
 from app.tutor.text_utils import (
-    append_segment,
     count_words,
     merge_transcript,
     normalize,
@@ -70,13 +69,14 @@ from ..pedagogy.readback import settle_readback
 from ..pedagogy.terminal import decide_with_terminal
 from ..session.control_frames import (
     TutorEndFrame,
+    TutorInputStateFrame,
     TutorPlaybackDoneFrame,
     TutorReadbackFrame,
     TutorReadyFrame,
     TutorRepeatFrame,
 )
 from ..session.session_writer import SessionWriter
-from . import assistance, reveal_playback, slot_turn
+from . import assistance, input_state, reveal_playback, slot_turn
 from .continuation import play_continuation_span
 from .graded_line import speak_graded_line
 
@@ -270,6 +270,9 @@ class WebSocketTTSSink(FrameProcessor):
 
 class TutorProcessor(SessionWriter, FrameProcessor):
     """Recitation state machine on top of Pipecat's STT/VAD/TTS pipeline."""
+
+    # Browser-reported input state; see input_state.set_input_state.
+    _input_state: str = "ready"
 
     def __init__(
         self,
@@ -1531,6 +1534,7 @@ class TutorProcessor(SessionWriter, FrameProcessor):
             or self._advance_after_reveal
             or self._readback_mode
             or reveal_playback.pending_reveal(self) is not None
+            or getattr(self, "_input_state", "ready") != "ready"
         ):
             return
         wait = self.idle_coach_s if delay is None else max(0.0, delay)
@@ -1548,6 +1552,8 @@ class TutorProcessor(SessionWriter, FrameProcessor):
             return
         self._idle_timer = None
         if self.finished or self._advance_after_reveal or self._readback_mode:
+            return
+        if getattr(self, "_input_state", "ready") != "ready":
             return
         if reveal_playback.pending_reveal(self) is not None:
             return
@@ -1902,12 +1908,17 @@ class TutorProcessor(SessionWriter, FrameProcessor):
         delay = max(0.0, self._pending_deadline - time.monotonic())
         try:
             await asyncio.sleep(delay)
-            grace = float(getattr(get_settings(), "stt_final_grace_s", 0.0) or 0.0)
+            # No final yet: wait long enough for Deepgram's endpointing final
+            # to arrive. A final already landed: only its short tail segment
+            # is outstanding, so settle quickly instead of adding a second
+            # full wait to the turn.
+            grace_name = (
+                "stt_final_settle_s"
+                if getattr(self, "_pending_speech_final", False)
+                else "stt_final_grace_s"
+            )
+            grace = float(getattr(get_settings(), grace_name, 0.0) or 0.0)
             if grace > 0:
-                # The local deadline and Deepgram's endpointing are a near tie.
-                # Always give the provider's final one short window: a
-                # speech_final can itself be a truncated segment, with the tail
-                # arriving just after it.
                 await asyncio.sleep(grace)
         except asyncio.CancelledError:
             return
@@ -2062,52 +2073,16 @@ class TutorProcessor(SessionWriter, FrameProcessor):
                 # Sarvam has no speech_final flag: its final already means the
                 # provider heard 2.0 s of silence, so it is the turn deadline.
                 is_final = speech_final or from_finalize or self.stt_provider != "deepgram"
-                if is_final:
-                    # The turn is complete by the provider's own clock. If the
-                    # VAD still hears the child, hold this and commit at the
-                    # VAD stop instead of waiting a second full window.
-                    self._pending_speech_final = True
-                logger.debug(
-                    "Provider final (speech_final=%s from_finalize=%s): %r",
-                    speech_final,
-                    from_finalize,
+                # The VAD stop already armed the single deadline. Accumulate
+                # this segment and let the deadline's grace absorb a tail
+                # final; committing here is what truncated a child's answer.
+                await input_state.accumulate_provider_final(
+                    self,
                     text,
+                    is_final=is_final,
+                    speech_final=speech_final,
+                    from_finalize=from_finalize,
                 )
-                self._pending_stt = append_segment(self._pending_stt, text)
-                # The interim that preceded this final has been superseded;
-                # keeping it made merge_transcript repeat the same clause when
-                # the provider's formatting differs from its interim.
-                self._last_interim = ""
-                # A final only ends the turn when the local VAD agrees the
-                # child is quiet. A provider endpointing can fire inside a
-                # thinking pause; committing there grades half an answer.
-                if is_final and not self._vad_speaking:
-                    logger.debug(
-                        "Committing provider turn with %d chars.",
-                        len(self._pending_stt),
-                    )
-                    await self._commit_pending_stt()
-                else:
-                    if self._vad_speaking:
-                        logger.debug(
-                            "Holding provider final: the child is still speaking."
-                        )
-                    partial = (
-                        merge_transcript(self._readback_text, self._pending_stt)
-                        if self._readback_mode
-                        else self._pending_stt
-                    )
-                    await self.send(
-                        {
-                            "type": "transcript.partial",
-                            "text": partial,
-                            "heard": self.live_heard(partial),
-                        }
-                    )
-                    # A final that adds no forward words must not extend a
-                    # pause; VAD start cancels the window while speaking.
-                    if not self._vad_speaking:
-                        self._arm_confirmation_after_final()
                 return
 
             source = frame.user_id if frame.user_id in {"typed", "browser"} else self.stt_provider
@@ -2211,6 +2186,8 @@ class TutorProcessor(SessionWriter, FrameProcessor):
         """Browser control frames; True when the frame was consumed."""
         if isinstance(frame, TutorReadyFrame):
             await self.on_client_ready()
+        elif isinstance(frame, TutorInputStateFrame):
+            input_state.set_input_state(self, frame.state)
         elif isinstance(frame, TutorReadbackFrame):
             await self.handle_readback_done(frame.text)
         elif isinstance(frame, TutorPlaybackDoneFrame):

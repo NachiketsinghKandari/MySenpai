@@ -627,6 +627,29 @@ def apply_question_content(
     return label_map
 
 
+def _in_target_script(value: Any, target_script: str) -> bool:
+    """True when a value has the target script, tolerating proper nouns.
+
+    ``script_of`` needs a longer sample to call a short word Devanagari, so it
+    is safe for prompts but not for a two-word key point. Presence of target
+    letters is the right test here: an English answer has no Devanagari, while
+    a Hindi key point with an English acronym still has Devanagari. Digits and
+    symbols are language-neutral, so an answer of "100" is allowed.
+    """
+    text = str(value or "").strip()
+    if not text:
+        return True
+    devanagari = any(
+        "\u0900" <= char <= "\u097f" and char.isalpha() for char in text
+    )
+    latin = any(char.isascii() and char.isalpha() for char in text)
+    if not devanagari and not latin:
+        return True
+    if target_script == "devanagari":
+        return devanagari
+    return latin
+
+
 def check_language_switch(old: str, new: str, questions: Any) -> None:
     """Refuse a cross-script language change without target-language prompts."""
     old_code = (old or "en").strip().lower()
@@ -660,6 +683,21 @@ def check_language_switch(old: str, new: str, questions: Any) -> None:
                 f"This chapter's questions are not written in {label} yet. "
                 f"Write them in {label} before changing the language."
             )
+    for question in questions or []:
+        answer = getattr(question, "expected_answer", None)
+        if not _in_target_script(answer, target_script):
+            raise ValueError(
+                f"This chapter's answers are not written in {label} yet. "
+                f"Edit the answer in {label} before changing the language."
+            )
+        points = getattr(question, "key_points", None) or []
+        for point in points:
+            value = point.get("label") if isinstance(point, dict) else point
+            if value and not _in_target_script(value, target_script):
+                raise ValueError(
+                    f"This chapter's key points are not written in {label} yet. "
+                    f"Edit them in {label} before changing the language."
+                )
 
 
 def recanonicalize_prompts(

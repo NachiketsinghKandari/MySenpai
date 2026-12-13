@@ -2,6 +2,7 @@
 
 from .control_frames import (
     TutorEndFrame,
+    TutorInputStateFrame,
     TutorReadbackFrame,
     TutorReadyFrame,
     TutorRepeatFrame,
@@ -13,6 +14,7 @@ __all__ = [
     "MySenpaiFrameSerializer",
     "SessionWriter",
     "TutorEndFrame",
+    "TutorInputStateFrame",
     "TutorReadbackFrame",
     "TutorReadyFrame",
     "TutorRepeatFrame",

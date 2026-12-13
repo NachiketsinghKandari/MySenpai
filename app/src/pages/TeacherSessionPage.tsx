@@ -47,7 +47,7 @@ export function TeacherSessionPage({ sessionId }: { sessionId: string }) {
   const turnsByQuestion = useMemo(() => {
     const map = new Map<string, TeacherTurn[]>();
     for (const turn of detail?.turns ?? []) {
-      if (!turn.question_id) continue;
+      if (!turn.question_id || turn.speaker === 'system') continue;
       const list = map.get(turn.question_id);
       if (list) list.push(turn);
       else map.set(turn.question_id, [turn]);
@@ -96,6 +96,9 @@ export function TeacherSessionPage({ sessionId }: { sessionId: string }) {
   if (!detail) return <StudioLoading label="Opening the recitation" />;
 
   const { session, summary, progress, turns, audio } = detail;
+  // Internal system turns ("Read-back cap reached.") belong in the stored
+  // transcript, not in the teacher's reading view.
+  const visibleTurns = turns.filter((turn) => turn.speaker !== 'system');
   const activeAudio = audio[segment];
   const duration = audio.reduce((total, part) => total + part.duration_ms, 0);
   const mixOnly = audio.length > 0 && audio.every((part) => part.track === 'mix');
@@ -189,8 +192,7 @@ export function TeacherSessionPage({ sessionId }: { sessionId: string }) {
           </>
         ) : (
           <p className="studio-empty">
-            No recording was saved for this session. The transcript below is
-            complete.
+            No recording was saved for this session.
           </p>
         )}
       </section>
@@ -201,7 +203,7 @@ export function TeacherSessionPage({ sessionId }: { sessionId: string }) {
             <FileText size={19} aria-hidden="true" /> Full transcript
           </span>
           <span className="studio-fold-meta">
-            {turns.length} {plural(turns.length, 'line')}
+            {visibleTurns.length} {plural(visibleTurns.length, 'line')}
             <ChevronDown
               size={18}
               className="studio-fold-chevron"
@@ -209,14 +211,14 @@ export function TeacherSessionPage({ sessionId }: { sessionId: string }) {
             />
           </span>
         </summary>
-        {turns.length === 0 ? (
+        {visibleTurns.length === 0 ? (
           <p className="studio-empty">
             No transcript was saved for this session.
           </p>
         ) : (
           <div className="studio-transcript-scroll" tabIndex={0}>
             <ol className="studio-transcript">
-              {turns.map((turn) => {
+              {visibleTurns.map((turn) => {
                 const pause = pauseLabel(turn.pause_before_ms);
                 return (
                   <li
@@ -233,7 +235,7 @@ export function TeacherSessionPage({ sessionId }: { sessionId: string }) {
                         <span className="studio-turn-pause">{pause}</span>
                       )}
                     </div>
-                    {turn.question && (
+                    {turn.question && turn.question !== turn.text && (
                       <p className="studio-turn-question">{turn.question}</p>
                     )}
                     <p className="studio-turn-text">{turn.text}</p>
@@ -248,7 +250,7 @@ export function TeacherSessionPage({ sessionId }: { sessionId: string }) {
       {summary && (
         <details className="studio-fold studio-summary-fold">
           <summary className="studio-fold-summary">
-            <span className="studio-fold-title">{summary.headline}</span>
+            <span className="studio-fold-title">Session summary</span>
             <span className="studio-fold-meta">
               {session.completed_questions} of {session.total_questions}{' '}
               questions

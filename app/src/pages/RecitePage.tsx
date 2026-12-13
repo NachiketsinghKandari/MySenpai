@@ -28,6 +28,7 @@ import { Link, navigate, useLocation } from '../lib/router';
 import { useAuth } from '../lib/auth';
 import { prefersReducedMotion } from '../lib/motion';
 import { useUiCopy } from '../lib/useUiCopy';
+import { useInputState } from '../lib/useInputState';
 import { TUTOR_NAME } from '../lib/tutor';
 import { waitForPlayable } from '../lib/liveOpening';
 import {
@@ -54,6 +55,7 @@ import {
   speakText,
   stopSpeaking,
   type SpeechRecognitionLike,
+  voiceNeedsSecureOrigin,
 } from '../lib/speech';
 import { asAnswerLanguage, type AnswerLanguage } from '../lib/languages';
 import { activeWordAt, estimateWordStarts, fallbackDurationMs, resolveWordStarts } from '../lib/wordTiming';
@@ -167,6 +169,11 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   const finalSentRef = useRef(false);
   const autoListenRef = useRef(true);
   const typedOpenRef = useRef(false);
+  const { inputStateRef, sendInputState, listenStarted } = useInputState(
+    send,
+    typedOpen,
+    stage === 'live',
+  );
   const endOpenRef = useRef(false);
   const browserMicWantedRef = useRef(false);
   const recognitionRestartRef = useRef<number | null>(null);
@@ -193,17 +200,13 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   const voiceHeardRef = useRef(false);
   const micRef = useRef<HTMLButtonElement | null>(null);
 
+  // Socket handlers read these through refs, so they must track the latest
+  // committed values.
   useEffect(() => {
     stageRef.current = stage;
-  }, [stage]);
-
-  useEffect(() => {
     typedOpenRef.current = typedOpen;
-  }, [typedOpen]);
-
-  useEffect(() => {
     endOpenRef.current = endOpen;
-  }, [endOpen]);
+  }, [stage, typedOpen, endOpen]);
 
   useEffect(() => {
     let cancelled = false;
@@ -960,18 +963,21 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     send({ type: 'transcript', text, final: true, source: 'typed' });
   }
 
-  function voiceNeedsSecureOrigin(): boolean {
-    // localhost is a secure context, so this only fires on a LAN address or a
-    // plain-http domain — the usual first VPS deploy. getUserMedia and
-    // SpeechRecognition are both blocked there, and the browser's own error
-    // ("not allowed", "audio-capture") sends people looking at permissions.
-    return typeof window !== 'undefined' && !window.isSecureContext;
+  function openTypedFallback(
+    notice: string,
+    mic: 'denied' | 'idle' | 'unsupported' = 'denied',
+  ): void {
+    // Every dead-mic path lands in typing: report it at once so the tutor
+    // cannot coach a child who is choosing words, nor lose it to a late grant.
+    setMicStatus(mic);
+    typedOpenRef.current = true;
+    setTypedOpen(true);
+    setNotice(notice);
+    sendInputState('typing');
   }
 
   function explainInsecureOrigin(): void {
-    setMicStatus('denied');
-    setNotice(copy.notices.micSecure);
-    setTypedOpen(true);
+    openTypedFallback(copy.notices.micSecure);
   }
 
   function requestMicStream(): Promise<MediaStream | null> {
@@ -984,6 +990,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     // two capture graphs over the same buffer.
     if (micPromiseRef.current) return micPromiseRef.current;
     setMicStatus('requesting');
+    sendInputState('opening');
     let settled = false;
     const raw = navigator.mediaDevices
       .getUserMedia({
@@ -1032,9 +1039,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       .catch(() => {
         if (settled) return null;
         settled = true;
-        setMicStatus('denied');
-        setNotice(copy.notices.micDenied);
-        setTypedOpen(true);
+        openTypedFallback(copy.notices.micDenied);
         return null;
       })
       .finally(() => {
@@ -1048,6 +1053,9 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       micPromiseRef.current = null;
       setMicStatus('idle');
       setNotice(copy.notices.micNoPrompt);
+      // The prompt is still unresolved. Do not let the idle coach treat that
+      // as a thinking pause and reveal the answer while the child waits.
+      sendInputState('opening');
     }, 20000);
     micPromiseRef.current = raw.finally(() => window.clearTimeout(timeout));
     return micPromiseRef.current;
@@ -1198,10 +1206,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     const recognition = createRecognizer(asAnswerLanguage(language));
     if (!recognition) {
       browserMicWantedRef.current = false;
-      setMicStatus('unsupported');
-      setTypedOpen(true);
-      typedOpenRef.current = true;
-      setNotice(copy.notices.sttUnsupported);
+      openTypedFallback(copy.notices.sttUnsupported, 'unsupported');
       setStatus('ready');
       return;
     }
@@ -1216,6 +1221,8 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       setMicStatus('listening');
       setStatus('listening');
       listeningRef.current = true;
+      // start() is what asks for permission, so this is the first true start.
+      listenStarted();
     };
     recognition.onresult = (event) => {
       if (!isCurrent()) return;
@@ -1285,9 +1292,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       }
       if (code === 'not-allowed' || code === 'service-not-allowed' || code === 'audio-capture') {
         browserMicWantedRef.current = false;
-        setMicStatus('denied');
-        setNotice(copy.notices.micBlocked);
-        setTypedOpen(true);
+        openTypedFallback(copy.notices.micBlocked);
         return;
       }
       // A recognizer backend can disappear mid-session (Brave has no Google
@@ -1295,9 +1300,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       recognitionFailuresRef.current += 1;
       if (recognitionFailuresRef.current >= 4) {
         browserMicWantedRef.current = false;
-        setMicStatus('unsupported');
-        setNotice(copy.notices.sttStopped);
-        setTypedOpen(true);
+        openTypedFallback(copy.notices.sttStopped, 'unsupported');
         return;
       }
       scheduleRecognitionRestart(Math.min(4000, 400 * 2 ** recognitionFailuresRef.current));
@@ -1362,6 +1365,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         }
         listeningRef.current = true;
         setMicStatus('listening');
+        listenStarted();
         setStatus('listening');
         lastAudioFrameRef.current = Date.now();
         startCaptureWatchdog();
@@ -1374,22 +1378,19 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
           // recognizer to wait for, so go straight to typed answers instead
           // of flashing a listening state that can never hear anything.
           browserMicWantedRef.current = false;
-          setMicStatus('unsupported');
-          setTypedOpen(true);
-          typedOpenRef.current = true;
-          setNotice(copy.notices.sttUnsupported);
+          openTypedFallback(copy.notices.sttUnsupported, 'unsupported');
           setStatus('ready');
           return;
         }
         browserMicWantedRef.current = true;
-        setMicStatus('listening');
+        setMicStatus('requesting');
         setStatus('listening');
+        // start() opens the permission prompt; report ready from onstart only.
+        sendInputState('opening');
         startBrowserRecognition();
       }
     } catch {
-      setNotice(copy.notices.micCouldNotStart);
-      setTypedOpen(true);
-      setMicStatus('idle');
+      openTypedFallback(copy.notices.micCouldNotStart, 'idle');
       setStatus('ready');
     }
   }
@@ -1801,6 +1802,9 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     socket.onopen = () => {
       setStatus('ready');
       setNotice('');
+      // A reconnect must re-learn a typed panel or a pending mic prompt; the
+      // state may have been set before this socket existed.
+      send({ type: 'input', state: inputStateRef.current });
       // The first turn owns the mic: the server speaks the question and the
       // audio-ended paths (or the voice watchdog) open it when that clip ends.
       void sendReadyWhenPlayable();
@@ -2075,7 +2079,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       </div>
 
       <div className="recite-layout">
-        <main className="recite-main">
+        <div className="recite-main">
           <article className={`exam-question-card recite-question-card ${isSpeaking ? 'tara-is-speaking' : ''} ${reveal ? 'is-revealing' : ''}`}>
             <div className="question-speaker">
               <TaraAvatar size="medium" speaking={isSpeaking} />
@@ -2296,7 +2300,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
               />
             </div>
           </section>
-        </main>
+        </div>
 
         <aside className="recite-side">
           <section className="recite-side-card personal-card">

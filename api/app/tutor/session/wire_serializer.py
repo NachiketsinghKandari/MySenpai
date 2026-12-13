@@ -14,6 +14,7 @@ from pipecat.serializers.base_serializer import FrameSerializer
 
 from .control_frames import (
     TutorEndFrame,
+    TutorInputStateFrame,
     TutorPlaybackDoneFrame,
     TutorReadbackFrame,
     TutorReadyFrame,
@@ -29,6 +30,7 @@ OUTPUT_SAMPLE_RATE = 24000
 MAX_INPUT_AUDIO_BYTES = INPUT_SAMPLE_RATE * 2
 MAX_PLAYBACK_ID_CHARS = 128
 PLAYBACK_REASONS = frozenset({"ended", "skipped"})
+_INPUT_STATES = frozenset({"opening", "ready", "typing"})
 
 
 class MySenpaiFrameSerializer(FrameSerializer):
@@ -39,6 +41,7 @@ class MySenpaiFrameSerializer(FrameSerializer):
       {"type":"transcript","text":"...","final":true,"source":"typed"}
       {"type":"readback","text":"..."}
       {"type":"playback.done","question_id":"...","reveal_id":"...","reason":"ended"}
+      {"type":"input","state":"opening|ready|typing"}
       {"type":"repeat"}
       {"type":"interrupt"}
       {"type":"end"}
@@ -102,6 +105,11 @@ class MySenpaiFrameSerializer(FrameSerializer):
         kind = payload.get("type")
         if kind == "ready":
             return TutorReadyFrame()
+        if kind == "input":
+            state = str(payload.get("state") or "").strip().lower()
+            if state not in _INPUT_STATES:
+                return None
+            return TutorInputStateFrame(state=state)
         if kind == "audio":
             return self._audio_frame(payload)
 

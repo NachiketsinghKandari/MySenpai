@@ -7,6 +7,7 @@ import {
   LogOut,
   Star,
   Sprout,
+  UserPlus,
 } from 'lucide-react';
 import { Link, useLocation } from '../lib/router';
 import { useAuth } from '../lib/auth';
@@ -125,7 +126,10 @@ export function AppHeader() {
                         <Star size={14} aria-hidden="true" /> {user?.xp ?? 0} XP
                       </span>
                       <span>
-                        <Flame size={14} aria-hidden="true" /> {user?.streak ?? 0} day streak
+                        <Flame size={14} aria-hidden="true" />{' '}
+                        {(user?.streak ?? 0) > 0
+                          ? `${user?.streak} day streak`
+                          : 'No streak yet'}
                       </span>
                     </>
                   )}
@@ -161,6 +165,16 @@ export function AppHeader() {
                       ))}
                     </select>
                   </label>
+                )}
+
+                {user?.role !== 'teacher' && (
+                  <Link
+                    to="/join"
+                    className="account-join"
+                    onClick={() => setAccountOpen(false)}
+                  >
+                    <UserPlus size={16} aria-hidden="true" /> Join a class
+                  </Link>
                 )}
 
                 <InstallApp variant="account" />

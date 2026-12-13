@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
 
-import { speechChunks } from '../lib/speech';
+import { speechChunks, voiceNeedsSecureOrigin } from '../lib/speech';
 
 describe('speechChunks', () => {
   it('keeps a short answer in one chunk', () => {
@@ -58,5 +58,24 @@ describe('speechChunks', () => {
   it('returns nothing for empty text', () => {
     expect(speechChunks('')).toEqual([]);
     expect(speechChunks('   ')).toEqual([]);
+  });
+});
+
+describe('voiceNeedsSecureOrigin', () => {
+  it('matches the browser secure-context rule', () => {
+    const original = Object.getOwnPropertyDescriptor(window, 'isSecureContext');
+    const setSecure = (value: boolean) => {
+      Object.defineProperty(window, 'isSecureContext', {
+        configurable: true,
+        value,
+      });
+    };
+
+    setSecure(true);
+    expect(voiceNeedsSecureOrigin()).toBe(false);
+    setSecure(false);
+    expect(voiceNeedsSecureOrigin()).toBe(true);
+
+    if (original) Object.defineProperty(window, 'isSecureContext', original);
   });
 });
