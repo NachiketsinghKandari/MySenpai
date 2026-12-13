@@ -31,10 +31,27 @@ export function ReviewDeck({
   speakingHint,
   onPeek,
 }: ReviewDeckProps) {
+  // Cards before the current one are said: the tutor only advances after a
+  // question settles, so the position alone marks the filled dots.
+  const said = Math.max(0, position - 1);
   return (
     <div className="review-deck" data-testid="review-deck">
       <p className="deck-position">
         <Layers size={14} aria-hidden="true" /> Card {position} of {total}
+        <span
+          className="deck-dots"
+          data-testid="review-deck-dots"
+          aria-label={`${said} of ${total} cards said`}
+        >
+          {Array.from({ length: total }, (_, index) => (
+            <span
+              key={index}
+              className={`deck-dot ${index < said ? 'is-said' : ''} ${
+                index === position - 1 ? 'is-current' : ''
+              }`}
+            />
+          ))}
+        </span>
       </p>
       <div className="deck-card">
         <div className="deck-face deck-front">

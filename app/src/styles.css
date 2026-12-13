@@ -1119,6 +1119,29 @@ p {
   text-transform: uppercase;
 }
 
+.deck-dots {
+  display: inline-flex;
+  gap: 5px;
+  margin-left: 4px;
+}
+
+.deck-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1px solid var(--lamp-line);
+  background: transparent;
+}
+
+.deck-dot.is-said {
+  background: var(--lamp-jade);
+  border-color: var(--lamp-jade);
+}
+
+.deck-dot.is-current {
+  border-color: var(--lamp-jade);
+}
+
 .deck-card {
   position: relative;
   display: grid;
