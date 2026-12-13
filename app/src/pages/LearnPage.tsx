@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Mic, Volume2, VolumeX } from 'lucide-react';
 import { Link, useLocation } from '../lib/router';
 import { prefersReducedMotion } from '../lib/motion';
+import { useAuth } from '../lib/auth';
 import {
   narrationRequest,
   readCached,
@@ -54,7 +55,8 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
   const { query } = useLocation();
   const targetQuestionId = query.get('q');
   const canSpeak = isTtsSupported();
-  const copy = recitationCopy(detail?.chapter.language ?? 'en');
+  const { user } = useAuth();
+  const copy = recitationCopy(user?.primary_language ?? 'en');
   const uiCopy = useUiCopy();
 
   useEffect(() => {

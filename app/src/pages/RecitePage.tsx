@@ -106,7 +106,9 @@ export function RecitePage(props: RecitePageProps) {
   const [language, setLanguage] = useState<AnswerLanguage>(() =>
     asAnswerLanguage(user?.primary_language ?? undefined),
   );
-  const copy = recitationCopy(language);
+  // Chrome sentences follow the app-language selector (English default);
+  // the tutor's spoken language stays the chapter/session language above.
+  const copy = recitationCopy(user?.primary_language ?? language);
   const uiCopy = useUiCopy();
   const [session, setSession] = useState<ApiSessionCreated | null>(null);
   const [question, setQuestion] = useState<ApiQuestion | null>(null);
