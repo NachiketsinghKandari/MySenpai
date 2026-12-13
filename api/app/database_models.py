@@ -388,6 +388,27 @@ class UploadJob(Base):
     )
 
 
+class ChapterSubmission(Base):
+    """A student's upload aimed at a published chapter, awaiting review.
+
+    The payload is the full import request the student built in review;
+    nothing goes live until the chapter's teacher approves it (applying it
+    through the same import path, append by default per section).
+    """
+
+    __tablename__ = "chapter_submissions"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("subm"))
+    chapter_id: Mapped[str] = mapped_column(ForeignKey("chapters.id"), index=True)
+    student_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    payload: Mapped[dict] = mapped_column(JSON, default=dict)
+    status: Mapped[str] = mapped_column(String(20), default="pending")  # pending|approved|rejected
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow
+    )
+
+
 class Observation(Base):
     __tablename__ = "observations"
 
