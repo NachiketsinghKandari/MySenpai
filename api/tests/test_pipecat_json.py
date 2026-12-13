@@ -8,6 +8,7 @@ from pipecat.frames.frames import InputAudioRawFrame, InterruptionFrame, Transcr
 
 from app.tutor.session.control_frames import (
     TutorEndFrame,
+    TutorInputStateFrame,
     TutorPlaybackDoneFrame,
     TutorReadbackFrame,
     TutorReadyFrame,
@@ -57,6 +58,11 @@ def test_control_frames():
     assert isinstance(deserialize({"type": "end"}), TutorEndFrame)
     assert isinstance(deserialize({"type": "repeat"}), TutorRepeatFrame)
     assert isinstance(deserialize({"type": "ready"}), TutorReadyFrame)
+    input_frame = deserialize({"type": "input", "state": "typing"})
+    assert isinstance(input_frame, TutorInputStateFrame)
+    assert input_frame.state == "typing"
+    assert deserialize({"type": "input", "state": "opening"}).state == "opening"
+    assert deserialize({"type": "input", "state": "not-a-state"}) is None
 
 
 def test_readback_frame_carries_the_transcript():

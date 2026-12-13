@@ -157,6 +157,9 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   const finalSentRef = useRef(false);
   const autoListenRef = useRef(true);
   const typedOpenRef = useRef(false);
+  // The tutor pauses its idle coach while this is 'opening' or 'typing'. The
+  // ref also survives a socket reconnect so the new socket learns the state.
+  const inputStateRef = useRef<'opening' | 'ready' | 'typing'>('ready');
   const endOpenRef = useRef(false);
   const browserMicWantedRef = useRef(false);
   const recognitionRestartRef = useRef<number | null>(null);
@@ -189,6 +192,9 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
 
   useEffect(() => {
     typedOpenRef.current = typedOpen;
+    if (stageRef.current === 'live') {
+      sendInputState(typedOpen ? 'typing' : 'ready');
+    }
   }, [typedOpen]);
 
   useEffect(() => {
@@ -936,6 +942,11 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     }
   }
 
+  function sendInputState(state: 'opening' | 'ready' | 'typing') {
+    inputStateRef.current = state;
+    send({ type: 'input', state });
+  }
+
   function submitTyped() {
     // Typed input is not accepted while the model answer is still playing.
     if (revealRef.current?.phase === 'read') return;
@@ -974,6 +985,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     // two capture graphs over the same buffer.
     if (micPromiseRef.current) return micPromiseRef.current;
     setMicStatus('requesting');
+    sendInputState('opening');
     let settled = false;
     const raw = navigator.mediaDevices
       .getUserMedia({
@@ -1024,6 +1036,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         settled = true;
         setMicStatus('denied');
         setNotice(copy.notices.micDenied);
+        sendInputState('typing');
         setTypedOpen(true);
         return null;
       })
@@ -1038,6 +1051,9 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       micPromiseRef.current = null;
       setMicStatus('idle');
       setNotice(copy.notices.micNoPrompt);
+      // The prompt is still unresolved. Do not let the idle coach treat that
+      // as a thinking pause and reveal the answer while the child waits.
+      sendInputState('typing');
     }, 20000);
     micPromiseRef.current = raw.finally(() => window.clearTimeout(timeout));
     return micPromiseRef.current;
@@ -1342,6 +1358,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         }
         listeningRef.current = true;
         setMicStatus('listening');
+        sendInputState('ready');
         setStatus('listening');
         lastAudioFrameRef.current = Date.now();
         startCaptureWatchdog();
@@ -1351,6 +1368,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         stopCapture();
         browserMicWantedRef.current = true;
         setMicStatus('listening');
+        sendInputState('ready');
         setStatus('listening');
         startBrowserRecognition();
       }
@@ -1769,6 +1787,9 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     socket.onopen = () => {
       setStatus('ready');
       setNotice('');
+      // A reconnect must re-learn a typed panel or a pending mic prompt; the
+      // state may have been set before this socket existed.
+      send({ type: 'input', state: inputStateRef.current });
       // The first turn owns the mic: the server speaks the question and the
       // audio-ended paths (or the voice watchdog) open it when that clip ends.
       void sendReadyWhenPlayable();

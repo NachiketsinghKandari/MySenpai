@@ -130,10 +130,15 @@ class Settings(BaseSettings):
     # restarted by a late segment (restarting it added 4.1 s to every answer).
     # 2.0 s is the same pause for every provider and every language.
     deepgram_turn_silence_s: float = 2.0
-    # The deadline may fire a few milliseconds before Deepgram's own final
-    # (Marathi lost the last word by 20-50 ms). Hold the decision for one short
-    # grace so the final can land; a resumed child still cancels it.
-    stt_final_grace_s: float = 0.5
+    # The deadline can fire before Deepgram's own final. On a live Marathi
+    # turn the first final arrived about 0.7 s after the VAD marked the end,
+    # so 0.5 s was still short. Hold the no-final decision long enough for the
+    # provider to speak; a resumed child still cancels it.
+    stt_final_grace_s: float = 1.0
+    # Once a provider final has arrived, only its own short tail segment is
+    # outstanding. A second full grace here would add a needless second to
+    # every turn, so settle a quarter second and grade the accumulated text.
+    stt_final_settle_s: float = 0.25
     # Silence after Senpai stops speaking before the next coaching rung is
     # offered. 0 disables the server-side nudge.
     coach_idle_s: float = 6.0
