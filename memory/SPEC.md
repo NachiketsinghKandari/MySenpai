@@ -79,14 +79,19 @@ misconceptions, and saves a summary. Teachers own chapters/classes and read ever
 
 ## Environment notes (preview pod)
 - The MySenpai stack is NOT supervisor-managed here; run manually:
-  - API: `cd api && APP_ENV=dev SEED_DEMO=true VOICE_PROVIDER=browser STT_PROVIDER=browser
-    JWT_SECRET="<random 32+ chars>" 
-    ALLOWED_ORIGINS="http://localhost:5173,http://localhost:3000,http://127.0.0.1:3000,<public origin>"
-    ALLOWED_ORIGIN_REGEX='^https://[a-z0-9-]+(\.[a-z0-9-]+)*\.(emergentcf\.cloud|emergentagent\.com)$'
-    python -m uvicorn app.main:app --host 0.0.0.0 --port 8001`
-    (any public ALLOWED_ORIGINS entry trips the JWT_SECRET guard; a random secret satisfies it)
+  - API: `cd api && python -m uvicorn app.main:app --host 0.0.0.0 --port 8001`
+    (`api/.env` carries the non-secret settings: dev + seeded SQLite, Sarvam TTS /
+    Deepgram STT, Jev decisions; the seven secret keys live in Emergent's secrets
+    store and are injected into the process env — they are never written to .env)
+    - Keyless fallback: prepend `VOICE_PROVIDER=browser STT_PROVIDER=browser` to
+      the launch command (explicit env vars beat .env); a forced provider without
+      its key refuses to start, by design.
+    - Prod Turso is deliberately NOT wired from the public preview (it must not
+      write to prod data); `api/.env` documents the two lines that switch it on
+      for a private run.
   - Web: `cd app && VITE_API_BASE="" VITE_PROXY_TARGET=http://127.0.0.1:8001 npx vite --port 3000 --host`
     (`VITE_API_BASE=""` is the deliberate same-origin build; it suppresses the "API address
     not configured" banner)
-- The WS admission checks Origin — without the regex above, sockets from the preview host are
+- The WS admission checks Origin — `ALLOWED_ORIGIN_REGEX` in `api/.env` covers the
+  emergent preview hosts and ngrok; without it, sockets from the preview host are
   rejected and typed answers silently never grade.
