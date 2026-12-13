@@ -95,6 +95,10 @@ def test_language_round_trip_preserves_the_english_prompt():
         english = question.prompt
         hindi = question.prompt_hi
         assert english and hindi and english != hindi
+        english_answer = question.expected_answer
+        english_points = list(question.key_points)
+        question.expected_answer = "प्रकाश संश्लेषण में पौधे सूर्य के प्रकाश से भोजन बनाते हैं।"
+        question.key_points = ["सूर्यप्रकाश", "भोजन"]
 
         check_language_switch("en", "hi", [question])
         recanonicalize_prompts([question], "hi", "en")
@@ -104,9 +108,31 @@ def test_language_round_trip_preserves_the_english_prompt():
         assert prompt_text(question, "hi") == hindi
 
         # Switching back must pass the script check on the preserved original.
+        question.expected_answer = english_answer
+        question.key_points = english_points
         check_language_switch("hi", "en", [question])
         recanonicalize_prompts([question], "en", "hi")
         assert question.prompt == english
+
+
+def test_language_switch_requires_answers_and_points_in_the_target_script():
+    with SessionLocal() as db:
+        question = db.get(Question, "q-photosynthesis")
+        assert question is not None
+
+        # The English answer and points must not silently become a Hindi
+        # chapter with English content.
+        with pytest.raises(ValueError, match="answers"):
+            check_language_switch("en", "hi", [question])
+
+        question.expected_answer = (
+            "प्रकाश संश्लेषण में पौधे सूर्य के प्रकाश से भोजन बनाते हैं।"
+        )
+        with pytest.raises(ValueError, match="key points"):
+            check_language_switch("en", "hi", [question])
+
+        question.key_points = ["सूर्यप्रकाश", "भोजन"]
+        check_language_switch("en", "hi", [question])
 
 
 def test_editing_a_non_english_prompt_clears_the_preserved_english():
