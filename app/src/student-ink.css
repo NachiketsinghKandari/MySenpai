@@ -984,7 +984,7 @@
 
   .ink-chapter-actions {
     width: 100%;
-    justify-content: flex-start;
+    justify-content: space-between;
   }
 
   .ink-report-row summary {
@@ -1444,8 +1444,9 @@
   }
 }
 
-/* SR1 spaced review picker (student-screens.md SR1, D23): 640px column,
-   one sheet, radio rows, segmented minutes, one gold. Tokens only. */
+/* SR1 spaced review picker (student-screens.md SR1, D23; frame
+   spaced-review-due-for-review): 640px column, one "What to review" sheet
+   with hairline radio rows, length choice below the sheet, one gold. */
 .ink-review-page {
   width: min(640px, 100%);
 }
@@ -1494,37 +1495,27 @@
   border: 0;
 }
 
-.ink-review-fieldset + .ink-review-fieldset {
-  margin-top: 20px;
-  padding-top: 20px;
-  border-top: 1px solid var(--mg-line);
+.ink-review-length {
+  margin-top: 24px;
 }
 
 .ink-review-legend {
   margin-bottom: 12px;
   padding: 0;
-  font-family: var(--mg-display);
-  font-size: 20px;
+  font-size: 16px;
   font-weight: 700;
   color: var(--mg-ink);
 }
 
 .ink-review-option {
   display: flex;
-  min-height: 48px;
-  align-items: flex-start;
-  gap: 12px;
-  margin: 0 0 10px;
-  padding: 10px 12px;
-  border: 1px solid var(--mg-line);
-  border-radius: 13px;
-  background: var(--mg-surface);
+  min-height: 52px;
+  align-items: center;
+  gap: 16px;
+  margin: 0;
+  padding: 8px 4px;
+  border-bottom: 1px solid var(--mg-line);
   cursor: pointer;
-}
-
-.ink-review-option:has(input:checked) {
-  border-color: var(--mg-ink);
-  background: var(--mg-paper-deep);
 }
 
 .ink-review-option:has(input:focus-visible) {
@@ -1533,11 +1524,25 @@
 }
 
 .ink-review-option input {
-  width: 20px;
-  height: 20px;
+  width: 24px;
+  height: 24px;
+  min-height: 24px;
+  padding: 0;
+  box-sizing: border-box;
   flex: 0 0 auto;
-  margin: 2px 0 0;
-  accent-color: var(--mg-ink);
+  margin: 0;
+  appearance: none;
+  border: 2px solid rgba(28, 27, 24, 0.4);
+  border-radius: 50%;
+  background: var(--mg-surface);
+  cursor: pointer;
+}
+
+.ink-review-option input:checked {
+  border-color: var(--mg-ink);
+  box-shadow:
+    inset 0 0 0 3px var(--mg-surface),
+    inset 0 0 0 9px var(--mg-ink);
 }
 
 .ink-review-option-copy {
@@ -1600,8 +1605,8 @@
 
 .ink-review-minute:has(input:checked) {
   border-color: var(--mg-ink);
-  background: var(--mg-ink);
-  color: var(--mg-surface);
+  background: var(--mg-paper-deep);
+  color: var(--mg-ink);
 }
 
 .ink-review-minute:has(input:focus-visible) {
@@ -1650,10 +1655,9 @@
 }
 
 .ink-review-skeleton-row {
-  height: 56px;
-  margin: 0 0 10px;
-  border: 1px solid var(--mg-line);
-  border-radius: 13px;
+  height: 52px;
+  margin: 0;
+  border-bottom: 1px solid var(--mg-line);
   background: var(--mg-paper-deep);
 }
 

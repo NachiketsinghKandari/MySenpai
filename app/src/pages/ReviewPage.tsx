@@ -185,7 +185,7 @@ function MinutesFieldset({
   onSelect: (minutes: ReviewMinutes) => void;
 }) {
   return (
-    <fieldset className="ink-review-fieldset">
+    <fieldset className="ink-review-fieldset ink-review-length">
       <legend className="ink-review-legend">How long</legend>
       <div className="ink-review-minutes">
         {MINUTES.map((value) => (
@@ -232,12 +232,12 @@ function ReviewPicker({
           scopeId={scopeId}
           onSelect={onSelectScope}
         />
-        <MinutesFieldset
-          minutes={minutes}
-          caption={reviewCaption(dueCount, due.question_caps)}
-          onSelect={onSelectMinutes}
-        />
       </div>
+      <MinutesFieldset
+        minutes={minutes}
+        caption={reviewCaption(dueCount, due.question_caps)}
+        onSelect={onSelectMinutes}
+      />
       <p className="ink-review-note">
         Senpai picked these from your past answers. Your teacher can see this
         session.
