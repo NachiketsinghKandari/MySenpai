@@ -39,13 +39,34 @@ describe('app-language copy', () => {
     expect(uiCopyFor('kn')).toBe(UI_COPY.en);
   });
 
-  it('writes Hindi and Marathi in their own words, not English', () => {
+  it('keeps every control label in English whatever the app language', () => {
+    for (const language of LANGUAGES) {
+      expect(uiCopyFor(language)).toBe(UI_COPY.en);
+    }
+    const en = recitationCopy('en');
     for (const language of ['hi', 'mr'] as const) {
-      for (const key of KEYS) {
-        expect(UI_COPY[language][key], `${language}.${key}`).not.toBe(
-          UI_COPY.en[key],
-        );
-      }
+      const copy = recitationCopy(language);
+      expect(copy.statusListening, language).toBe(en.statusListening);
+      expect(copy.statusSpeaking, language).toBe(en.statusSpeaking);
+      expect(copy.endSession, language).toBe(en.endSession);
+      expect(copy.pauseSession, language).toBe(en.pauseSession);
+      expect(copy.resumeSession, language).toBe(en.resumeSession);
+      expect(copy.sessionPausedTitle, language).toBe(en.sessionPausedTitle);
+      expect(copy.startPractice, language).toBe(en.startPractice);
+      expect(copy.sendAnswer, language).toBe(en.sendAnswer);
+      expect(copy.nextQuestion, language).toBe(en.nextQuestion);
+      expect(copy.finish, language).toBe(en.finish);
+      expect(copy.stopListening, language).toBe(en.stopListening);
+      expect(copy.stopReading, language).toBe(en.stopReading);
+      expect(copy.completeSeeSummary, language).toBe(en.completeSeeSummary);
+      expect(copy.notices.backHome, language).toBe(en.notices.backHome);
+      expect(copy.notices.trySoundAgain, language).toBe(en.notices.trySoundAgain);
+      // Explanatory sentences still follow the language.
+      expect(copy.speakingHint, language).not.toBe(en.speakingHint);
+      expect(copy.sessionPausedBody, language).not.toBe(en.sessionPausedBody);
+      expect(copy.notices.voiceConnectionClosed, language).not.toBe(
+        en.notices.voiceConnectionClosed,
+      );
     }
   });
 });

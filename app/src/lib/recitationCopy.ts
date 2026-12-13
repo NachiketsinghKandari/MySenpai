@@ -2,9 +2,11 @@
  * Learner-facing chrome for the recitation (practice) and reading screens.
  *
  * The question and answer text never live here: those come from the chapter
- * API already written in the chapter's language. Only the frame around them is
- * translated, so a Hindi or Marathi chapter does not sit inside English
- * buttons and hints. Unknown languages fall back to English.
+ * API already written in the chapter's language. Explanatory sentences in
+ * this frame are translated, but visible control labels (Start practice,
+ * Listening, End session, Next question…) stay in English in every
+ * language — the same buttons read identically whatever was picked.
+ * Unknown languages fall back to English.
  *
  * Senpai is the tutor and reads as female: Hindi uses feminine verb forms and
  * Marathi uses the natural feminine forms (बोलते आहे, ऐकते आहे).
@@ -738,9 +740,60 @@ const mr: RecitationCopy = {
 
 const copies: Record<'en' | 'hi' | 'mr', RecitationCopy> = { en, hi, mr };
 
-/** Copy for one chapter's answer language. Anything unmapped reads in English. */
+/**
+ * Copy for one chapter's answer language. Anything unmapped reads in
+ * English. Visible control labels are pinned to the English wording in
+ * every language (see header): switching language changes the sentences,
+ * never the buttons.
+ */
 export function recitationCopy(language: string): RecitationCopy {
-  if (language === 'hi') return copies.hi;
-  if (language === 'mr') return copies.mr;
-  return copies.en;
+  const base = language === 'hi' ? copies.hi : language === 'mr' ? copies.mr : copies.en;
+  if (base === copies.en) return base;
+  const en = copies.en;
+  return {
+    ...base,
+    startPractice: en.startPractice,
+    endSession: en.endSession,
+    statusSpeaking: en.statusSpeaking,
+    statusListening: en.statusListening,
+    statusThinking: en.statusThinking,
+    statusReady: en.statusReady,
+    statusChecking: en.statusChecking,
+    openingMic: en.openingMic,
+    thinkingWithYou: en.thinkingWithYou,
+    tapToAnswer: en.tapToAnswer,
+    pauseSession: en.pauseSession,
+    resumeSession: en.resumeSession,
+    sessionPausedTitle: en.sessionPausedTitle,
+    sendAnswer: en.sendAnswer,
+    typeInsteadLabel: en.typeInsteadLabel,
+    typeInstead: en.typeInstead,
+    hideTyping: en.hideTyping,
+    saving: en.saving,
+    finish: en.finish,
+    nextQuestion: en.nextQuestion,
+    readbackSayAgain: en.readbackSayAgain,
+    readbackStartOver: en.readbackStartOver,
+    readbackUseVoice: en.readbackUseVoice,
+    readbackTypeInstead: en.readbackTypeInstead,
+    hearAgain: en.hearAgain,
+    startQuestion: en.startQuestion,
+    completeStatComplete: en.completeStatComplete,
+    completeStatRemaining: en.completeStatRemaining,
+    completeSeeSummary: en.completeSeeSummary,
+    completeBackHome: en.completeBackHome,
+    hearAnswer: en.hearAnswer,
+    preparing: en.preparing,
+    stopReading: en.stopReading,
+    listenChapter: en.listenChapter,
+    stopListening: en.stopListening,
+    learnPracticeCta: en.learnPracticeCta,
+    notices: {
+      ...base.notices,
+      backHome: en.notices.backHome,
+      trySoundAgain: en.notices.trySoundAgain,
+      keepGoing: en.notices.keepGoing,
+      endAndSummary: en.notices.endAndSummary,
+    },
+  };
 }
