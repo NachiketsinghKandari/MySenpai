@@ -99,6 +99,9 @@ export interface ApiTeacherChapterDetail {
   question_count: number;
   can_edit: boolean;
   questions: ApiTeacherChapterQuestion[];
+  textbook_text?: string;
+  content_kind?: string;
+  glossary?: ApiGlossaryPair[];
 }
 
 export interface ApiSubject {
@@ -473,6 +476,7 @@ export interface ApiMaterialExtraction {
   units?: ApiRecitationUnit[];
   pages?: ApiPageSegregation[];
   chapters?: ApiChapterGroup[];
+  curveball?: ApiExtractedQuestion[];
 }
 
 export interface ApiMaterialImport {
@@ -483,12 +487,15 @@ export interface ApiMaterialImport {
   language: string;
   warning: string;
   unit_count?: number;
+  curveball_count?: number;
 }
 
 export interface ApiMaterialImportInput {
   title: string;
   class_level: string;
   subject_id: string;
+  chapter_id?: string;
+  section_modes?: Record<string, string>;
   upload_id?: string;
   questions: ApiExtractedQuestion[];
   textbook_text?: string;
@@ -496,6 +503,27 @@ export interface ApiMaterialImportInput {
   glossary?: ApiGlossaryPair[];
   units?: ApiRecitationUnit[];
   discarded_page_indexes?: number[];
+  curveball?: ApiExtractedQuestion[];
+}
+
+export interface ApiSpeechResult {
+  chapter_id: string;
+  title: string;
+  part_count: number;
+}
+
+export interface ApiNarration {
+  chapter_id: string;
+  title: string;
+  paragraphs: string[];
+}
+
+export interface ApiChapterSubmission {
+  id: string;
+  chapter_id: string;
+  status: string;
+  student_name: string;
+  question_count: number;
 }
 
 export interface ApiExtractJob {

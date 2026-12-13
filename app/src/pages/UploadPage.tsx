@@ -6,19 +6,23 @@ import {
   Camera,
   FileText,
   Loader2,
+  Mic,
   Trash2,
   UploadCloud,
 } from 'lucide-react';
 import { Link, navigate } from '../lib/router';
 import { useAuth } from '../lib/auth';
 import { plural } from '../lib/plural';
-import { cleanPoints, MAX_KEY_POINTS } from '../lib/keyPoints';
 import {
+  createSubmissionRequest,
   extractJobRequest,
   extractJobStatusRequest,
   homeRequest,
   importMaterialRequest,
+  importSpeechPagesRequest,
+  importSpeechRequest,
   materialLimitsRequest,
+  teacherChaptersRequest,
   type ApiComparisonSide,
   type ApiExtractedQuestion,
   type ApiMaterialExtraction,
@@ -27,82 +31,27 @@ import {
 import {
   ChaptersNote,
   CorrectionBlock,
+  CurveballList,
   GlossaryList,
   PagesDiscardList,
+  SectionModes,
+  SpeechPagesPicker,
   TextbookBlock,
   UnitsList,
   waitForJobResult,
 } from './UploadReview';
+import {
+  cleanExtractedQuestion,
+  createReviewQuestion,
+  hasIncompleteComparison,
+  normalizeExtractedQuestion,
+  type ReviewQuestion,
+} from './uploadQuestions';
+import { UploadQuestionCard } from './UploadQuestionCard';
 
-type SourceTab = 'text' | 'photos';
+type SourceTab = 'text' | 'photos' | 'speech';
 
 const DEFAULT_MAX_PAGES = 60;
-
-type ReviewQuestion = ApiExtractedQuestion & { reviewKey: string };
-
-let reviewKeySeed = 0;
-
-function createReviewQuestion(item: ApiExtractedQuestion): ReviewQuestion {
-  reviewKeySeed += 1;
-  return { ...item, reviewKey: `review-${reviewKeySeed}` };
-}
-
-function normalizeExtractedQuestion(item: ApiExtractedQuestion): ApiExtractedQuestion {
-  return {
-    ...item,
-    question: item.question ?? '',
-    answer: item.answer ?? '',
-    key_points: Array.isArray(item.key_points) ? item.key_points : [],
-    required_words: Array.isArray(item.required_words) ? item.required_words : [],
-    comparison: item.comparison
-      ? {
-          left: {
-            label: item.comparison.left?.label ?? '',
-            points: item.comparison.left?.points ?? [],
-          },
-          right: {
-            label: item.comparison.right?.label ?? '',
-            points: item.comparison.right?.points ?? [],
-          },
-        }
-      : null,
-  };
-}
-
-function cleanExtractedQuestion(item: ReviewQuestion): ApiExtractedQuestion {
-  const { reviewKey: _reviewKey, ...base } = item;
-  return {
-    ...base,
-    question: base.question.trim(),
-    answer: base.answer.trim(),
-    key_points: cleanPoints(base.key_points),
-    required_words: Array.isArray(base.required_words) ? base.required_words : [],
-    comparison: base.comparison
-      ? {
-          left: {
-            label: base.comparison.left.label.trim(),
-            points: cleanPoints(base.comparison.left.points),
-          },
-          right: {
-            label: base.comparison.right.label.trim(),
-            points: cleanPoints(base.comparison.right.points),
-          },
-        }
-      : base.comparison ?? null,
-  };
-}
-
-function hasIncompleteComparison(item: ApiExtractedQuestion): boolean {
-  const comparison = item.comparison;
-  if (!comparison) return false;
-  return (
-    !comparison.left.label.trim() ||
-    !comparison.right.label.trim() ||
-    !comparison.left.points.some((point) => point.trim()) ||
-    !comparison.right.points.some((point) => point.trim())
-  );
-}
-
 export function UploadPage() {
   const { user } = useAuth();
   const [tab, setTab] = useState<SourceTab>('photos');
@@ -122,6 +71,17 @@ export function UploadPage() {
   const [discardedPages, setDiscardedPages] = useState<number[]>([]);
   const [excludedUnits, setExcludedUnits] = useState<number[]>([]);
   const [jobStage, setJobStage] = useState('');
+  const [existingChapters, setExistingChapters] = useState<{ id: string; title: string }[]>([]);
+  const [existingChapterId, setExistingChapterId] = useState('');
+  const [sectionModes, setSectionModes] = useState<Record<string, string>>({
+    textbook: 'replace',
+    questions: 'append',
+    glossary: 'append',
+    units: 'append',
+    curveball: 'append',
+  });
+  const [keptCurveball, setKeptCurveball] = useState<number[]>([]);
+  const [sentNote, setSentNote] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -158,6 +118,14 @@ export function UploadPage() {
       .then((home) => {
         if (cancelled) return;
         setSubjects(home.subjects);
+        if (user?.role !== 'teacher') {
+          setExistingChapters(
+            (home.chapters ?? []).map((item) => ({
+              id: item.chapter.id,
+              title: item.chapter.title,
+            })),
+          );
+        }
         setSubjectId(
           (current) => current || home.focus?.subject.id || home.subjects[0]?.id || '',
         );
@@ -170,7 +138,27 @@ export function UploadPage() {
     };
   }, []);
 
-  const sourceReady = tab === 'text' ? text.trim().length >= 20 : files.length > 0;
+  useEffect(() => {
+    if (user?.role !== 'teacher') return;
+    let cancelled = false;
+    teacherChaptersRequest()
+      .then((chapters) => {
+        if (!cancelled) {
+          setExistingChapters(
+            chapters.filter((chapter) => chapter.owned).map((chapter) => ({
+              id: chapter.id,
+              title: chapter.title,
+            })),
+          );
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.role]);
+
+  const sourceReady = tab === 'photos' ? files.length > 0 : text.trim().length >= 20;
   const includedQuestions = questions.filter(
     (item) => !(item.page_index && discardedPages.includes(item.page_index)),
   );
@@ -216,6 +204,8 @@ export function UploadPage() {
         (extraction.pages ?? []).filter((page) => page.suggested_discard).map((page) => page.page_index),
       );
       setExcludedUnits([]);
+      setKeptCurveball([]);
+      setSentNote('');
       setTitle(extraction.title);
       if (!subjectId && subjects[0]) setSubjectId(subjects[0].id);
     } catch (err) {
@@ -226,13 +216,46 @@ export function UploadPage() {
     }
   }
 
+  async function saveSpeech() {
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    const speechTitle = title.trim() || 'My speech';
+    const attachChapter =
+      existingChapterId && user?.role === 'teacher' ? existingChapterId : undefined;
+    try {
+      const saved =
+        files.length > 0
+          ? await importSpeechPagesRequest({
+              title: speechTitle,
+              subject_id: attachChapter ? undefined : subjectId,
+              chapter_id: attachChapter,
+              files,
+            })
+          : await importSpeechRequest({
+              title: speechTitle,
+              text,
+              subject_id: attachChapter ? undefined : subjectId,
+              chapter_id: attachChapter,
+            });
+      navigate(
+        user?.role === 'teacher'
+          ? `/teacher/chapters/${encodeURIComponent(saved.chapter_id)}`
+          : `/learn/${encodeURIComponent(saved.chapter_id)}`,
+      );
+    } catch (err) {
+      setError(messageOf(err, 'That speech could not be saved.'));
+      setBusy(false);
+    }
+  }
+
   async function saveChapter() {
     if (!result || !subjectId || importing || missingFields || includedQuestions.length === 0) return;
     const cleaned = includedQuestions.map(cleanExtractedQuestion);
     setImporting(true);
     setError('');
     try {
-      const imported = await importMaterialRequest({
+      const payload = {
         title: result.title.trim(),
         class_level: classLevel,
         subject_id: subjectId,
@@ -243,6 +266,20 @@ export function UploadPage() {
         glossary: result.glossary?.length ? result.glossary : undefined,
         units: (result.units ?? []).filter((_, unitIndex) => !excludedUnits.includes(unitIndex)),
         discarded_page_indexes: discardedPages,
+        curveball: (result.curveball ?? [])
+          .filter((_, itemIndex) => keptCurveball.includes(itemIndex))
+          .map((item) => cleanExtractedQuestion(createReviewQuestion(item))),
+      };
+      if (existingChapterId && user?.role !== 'teacher') {
+        await createSubmissionRequest(existingChapterId, payload);
+        setSentNote('Sent to your teacher. It goes live after they approve it.');
+        setImporting(false);
+        return;
+      }
+      const imported = await importMaterialRequest({
+        ...payload,
+        chapter_id: existingChapterId || undefined,
+        section_modes: existingChapterId ? sectionModes : undefined,
       });
       navigate(
         user?.role === 'teacher'
@@ -334,21 +371,41 @@ export function UploadPage() {
             >
               <FileText size={16} aria-hidden="true" /> Paste text
             </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'speech'}
+              className={tab === 'speech' ? 'is-selected' : ''}
+              onClick={() => setTab('speech')}
+            >
+              <Mic size={16} aria-hidden="true" /> Speech / debate
+            </button>
           </div>
 
-          {tab === 'text' ? (
-            <label className="field upload-text-field">
-              <span>Questions and answers</span>
-              <textarea
-                value={text}
-                onChange={(event) => {
-                  setText(event.target.value);
-                  setError('');
-                }}
-                rows={7}
-                placeholder={'Q1. What is photosynthesis?\nAns. Photosynthesis is the process in which green plants make food using sunlight.'}
-              />
-            </label>
+          {tab !== 'photos' ? (
+            <>
+              <label className="field upload-text-field">
+                <span>
+                  {tab === 'speech'
+                    ? 'Your speech or debate points'
+                    : 'Questions and answers'}
+                </span>
+                <textarea
+                  value={text}
+                  onChange={(event) => {
+                    setText(event.target.value);
+                    setError('');
+                  }}
+                  rows={7}
+                  placeholder={
+                    tab === 'speech'
+                      ? '- First point of the speech\n- Second point\n- Closing line'
+                      : 'Q1. What is photosynthesis?\nAns. Photosynthesis is the process in which green plants make food using sunlight.'
+                  }
+                />
+              </label>
+              {tab === 'speech' && <SpeechPagesPicker files={files} onFiles={addFiles} />}
+            </>
           ) : (
             <div className="upload-photo-body">
               <input
@@ -422,6 +479,28 @@ export function UploadPage() {
             </label>
           </div>
 
+          {existingChapters.length > 0 && (
+            <label className="field">
+              <span>Add to an existing chapter (optional)</span>
+              <select
+                value={existingChapterId}
+                onChange={(event) => setExistingChapterId(event.target.value)}
+              >
+                <option value="">New chapter</option>
+                {existingChapters.map((chapter) => (
+                  <option key={chapter.id} value={chapter.id}>
+                    {chapter.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {existingChapterId && user?.role !== 'teacher' && (
+            <p className="tiny-print">
+              Your additions go to the teacher for review before they go live.
+            </p>
+          )}
+
           <label className="field">
             <span>Chapter name (optional)</span>
             <input
@@ -442,14 +521,26 @@ export function UploadPage() {
             <button
               type="button"
               className="button button-primary button-large button-full"
-              onClick={() => void readQuestions()}
-              disabled={!sourceReady || busy}
+              onClick={() => void (tab === 'speech' ? saveSpeech() : readQuestions())}
+              disabled={
+                busy ||
+                (tab === 'speech'
+                  ? !(text.trim().length >= 20 || files.length > 0) ||
+                    (!existingChapterId && !subjectId)
+                  : !sourceReady)
+              }
             >
               {busy ? (
                 <>
                   <Loader2 size={18} className="spin" aria-hidden="true" />{' '}
-                  {jobStage === 'reading' ? 'Reading your pages…' : 'Reading your questions…'}
+                  {tab === 'speech'
+                    ? 'Saving your speech…'
+                    : jobStage === 'reading'
+                      ? 'Reading your pages…'
+                      : 'Reading your questions…'}
                 </>
+              ) : tab === 'speech' ? (
+                'Save speech practice'
               ) : (
                 'Read questions'
               )}
@@ -603,148 +694,39 @@ export function UploadPage() {
             </p>
           )}
 
+          {(result.curveball?.length ?? 0) > 0 && (
+            <CurveballList
+              items={result.curveball ?? []}
+              kept={keptCurveball}
+              onToggle={(itemIndex, keep) =>
+                setKeptCurveball((current) =>
+                  keep
+                    ? [...current, itemIndex]
+                    : current.filter((number) => number !== itemIndex),
+                )
+              }
+            />
+          )}
+          {existingChapterId && user?.role === 'teacher' && (
+            <SectionModes
+              modes={sectionModes}
+              onChange={(name, mode) =>
+                setSectionModes((current) => ({ ...current, [name]: mode }))
+              }
+            />
+          )}
+
           <ol className="extracted-list">
-            {questions.map((item, index) => {
-              const comparison = item.comparison;
-              const sourceQuestion = item.source_question ?? '';
-              const sourceAnswer = item.source_answer ?? '';
-              const missingQuestion = !item.question.trim();
-              const describedBy =
-                [
-                  item.needs_review ? `question-${index}-review` : '',
-                  missingQuestion ? `question-${index}-prompt` : '',
-                ]
-                  .filter(Boolean)
-                  .join(' ') || undefined;
-              return (
-                <li key={item.reviewKey} className="extracted-item">
-                  <div className="review-item-head">
-                    <span className="review-item-number">{index + 1}.</span>
-                    {item.needs_review && (
-                      <p className="review-note" id={`question-${index}-review`}>
-                        Check this against your page. The wording may differ.
-                      </p>
-                    )}
-                    <CorrectionBlock
-                      question={item.question}
-                      answer={item.answer}
-                      sourceQuestion={sourceQuestion}
-                      sourceAnswer={sourceAnswer}
-                      onUseNotes={() =>
-                        updateQuestion(index, {
-                          question: sourceQuestion || item.question,
-                          answer: sourceAnswer || item.answer,
-                          key_points: item.source_key_points?.length
-                            ? [...item.source_key_points]
-                            : item.key_points,
-                          required_words: item.source_required_words?.length
-                            ? [...item.source_required_words]
-                            : item.required_words,
-                        })
-                      }
-                    />
-                    <button
-                      type="button"
-                      className="icon-button review-remove"
-                      aria-label={`Remove question ${index + 1}`}
-                      onClick={() => removeQuestion(index)}
-                    >
-                      <Trash2 size={16} aria-hidden="true" />
-                    </button>
-                  </div>
-
-                  {missingQuestion && (
-                    <p
-                      className="review-note review-note-prompt"
-                      id={`question-${index}-prompt`}
-                    >
-                      This answer has no printed question. Write the question from your page.
-                    </p>
-                  )}
-
-                  <label className="field review-field">
-                    <span>Question</span>
-                    <textarea
-                      value={item.question}
-                      onChange={(event) =>
-                        updateQuestion(index, { question: event.target.value })
-                      }
-                      rows={2}
-                      placeholder={missingQuestion ? 'Write the question' : 'Question'}
-                      aria-describedby={describedBy}
-                    />
-                  </label>
-
-                  <label className="field review-field">
-                    <span>Answer</span>
-                    <textarea
-                      value={item.answer}
-                      onChange={(event) =>
-                        updateQuestion(index, { answer: event.target.value })
-                      }
-                      rows={3}
-                      placeholder="Answer"
-                    />
-                  </label>
-
-                  {comparison ? (
-                    <div className="review-compare">
-                      {(['left', 'right'] as const).map((side) => {
-                        const data = comparison[side];
-                        const sideName = side === 'left' ? 'Left' : 'Right';
-                        return (
-                          <div className="review-compare-side" key={side}>
-                            <p className="review-side-tag">{sideName}</p>
-                            <label className="field review-field">
-                              <span>Label</span>
-                              <input
-                                value={data.label}
-                                onChange={(event) =>
-                                  updateComparison(index, side, {
-                                    label: event.target.value,
-                                  })
-                                }
-                                placeholder={`${sideName} side`}
-                                aria-label={`${sideName} side label for question ${index + 1}`}
-                              />
-                            </label>
-                            <label className="field review-field">
-                              <span>Points</span>
-                              <textarea
-                                defaultValue={data.points.join('\n')}
-                                onChange={(event) =>
-                                  updateComparison(index, side, {
-                                    points: event.target.value.split('\n'),
-                                  })
-                                }
-                                rows={3}
-                                placeholder="One point per line"
-                                aria-label={`${sideName} side points for question ${index + 1}`}
-                              />
-                            </label>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  ) : item.key_points.length > 0 ? (
-                    <label className="field review-field">
-                      <span>Key points</span>
-                      <textarea
-                        defaultValue={item.key_points.slice(0, MAX_KEY_POINTS).join('\n')}
-                        onChange={(event) =>
-                          updateQuestion(index, {
-                            key_points: event.target.value.split('\n'),
-                          })
-                        }
-                        rows={3}
-                        placeholder="One point per line"
-                        aria-label={`Key points for question ${index + 1}`}
-                      />
-                    </label>
-                  ) : null}
-                </li>
-              );
-            })}
+            {questions.map((item, index) => (
+              <UploadQuestionCard
+                key={item.reviewKey}
+                item={item}
+                index={index}
+                onUpdate={(patch) => updateQuestion(index, patch)}
+                onUpdateComparison={(side, patch) => updateComparison(index, side, patch)}
+                onRemove={() => removeQuestion(index)}
+              />
+            ))}
           </ol>
 
           {error && (
@@ -756,6 +738,12 @@ export function UploadPage() {
           {questions.length === 0 && (
             <p className="inline-error" role="alert">
               No questions found. Check the material and try again.
+            </p>
+          )}
+
+          {sentNote && (
+            <p className="review-note" role="status">
+              {sentNote}
             </p>
           )}
 
@@ -779,7 +767,9 @@ export function UploadPage() {
                   <Loader2 size={18} className="spin" aria-hidden="true" /> Saving your chapter…
                 </>
               ) : (
-                'Save chapter'
+                existingChapterId && user?.role !== 'teacher'
+                  ? 'Send to teacher'
+                  : 'Save chapter'
               )}
             </button>
           </div>

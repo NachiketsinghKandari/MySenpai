@@ -12,11 +12,13 @@ import { ChapterModes } from '../components/ChapterModes';
 import { Link, useLocation } from '../lib/router';
 import { prefersReducedMotion } from '../lib/motion';
 import {
+  narrationRequest,
   readCached,
   studyCacheKey,
   studyRequest,
   ttsUrl,
   type ApiChapterStudy,
+  type ApiNarration,
   type ApiStudyQuestion,
 } from '../lib/api';
 import { browserRate, isTtsSupported, speakText, stopSpeaking } from '../lib/speech';
@@ -38,6 +40,18 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
   );
   const [loadError, setLoadError] = useState('');
   const [speakingId, setSpeakingId] = useState<string | null>(null);
+  const [listening, setListening] = useState(false);
+  const [listenIndex, setListenIndex] = useState(0);
+  const [listenBusy, setListenBusy] = useState(false);
+  const listeningRef = useRef(false);
+  const narrationRef = useRef<ApiNarration | null>(null);
+
+  useEffect(
+    () => () => {
+      listeningRef.current = false;
+    },
+    [],
+  );
   const [preparingId, setPreparingId] = useState<string | null>(null);
   const [voiceError, setVoiceError] = useState('');
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -225,6 +239,48 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
           ? copy.answerHinglish
           : copy.answerEnglish;
 
+  async function toggleListen() {
+    if (listeningRef.current) {
+      listeningRef.current = false;
+      stopSpeaking();
+      setListening(false);
+      return;
+    }
+    setListenBusy(true);
+    setVoiceError('');
+    try {
+      if (!narrationRef.current) {
+        narrationRef.current = await narrationRequest(chapterId);
+      }
+      const paragraphs = narrationRef.current.paragraphs;
+      if (!paragraphs.length) {
+        setVoiceError(copy.noTextbookText);
+        return;
+      }
+      listeningRef.current = true;
+      setListening(true);
+      const speakFrom = (index: number) => {
+        if (!listeningRef.current || index >= paragraphs.length) {
+          listeningRef.current = false;
+          setListening(false);
+          return;
+        }
+        setListenIndex(index);
+        speakText(
+          paragraphs[index],
+          chapter.language as AnswerLanguage,
+          browserRate(chapter.language as AnswerLanguage),
+          () => speakFrom(index + 1),
+        );
+      };
+      speakFrom(0);
+    } catch (err) {
+      setVoiceError(messageOf(err, copy.noTextbookText));
+    } finally {
+      setListenBusy(false);
+    }
+  }
+
   return (
     <div className="page learn-page">
       <div className="learn-top">
@@ -242,6 +298,27 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
         <p className="learn-summary">{chapter.summary}</p>
         {detail.assignment && (
           <p className="learn-assignment">{copy.learnAssigned(detail.assignment.title)}</p>
+        )}
+        <button
+          type="button"
+          className="button button-secondary button-small"
+          onClick={() => void toggleListen()}
+          disabled={listenBusy || !isTtsSupported()}
+        >
+          {listening ? (
+            <>
+              <VolumeX size={16} aria-hidden="true" /> {copy.stopListening}
+            </>
+          ) : (
+            <>
+              <Volume2 size={16} aria-hidden="true" /> {copy.listenChapter}
+            </>
+          )}
+        </button>
+        {listening && narrationRef.current?.paragraphs[listenIndex] && (
+          <p className="learn-summary" aria-live="polite">
+            {narrationRef.current.paragraphs[listenIndex]}
+          </p>
         )}
       </header>
 
