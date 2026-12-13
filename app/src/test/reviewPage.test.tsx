@@ -141,6 +141,9 @@ describe('ReviewPage', () => {
     expect(gold?.getAttribute('href')).toBe(
       '/recite/review?scope=mix&scope_id=&minutes=5',
     );
+    const back = document.querySelector('a.ink-review-back');
+    expect(back?.getAttribute('href')).toBe('/home');
+    expect(back?.textContent).toContain('Back to home');
   });
 
   it('updates the gold count when 10 minutes is picked', async () => {
@@ -172,6 +175,9 @@ describe('ReviewPage', () => {
     );
     expect(text).not.toContain('Start review');
     expect(document.querySelector('a.ink-review-start')).toBeNull();
+    const back = document.querySelector('a.ink-review-back');
+    expect(back?.getAttribute('href')).toBe('/home');
+    expect(back?.textContent).toContain('Back to home');
   });
 
   it('shows a quiet error with retry and never the raw error text', async () => {
@@ -181,5 +187,8 @@ describe('ReviewPage', () => {
     expect(text).toContain('Senpai could not load your due questions.');
     expect(text).toContain('Try again');
     expect(text).not.toContain('raw-secret-detail');
+    const back = document.querySelector('a.ink-review-back');
+    expect(back?.getAttribute('href')).toBe('/home');
+    expect(back?.textContent).toContain('Back to home');
   });
 });

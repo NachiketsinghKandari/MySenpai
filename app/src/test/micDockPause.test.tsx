@@ -143,6 +143,12 @@ describe('ReciteTopbar red End session (D27)', () => {
     expect(end.textContent).toContain(copy.endSession);
     end.click();
     expect(onEnd).toHaveBeenCalledTimes(1);
+    // The arrow is a button on the same leave-sheet path, never a bare
+    // navigation that abandons the session unended.
+    const arrow = document.querySelector<HTMLButtonElement>('button.recite-home-link')!;
+    expect(arrow.getAttribute('aria-label')).toBe(copy.endSession);
+    arrow.click();
+    expect(onEnd).toHaveBeenCalledTimes(2);
   });
 });
 

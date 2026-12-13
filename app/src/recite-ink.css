@@ -579,10 +579,12 @@
   justify-content: center;
   width: 44px;
   height: 44px;
+  padding: 0;
   border: 1px solid var(--mg-line);
   border-radius: 8px;
   background: var(--mg-surface);
   color: var(--mg-ink);
+  cursor: pointer;
 }
 
 .recite-live-page .recite-home-link:focus-visible {

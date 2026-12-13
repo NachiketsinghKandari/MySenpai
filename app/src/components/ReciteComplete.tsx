@@ -104,7 +104,7 @@ export function ReciteComplete({
               <ArrowRight size={17} aria-hidden="true" />
             </Link>
           )}
-          <Link to="/" className="ink-quiet">{copy.completeBackHome}</Link>
+          <Link to="/home" className="ink-quiet">{copy.completeBackHome}</Link>
         </div>
       </main>
     </div>

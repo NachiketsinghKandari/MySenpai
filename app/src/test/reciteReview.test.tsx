@@ -495,6 +495,7 @@ describe('RecitePage review mode', () => {
     expect(gold?.getAttribute('href')).toBe('/report/session/sess-review');
     expect(gold?.textContent).toContain('See my summary');
     expect(text).toContain('Back to home');
+    expect(document.querySelector('a.ink-quiet')?.getAttribute('href')).toBe('/home');
   });
 
   it('shows the quiet nothing-due notice with a way back on a 409, never the raw detail', async () => {

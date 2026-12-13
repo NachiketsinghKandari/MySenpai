@@ -1,5 +1,4 @@
 import { ArrowLeft, Headphones, Power, Volume2, VolumeX } from 'lucide-react';
-import { Link } from '../lib/router';
 import type { RecitationCopy } from '../lib/recitationCopy';
 
 /**
@@ -10,7 +9,9 @@ import type { RecitationCopy } from '../lib/recitationCopy';
  * toggle. The sound control is 44x44 per D7 and mutes the
  * cue, never the tutor. The one red control on the bar is End session
  * (D27): brick fill, Power icon, still opening the leave sheet.
- * Pause/play lives in the dock, not here.
+ * Pause/play lives in the dock, not here. The arrow opens the same leave
+ * sheet as End session — no exit from this bar bypasses it or abandons
+ * the session unended.
  */
 export function ReciteTopbar({
   chapterTitle,
@@ -37,9 +38,14 @@ export function ReciteTopbar({
       </div>
 
       <div className="exam-top-actions">
-        <Link to="/" className="recite-home-link" aria-label={copy.completeBackHome}>
+        <button
+          type="button"
+          className="recite-home-link"
+          aria-label={copy.endSession}
+          onClick={onEnd}
+        >
           <ArrowLeft size={18} aria-hidden="true" />
-        </Link>
+        </button>
         <span className="soft-note">
           <Headphones size={14} aria-hidden="true" /> {language}
         </span>

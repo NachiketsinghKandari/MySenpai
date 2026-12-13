@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { ArrowLeft } from 'lucide-react';
 import { Link } from '../lib/router';
 import {
   reviewDueRequest,
@@ -90,6 +91,9 @@ export function groupChaptersBySubject(chapters: ReviewDueChapter[]) {
 function ReviewHead({ meta }: { meta?: string }) {
   return (
     <header className="ink-review-head">
+      <Link to="/home" className="ink-link ink-review-back">
+        <ArrowLeft size={16} aria-hidden="true" /> Back to home
+      </Link>
       <p className="ink-review-kicker">Spaced review</p>
       <h1 className="ink-review-title">Due for review</h1>
       {meta && <p className="ink-review-meta">{meta}</p>}
