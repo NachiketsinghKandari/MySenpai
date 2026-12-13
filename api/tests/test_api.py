@@ -110,6 +110,15 @@ def test_home_recent_session_is_the_card_shape(client, headers):
     assert "cost" not in recent
 
 
+def test_session_creation_rejects_an_unknown_language(client, headers):
+    created = client.post(
+        "/api/sessions",
+        headers=headers,
+        json={"chapter_id": "chp-nutrition", "language": "klingon"},
+    )
+    assert created.status_code == 422, created.text
+
+
 def test_chapter_study_exposes_answers_but_detail_does_not(client, headers):
     study = client.get("/api/chapters/chp-nutrition/study", headers=headers)
     assert study.status_code == 200, study.text

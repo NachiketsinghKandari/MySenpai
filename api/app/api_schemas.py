@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 
 class ORMModel(BaseModel):
@@ -288,6 +288,16 @@ class SessionCreateRequest(BaseModel):
     chapter_id: str
     language: str = "en"
     assignment_id: str | None = None
+
+    @field_validator("language")
+    @classmethod
+    def _known_language(cls, value: str) -> str:
+        from .settings import VOICE_LANGUAGES
+
+        code = (value or "").strip().lower()
+        if code not in VOICE_LANGUAGES:
+            raise ValueError("Choose English, Hindi, Hinglish, or Marathi.")
+        return code
 
 
 class SessionCreated(BaseModel):
