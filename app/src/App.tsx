@@ -8,6 +8,7 @@ import { recordRouteCommit } from './lib/perf';
 import { primeVoices } from './lib/speech';
 import { appHeightFromViewport, shouldUpdateAppHeight } from './lib/viewport';
 import { readPendingJoin } from './lib/join';
+import { parseReviewRouteParams } from './lib/reviewSession';
 import { Home, Sprout } from 'lucide-react';
 
 const LoginPage = lazy(() =>
@@ -105,7 +106,7 @@ function RedirectTo({ to }: { to: string }) {
 }
 
 function AppRoutes() {
-  const { pathname } = useLocation();
+  const { pathname, query } = useLocation();
   const { user, loading } = useAuth();
 
   useEffect(() => {
@@ -187,6 +188,7 @@ function AppRoutes() {
     );
   }
 
+  const reviewMatch = pathname === '/recite/review';
   const reciteMatch = pathname.match(/^\/recite\/([^/]+)$/);
   const learnMatch = pathname.match(/^\/learn\/([^/]+)$/);
   const summaryMatch = pathname.match(/^\/report\/session\/([^/]+)$/);
@@ -196,6 +198,10 @@ function AppRoutes() {
     page = <StudentHomePage />;
   } else if (pathname === '/upload') {
     page = <UploadPage />;
+  } else if (reviewMatch) {
+    const review = parseReviewRouteParams(query);
+    const key = `review-${review.sessionId ?? `${review.scope}-${review.scopeId}-${review.minutes}`}`;
+    page = <RecitePage key={key} mode="review" review={review} />;
   } else if (reciteMatch) {
     const chapterId = decodeURIComponent(reciteMatch[1]);
     page = <RecitePage key={chapterId} chapterId={chapterId} />;
@@ -209,7 +215,7 @@ function AppRoutes() {
     page = <ReviewPage />;
   }
 
-  const immersive = Boolean(reciteMatch || learnMatch);
+  const immersive = Boolean(reviewMatch || reciteMatch || learnMatch);
 
   return (
     <div className={`app-shell ${immersive ? 'recite-shell' : ''}`}>

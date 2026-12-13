@@ -67,6 +67,17 @@ export interface RecitationEvent {
   marks_source?: string;
   voice_provider?: 'sarvam' | 'browser';
   stt_provider?: 'sarvam' | 'deepgram' | 'browser';
+  /** Spaced-review ready/question framing (SR2), absent on chapter frames. */
+  kind?: string;
+  review_scope?: string | null;
+  review_scope_id?: string | null;
+  minutes?: number | null;
+  chapters?: Array<{ id: string; title: string }>;
+  chapter?: { id: string; title: string } | null;
+  chapter_id?: string | null;
+  chapter_title?: string | null;
+  subject_id?: string | null;
+  subject_name?: string | null;
   /** L3 continuation, present only on spoken frames that carry new words. */
   continuation?: unknown;
   language?: string;

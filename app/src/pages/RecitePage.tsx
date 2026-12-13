@@ -2,12 +2,9 @@ import { messageOf } from '../lib/errors';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
-  ArrowLeft,
-  ArrowRight,
   Check,
   CheckCircle2,
   CircleHelp,
-  Headphones,
   Mic,
   PencilLine,
   Send,
@@ -20,12 +17,17 @@ import { AnswerReveal } from '../components/AnswerReveal';
 import { Readback } from '../components/Readback';
 import { ReciteComplete } from '../components/ReciteComplete';
 import { ReciteTopbar } from '../components/ReciteTopbar';
-import { ChapterModes } from '../components/ChapterModes';
+import { ReciteSetup } from '../components/ReciteSetup';
+import { ReviewSetup } from '../components/ReviewSetup';
+import { ReciteProgressRail } from '../components/ReciteProgressRail';
+import { ReciteSideCards } from '../components/ReciteSideCards';
+import { ReviewDueLine, ReviewEyebrow } from '../components/ReviewLiveMeta';
 import { ConversationTurns, type ConversationTurn } from '../components/ConversationTurns';
 import { MicDock } from '../components/MicDock';
 import { PartialStrip } from '../components/PartialStrip';
 import { Modal } from '../components/Modal';
-import { Link, navigate, useLocation } from '../lib/router';
+import { Link, navigate } from '../lib/router';
+import { isNothingDueError, reviewHeaderLabel, type ReviewRouteParams } from '../lib/reviewSession';
 import { useAuth } from '../lib/auth';
 import { prefersReducedMotion } from '../lib/motion';
 import { useUiCopy } from '../lib/useUiCopy';
@@ -36,11 +38,13 @@ import { unlockFeedbackAudio } from '../lib/feedbackAudio';
 import { useFeedbackCues } from '../lib/useFeedbackCues';
 import {
   chapterRequest,
+  createReviewSessionRequest,
   createSessionRequest,
   dropCached,
   endSessionRequest,
   HOME_CACHE_KEY,
   recitationSocketUrl,
+  sessionRequest,
   type ApiChapterDetail,
   type ApiProgress,
   type ApiQuestion,
@@ -89,13 +93,23 @@ import { recitationCopy } from '../lib/recitationCopy';
 type ReciteStage = 'setup' | 'live' | 'ended';
 type VoiceStatus = 'connecting' | 'ready' | 'speaking' | 'listening' | 'thinking' | 'error';
 
-export function RecitePage({ chapterId }: { chapterId: string }) {
+type RecitePageProps =
+  | { mode?: 'chapter'; chapterId: string }
+  | { mode: 'review'; review: ReviewRouteParams };
+
+export function RecitePage(props: RecitePageProps) {
+  const isReview = props.mode === 'review';
+  const chapterId = props.mode === 'review' ? '' : props.chapterId;
+  const reviewParams = props.mode === 'review' ? props.review : null;
   const { user, refresh } = useAuth();
-  const { query } = useLocation();
   const [detail, setDetail] = useState<ApiChapterDetail | null>(null);
   const [loadError, setLoadError] = useState('');
+  const [reviewNothingDue, setReviewNothingDue] = useState(false);
+  const [reviewStartFailed, setReviewStartFailed] = useState(false);
   const [stage, setStage] = useState<ReciteStage>('setup');
-  const [language, setLanguage] = useState<AnswerLanguage>('en');
+  const [language, setLanguage] = useState<AnswerLanguage>(() =>
+    asAnswerLanguage(user?.primary_language ?? undefined),
+  );
   const copy = recitationCopy(language);
   const uiCopy = useUiCopy();
   const [session, setSession] = useState<ApiSessionCreated | null>(null);
@@ -210,6 +224,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   }, [stage, typedOpen, endOpen]);
 
   useEffect(() => {
+    if (isReview) return;
     let cancelled = false;
     chapterRequest(chapterId)
       .then((result) => {
@@ -1557,11 +1572,21 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         voiceProviderRef.current = event.voice_provider ?? 'browser';
         setVoiceProvider(voiceProviderRef.current);
         setSttProvider(event.stt_provider ?? 'browser');
+        if (typeof event.total === 'number') setTotal(event.total);
         setStatus('ready');
         return;
       case 'question':
         clearReveal();
-        if (event.question) setQuestion(event.question);
+        if (event.question) {
+          const incoming = event.question;
+          setQuestion({
+            ...incoming,
+            chapter_id: incoming.chapter_id ?? event.chapter_id ?? null,
+            chapter_title: incoming.chapter_title ?? event.chapter_title ?? null,
+            subject_id: incoming.subject_id ?? event.subject_id ?? null,
+            subject_name: incoming.subject_name ?? event.subject_name ?? null,
+          });
+        }
         if (event.progress) setProgress(event.progress);
         if (typeof event.index === 'number') setIndex(event.index);
         if (typeof event.total === 'number') setTotal(event.total);
@@ -1850,7 +1875,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   }
 
   async function startSession() {
-    if (!detail) return;
+    if (!isReview && !detail) return;
     // A new run starts from a clean STT slate: no leftover browser
     // recognizer and no leftover capture from an earlier attempt.
     stopRecognition();
@@ -1873,21 +1898,57 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     setVoiceNotice('');
     clearVoiceWatchdog();
     setSummary(null);
+    setReviewNothingDue(false);
+    setReviewStartFailed(false);
     try {
-      const created = await createSessionRequest(
-        detail.chapter.id,
-        language,
-        detail.assignment?.id ?? null,
-      );
+      let created: ApiSessionCreated;
+      if (isReview && reviewParams) {
+        let scope = reviewParams.scope;
+        let scopeId = reviewParams.scopeId;
+        let minutes = reviewParams.minutes;
+        if (reviewParams.sessionId) {
+          try {
+            const existing = await sessionRequest(reviewParams.sessionId);
+            if (existing.kind === 'review') {
+              if (
+                existing.review_scope === 'subject' ||
+                existing.review_scope === 'chapter' ||
+                existing.review_scope === 'mix'
+              ) {
+                scope = existing.review_scope;
+              }
+              scopeId = existing.review_scope_id ?? scopeId;
+              if (existing.minutes === 5 || existing.minutes === 10) {
+                minutes = existing.minutes;
+              }
+            }
+          } catch {
+            // Unknown or chapter session: fall through to the route params.
+          }
+        }
+        created = await createReviewSessionRequest({ scope, scopeId, minutes, language });
+      } else {
+        created = await createSessionRequest(
+          detail!.chapter.id,
+          language,
+          detail!.assignment?.id ?? null,
+        );
+      }
       setSession(created);
       setQuestion(created.question);
       setProgress(created.progress);
-      setTotal(created.chapter.question_count || detail.questions.length);
+      setTotal(
+        isReview
+          ? created.total_questions ?? 0
+          : created.chapter?.question_count || detail?.questions.length || 0,
+      );
       setIndex(
-        Math.max(
-          0,
-          detail.questions.findIndex((candidate) => candidate.id === created.question.id),
-        ),
+        isReview || !detail
+          ? 0
+          : Math.max(
+              0,
+              detail.questions.findIndex((candidate) => candidate.id === created.question.id),
+            ),
       );
       setVoiceProvider(created.voice_provider);
       setSttProvider(created.stt_provider);
@@ -1898,7 +1959,12 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       connect(created.session_id);
     } catch (err) {
       setStage('setup');
-      setLoadError(messageOf(err, copy.notices.sessionCouldNotStart));
+      if (isReview) {
+        if (isNothingDueError(err)) setReviewNothingDue(true);
+        else setReviewStartFailed(true);
+      } else {
+        setLoadError(messageOf(err, copy.notices.sessionCouldNotStart));
+      }
     }
   }
 
@@ -1917,7 +1983,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     }
   }
 
-  if (loadError) {
+  if (!isReview && loadError) {
     return (
       <section className="page narrow-page centered-empty">
         <span className="empty-illustration" aria-hidden="true">
@@ -1932,7 +1998,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     );
   }
 
-  if (!detail) {
+  if (!isReview && !detail) {
     return (
       <div className="page recite-loading">
         <div className="skeleton skeleton-title" />
@@ -1943,71 +2009,33 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   }
 
   if (stage === 'setup') {
+    if (isReview && reviewParams) {
+      return (
+        <ReviewSetup
+          minutes={reviewParams.minutes}
+          nothingDue={reviewNothingDue}
+          startFailed={reviewStartFailed}
+          onStart={() => void startSession()}
+        />
+      );
+    }
     return (
-      <div className="page recite-setup-page">
-        <div className="chapter-mode-row">
-          <Link to="/" className="back-link">
-            <ArrowLeft size={17} /> {uiCopy.backHome}
-          </Link>
-          <ChapterModes chapterId={detail.chapter.id} active="practice" />
-        </div>
-        <section className="recite-setup-hero">
-          <div>
-            <p className="eyebrow">
-              {detail.assignment ? copy.assignedBy(copy.teacherName) : copy.practiceChapter}
-            </p>
-            <h1>
-              {copy.letsPractiseBefore}
-              <span className="highlighter">
-                {detail.chapter.title}
-                {copy.letsPractiseAfter}
-              </span>
-            </h1>
-            <p className="page-lead">{detail.chapter.summary}</p>
-            <div className="meta-row">
-              <span>
-                <Headphones size={15} /> {copy.questionsCount(detail.chapter.question_count)}
-              </span>
-              <span>
-                <Mic size={15} /> {copy.voiceFirst}
-              </span>
-              <span>
-                <ShieldCheck size={15} /> {copy.noTimer}
-              </span>
-            </div>
-          </div>
-        </section>
-
-        <section className="recite-start-card">
-          <div>
-            <h2>{copy.startCardTitle(detail.chapter.question_count)}</h2>
-            <p className="muted">{copy.startCardBody(TUTOR_NAME)}</p>
-          </div>
-          <button type="button" className="button button-primary button-large" onClick={() => void startSession()}>
-            <Mic size={20} /> {copy.startQuestion(detail.chapter.question_count)}{' '}
-            <ArrowRight size={18} />
-          </button>
-          <p className="tiny-print">
-            {session ? copy.continuingSession : copy.micPermission}
-          </p>
-        </section>
-
-        {detail.assignment && (
-          <section className="recite-assignment-note">
-            <CheckCircle2 size={18} />
-            <div>
-              <strong>{detail.assignment.title}</strong>
-              <p>{detail.assignment.instructions}</p>
-            </div>
-          </section>
-        )}
-      </div>
+      <ReciteSetup
+        detail={detail!}
+        copy={copy}
+        backHome={uiCopy.backHome}
+        continuing={Boolean(session)}
+        onStart={() => void startSession()}
+      />
     );
   }
 
-  const currentNumber = Math.min(index + 1, total || detail.chapter.question_count);
-  const progressPercent = total ? Math.round(((index + (progress?.complete ? 1 : 0)) / total) * 100) : 0;
-  const prompt = displayPrompt(question, progress, language, detail.questions[0]);
+  const effectiveTotal = total || detail?.chapter.question_count || 0;
+  const currentNumber = Math.min(index + 1, effectiveTotal);
+  const progressPercent = effectiveTotal
+    ? Math.round(((index + (progress?.complete ? 1 : 0)) / effectiveTotal) * 100)
+    : 0;
+  const prompt = displayPrompt(question, progress, language, detail?.questions[0]);
   const { visibleChunks, correctCount, total: saidTotal } = progressChunkView(progress);
   const showPointsSaid = shouldShowSaidPoints({
     stage, reveal: Boolean(reveal), summary: Boolean(summary),
@@ -2015,15 +2043,25 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   });
 
   if (summary) {
-    const chapterMeta = `${detail.chapter.class_level} ${detail.subject.name}`;
-    return <ReciteComplete summary={summary} chapterTitle={detail.chapter.title} chapterMeta={chapterMeta} sessionId={session?.session_id} copy={copy} />;
+    if (isReview) {
+      return (
+        <ReciteComplete
+          summary={summary}
+          variant="review"
+          sessionId={session?.session_id}
+          copy={copy}
+        />
+      );
+    }
+    const chapterMeta = `${detail?.chapter.class_level ?? ''} ${detail?.subject.name ?? ''}`;
+    return <ReciteComplete summary={summary} chapterTitle={detail?.chapter.title ?? ''} chapterMeta={chapterMeta} sessionId={session?.session_id} copy={copy} />;
   }
 
   return (
     <div className="recite-live-page">
       <ReciteTopbar
-        chapterTitle={detail.chapter.title}
-        chapterMeta={`${detail.chapter.class_level} · ${detail.subject.name}`}
+        chapterTitle={isReview ? reviewHeaderLabel(currentNumber, effectiveTotal) : (detail?.chapter.title ?? '')}
+        chapterMeta={isReview ? 'Spaced review' : `${detail?.chapter.class_level ?? ''} · ${detail?.subject.name ?? ''}`}
         language={languageLabel(language)}
         muted={muted}
         copy={copy}
@@ -2054,28 +2092,13 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         </div>
       )}
 
-      <div className="exam-progress-shell">
-        <div
-          className="exam-progress-bar"
-          role="progressbar"
-          aria-valuemin={0}
-          aria-valuemax={total || detail.chapter.question_count}
-          aria-valuenow={currentNumber}
-          aria-label={copy.questionOf(currentNumber, total || detail.chapter.question_count)}
-        >
-          <span style={{ width: `${progressPercent}%` }} />
-        </div>
-        <div className="exam-progress-meta">
-          <strong>{copy.questionOf(currentNumber, total || detail.chapter.question_count)}</strong>
-          <div className="progress-dots" aria-hidden="true">
-            {Array.from({ length: total || detail.chapter.question_count }, (_, dot) => (
-              <span key={dot} className={`progress-dot ${dot < index ? 'is-done' : ''} ${dot === index ? 'is-current' : ''}`}>
-                {dot + 1}
-              </span>
-            ))}
-          </div>
-        </div>
-      </div>
+      <ReciteProgressRail
+        currentNumber={currentNumber}
+        total={effectiveTotal}
+        index={index}
+        progressPercent={progressPercent}
+        label={copy.questionOf(currentNumber, effectiveTotal)}
+      />
 
       <div className="recite-layout">
         <div className="recite-main">
@@ -2108,7 +2131,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
                   typedOpen={readbackTyped}
                   micUnsupported={micStatus === 'unsupported' || micStatus === 'denied'}
                   nextLabel={
-                    currentNumber >= (total || detail.chapter.question_count)
+                    currentNumber >= effectiveTotal
                       ? copy.finish
                       : copy.nextQuestion
                   }
@@ -2135,7 +2158,9 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
               )
             ) : (
               <div className="question-copy">
+                {isReview && <ReviewEyebrow question={question} />}
                 <h1 className="exam-question-text">{prompt}</h1>
+                {isReview && <ReviewDueLine progress={progress} />}
                 {tutorLine && tutorLine.trim() !== prompt.trim() && (
                   <p className="recite-tutor-line" aria-live="polite">{tutorLine}</p>
                 )}
@@ -2266,36 +2291,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
           </section>
         </div>
 
-        <aside className="recite-side">
-          <section className="recite-side-card personal-card">
-            <p className="eyebrow">{copy.yourTutor}</p>
-            <div className="recite-tutor-row">
-              <div>
-                <strong>{TUTOR_NAME}</strong>
-                <p className="muted">{copy.tutorBlurb}</p>
-              </div>
-            </div>
-            <p className="muted">
-              {sttProvider === 'deepgram'
-                ? copy.providerDeepgram
-                : sttProvider === 'sarvam'
-                  ? copy.providerSarvamBoth
-                  : voiceProvider === 'sarvam'
-                    ? copy.providerSarvamVoice
-                    : copy.providerBrowser}
-            </p>
-          </section>
-
-          <section className="safe-card">
-            <span className="safe-icon">
-              <ShieldCheck size={21} />
-            </span>
-            <div>
-              <h3>{copy.noExamVoice}</h3>
-              <p>{copy.noExamVoiceBody}</p>
-            </div>
-          </section>
-        </aside>
+        <ReciteSideCards copy={copy} sttProvider={sttProvider} voiceProvider={voiceProvider} />
       </div>
 
       <Modal

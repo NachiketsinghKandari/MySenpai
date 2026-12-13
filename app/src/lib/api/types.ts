@@ -123,6 +123,11 @@ export interface ApiQuestion {
   prompt_hinglish: string | null;
   prompt_mr: string | null;
   follow_up: string | null;
+  /** Source chapter/subject, carried on spaced-review questions (SR2). */
+  chapter_id?: string | null;
+  chapter_title?: string | null;
+  subject_id?: string | null;
+  subject_name?: string | null;
 }
 
 export interface ApiChapter {
@@ -163,6 +168,9 @@ export interface ApiProgress {
   missing: string[];
   chunks?: ApiProgressChunk[];
   complete: boolean;
+  /** Spaced-review due facts (SR2), present on review progress frames. */
+  review_last_practised_at?: string | null;
+  review_repetitions?: number | null;
 }
 
 export interface ApiAudioSegment {
@@ -215,10 +223,14 @@ export interface RecitationSummary {
     complete: boolean;
     follow_up: string | null;
     chapter_id?: string | null;
+    chapter_title?: string | null;
+    subject_name?: string | null;
   }>;
   kind?: string | null;
   review_scope?: string | null;
   subject_names?: string[];
+  /** Words said across the set; shown on the SR3 held card. */
+  words_said?: number | null;
 }
 
 export interface TeacherSessionSummary {
@@ -602,9 +614,9 @@ export interface ApiChapterStudy {
 
 export interface ApiSessionCreated {
   session_id: string;
-  // P4 widens this to nullable when RecitePage handles review sessions;
-  // chapter sessions still always carry a chapter (P3 keeps it required).
-  chapter: ApiChapter;
+  // Null for a spaced-review session spanning chapters; named for a
+  // single-chapter review set (P2 contract).
+  chapter: ApiChapter | null;
   question: ApiQuestion;
   progress: ApiProgress;
   language: string;

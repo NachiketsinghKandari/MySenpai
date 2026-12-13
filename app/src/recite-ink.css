@@ -786,3 +786,68 @@
     opacity: 0.6;
   }
 }
+
+/* SR2/SR3 spaced review (D23): source eyebrow and due line in the live
+   shell, the words-said line on the held card. Tokens only; the one gold
+   stays on SR3, and the live shell stays gold-free. */
+.recite-review-eyebrow {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--mg-muted);
+}
+
+.recite-review-due {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--mg-muted);
+}
+
+.recite-complete-words {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--mg-muted);
+}
+
+.recite-review-nothing {
+  padding: 14px 16px;
+  border-left: 2px solid var(--mg-progress);
+  border-radius: 8px;
+  background: var(--mg-paper-deep);
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--mg-ink);
+}
+
+.recite-review-nothing p {
+  margin: 0 0 6px;
+}
+
+.recite-review-nothing p:last-of-type {
+  margin-bottom: 10px;
+}
+
+.recite-review-start-error {
+  margin: 0 0 12px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--mg-ink-soft);
+}
+
+@media (max-width: 400px) {
+  .recite-review-nothing {
+    padding: 12px 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recite-review-eyebrow,
+  .recite-review-due,
+  .recite-complete-words,
+  .recite-review-nothing {
+    transition: none;
+  }
+}
