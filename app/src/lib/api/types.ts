@@ -382,6 +382,7 @@ export interface ApiHomeRecentSession {
   session_id: string;
   status: SessionStatus;
   chapter: ApiChapter;
+  current_question_index: number;
   summary: RecitationSummary | null;
   xp_earned: number;
   started_at: string;

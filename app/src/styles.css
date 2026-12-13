@@ -2062,6 +2062,44 @@ textarea {
   margin-left: auto;
 }
 
+/* Per-question dictation mic (U3/S6, D7 inline voice): 44px beside the
+   answer field; hidden when browser recognition is unsupported. */
+.review-answer-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.review-answer-row textarea {
+  flex: 1;
+  min-width: 0;
+}
+
+.review-mic {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 13px;
+  border: 1px solid var(--lamp-line, rgba(28, 27, 24, 0.14));
+  background: var(--lamp-paper-raised, #fffdf7);
+  color: var(--lamp-ink, #1c1b18);
+  cursor: pointer;
+}
+
+.review-mic.is-listening {
+  background: var(--lamp-stamp, #b3402e);
+  color: #fffdf7;
+  border-color: var(--lamp-stamp-deep, #8c2f21);
+}
+
+.review-mic:focus-visible {
+  outline: 2px solid var(--lamp-ink, #1c1b18);
+  outline-offset: 2px;
+}
+
 .review-item-number {
   color: var(--muted);
   font-size: 0.78rem;

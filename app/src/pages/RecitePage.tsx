@@ -24,7 +24,6 @@ import { ReciteTopbar } from '../components/ReciteTopbar';
 import { ChapterModes } from '../components/ChapterModes';
 import { ConversationTurns, type ConversationTurn } from '../components/ConversationTurns';
 import { Modal } from '../components/Modal';
-import { TaraAvatar } from '../components/TaraAvatar';
 import { Link, navigate, useLocation } from '../lib/router';
 import { useAuth } from '../lib/auth';
 import { prefersReducedMotion } from '../lib/motion';
@@ -2087,7 +2086,6 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         <div className="recite-main">
           <article className={`exam-question-card recite-question-card ${isSpeaking ? 'tara-is-speaking' : ''} ${reveal ? 'is-revealing' : ''}`}>
             <div className="question-speaker">
-              <TaraAvatar size="medium" speaking={isSpeaking} />
               <div>
                 <span className="speaker-name">{TUTOR_NAME}</span>
                 <span className="speaker-status">
@@ -2311,7 +2309,6 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
           <section className="recite-side-card personal-card">
             <p className="eyebrow">{copy.yourTutor}</p>
             <div className="recite-tutor-row">
-              <TaraAvatar size="small" speaking={isSpeaking} />
               <div>
                 <strong>{TUTOR_NAME}</strong>
                 <p className="muted">{copy.tutorBlurb}</p>

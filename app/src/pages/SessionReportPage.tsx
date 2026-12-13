@@ -215,13 +215,21 @@ export function SessionReportPage({ sessionId }: { sessionId: string }) {
                   <div>
                     <h4>To practise</h4>
                     {question.missing.length > 0 ? (
-                      <ul className="ink-chip-row">
-                        {question.missing.map((item) => (
-                          <li key={item} className="ink-chip">
-                            {chunkTextByLabel.get(item) ?? item}
-                          </li>
-                        ))}
-                      </ul>
+                      <>
+                        <ul className="ink-chip-row">
+                          {question.missing.map((item) => (
+                            <li key={item} className="ink-chip">
+                              {chunkTextByLabel.get(item) ?? item}
+                            </li>
+                          ))}
+                        </ul>
+                        <Link
+                          to={`/learn/${session.chapter.id}?q=${question.question_id}`}
+                          className="ink-link"
+                        >
+                          Read the answer to question {questionNumber}
+                        </Link>
+                      </>
                     ) : (
                       <p className="ink-meta">You covered this question.</p>
                     )}
@@ -259,7 +267,12 @@ export function SessionReportPage({ sessionId }: { sessionId: string }) {
                     } recording`}
                     aria-pressed={isPlaying}
                   >
-                    {isPlaying ? <Pause size={16} /> : <Play size={16} />}
+                    {isPlaying ? (
+                      <Pause size={16} aria-hidden="true" />
+                    ) : (
+                      <Play size={16} aria-hidden="true" />
+                    )}{' '}
+                    {isPlaying ? 'Pause' : 'Play'}
                   </button>
                 </li>
               );

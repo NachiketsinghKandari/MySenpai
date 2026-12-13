@@ -384,6 +384,7 @@ def home_recent_sessions(
                 chapter=chapter_summary(
                     db, chapter, question_count=counts.get(chapter.id, 0)
                 ),
+                current_question_index=session.current_question_index or 0,
                 summary=session.summary,
                 xp_earned=session.xp_earned,
                 started_at=to_local(session.started_at) or session.started_at,

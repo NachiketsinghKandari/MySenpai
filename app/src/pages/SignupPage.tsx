@@ -3,7 +3,7 @@ import { CLASS_LEVELS, DEFAULT_CLASS_LEVEL } from '../lib/classes';
 import { PRIMARY_LANGUAGE_OPTIONS } from '../lib/languages';
 import type { PrimaryLanguage } from '../lib/api';
 import { useRef, useState } from 'react';
-import { ArrowLeft, Loader2, Sprout } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { readPendingJoin } from '../lib/join';
 import { BrandMark } from '../components/BrandMark';
@@ -56,19 +56,11 @@ export function SignupPage() {
   }
 
   return (
-    <div className="auth-page auth-page-single">
-      <section className="auth-panel">
-        <div className="auth-card">
-          <div className="auth-brand">
-            <span className="brand-mark" aria-hidden="true">
-              <BrandMark size={40} />
-            </span>
-          </div>
-
-          <h2>Make your account</h2>
-          <p className="muted">
-            One account. No marks, no timer.
-          </p>
+    <div className="ink-auth-page">
+      <BrandMark size={28} />
+      <h1 className="ink-auth-title">Create your account</h1>
+      <p className="ink-auth-sub">Say the chapter out loud.</p>
+      <section className="ink-card ink-auth-card">
 
           <form
             onSubmit={(event) => {
@@ -183,21 +175,20 @@ export function SignupPage() {
 
             <button
               type="submit"
-              className="button button-primary button-full button-large"
+              className="ink-primary ink-auth-submit"
               disabled={busy}
             >
-              {busy ? <Loader2 size={19} className="spin" /> : <Sprout size={19} />}
-              {busy ? 'Making your account…' : 'Create account'}
+              {busy ? 'Creating account…' : 'Create account'}
             </button>
           </form>
-
-          <p className="auth-foot">
-            <Link to="/login">
-              <ArrowLeft size={15} /> I already have an account
-            </Link>
-          </p>
-        </div>
       </section>
+
+      <p className="ink-auth-new">
+        <Link to="/login" className="ink-link">
+          <ArrowLeft size={15} aria-hidden="true" /> I already have an account
+        </Link>
+      </p>
+      <p className="ink-auth-footnote">Your teacher can read your answers.</p>
     </div>
   );
 }

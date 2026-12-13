@@ -378,6 +378,10 @@ class HomeRecentSession(BaseModel):
     session_id: str
     status: str
     chapter: ChapterSummary
+    # Exact resume position (0-based) so Home can label "Continue: Question N"
+    # without deriving it from the completed count. Already stored on the
+    # session row; this is one int, no extra query.
+    current_question_index: int = 0
     summary: dict[str, Any] | None = None
     xp_earned: int
     started_at: datetime

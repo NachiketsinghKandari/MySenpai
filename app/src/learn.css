@@ -3,22 +3,55 @@
    changing every page at once. */
 
 :root {
-  --lamp-paper: #f6efdf;
-  --lamp-paper-deep: #efe5d2;
-  --lamp-paper-raised: #fffdf7;
-  --lamp-ink: #1c1b18;
-  --lamp-ink-soft: #3e3a33;
-  --lamp-muted: #5e5a50;
-  --lamp-jade: #2f6b4f;
-  --lamp-gold: #f2b134;
-  --lamp-gold-deep: #7a4e00;
-  --lamp-action-text: #7a4e00;
-  --lamp-stamp: #b3402e;
-  --lamp-stamp-deep: #8c2f21;
-  --lamp-partial: #c98a00;
-  --lamp-line: rgba(28, 27, 24, 0.14);
+  /* Marigold & Ink canonical tokens (DECISIONS D3/D4). New work uses --mg-*;
+     --lamp-* below are aliases kept until the sheets that read them migrate. */
+  --mg-paper: #f6efdf;
+  --mg-paper-deep: #efe5d2;
+  --mg-surface: #fffdf7;
+  --mg-ink: #1c1b18;
+  --mg-ink-soft: #3e3a33;
+  --mg-muted: #5e5a50;
+  --mg-action: #f2b134;
+  --mg-action-text: #7a4e00;
+  --mg-progress: #2f6b4f;
+  --mg-partial: #c98a00;
+  --mg-error: #b3402e;
+  --mg-error-deep: #8c2f21;
+  --mg-line: rgba(28, 27, 24, 0.14);
+  --mg-display: "Crimson Pro", "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+  --lamp-paper: var(--mg-paper);
+  --lamp-paper-deep: var(--mg-paper-deep);
+  --lamp-paper-raised: var(--mg-surface);
+  --lamp-ink: var(--mg-ink);
+  --lamp-ink-soft: var(--mg-ink-soft);
+  --lamp-muted: var(--mg-muted);
+  --lamp-jade: var(--mg-progress);
+  --lamp-gold: var(--mg-action);
+  --lamp-gold-deep: var(--mg-action-text);
+  --lamp-action-text: var(--mg-action-text);
+  --lamp-stamp: var(--mg-error);
+  --lamp-stamp-deep: var(--mg-error-deep);
+  --lamp-partial: var(--mg-partial);
+  --lamp-line: var(--mg-line);
   --lamp-shadow-card: 0 2px 0 rgba(28, 27, 24, 0.08), 0 18px 38px -24px rgba(28, 27, 24, 0.45);
-  --lamp-display: "Crimson Pro", "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+  --lamp-display: var(--mg-display);
+}
+
+/* Paper ruling (D5): one 1px rule at .055 every 28px, first line 18px from
+   the top, fixed to the viewport. Painted on the body background so opaque
+   cards cover it, exactly as on the canvas frames. */
+body {
+  background-color: var(--mg-paper);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 17px,
+    rgba(28, 27, 24, 0.055) 17px,
+    rgba(28, 27, 24, 0.055) 18px,
+    transparent 18px,
+    transparent 28px
+  );
+  background-attachment: fixed;
 }
 
 /* Mode switch ------------------------------------------------------- */

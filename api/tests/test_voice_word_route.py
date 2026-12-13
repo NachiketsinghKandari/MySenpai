@@ -9,7 +9,7 @@ from sqlalchemy import delete, select
 
 from app.settings import get_settings
 from app.database import SessionLocal
-from app.database_models import Question, TTSAsset, new_id
+from app.database_models import Chapter, Question, TTSAsset, new_id
 from app.platform.object_storage import get_object_storage
 from app.voice.speech_assets import (
     SAMPLE_RATE,
@@ -144,3 +144,28 @@ def test_voice_word_serves_first_middle_and_last_from_a_legacy_row(client, heade
         assert "word-mark upgrade" in corrupt.json()["detail"]
     finally:
         _delete_clip(text)
+
+
+def test_voice_word_requires_a_visible_chapter(client, headers):
+    """Word audio follows chapter visibility, not just sign-in."""
+    with SessionLocal() as db:
+        question = db.get(Question, "q-stomata")
+        assert question is not None
+        chapter_id = question.chapter_id
+        chapter = db.get(Chapter, chapter_id)
+        assert chapter is not None
+        chapter.published = False
+        db.commit()
+    try:
+        response = client.get(
+            "/api/voice/word",
+            params={"question_id": "q-stomata", "index": 0, "language": "en"},
+            headers=headers,
+        )
+        assert response.status_code == 404
+    finally:
+        with SessionLocal() as db:
+            chapter = db.get(Chapter, chapter_id)
+            assert chapter is not None
+            chapter.published = True
+            db.commit()

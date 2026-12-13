@@ -9,6 +9,15 @@ pages, background extract jobs with polling, multi-chapter segregation/grouping,
 diffs and cloze exercises in UploadPage, recitation units. §3.3/§5 upload rows predate it:
 Phase 5 is now chrome parity (U2 skeleton states, U3 per-question dictation) on the new
 pipeline, not pipeline construction. Branch rebased onto the new main the same day; gates green.
+**Addendum 3, 13 Dec 2026 (flow-wise pass, branch-local):** G20/G21 fixed (Hinglish prompt
+branch, `/learn?q=` chips, `current_question_index` restored to `HomeRecentSession`); G4 streak
+now incremented in `finalize_lesson` (IST consecutive days, weekends rest, only when a question
+completed); `/api/voice/word` visibility-gated; A1 sign-in/signup single-column shell; U3
+per-question dictation mic (browser STT into the import state); S4 assignment-edit UI on the
+shipped PATCH; Tara avatar removed from live recite; D5 paper ruling on body background +
+canonical `--mg-*` token aliases. Working map: `docs/flow-backend-map.md`. Still blocked by
+design, not faked: SR backend (mixed-chapter session), doubts, L3 strip (needs continuation
+indices on the wire).
 **Date:** 2026-12-13  
 **Branch:** `feat/student-marigold-ink` (post-rebase onto `origin/main`, PR #15 merged)  
 **Method:** three independent inventories (frontend `app/`, backend `api/`, design docs `docs/design/`)

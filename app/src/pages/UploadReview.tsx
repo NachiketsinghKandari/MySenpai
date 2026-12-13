@@ -2,6 +2,8 @@ import {
   extractJobStatusRequest,
   type ApiChapterGroup,
   type ApiExtractedQuestion,
+  type ApiComparison,
+  type ApiComparisonSide,
   type ApiGlossaryPair,
   type ApiMaterialExtraction,
   type ApiPageSegregation,
@@ -258,5 +260,74 @@ export function CorrectionBlock({
         Use notes wording
       </button>
     </div>
+  );
+}
+
+const MAX_KEY_POINTS = 8;
+
+/** Comparison sides when the extraction has them, else the key-points list. */
+export function ComparisonOrKeyPoints({
+  comparison,
+  keyPoints,
+  index,
+  onComparison,
+  onKeyPoints,
+}: {
+  comparison: ApiComparison | null;
+  keyPoints: string[];
+  index: number;
+  onComparison: (side: 'left' | 'right', patch: Partial<ApiComparisonSide>) => void;
+  onKeyPoints: (value: string) => void;
+}) {
+  if (comparison) {
+    return (
+      <div className="review-compare">
+        {(['left', 'right'] as const).map((side) => {
+          const data = comparison[side];
+          const sideName = side === 'left' ? 'Left' : 'Right';
+          return (
+            <div className="review-compare-side" key={side}>
+              <p className="review-side-tag">{sideName}</p>
+              <label className="field review-field">
+                <span>Label</span>
+                <input
+                  value={data.label}
+                  onChange={(event) =>
+                    onComparison(side, { label: event.target.value })
+                  }
+                  placeholder={`${sideName} side`}
+                  aria-label={`${sideName} side label for question ${index + 1}`}
+                />
+              </label>
+              <label className="field review-field">
+                <span>Points</span>
+                <textarea
+                  defaultValue={data.points.join('\n')}
+                  onChange={(event) =>
+                    onComparison(side, { points: event.target.value.split('\n') })
+                  }
+                  rows={3}
+                  placeholder="One point per line"
+                  aria-label={`${sideName} side points for question ${index + 1}`}
+                />
+              </label>
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
+  if (keyPoints.length === 0) return null;
+  return (
+    <label className="field review-field">
+      <span>Key points</span>
+      <textarea
+        defaultValue={keyPoints.slice(0, MAX_KEY_POINTS).join('\n')}
+        onChange={(event) => onKeyPoints(event.target.value)}
+        rows={3}
+        placeholder="One point per line"
+        aria-label={`Key points for question ${index + 1}`}
+      />
+    </label>
   );
 }

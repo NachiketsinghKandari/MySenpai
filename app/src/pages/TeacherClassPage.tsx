@@ -18,8 +18,10 @@ import {
   revokeInviteRequest,
   rotateCodeRequest,
   teacherChaptersRequest,
+  updateAssignmentRequest,
   teacherClassRequest,
   type ApiTeacherChapter,
+  type TeacherAssignmentSummary,
   type TeacherClassCard,
   type TeacherClassDetail,
 } from '../lib/api';
@@ -27,6 +29,7 @@ import { Link } from '../lib/router';
 import { StudioError, StudioLoading, SessionList } from '../components/StudioBits';
 import { FormError } from '../components/FormError';
 import { Modal } from '../components/Modal';
+import { AssignmentEditModal } from '../components/AssignmentEditModal';
 import { copyToClipboard } from '../lib/clipboard';
 import { plural } from '../lib/plural';
 import { absoluteInviteUrl } from '../lib/join';
@@ -53,6 +56,14 @@ export function TeacherClassPage({ classId }: { classId: string }) {
   const [chapterId, setChapterId] = useState('');
   const [assignTitle, setAssignTitle] = useState('');
   const [dueDate, setDueDate] = useState('');
+
+  const [editingAssignment, setEditingAssignment] =
+    useState<TeacherAssignmentSummary | null>(null);
+  const [editTitle, setEditTitle] = useState('');
+  const [editDueDate, setEditDueDate] = useState('');
+  const [editActive, setEditActive] = useState(true);
+  const [editBusy, setEditBusy] = useState(false);
+  const [editError, setEditError] = useState('');
 
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
@@ -239,6 +250,40 @@ export function TeacherClassPage({ classId }: { classId: string }) {
       );
     } finally {
       setAssignBusy(false);
+    }
+  }
+
+  function openEditAssignment(assignment: TeacherAssignmentSummary) {
+    setEditingAssignment(assignment);
+    setEditTitle(assignment.title);
+    setEditDueDate(
+      assignment.due_at
+        ? new Date(assignment.due_at).toLocaleDateString('en-CA', {
+            timeZone: 'Asia/Kolkata',
+          })
+        : '',
+    );
+    setEditActive(assignment.active);
+    setEditError('');
+  }
+
+  async function saveAssignmentEdit() {
+    if (!editingAssignment) return;
+    setEditBusy(true);
+    setEditError('');
+    try {
+      await updateAssignmentRequest(editingAssignment.id, {
+        title: editTitle.trim(),
+        due_at: editDueDate ? `${editDueDate}T23:59:00+05:30` : null,
+        active: editActive,
+      });
+      setEditingAssignment(null);
+      await refresh();
+      toast('Assignment saved.');
+    } catch (err) {
+      setEditError(messageOf(err, 'Could not save the assignment.'));
+    } finally {
+      setEditBusy(false);
     }
   }
 
@@ -472,6 +517,14 @@ export function TeacherClassPage({ classId }: { classId: string }) {
                     {formatRelativeIST(assignment.due_at)}
                   </span>
                 )}
+                <button
+                  type="button"
+                  className="button button-quiet button-small"
+                  onClick={() => openEditAssignment(assignment)}
+                  aria-label={`Edit assignment ${assignment.title}`}
+                >
+                  Edit
+                </button>
               </article>
             ))}
           </div>
@@ -726,6 +779,20 @@ export function TeacherClassPage({ classId }: { classId: string }) {
           <FormError>{assignError}</FormError>
         </div>
       </Modal>
+
+      <AssignmentEditModal
+        assignment={editingAssignment}
+        title={editTitle}
+        dueDate={editDueDate}
+        active={editActive}
+        busy={editBusy}
+        error={editError}
+        onTitleChange={setEditTitle}
+        onDueDateChange={setEditDueDate}
+        onActiveChange={setEditActive}
+        onClose={() => setEditingAssignment(null)}
+        onSave={() => void saveAssignmentEdit()}
+      />
     </div>
   );
 }

@@ -152,11 +152,18 @@ export function StudentHomePage() {
       : undefined) ??
     data.recent_sessions.find((session) => session.chapter.id === chapter.id) ??
     null;
-  // The home payload carries only the summary count (main slimmed it for
-  // cold-start latency), so an open session's exact position is unknown here.
+  // Exact position comes from the payload's current_question_index (one int
+  // already stored on the session row). The summary count is the fallback
+  // for a completed recent session, which has no open position.
   const completed = Math.min(focusSession?.summary?.completed_questions ?? 0, total);
+  const openIndex =
+    focusSession?.status === 'active' ? focusSession.current_question_index : undefined;
   const current =
-    completed >= total || !focusSession?.summary ? 0 : completed + 1;
+    openIndex != null && completed < total
+      ? Math.min(openIndex + 1, total)
+      : completed >= total || !focusSession?.summary
+        ? 0
+        : completed + 1;
   const startHref = `/recite/${chapter.id}${activeSessionId ? `?session=${activeSessionId}` : ''}`;
   const actionLabel =
     completed >= total

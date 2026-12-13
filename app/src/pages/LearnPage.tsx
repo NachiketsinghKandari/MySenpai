@@ -341,7 +341,9 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
                 ? question.prompt_mr
                 : chapter.language === 'hi' && question.prompt_hi
                   ? question.prompt_hi
-                  : question.prompt;
+                  : chapter.language === 'hinglish' && question.prompt_hinglish
+                    ? question.prompt_hinglish
+                    : question.prompt;
             return (
               <article
                 className="ink-answer-card"

@@ -7,7 +7,7 @@ from sqlalchemy import select
 from app.database import SessionLocal
 from app.database_models import LearningSession, Question, QuestionProgress, User
 from app.tutor.pedagogy.grading import chunk_labels
-from app.tutor.pedagogy.completion import finalize_lesson
+from app.tutor.pedagogy.completion import finalize_lesson, streak_ending_today
 
 
 def _create_session(client, headers) -> str:
@@ -22,6 +22,32 @@ def _create_session(client, headers) -> str:
 
 def _xp(db, user_id: str) -> int:
     return int(db.scalar(select(User.xp).where(User.id == user_id)) or 0)
+
+
+def _streak(db, user_id: str) -> int:
+    return int(db.scalar(select(User.streak).where(User.id == user_id)) or 0)
+
+
+def test_streak_counts_consecutive_days_and_weekends_rest():
+    from datetime import date, timedelta
+
+    monday = date(2026, 12, 7)  # Monday
+    assert monday.weekday() == 0
+    # No prior practice: today alone lights the streak.
+    assert streak_ending_today(set(), monday) == 1
+    # Friday -> Monday is one run (weekend neither counts nor breaks).
+    assert streak_ending_today({monday - timedelta(days=3)}, monday) == 2
+    # Saturday practice still counts; the Sunday rest does not break it.
+    assert streak_ending_today({monday - timedelta(days=2)}, monday) == 2
+    # A missed weekday (Friday) breaks the run, older days do not rescue it.
+    assert streak_ending_today({monday - timedelta(days=5)}, monday) == 1
+    # Three straight school days.
+    assert (
+        streak_ending_today(
+            {monday - timedelta(days=1), monday - timedelta(days=2)}, monday
+        )
+        == 3
+    )
 
 
 def _cover_first_question(session_id: str) -> str:
@@ -69,6 +95,10 @@ def test_finalize_lesson_awards_xp_once_even_when_called_twice(client, headers):
     assert after_first == before + 10
     assert after_second == after_first
     assert first.summary["total_questions"] == 6
+    # The streak is written by the same exactly-once close: one practised
+    # day, and the losing second call cannot count it again.
+    with SessionLocal() as db:
+        assert _streak(db, user_id) == 1
 
 
 def test_socket_completion_then_http_end_does_not_award_twice(client, auth, headers):
