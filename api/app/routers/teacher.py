@@ -18,7 +18,6 @@ from sqlalchemy.orm import Session
 from ..api_audio import audio_response
 from ..api_schemas import (
     ClassroomOut,
-    GlossaryPairOut,
     TeacherAssignmentSummary,
     TeacherAudioOut,
     TeacherChapterDetail,
@@ -28,7 +27,6 @@ from ..api_schemas import (
     TeacherClassCard,
     TeacherClassDetail,
     TeacherOverview,
-    TeacherQuestionCreate,
     TeacherQuestionState,
     TeacherQuestionUpdate,
     TeacherRosterStudent,
@@ -45,7 +43,6 @@ from ..content.ingestion import comparison_from_chunks, parse_comparison
 from ..content.question_write import (
     apply_question_content,
     check_language_switch,
-    chunk_for,
     recanonicalize_prompts,
 )
 from ..core import authorization as access
@@ -65,13 +62,17 @@ from ..dependencies import AudioUser, CurrentUser, DbSession
 from ..settings import VOICE_LANGUAGES
 from ..time_utils import to_local
 from ..tutor.language.registry import prompt_text
+from .teacher_common import (
+    _chapter_question_out,
+    _editable_chapter,
+    _require_teacher,
+    _teacher_chapter_detail,
+    _visible_teacher_chapter,
+)
 
 router = APIRouter(prefix="/api/teacher", tags=["teacher"])
 
 
-def _require_teacher(user: User) -> None:
-    if user.role != "teacher":
-        raise HTTPException(status_code=403, detail="Teacher account required.")
 
 
 def _teacher_class(db: Session, user: User, class_id: str) -> Classroom:
@@ -430,65 +431,6 @@ def chapters(user: CurrentUser, db: DbSession) -> list[TeacherChapterOption]:
     ]
 
 
-def _visible_teacher_chapter(db: Session, user: User, chapter_id: str) -> Chapter:
-    chapter = access.visible_chapter(db, user, chapter_id)
-    if not chapter:
-        raise HTTPException(status_code=404, detail="Chapter not found.")
-    return chapter
-
-
-def _editable_chapter(db: Session, user: User, chapter_id: str) -> Chapter:
-    chapter = _visible_teacher_chapter(db, user, chapter_id)
-    if chapter.teacher_id != user.id:
-        raise HTTPException(
-            status_code=403,
-            detail="Only the teacher who added this chapter can edit it.",
-        )
-    return chapter
-
-
-def _chapter_question_out(question: Question) -> TeacherChapterQuestion:
-    return TeacherChapterQuestion(
-        id=question.id,
-        number=question.number,
-        kind=question.kind,
-        prompt=question.prompt,
-        answer=question.expected_answer or "",
-        key_points=list(question.key_points or []),
-        comparison=comparison_from_chunks(question.recall_chunks or []),
-    )
-
-
-def _teacher_chapter_detail(
-    db: Session, user: User, chapter: Chapter
-) -> TeacherChapterDetail:
-    subject = db.get(Subject, chapter.subject_id)
-    questions = list(
-        db.scalars(
-            select(Question)
-            .where(Question.chapter_id == chapter.id)
-            .order_by(Question.number)
-        ).all()
-    )
-    return TeacherChapterDetail(
-        id=chapter.id,
-        title=chapter.title,
-        summary=chapter.summary,
-        class_level=chapter.class_level,
-        language=chapter.language or "en",
-        subject_id=chapter.subject_id,
-        subject_name=subject.name if subject else "",
-        question_count=len(questions),
-        can_edit=chapter.teacher_id == user.id,
-        questions=[_chapter_question_out(question) for question in questions],
-        textbook_text=chapter.textbook_text or "",
-        content_kind=chapter.content_kind or "",
-        glossary=[
-            GlossaryPairOut(word=str(pair.get("word") or ""), meaning=str(pair.get("meaning") or ""))
-            for pair in (chapter.glossary or [])
-            if isinstance(pair, dict) and pair.get("word") and pair.get("meaning")
-        ],
-    )
 
 
 @router.patch("/chapters/{chapter_id}", response_model=TeacherChapterDetail)
@@ -604,91 +546,6 @@ def update_chapter_question(
     return _chapter_question_out(question)
 
 
-_QUESTION_KINDS = {"recall", "compare", "cloze", "transform", "recite", "speech"}
-
-
-@router.post(
-    "/chapters/{chapter_id}/questions", response_model=TeacherChapterQuestion
-)
-def create_chapter_question(
-    chapter_id: str,
-    payload: TeacherQuestionCreate,
-    user: CurrentUser,
-    db: DbSession,
-):
-    """Add one question to a section of the chapter (kind decides the section)."""
-    _require_teacher(user)
-    chapter = _editable_chapter(db, user, chapter_id)
-    kind = payload.kind.strip().lower() or "recall"
-    if kind not in _QUESTION_KINDS:
-        raise HTTPException(status_code=400, detail="Unknown question type.")
-    prompt = payload.prompt.strip()
-    answer = payload.answer.strip()
-    if len(prompt) < 3 or len(answer) < 1:
-        raise HTTPException(status_code=400, detail="Write the question and its answer.")
-    last = db.scalar(
-        select(func.max(Question.number)).where(Question.chapter_id == chapter.id)
-    )
-    question = Question(
-        chapter_id=chapter.id, number=int(last or 0) + 1, origin="teacher"
-    )
-    db.add(question)
-    recall_chunks = None
-    if kind == "cloze" and payload.accepts:
-        chunk = chunk_for(answer)
-        merged = [chunk["spoken"], *[v.strip() for v in payload.accepts if v.strip()]]
-        chunk["accepts"] = list(dict.fromkeys(merged))[:8]
-        recall_chunks = [chunk]
-    try:
-        apply_question_content(
-            db,
-            question,
-            chapter_language=chapter.language or "en",
-            prompt=prompt,
-            answer=answer,
-            key_points=[p.strip() for p in payload.key_points if p.strip()][:8],
-            comparison=(
-                parse_comparison(payload.comparison.model_dump())
-                if payload.comparison is not None
-                else None
-            ),
-            recall_chunks=recall_chunks,
-            required_words_extras=[],
-            traps=[],
-            follow_up=None,
-            variants={},
-            origin="teacher",
-        )
-    except ValueError as exc:
-        db.rollback()
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
-    if kind in ("cloze", "transform", "recite", "speech"):
-        question.kind = kind
-    db.commit()
-    return _chapter_question_out(question)
-
-
-@router.delete("/chapters/{chapter_id}/questions/{question_id}")
-def delete_chapter_question(
-    chapter_id: str, question_id: str, user: CurrentUser, db: DbSession
-):
-    """Remove one question and renumber the rest so ordering stays dense."""
-    _require_teacher(user)
-    chapter = _editable_chapter(db, user, chapter_id)
-    question = db.get(Question, question_id)
-    if not question or question.chapter_id != chapter.id:
-        raise HTTPException(status_code=404, detail="Question not found.")
-    number = question.number
-    db.delete(question)
-    db.flush()
-    for later in db.scalars(
-        select(Question)
-        .where(Question.chapter_id == chapter.id, Question.number > number)
-        .order_by(Question.number)
-    ).all():
-        later.number -= 1
-    db.commit()
-    return {"ok": True}
 
 
 @router.get("/classes/{class_id}", response_model=TeacherClassDetail)

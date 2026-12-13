@@ -708,3 +708,245 @@ def test_rasterize_pdf_rejects_huge_page(monkeypatch):
     monkeypatch.setitem(sys.modules, "pymupdf", fake_module)
     with pytest.raises(ValueError, match="too large"):
         pipeline.rasterize_pdf(b"%PDF", max_pages=60)
+
+
+# --- Chapter sections: curveball, speech, narration, submissions --------------
+
+
+def _student_login(client: TestClient) -> dict[str, str]:
+    response = client.post(
+        "/api/auth/login",
+        json={"email": "aryan@mysenpai.app", "password": "mysenpai123"},
+    )
+    assert response.status_code == 200, response.text
+    return {"Authorization": f"Bearer {response.json()['access_token']}"}
+
+
+def _delete_chapter(chapter_id: str) -> None:
+    from app.database_models import ChapterSubmission
+
+    with SessionLocal() as db:
+        for row in db.scalars(
+            select(ChapterSubmission).where(ChapterSubmission.chapter_id == chapter_id)
+        ).all():
+            db.delete(row)
+        chapter = db.get(Chapter, chapter_id)
+        if chapter:
+            db.delete(chapter)
+        db.commit()
+
+
+def test_exercise_leftovers_become_curveball():
+    exercises, leftovers = pipeline._parse_exercises_split(
+        [
+            {"question": "The cat is dash the mat.", "answer": "on", "key_points": ["on"], "kind": "cloze"},
+            {"question": "Why did the river flood?", "answer": "Heavy rain filled the river banks.", "key_points": ["heavy rain"], "kind": "recite"},
+            {"question": "Odd one out?", "answer": "Something else entirely here.", "key_points": ["something"], "kind": "other"},
+        ]
+    )
+    assert [item.kind for item in exercises] == ["cloze"]
+    assert [item.kind for item in leftovers] == ["recite", "recite"]
+
+
+def test_curveball_twists_must_come_from_the_textbook():
+    textbook = (
+        "The river flooded because heavy rain filled its banks in July. "
+        "Villagers moved boats to higher ground."
+    )
+    items = pipeline._parse_curveball(
+        [
+            {"question": "The river flooded because heavy rain dash its banks.", "answer": "filled", "key_points": ["filled"], "kind": "cloze"},
+            {"question": "The dam held back the sea.", "answer": "waves", "key_points": ["waves"], "kind": "cloze"},
+            {"question": "Why did villagers move boats?", "answer": "They moved boats to higher ground.", "key_points": ["higher ground"], "kind": "recite"},
+            {"question": "Invented fact?", "answer": "The moon landing happened in the village.", "key_points": ["moon landing"], "kind": "recite"},
+        ],
+        textbook,
+    )
+    assert [item.kind for item in items] == ["cloze", "recite"]
+
+
+def test_speech_parts_bullets_and_prose():
+    from app.content.unit_import import speech_parts
+
+    bullets = speech_parts("- Water is life\n- Trees give shade\nand clean air")
+    assert [prompt for prompt, _lines, _points in bullets] == ["Speech point 1", "Speech point 2"]
+    assert "and clean air" in bullets[1][1][0]
+    prose = speech_parts("First paragraph of the speech.\n\nSecond paragraph follows here.")
+    assert prose
+    assert all(prompt.startswith("Recite your speech") for prompt, _l, _p in prose)
+
+
+def test_narration_paragraphs_chunk_long_blocks():
+    from app.routers.chapter_additions import _narration_paragraphs
+
+    long_block = " ".join(["word"] * 300)
+    paragraphs = _narration_paragraphs(f"Short one.\n\n{long_block}")
+    assert paragraphs[0] == "Short one."
+    assert all(len(paragraph) <= 800 for paragraph in paragraphs[1:])
+    assert " ".join(paragraphs[1:]) == long_block
+
+
+def test_speech_import_creates_private_speech_questions(client: TestClient):
+    response = client.post(
+        "/api/materials/import-speech",
+        headers=_student_login(client),
+        json={
+            "title": "My speech on water",
+            "subject_id": "sub-science-7",
+            "text": (
+                "- Water is precious for every living thing on earth\n"
+                "- We must stop wasting water at home and school\n"
+                "- Save water today for a better tomorrow"
+            ),
+        },
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["part_count"] == 3
+    try:
+        with SessionLocal() as db:
+            chapter = db.get(Chapter, body["chapter_id"])
+            assert chapter.visibility == "personal"
+            stored = db.scalars(
+                select(Question).where(Question.chapter_id == chapter.id)
+            ).all()
+        assert [question.kind for question in stored] == ["speech"] * 3
+    finally:
+        _delete_chapter(body["chapter_id"])
+
+
+def _import_chapter(client: TestClient, headers: dict[str, str], **extra) -> str:
+    payload = {
+        "title": "Section modes chapter",
+        "subject_id": "sub-science-7",
+        "questions": [_question_payload()],
+        "textbook_text": "Original textbook paragraph about plants and sunlight.",
+        "glossary": [{"word": "leaf", "meaning": "part of plant"}],
+    }
+    payload.update(extra)
+    response = client.post("/api/materials/import", headers=headers, json=payload)
+    assert response.status_code == 200, response.text
+    return response.json()["chapter_id"]
+
+
+def test_existing_chapter_import_modes_and_student_refusal(client: TestClient):
+    headers = _login(client)
+    chapter_id = _import_chapter(client, headers)
+    try:
+        second = client.post(
+            "/api/materials/import",
+            headers=headers,
+            json={
+                "title": "Ignored title",
+                "chapter_id": chapter_id,
+                "subject_id": "sub-science-7",
+                "questions": [
+                    {
+                        "question": "What do the roots do?",
+                        "answer": "Roots drink water from the soil.",
+                        "key_points": ["drink water"],
+                    }
+                ],
+                "textbook_text": "Replaced textbook paragraph about roots.",
+                "glossary": [{"word": "root", "meaning": "underground part"}],
+                "section_modes": {
+                    "textbook": "replace",
+                    "questions": "append",
+                    "glossary": "append",
+                },
+            },
+        )
+        assert second.status_code == 200, second.text
+        assert second.json()["chapter_id"] == chapter_id
+        assert second.json()["question_count"] == 1
+        with SessionLocal() as db:
+            chapter = db.get(Chapter, chapter_id)
+            assert chapter.textbook_text == "Replaced textbook paragraph about roots."
+            assert {pair["word"] for pair in chapter.glossary} == {"leaf", "root"}
+            numbers = [
+                question.number
+                for question in db.scalars(
+                    select(Question)
+                    .where(Question.chapter_id == chapter_id)
+                    .order_by(Question.number)
+                ).all()
+            ]
+        assert numbers == [1, 2]
+        refused = client.post(
+            "/api/materials/import",
+            headers=_student_login(client),
+            json={
+                "title": "Student attempt",
+                "chapter_id": chapter_id,
+                "subject_id": "sub-science-7",
+                "questions": [_question_payload()],
+            },
+        )
+        assert refused.status_code == 403, refused.text
+    finally:
+        _delete_chapter(chapter_id)
+
+
+def test_student_submission_approved_appends_to_chapter(client: TestClient):
+    teacher = _login(client)
+    chapter_id = _import_chapter(client, teacher)
+    try:
+        created = client.post(
+            "/api/materials/submissions",
+            headers=_student_login(client),
+            json={
+                "chapter_id": chapter_id,
+                "payload": {
+                    "title": "Student addition",
+                    "subject_id": "sub-science-7",
+                    "questions": [_question_payload()],
+                },
+            },
+        )
+        assert created.status_code == 201, created.text
+        submission_id = created.json()["id"]
+        listing = client.get(
+            f"/api/materials/chapters/{chapter_id}/submissions", headers=teacher
+        )
+        assert listing.status_code == 200, listing.text
+        assert [row["status"] for row in listing.json()] == ["pending"]
+        approved = client.post(
+            f"/api/materials/chapters/{chapter_id}/submissions/{submission_id}/approve",
+            headers=teacher,
+            json={"section_modes": {"questions": "append"}},
+        )
+        assert approved.status_code == 200, approved.text
+        assert approved.json()["status"] == "approved"
+        with SessionLocal() as db:
+            count = len(
+                db.scalars(
+                    select(Question).where(Question.chapter_id == chapter_id)
+                ).all()
+            )
+        assert count == 2
+        again = client.post(
+            f"/api/materials/chapters/{chapter_id}/submissions/{submission_id}/approve",
+            headers=teacher,
+            json={},
+        )
+        assert again.status_code == 409, again.text
+    finally:
+        _delete_chapter(chapter_id)
+
+
+def test_narration_endpoint_returns_textbook_paragraphs(client: TestClient):
+    headers = _login(client)
+    chapter_id = _import_chapter(
+        client, headers, textbook_text="First paragraph here.\n\nSecond paragraph follows."
+    )
+    try:
+        response = client.get(
+            f"/api/materials/chapters/{chapter_id}/narration", headers=headers
+        )
+        assert response.status_code == 200, response.text
+        assert response.json()["paragraphs"] == [
+            "First paragraph here.",
+            "Second paragraph follows.",
+        ]
+    finally:
+        _delete_chapter(chapter_id)

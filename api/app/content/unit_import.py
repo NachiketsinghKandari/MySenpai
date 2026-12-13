@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from fastapi import HTTPException
 
 from ..api_schemas import RecitationUnitOut
@@ -98,3 +100,50 @@ def import_recitation_unit(
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         question.kind = "recite"
     return len(parts)
+
+
+_BULLET_RE = re.compile(r"^\s*(?:[-•*●▪◦]|\d{1,3}[.)])\s+(.+)$")
+_PAGE_MARKER_RE = re.compile(r"^--- Page .*? ---$")
+
+
+def speech_parts(text: str) -> list[tuple[str, list[str], list[str]]]:
+    """Segment a speech/debate text into (prompt, lines, key_points) parts.
+
+    Bullet points become one part each ("Speech point N"); anything else is
+    treated like recitation prose and packed with the same bounded parts,
+    so the child rote-learns the whole speech through the normal grader.
+    """
+    lines = [
+        line.strip()
+        for line in (text or "").splitlines()
+        if line.strip() and not _PAGE_MARKER_RE.match(line.strip())
+    ]
+    bullets: list[str] = []
+    for line in lines:
+        match = _BULLET_RE.match(line)
+        if match:
+            bullets.append(match.group(1).strip())
+        elif bullets and not _BULLET_RE.match(line):
+            # Wrapped continuation of the previous bullet.
+            bullets[-1] = f"{bullets[-1]} {line}".strip()
+    parts: list[tuple[str, list[str], list[str]]] = []
+    if len(bullets) >= 2:
+        for index, bullet in enumerate(bullets, start=1):
+            for offset, (part_lines, part_points) in enumerate(_unit_parts([bullet])):
+                prompt = f"Speech point {index}"
+                if offset:
+                    prompt = f"{prompt} part {offset + 1}"
+                parts.append((prompt, part_lines, part_points[:8]))
+        return parts
+    blocks = [block.strip() for block in re.split(r"\n\s*\n", text or "") if block.strip()]
+    for block in blocks:
+        block_lines = [
+            line.strip()
+            for line in block.splitlines()
+            if line.strip() and not _PAGE_MARKER_RE.match(line.strip())
+        ]
+        for part_lines, part_points in _unit_parts(block_lines):
+            parts.append(
+                (f"Recite your speech part {len(parts) + 1}", part_lines, part_points[:8])
+            )
+    return parts

@@ -18,6 +18,7 @@ from .observability import (
 )
 from .routers import (
     auth,
+    chapter_additions,
     chapter_catalog,
     classrooms,
     client_metrics,
@@ -146,6 +147,7 @@ app.include_router(teacher_edits.router)
 app.include_router(classrooms.student_router)
 app.include_router(classrooms.teacher_router)
 app.include_router(materials.router)
+app.include_router(chapter_additions.router)
 app.include_router(voice_readback.router)
 app.include_router(live_tutor_ws.router)
 app.include_router(client_metrics.router)

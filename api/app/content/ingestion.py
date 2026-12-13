@@ -194,6 +194,7 @@ class ExtractedQuestion:
     source_required_words: list[str] = field(default_factory=list)
     # 1-based upload page the item was attributed to (0 = unknown).
     page_index: int = 0
+    kind: str = "recall"
 
 
 @dataclass(slots=True)
