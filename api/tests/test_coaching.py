@@ -385,6 +385,26 @@ def test_a_reliable_later_fragment_continues():
     assert line == "use sunlight, carbon dioxide"
 
 
+def test_near_end_prefix_continues_instead_of_reasking():
+    # Regression (13 Dec incident): a correct prefix reaching the last
+    # clause must continue from the overlap, even with a wrong tail after
+    # it, instead of falling back to the full prompt.
+    q = question()
+    heard = (
+        "Photosynthesis is the process in which green plants use sunlight, "
+        "carbon dioxide and water to make their own food. "
+        "You send, like, carbon dioxide and water."
+    )
+
+    decision = decide(
+        q, landed=labels()[:4], missing=labels()[4:], stage="collect", step=0, heard=heard
+    )
+
+    assert decision.text == "own food, which is glucose, and release oxygen."
+    assert decision.text != PHOTO_PROMPT
+    assert decision.step == 1
+
+
 def test_landed_points_never_reset_the_assistance_count():
     q = question()
     # Before any assistance, a newly said point is independent mastery.

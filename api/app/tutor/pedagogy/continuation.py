@@ -232,9 +232,11 @@ def _window_end(
     last token is unfinished: it ends on dangling glue, or the next token
     closes the clause (comma or sentence end), or the token after the next
     is the language conjunction. It stops at a comma or sentence end. A
-    window that would consume every remaining token dumps the ending as
-    an ordinary continuation, and a window still ending on glue at the
-    cap has no safe small form; both return ``None``.
+    window that would consume a long remaining tail dumps the ending as
+    an ordinary continuation, so a terminal window is only allowed when
+    the tail left to speak is short (at most eight surface tokens); a
+    window still ending on glue at the cap has no safe small form; both
+    return ``None``.
     """
     end = new_start
     counted = 0
@@ -258,7 +260,9 @@ def _window_end(
         if content_words(nxt):
             counted += 1
         end += 1
-    if end >= len(surface) or end <= new_start:
+    if end <= new_start:
+        return None
+    if end >= len(surface) and len(surface) - new_start > 8:
         return None
     if _is_dangling(surface[end - 1], glue):
         return None

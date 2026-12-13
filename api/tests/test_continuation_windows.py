@@ -107,14 +107,30 @@ def test_continuation_windows(heard: str, start: int, end: int, text: str) -> No
     assert expected_continuation(_question(), heard) == text
 
 
-def test_frontier_after_glucose_has_no_continuation() -> None:
+def test_frontier_after_glucose_gets_the_terminal_window() -> None:
     heard = (
         "Photosynthesis is the process in which green plants use sunlight, "
         "carbon dioxide and water to make their own food, which is glucose,"
     )
 
-    assert continuation_span(_question(), heard) is None
-    assert expected_continuation(_question(), heard) == ""
+    span = continuation_span(_question(), heard)
+
+    assert span is not None
+    assert (span.start, span.end, span.text) == (20, 25, "is glucose, and release oxygen.")
+    assert expected_continuation(_question(), heard) == span.text
+
+
+def test_frontier_at_the_last_clause_continues_despite_a_wrong_tail() -> None:
+    heard = (
+        "Photosynthesis is the process in which green plants use sunlight, "
+        "carbon dioxide and water to make their own food. "
+        "You send, like, carbon dioxide and water."
+    )
+
+    span = continuation_span(_question(), heard)
+
+    assert span is not None
+    assert span.text == "own food, which is glucose, and release oxygen."
 
 
 def test_unrelated_text_has_no_continuation() -> None:
