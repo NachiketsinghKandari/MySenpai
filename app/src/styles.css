@@ -4538,7 +4538,7 @@ textarea {
 /* One chapter: read and correct --------------------------------------- */
 
 .teacher-chapter-page {
-  max-width: 880px;
+  max-width: 1440px;
 }
 
 .teacher-chapter-actions {
@@ -4756,7 +4756,7 @@ textarea {
 /* Review: player and transcript ---------------------------------------- */
 
 .studio-review-page {
-  max-width: 880px;
+  max-width: 1440px;
 }
 
 .studio-review-head {

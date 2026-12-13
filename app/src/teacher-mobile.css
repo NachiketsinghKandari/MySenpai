@@ -555,6 +555,18 @@
   font-size: 0.75rem;
 }
 
+/* Desktop homogenisation (owner 13 Dec 2026): the chapter review page uses
+   the 1440 frame, so the prose inside it keeps an explicit reading measure
+   instead of stretching to the card edge. */
+@media (min-width: 1024px) {
+  .teacher-gate-strip,
+  .teacher-chapter-summary p,
+  .teacher-question-prompt,
+  .teacher-action-fine-print {
+    max-width: 760px;
+  }
+}
+
 .teacher-assign-chapter {
   margin: 0 0 16px;
   color: var(--mg-ink);

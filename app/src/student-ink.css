@@ -7,6 +7,13 @@
   color: var(--mg-ink);
 }
 
+/* Home is a dashboard: same 1440 frame as the app bar and the studio
+   (owner 13 Dec 2026, desktop homogenisation). Reading screens keep the
+   1040 document measure above. */
+.ink-home-page {
+  width: min(1440px, 100%);
+}
+
 /* A1 sign-in: 380px column on mobile (student-screens.md). Desktop split for
    /login and /signup is scoped under .ink-auth-split below; this base column
    still serves JoinPage unchanged. */

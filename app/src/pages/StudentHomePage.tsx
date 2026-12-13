@@ -84,7 +84,7 @@ export function StudentHomePage() {
 
   if (error) {
     return (
-      <div className="ink-page">
+      <div className="ink-page ink-home-page">
         <article className="ink-card ink-focus-card">
           <h1 className="ink-page-title">We could not open your space</h1>
           <p className="ink-meta">{error}</p>
@@ -98,7 +98,7 @@ export function StudentHomePage() {
 
   if (!data || !user) {
     return (
-      <div className="ink-page" aria-busy="true">
+      <div className="ink-page ink-home-page" aria-busy="true">
         <div className="skeleton skeleton-title" />
         <div className="skeleton skeleton-line" />
         <div className="skeleton skeleton-card" />
@@ -113,7 +113,7 @@ export function StudentHomePage() {
   if (!focus) {
     const hasClass = data.classrooms.length > 0;
     return (
-      <div className="ink-page">
+      <div className="ink-page ink-home-page">
         <header className="ink-home-head">
           <div>
             <h1>
@@ -202,7 +202,7 @@ export function StudentHomePage() {
   const otherChapters = data.chapters.filter((item) => item.chapter.id !== chapter.id);
 
   return (
-    <div className="ink-page">
+    <div className="ink-page ink-home-page">
       <header className="ink-home-head">
         <div>
           <h1>
