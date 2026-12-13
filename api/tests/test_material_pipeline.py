@@ -1174,6 +1174,47 @@ def test_submission_to_a_teacherless_chapter_is_refused(client: TestClient):
                 db.commit()
 
 
+def test_pending_submission_survives_many_decided_ones(client: TestClient):
+    from datetime import timedelta
+
+    from app.database_models import ChapterSubmission
+    from app.database_models import utcnow
+
+    teacher = _login(client)
+    chapter_id = _import_chapter(client, teacher)
+    try:
+        student_id = "usr-aryan"
+        with SessionLocal() as db:
+            db.add(
+                ChapterSubmission(
+                    chapter_id=chapter_id,
+                    student_id=student_id,
+                    payload={},
+                    status="pending",
+                    created_at=utcnow() - timedelta(days=30),
+                )
+            )
+            for _ in range(55):
+                db.add(
+                    ChapterSubmission(
+                        chapter_id=chapter_id,
+                        student_id=student_id,
+                        payload={},
+                        status="rejected",
+                    )
+                )
+            db.commit()
+        listing = client.get(
+            f"/api/materials/chapters/{chapter_id}/submissions", headers=teacher
+        )
+        assert listing.status_code == 200, listing.text
+        rows = listing.json()
+        assert rows[0]["status"] == "pending"
+        assert sum(1 for row in rows if row["status"] == "pending") == 1
+    finally:
+        _delete_chapter(chapter_id)
+
+
 def test_speech_parts_keep_introduction_and_long_lines():
     from app.content.unit_import import speech_parts
 

@@ -22,9 +22,11 @@ function splitPoints(value: string): string[] {
 export function AddQuestionForm({
   chapterId,
   onAdded,
+  disabled = false,
 }: {
   chapterId: string;
   onAdded: () => void;
+  disabled?: boolean;
 }) {
   const toast = useToast();
   const [prompt, setPrompt] = useState('');
@@ -35,7 +37,7 @@ export function AddQuestionForm({
   const [adding, setAdding] = useState(false);
 
   async function addQuestion() {
-    if (!prompt.trim() || !answer.trim() || adding) return;
+    if (!prompt.trim() || !answer.trim() || adding || disabled) return;
     setAdding(true);
     try {
       await createTeacherQuestionRequest(chapterId, {
@@ -109,11 +111,14 @@ export function AddQuestionForm({
           />
         </label>
       )}
+      {disabled && (
+        <p className="tiny-print">Save or cancel your chapter edits before adding a question.</p>
+      )}
       <button
         type="button"
         className="button button-primary button-small"
         onClick={() => void addQuestion()}
-        disabled={adding || !prompt.trim() || !answer.trim()}
+        disabled={disabled || adding || !prompt.trim() || !answer.trim()}
       >
         {adding ? 'Adding…' : 'Add question'}
       </button>
@@ -174,9 +179,11 @@ function SubmissionDetailPanel({
 export function SubmissionsList({
   chapterId,
   onDecided,
+  disabled = false,
 }: {
   chapterId: string;
   onDecided: () => void;
+  disabled?: boolean;
 }) {
   const toast = useToast();
   const [submissions, setSubmissions] = useState<ApiChapterSubmission[]>([]);
@@ -217,6 +224,7 @@ export function SubmissionsList({
   }, [chapterId]);
 
   async function decide(row: ApiChapterSubmission, approve: boolean) {
+    if (disabled) return;
     setDecidingId(row.id);
     try {
       if (approve) {
@@ -246,6 +254,11 @@ export function SubmissionsList({
   return (
     <section aria-label="Student additions">
       <h2>Student additions</h2>
+      {disabled && (
+        <p className="tiny-print">
+          Save or cancel your chapter edits before deciding an addition.
+        </p>
+      )}
       {submissions.map((row) => (
         <div key={row.id}>
           <div className="review-item-head">
@@ -267,7 +280,7 @@ export function SubmissionsList({
                   type="button"
                   className="button button-secondary button-small"
                   onClick={() => void decide(row, true)}
-                  disabled={decidingId === row.id}
+                  disabled={disabled || decidingId === row.id}
                 >
                   Approve
                 </button>
@@ -275,7 +288,7 @@ export function SubmissionsList({
                   type="button"
                   className="button button-ghost button-small"
                   onClick={() => void decide(row, false)}
-                  disabled={decidingId === row.id}
+                  disabled={disabled || decidingId === row.id}
                 >
                   Reject
                 </button>

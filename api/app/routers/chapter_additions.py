@@ -303,15 +303,31 @@ def create_submission(
 def list_submissions(
     chapter_id: str, user: CurrentUser, db: DbSession
 ) -> list[SubmissionOut]:
-    """Pending and decided student submissions for the chapter's teacher."""
+    """Pending and decided student submissions for the chapter's teacher.
+
+    Pending rows are fetched separately (newest 50) so a long run of
+    decided submissions can never push an undecided one off the page.
+    """
     chapter = _own_chapter(db, user, chapter_id)
-    rows = db.scalars(
+    pending = db.scalars(
         select(ChapterSubmission)
-        .where(ChapterSubmission.chapter_id == chapter.id)
+        .where(
+            ChapterSubmission.chapter_id == chapter.id,
+            ChapterSubmission.status == "pending",
+        )
         .order_by(ChapterSubmission.created_at.desc())
         .limit(50)
     ).all()
-    return [_submission_out(db, row) for row in rows]
+    decided = db.scalars(
+        select(ChapterSubmission)
+        .where(
+            ChapterSubmission.chapter_id == chapter.id,
+            ChapterSubmission.status != "pending",
+        )
+        .order_by(ChapterSubmission.created_at.desc())
+        .limit(50)
+    ).all()
+    return [_submission_out(db, row) for row in [*pending, *decided]]
 
 
 @router.get(

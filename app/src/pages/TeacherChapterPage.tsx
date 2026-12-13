@@ -650,11 +650,19 @@ export function TeacherChapterPage({ chapterId }: { chapterId: string }) {
       )}
 
       {detail.can_edit && (
-        <AddQuestionForm chapterId={chapterId} onAdded={() => void reloadChapter()} />
+        <AddQuestionForm
+          chapterId={chapterId}
+          onAdded={() => void reloadChapter()}
+          disabled={dirty}
+        />
       )}
 
       {detail.can_edit && (
-        <SubmissionsList chapterId={chapterId} onDecided={() => void reloadChapter()} />
+        <SubmissionsList
+          chapterId={chapterId}
+          onDecided={() => void reloadChapter()}
+          disabled={dirty}
+        />
       )}
     </div>
   );
