@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from fastapi import HTTPException
 from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from ..api_schemas import GlossaryPairOut, TeacherChapterDetail, TeacherChapterQuestion
 from ..content.ingestion import comparison_from_chunks

@@ -45,7 +45,6 @@ from ..content.ingestion import (
     detect_language,
     extract_questions,
     max_images,
-    parse_comparison,
     store_images,
     transcribe_images,
 )
@@ -55,16 +54,13 @@ from ..content.material_pipeline import (
     rasterize_pdf,
     split_page_transcripts,
 )
-from ..content.question_write import apply_question_content, chunk_for
 from ..content.import_apply import (
     _apply_textbook_glossary,
     _import_payload_items,
     _validate_payload,
     _validated_modes,
 )
-from ..content.unit_import import import_recitation_unit
 from ..tutor.language.registry import profile_for
-from ..tutor.text_utils import normalize
 
 logger = logging.getLogger(__name__)
 

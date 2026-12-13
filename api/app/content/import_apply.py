@@ -7,8 +7,10 @@ from typing import TYPE_CHECKING
 from fastapi import HTTPException
 from sqlalchemy import func, select
 
+from ..api_schemas import ComparisonOut
 from ..database_models import Chapter, Question
 from ..tutor.text_utils import normalize
+from .ingestion import Comparison, parse_comparison
 from .question_write import apply_question_content, chunk_for
 from .unit_import import import_recitation_unit
 

@@ -39,7 +39,7 @@ from ..api_schemas import (
     UserOut,
 )
 from ..api_serializers import audio_label, canonical_audio_rows, progress_rows, stored_audio
-from ..content.ingestion import comparison_from_chunks, parse_comparison
+from ..content.ingestion import parse_comparison
 from ..content.question_write import (
     apply_question_content,
     check_language_switch,
@@ -54,7 +54,6 @@ from ..database_models import (
     LearningSession,
     Question,
     SessionAudio,
-    Subject,
     Turn,
     User,
 )
