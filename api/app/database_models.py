@@ -256,7 +256,7 @@ class LearningSession(Base):
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("ses"))
     student_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
-    # NULL on review sessions (kind="review", migration 0010): a review set
+    # NULL on review sessions (kind="review", migration 0012): a review set
     # snapshots questions across chapters, so no single chapter owns it.
     chapter_id: Mapped[str | None] = mapped_column(
         ForeignKey("chapters.id"), nullable=True, index=True
@@ -274,8 +274,8 @@ class LearningSession(Base):
     cost: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    # chapter | review. Review rows carry scope/minutes (migration 0009)
-    # and a NULL chapter_id (migration 0010); chapter rows read `chapter`.
+    # chapter | review. Review rows carry scope/minutes (migration 0011)
+    # and a NULL chapter_id (migration 0012); chapter rows read `chapter`.
     kind: Mapped[str] = mapped_column(
         String(20), default="chapter", server_default="chapter"
     )

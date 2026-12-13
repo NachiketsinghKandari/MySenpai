@@ -575,8 +575,8 @@ def _fk_engine(path):
     return engine
 
 
-def _seed_populated(connection, *, at_0009: bool) -> None:
-    """One chapter session with progress, a turn, and (at 0009) a review state."""
+def _seed_populated(connection, *, at_0011: bool) -> None:
+    """One chapter session with progress, a turn, and (at 0011) a review state."""
     connection.execute(sa.text(
         "INSERT INTO users (id, name, email, password_hash, role, avatar_tone, "
         "streak, xp, created_at) VALUES ('usr-1', 'Kid', 'kid@test', 'hash', "
@@ -598,7 +598,7 @@ def _seed_populated(connection, *, at_0009: bool) -> None:
         "xp_earned, started_at"
     )
     session_values = "'ses-1', 'usr-1', 'chp-1', 'active', 'en', 0, 0, '2026-12-12 00:00:00'"
-    if at_0009:
+    if at_0011:
         session_columns += ", kind"
         session_values += ", 'chapter'"
     connection.execute(sa.text(
@@ -611,7 +611,7 @@ def _seed_populated(connection, *, at_0009: bool) -> None:
         "'prg-1', 'ses-1', 'q-1', 'ask', 0, '[]', '[]', '{}', '{}', 0, "
         "'2026-12-12 00:00:00'"
     )
-    if at_0009:
+    if at_0011:
         progress_columns += ", position"
         progress_values += ", 0"
     connection.execute(sa.text(
@@ -621,7 +621,7 @@ def _seed_populated(connection, *, at_0009: bool) -> None:
         "INSERT INTO turns (id, session_id, question_id, speaker, kind, text, "
         "created_at) VALUES ('trn-1', 'ses-1', 'q-1', 'student', 'final', "
         "'my words', '2026-12-12 00:00:00')"))
-    if at_0009:
+    if at_0011:
         connection.execute(sa.text(
             "INSERT INTO question_review_states (id, student_id, question_id, "
             "next_due_at, interval_days, repetitions, lapses, last_practised_at, "
@@ -690,15 +690,15 @@ def _assert_fk_clean_and_enforced(engine) -> None:
         assert connection.execute(sa.text("PRAGMA foreign_keys")).scalar() == 1
 
 
-def test_0012_upgrade_populated_0009_database_with_foreign_keys_on(tmp_path, monkeypatch):
-    engine = _fk_engine(tmp_path / "populated-0009.db")
+def test_0012_upgrade_populated_0011_database_with_foreign_keys_on(tmp_path, monkeypatch):
+    engine = _fk_engine(tmp_path / "populated-0011.db")
     monkeypatch.setattr(db_module, "engine", engine)
     config = db_module._alembic_config()
 
     command.upgrade(config, "0011_spaced_review")
     with engine.begin() as connection:
         assert connection.execute(sa.text("PRAGMA foreign_keys")).scalar() == 1
-        _seed_populated(connection, at_0009=True)
+        _seed_populated(connection, at_0011=True)
 
     command.upgrade(config, "head")
 
@@ -714,7 +714,7 @@ def test_0012_upgrade_populated_0009_database_with_foreign_keys_on(tmp_path, mon
 def test_0012_upgrade_populated_0008_database_in_one_run_with_foreign_keys_on(
     tmp_path, monkeypatch
 ):
-    """0011 and 0012 in a single alembic transaction: 0009's backfill UPDATEs
+    """0011 and 0012 in a single alembic transaction: 0011's backfill UPDATEs
     run before 0012, so a pragma toggled inside 0012's upgrade() would already
     be inside a begun transaction."""
     engine = _fk_engine(tmp_path / "populated-0008.db")
@@ -723,7 +723,7 @@ def test_0012_upgrade_populated_0008_database_in_one_run_with_foreign_keys_on(
 
     command.upgrade(config, "0008_upload_jobs")
     with engine.begin() as connection:
-        _seed_populated(connection, at_0009=False)
+        _seed_populated(connection, at_0011=False)
 
     command.upgrade(config, "head")
 
@@ -747,7 +747,7 @@ def test_0012_downgrade_populated_head_with_foreign_keys_on(tmp_path, monkeypatc
     monkeypatch.setattr(db_module, "engine", plain)
     command.upgrade(db_module._alembic_config(), "head")
     with plain.begin() as connection:
-        _seed_populated(connection, at_0009=True)
+        _seed_populated(connection, at_0011=True)
         _seed_review_session(connection)
     plain.dispose()
 
@@ -776,7 +776,7 @@ def test_0012_downgrade_populated_head_with_foreign_keys_on(tmp_path, monkeypatc
         )).scalar_one() == 0
     _assert_fk_clean_and_enforced(engine)
 
-    # 0009's downgrade on the same populated database (FKs on): it drops
+    # 0011's downgrade on the same populated database (FKs on): it drops
     # columns and batch-rebuilds only question_review_states, which no table
     # references, so it must survive too.
     command.downgrade(config, "0008_upload_jobs")

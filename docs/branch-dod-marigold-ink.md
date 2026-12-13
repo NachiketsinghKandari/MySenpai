@@ -115,7 +115,7 @@ aliases), sprout brand mark, legacy display/radius/focus remap.
 | L1 First-run primer | inside Recite first card | Phase 3 app work (primer inside first card, per D22) |
 | Coverage % (L3 strip shipped) | inside Recite | Strip UI **built** 13 Dec (`PartialStrip`, 8 wire tests; API suite 986 pass) — live voice-session screenshot owed; status-line copy English-only pending keys. Coverage % still has no backend number (chunk grading only; `coverage.py` dormant; D9 60/40 unverified) — stays hidden pending ruling |
 | Mic checking / off / error states | Recite dock | Phase 3 (checking 3-dot, off slash, error ring; square mic six states, D6) |
-| SR1–SR3 Spaced review | `/review` — does not exist | **Design approved 13 Dec, rulings recorded** (ladder 1/3/7/14/30; most-overdue language + strict order; filtered per-teacher view; all visible practised in universe). P0+P1 **built** 13 Dec (migration 0009, review states + ladder, due endpoint, backfill CLI; 21 tests, API suite 1007). P0–P4 **built** 13 Dec (API suite 1016; filtered teacher views; SR1/setup screenshot-verified, live SR2/SR3 unverified). **0012 FK bug fixed** for SQLite 13 Dec (renumbered at rebase #4; boot-proven on the wedged DB); populated-Turso upgrade still needs a live-Turso migration approach before deploy on that path. SR1 nothing-due frame also pending (Phase 1b) |
+| SR1–SR3 Spaced review | `/review` — does not exist | **Design approved 13 Dec, rulings recorded** (ladder 1/3/7/14/30; most-overdue language + strict order; filtered per-teacher view; all visible practised in universe). P0+P1 **built** 13 Dec (migration 0011, review states + ladder, due endpoint, backfill CLI; 21 tests, API suite 1007). P0–P4 **built** 13 Dec (API suite 1016; filtered teacher views; SR1/setup screenshot-verified, live SR2/SR3 unverified). **0012 FK bug fixed** for SQLite 13 Dec (renumbered at rebase #4; boot-proven on the wedged DB); populated-Turso upgrade still needs a live-Turso migration approach before deploy on that path. SR1 nothing-due frame also pending (Phase 1b) |
 | D1–D3 Doubts + S11 doubts board | `/doubts` — does not exist | No backend; blocked on Appendix D rulings (8 questions) |
 | Progress / class board P1/P2 | — | No route/backend; O4 keep-or-drop ruling open |
 | X-05 Account and settings + delete-account | header account popover only | `GET/PATCH /api/auth/me` exists; delete-account endpoint missing (G12) |
@@ -141,6 +141,10 @@ aliases), sprout brand mark, legacy display/radius/focus remap.
    full E1 anatomy — endpoints all exist
 3. Phase 4: spaced-review backend design → `/review` UI (SR1–SR3)
 4. Phase 2 remainder: migrate every sheet's `--lamp-*` names to `--mg-*`
-5. Phase 7: rebase onto `origin/main`, retag `checkpoint/working-app`,
-   full §1 gates + live-session smoke + authed screenshots at 390px/1440px
+5. Phase 7: rebase onto `origin/main` (renumber any unapplied branch
+   migrations behind applied main revisions and sweep every revision
+   reference in docs/tests/docstrings — rebase #4 precedent: SR chain is
+   now 0009_chapter_submissions → 0011_spaced_review → 0012), retag
+   `checkpoint/working-app`, full §1 gates + live-session smoke +
+   authed screenshots at 390px/1440px
 6. Mark PR #16 ready and merge **only on the owner's explicit call**

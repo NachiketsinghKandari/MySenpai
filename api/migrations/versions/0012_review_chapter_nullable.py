@@ -5,12 +5,12 @@ Revises: 0011_spaced_review
 Create Date: 2026-12-13
 
 A review session snapshots questions from many chapters, so it has no single
-chapter (0009 added the kind/scope columns but kept the column NOT NULL).
+chapter (0011 added the kind/scope columns but kept the column NOT NULL).
 Relaxing the column is a batch recreate on SQLite/Turso, the same pattern
-0009 uses for its index changes here.
+0011 uses for its index changes here.
 
 Downgrade restores NOT NULL, which a review session (chapter_id IS NULL)
-cannot satisfy. Review sessions cannot exist in the 0009 schema, so the
+cannot satisfy. Review sessions cannot exist in the 0011 schema, so the
 downgrade removes them and their dependent rows before tightening the
 column; chapter sessions are untouched.
 
@@ -80,7 +80,7 @@ def _drop_stale_batch_tmp() -> None:
     """Clear a batch-rebuild leftover from an interrupted earlier attempt.
 
     Alembic's sqlite batch mode copies to `_alembic_tmp_<table>` before the
-    rename; a crash mid-rebuild (as the pre-fix 0010 produced) leaves that
+    rename; a crash mid-rebuild (as the pre-fix 0012 produced) leaves that
     table behind and every retry then fails creating it. Dropping the stale
     copy is safe: the rebuild is restartable and the copy is never read.
     """
