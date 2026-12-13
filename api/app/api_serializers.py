@@ -81,6 +81,7 @@ def chapter_summary(
         subject_id=chapter.subject_id,
         ncert_ref=chapter.ncert_ref,
         question_count=count,
+        teacher_id=chapter.teacher_id,
     )
 
 

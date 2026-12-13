@@ -915,6 +915,7 @@ def test_import_enriches_questions_and_keeps_the_response_shape(client, monkeypa
         "language",
         "warning",
         "unit_count",
+        "curveball_count",
     }
     assert body["question_count"] == 1
     assert body["language"] == "en"

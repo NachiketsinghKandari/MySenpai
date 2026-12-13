@@ -36,11 +36,11 @@ logger = logging.getLogger(__name__)
 PAGE_KINDS = ("textbook", "notes", "stray")
 CONTENT_KINDS = ("prose", "poem")
 _PAGE_MARKER = re.compile(r"--- Page (\d+)(?: \(unreadable\))? ---\n?")
-_PAGE_PROMPT_CHARS = 1500
-_TEXTBOOK_CONTEXT_CHARS = 12000
+_PAGE_PROMPT_CHARS = 4500
+_TEXTBOOK_CONTEXT_CHARS = 36000
 _CORRECT_BATCH = 8
-MAX_UNITS = 40
-MAX_GLOSSARY = 200
+MAX_UNITS = 120
+MAX_GLOSSARY = 600
 
 SEGREGATE_SYSTEM = """You sort photographed school pages for one chapter upload.
 
@@ -132,6 +132,10 @@ class EnrichedMaterial:
     # Language exercises with printed answers (fill-blank, voice changes).
     # Kept separate from `questions` because they are never spell-corrected.
     exercises: list[ExtractedQuestion] = field(default_factory=list)
+    # Curveball section: generated twist questions plus leftover extracted
+    # items that fit nowhere else. Kind is recite or cloze; the teacher
+    # approves these in review before they publish.
+    curveball: list[ExtractedQuestion] = field(default_factory=list)
     chapters: list[ChapterGroup] = field(default_factory=list)
 
 
@@ -161,8 +165,8 @@ def _parse_glossary(raw: object) -> list[GlossaryPair]:
     for item in raw:
         if not isinstance(item, dict):
             continue
-        word = _clean(item.get("word"), 120)
-        meaning = _clean(item.get("meaning"), 300)
+        word = _clean(item.get("word"), 360)
+        meaning = _clean(item.get("meaning"), 900)
         if not word or not meaning or normalize(word) in seen:
             continue
         seen.add(normalize(word))
@@ -297,11 +301,11 @@ def _still_present(phrases: list[str], answer: str) -> list[str]:
 
 
 def _corrected_item(original: ExtractedQuestion, fixed: dict) -> ExtractedQuestion:
-    question = _clean(fixed.get("question"), 500) or original.question
-    answer = str(fixed.get("answer") or "").strip()[:8000] or original.answer
+    question = _clean(fixed.get("question"), 1500) or original.question
+    answer = str(fixed.get("answer") or "").strip()[:24000] or original.answer
     raw_points = fixed.get("key_points")
     points = (
-        [_clean(point, 120) for point in raw_points if isinstance(point, str)][:8]
+        [_clean(point, 360) for point in raw_points if isinstance(point, str)][:8]
         if isinstance(raw_points, list)
         else []
     )
@@ -324,6 +328,7 @@ def _corrected_item(original: ExtractedQuestion, fixed: dict) -> ExtractedQuesti
             list(original.required_words) if changed else list(original.source_required_words)
         ),
         page_index=original.page_index,
+        kind=original.kind,
     )
 
 
@@ -403,8 +408,8 @@ def recitation_units(textbook_text: str, content_kind: str) -> list[RecitationUn
 
 
 _BLANK_RE = re.compile(r"_{2,}|-{2,}|\(\s*\)|\[\s*\]|\bdash\b", re.IGNORECASE)
-_EXERCISE_SOURCE_CHARS = 20000
-_MAX_EXERCISES = 20
+_EXERCISE_SOURCE_CHARS = 60000
+_MAX_EXERCISES = 60
 
 EXERCISE_SYSTEM = """You find language exercises in school material whose answers are printed.
 
@@ -456,21 +461,31 @@ def _normalize_cloze_prompts(
     ]
 
 
-def _parse_exercises(raw: object) -> list[ExtractedQuestion]:
+def _parse_exercises_split(
+    raw: object,
+) -> tuple[list[ExtractedQuestion], list[ExtractedQuestion]]:
+    """Split parsed exercises into normal exercises and curveball leftovers.
+
+    Entries the model tagged recite/other/unknown fit nowhere else; they go
+    to the curveball section (recite shape, or cloze when the prompt has a
+    blank). Everything else keeps the legacy exercise behaviour.
+    """
     items: list[ExtractedQuestion] = []
+    leftovers: list[ExtractedQuestion] = []
     if not isinstance(raw, list):
-        return items
+        return items, leftovers
     for entry in raw:
         if not isinstance(entry, dict):
             continue
         question = str(entry.get("question") or "").strip()
-        answer = str(entry.get("answer") or "").strip()[:2000]
+        answer = str(entry.get("answer") or "").strip()[:6000]
         if not question or not answer:
             continue
         question = normalize_cloze_prompt(question)
+        raw_kind = str(entry.get("kind") or "").strip().lower()
         raw_points = entry.get("key_points")
         points = (
-            [_clean(point, 120) for point in raw_points if isinstance(point, str)][:8]
+            [_clean(point, 360) for point in raw_points if isinstance(point, str)][:8]
             if isinstance(raw_points, list)
             else []
         )
@@ -483,27 +498,38 @@ def _parse_exercises(raw: object) -> list[ExtractedQuestion]:
             points = [answer]
         else:
             points = _still_present(points, answer) or [answer[:120]]
-        items.append(
-            ExtractedQuestion(
-                question=question,
-                answer=answer,
-                key_points=list(dict.fromkeys(points))[:8],
-                required_words=answer.split()[:15] if cloze else [],
-                source_question=question,
-                source_answer=answer,
-                accepts=alternatives,
-            )
+        kind = "cloze" if cloze else ("recite" if raw_kind == "recite" else "transform")
+        item = ExtractedQuestion(
+            question=question,
+            answer=answer,
+            key_points=list(dict.fromkeys(points))[:8],
+            required_words=answer.split()[:15] if cloze else [],
+            source_question=question,
+            source_answer=answer,
+            accepts=alternatives,
+            kind=kind,
         )
-        if len(items) >= _MAX_EXERCISES:
+        if raw_kind in ("recite", "other", "unknown", "misc"):
+            item.kind = "cloze" if cloze else "recite"
+            leftovers.append(item)
+        else:
+            items.append(item)
+        if len(items) + len(leftovers) >= _MAX_EXERCISES:
             break
-    return items
+    return items, leftovers
 
 
-async def extract_exercises(source_text: str) -> list[ExtractedQuestion]:
-    """Pull fill-blank and transformation exercises that carry printed answers."""
+def _parse_exercises(raw: object) -> list[ExtractedQuestion]:
+    return _parse_exercises_split(raw)[0]
+
+
+async def _extract_exercises_split(
+    source_text: str,
+) -> tuple[list[ExtractedQuestion], list[ExtractedQuestion]]:
+    """Pull printed exercises, separating curveball leftovers."""
     source = (source_text or "").strip()[:_EXERCISE_SOURCE_CHARS]
     if len(source) < 20:
-        return []
+        return [], []
     data = await chat_json(
         EXERCISE_SYSTEM,
         f"Material:\n\n{source}",
@@ -512,8 +538,125 @@ async def extract_exercises(source_text: str) -> list[ExtractedQuestion]:
         timeout_s=120.0,
     )
     if not data:
+        return [], []
+    return _parse_exercises_split(data.get("items"))
+
+
+async def extract_exercises(source_text: str) -> list[ExtractedQuestion]:
+    """Pull fill-blank and transformation exercises that carry printed answers."""
+    return (await _extract_exercises_split(source_text))[0]
+
+
+CURVEBALL_SYSTEM = """You create unseen practice questions from a textbook passage.
+
+Create at most 6 items, mixing two kinds:
+- kind "recite": a twist question the child answers by retelling the passage
+  in their own words, for example "Explain in your own words why X happened."
+  `answer` is 1-3 sentences copied from the passage. `key_points` are 3-8
+  short phrases copied from the passage that the answer must contain.
+- kind "cloze": take one sentence from the passage and replace one word with
+  the word "dash". `question` is that sentence. `answer` is the replaced
+  word. `key_points` is [answer]. List any other wording the passage itself
+  allows in `accepts`; otherwise leave it empty.
+
+Rules:
+- Every answer word and key point must appear in the passage. Never invent
+  facts, names, or numbers that are not in the passage.
+- Prefer twists: ask "why", "what would happen if", or a changed detail,
+  rather than copying a question the passage already asks.
+- Never repeat a fill-blank the notes already printed when you can tell.
+
+Return ONLY JSON in this shape:
+{"items": [{"question": "...", "answer": "...", "key_points": ["..."], "kind": "recite|cloze", "accepts": ["..."]}]}
+No prose outside the JSON.
+"""
+
+
+def _curveball_entry(entry: dict, haystack: str) -> ExtractedQuestion | None:
+    """One generated twist, kept only if the textbook grounds every part."""
+    question = _clean(entry.get("question"), 1500)
+    answer = str(entry.get("answer") or "").strip()[:6000]
+    if not question or not answer:
+        return None
+    raw_kind = str(entry.get("kind") or "").strip().lower()
+    raw_points = entry.get("key_points")
+    points = (
+        [_clean(point, 360) for point in raw_points if isinstance(point, str)][:8]
+        if isinstance(raw_points, list)
+        else []
+    )
+    if raw_kind == "cloze" or is_cloze_question(question, answer):
+        if normalize(answer) not in haystack:
+            return None
+        points = [answer]
+        accepts = [
+            _clean(value, 120)
+            for value in (entry.get("accepts") or [])
+            if isinstance(value, str)
+            and _clean(value, 120)
+            and normalize(value) in haystack
+        ][:7]
+        kind = "cloze"
+    else:
+        # The whole answer must be copied from the passage, and every
+        # retained point must appear in both the passage and the answer.
+        # Copied phrases beside an invented date or name fail here.
+        answer_norm = normalize(answer)
+        if answer_norm not in haystack:
+            return None
+        points = [
+            point
+            for point in points
+            if normalize(point) in haystack and normalize(point) in answer_norm
+        ]
+        if not points:
+            return None
+        accepts = []
+        kind = "recite"
+    return ExtractedQuestion(
+        question=normalize_cloze_prompt(question) if kind == "cloze" else question,
+        answer=answer,
+        key_points=list(dict.fromkeys(points))[:8],
+        required_words=answer.split()[:15] if kind == "cloze" else [],
+        source_question=question,
+        source_answer=answer,
+        accepts=accepts,
+        kind=kind,
+    )
+
+
+def _parse_curveball(raw: object, textbook_text: str) -> list[ExtractedQuestion]:
+    """Validate generated twists against the textbook they came from."""
+    items: list[ExtractedQuestion] = []
+    if not isinstance(raw, list) or not (textbook_text or "").strip():
+        return items
+    haystack = normalize(textbook_text)
+    for entry in raw:
+        if not isinstance(entry, dict):
+            continue
+        item = _curveball_entry(entry, haystack)
+        if item is not None:
+            items.append(item)
+        if len(items) >= 12:
+            break
+    return items
+
+
+async def _generate_curveball(textbook_text: str) -> list[ExtractedQuestion]:
+    """Create twist questions from the textbook for the curveball section."""
+    source = (textbook_text or "").strip()[:_TEXTBOOK_CONTEXT_CHARS]
+    if len(source) < 200:
         return []
-    return _parse_exercises(data.get("items"))
+    data = await chat_json(
+        CURVEBALL_SYSTEM,
+        f"Textbook:\n\n{source}",
+        max_tokens=3000,
+        temperature=0.0,
+        timeout_s=120.0,
+    )
+    if not data:
+        return []
+    return _parse_curveball(data.get("items"), source)
 
 
 def _dedupe_exercises(
@@ -560,11 +703,15 @@ async def enrich_material(
     primary = primary_chapter(kinds, keys)
     textbook_text = assemble_textbook(transcripts, kinds, keys, primary)
     corrected = _normalize_cloze_prompts(await correct_questions(questions, textbook_text))
-    exercises = _dedupe_exercises(
-        await extract_exercises("\n\n".join(transcripts)), corrected
-    )
+    exercises, leftovers = await _extract_exercises_split("\n\n".join(transcripts))
+    exercises = _dedupe_exercises(exercises, corrected)
+    curveball = _dedupe_exercises(
+        [*leftovers, *(await _generate_curveball(textbook_text))],
+        [*corrected, *exercises],
+    )[:12]
     corrected = _attribute_pages(corrected, transcripts)
     exercises = _attribute_pages(exercises, transcripts)
+    curveball = _attribute_pages(curveball, transcripts)
     return EnrichedMaterial(
         pages=[
             PageInfo(index=i + 1, kind=kinds[i], transcript=text, chapter_key=keys[i])
@@ -576,6 +723,7 @@ async def enrich_material(
         units=recitation_units(textbook_text, content_kind),
         questions=corrected,
         exercises=exercises,
+        curveball=curveball,
         chapters=chapter_groups(keys, primary),
     )
 

@@ -2,6 +2,7 @@ import { messageOf } from '../lib/errors';
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Loader2, Pencil } from 'lucide-react';
 import {
+  deleteTeacherQuestionRequest,
   teacherChapterRequest,
   updateTeacherChapterRequest,
   updateTeacherQuestionRequest,
@@ -14,6 +15,7 @@ import { LANGUAGE_OPTIONS, adminLanguageLabel } from '../lib/languages';
 import { plural } from '../lib/plural';
 import { cleanPoints, MAX_KEY_POINTS } from '../lib/keyPoints';
 import { QuestionEditPanel } from '../components/QuestionEditPanel';
+import { AddQuestionForm, SubmissionsList } from '../components/TeacherChapterSections';
 import { StudioError, StudioLoading } from '../components/StudioBits';
 import { useToast } from '../components/Toast';
 
@@ -51,6 +53,24 @@ function draftFromQuestion(question: ApiTeacherChapterQuestion): QuestionDraft {
 
 function splitPoints(value: string): string[] {
   return cleanPoints(value.split('\n'), MAX_KEY_POINTS);
+}
+
+function glossaryFromDraft(value: string): { word: string; meaning: string }[] {
+  return value
+    .split('\n')
+    .map((line) => {
+      const index = line.indexOf('=');
+      if (index < 0) return null;
+      const word = line.slice(0, index).trim();
+      const meaning = line.slice(index + 1).trim();
+      return word && meaning ? { word, meaning } : null;
+    })
+    .filter((pair): pair is { word: string; meaning: string } => Boolean(pair))
+    .slice(0, 600);
+}
+
+function glossaryDraftFrom(pairs?: { word: string; meaning: string }[]): string {
+  return (pairs ?? []).map((pair) => `${pair.word} = ${pair.meaning}`).join('\n');
 }
 
 function comparisonPayload(
@@ -102,6 +122,19 @@ export function TeacherChapterPage({ chapterId }: { chapterId: string }) {
   const [drafts, setDrafts] = useState<Record<string, QuestionDraft>>({});
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
+  const [textbookDraft, setTextbookDraft] = useState('');
+  const [contentKindDraft, setContentKindDraft] = useState('');
+  const [glossaryDraft, setGlossaryDraft] = useState('');
+  const [removingId, setRemovingId] = useState('');
+
+  function resetDrafts(result: ApiTeacherChapterDetail) {
+    setTitleDraft(result.title);
+    setLanguageDraft(result.language || 'en');
+    setDrafts(makeDrafts(result));
+    setTextbookDraft(result.textbook_text ?? '');
+    setContentKindDraft(result.content_kind ?? '');
+    setGlossaryDraft(glossaryDraftFrom(result.glossary));
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -109,9 +142,7 @@ export function TeacherChapterPage({ chapterId }: { chapterId: string }) {
       .then((result) => {
         if (cancelled) return;
         setDetail(result);
-        setTitleDraft(result.title);
-        setLanguageDraft(result.language || 'en');
-        setDrafts(makeDrafts(result));
+        resetDrafts(result);
       })
       .catch((err) => {
         if (!cancelled) {
@@ -125,15 +156,19 @@ export function TeacherChapterPage({ chapterId }: { chapterId: string }) {
     };
   }, [chapterId]);
 
+
   const dirty = useMemo(() => {
     if (!detail) return false;
     if (titleDraft.trim() !== detail.title) return true;
     if (languageDraft !== (detail.language || 'en')) return true;
+    if (textbookDraft !== (detail.textbook_text ?? '')) return true;
+    if (contentKindDraft !== (detail.content_kind ?? '')) return true;
+    if (glossaryDraft !== glossaryDraftFrom(detail.glossary)) return true;
     return detail.questions.some(
       (question) =>
         drafts[question.id] && !sameDraft(drafts[question.id], question),
     );
-  }, [detail, drafts, titleDraft, languageDraft]);
+  }, [detail, drafts, titleDraft, languageDraft, textbookDraft, contentKindDraft, glossaryDraft]);
 
   const complete = useMemo(() => {
     if (!detail) return false;
@@ -148,18 +183,14 @@ export function TeacherChapterPage({ chapterId }: { chapterId: string }) {
 
   function startEditing() {
     if (!detail) return;
-    setTitleDraft(detail.title);
-    setLanguageDraft(detail.language || 'en');
-    setDrafts(makeDrafts(detail));
+    resetDrafts(detail);
     setSaveError('');
     setEditing(true);
   }
 
   function stopEditing() {
     if (!detail) return;
-    setTitleDraft(detail.title);
-    setLanguageDraft(detail.language || 'en');
-    setDrafts(makeDrafts(detail));
+    resetDrafts(detail);
     setSaveError('');
     setEditing(false);
   }
@@ -192,17 +223,52 @@ export function TeacherChapterPage({ chapterId }: { chapterId: string }) {
     });
   }
 
+  async function reloadChapter() {
+    const result = await teacherChapterRequest(chapterId);
+    setDetail(result);
+    resetDrafts(result);
+  }
+
+  async function removeQuestion(questionId: string) {
+    setRemovingId(questionId);
+    try {
+      await deleteTeacherQuestionRequest(chapterId, questionId);
+      await reloadChapter();
+      toast('Question removed.', 'success');
+    } catch (err) {
+      toast(messageOf(err, 'That question could not be removed.'), 'error');
+    } finally {
+      setRemovingId('');
+    }
+  }
+
   async function save() {
     if (!detail || !complete || saving) return;
     setSaving(true);
     setSaveError('');
     try {
-      const chapterPatch: { title?: string; language?: string } = {};
+      const chapterPatch: {
+        title?: string;
+        language?: string;
+        textbook_text?: string;
+        content_kind?: string;
+        glossary?: { word: string; meaning: string }[];
+      } = {};
       if (titleDraft.trim() !== detail.title) {
         chapterPatch.title = titleDraft.trim();
       }
       if (languageDraft !== (detail.language || 'en')) {
         chapterPatch.language = languageDraft;
+      }
+      if (textbookDraft !== (detail.textbook_text ?? '')) {
+        chapterPatch.textbook_text = textbookDraft.trim();
+      }
+      if (contentKindDraft !== (detail.content_kind ?? '')) {
+        chapterPatch.content_kind = contentKindDraft;
+      }
+      const glossaryPairs = glossaryFromDraft(glossaryDraft);
+      if (JSON.stringify(glossaryPairs) !== JSON.stringify(detail.glossary ?? [])) {
+        chapterPatch.glossary = glossaryPairs;
       }
       if (Object.keys(chapterPatch).length > 0) {
         await updateTeacherChapterRequest(chapterId, chapterPatch);
@@ -222,6 +288,9 @@ export function TeacherChapterPage({ chapterId }: { chapterId: string }) {
       setTitleDraft(next.title);
       setLanguageDraft(next.language || 'en');
       setDrafts(makeDrafts(next));
+      setTextbookDraft(next.textbook_text ?? '');
+      setContentKindDraft(next.content_kind ?? '');
+      setGlossaryDraft(glossaryDraftFrom(next.glossary));
       setEditing(false);
       toast('Chapter saved.', 'success');
     } catch (err) {
@@ -280,6 +349,35 @@ export function TeacherChapterPage({ chapterId }: { chapterId: string }) {
                     </option>
                   ))}
                 </select>
+              </label>
+              <label className="field teacher-chapter-textbook-field">
+                <span>Textbook text</span>
+                <textarea
+                  value={textbookDraft}
+                  onChange={(event) => setTextbookDraft(event.target.value)}
+                  rows={6}
+                  placeholder="The chapter's textbook pages, in order"
+                />
+              </label>
+              <label className="field teacher-chapter-kind-field">
+                <span>Text kind</span>
+                <select
+                  value={contentKindDraft}
+                  onChange={(event) => setContentKindDraft(event.target.value)}
+                >
+                  <option value="">Auto</option>
+                  <option value="prose">Prose</option>
+                  <option value="poem">Poem</option>
+                </select>
+              </label>
+              <label className="field teacher-chapter-glossary-field">
+                <span>Word meanings (one per line: word = meaning)</span>
+                <textarea
+                  value={glossaryDraft}
+                  onChange={(event) => setGlossaryDraft(event.target.value)}
+                  rows={4}
+                  placeholder="chlorophyll = green pigment"
+                />
               </label>
             </>
           ) : (
@@ -479,6 +577,16 @@ export function TeacherChapterPage({ chapterId }: { chapterId: string }) {
                   </>
                 ) : (
                   <>
+                    {detail.can_edit && (
+                      <button
+                        type="button"
+                        className="button button-ghost button-small"
+                        onClick={() => void removeQuestion(question.id)}
+                        disabled={removingId === question.id}
+                      >
+                        {removingId === question.id ? 'Removing…' : 'Remove question'}
+                      </button>
+                    )}
                     <h2>{question.prompt}</h2>
                     <p className="learn-answer">{question.answer}</p>
                     {question.comparison ? (
@@ -512,6 +620,41 @@ export function TeacherChapterPage({ chapterId }: { chapterId: string }) {
             );
           })}
         </ol>
+      )}
+
+      {detail.textbook_text && (
+        <details className="upload-review-pasted">
+          <summary>Textbook text</summary>
+          <pre>{detail.textbook_text}</pre>
+        </details>
+      )}
+      {detail.glossary && detail.glossary.length > 0 && (
+        <section aria-label="Word meanings">
+          <h2>Word meanings</h2>
+          <ul className="learn-points">
+            {detail.glossary.map((pair) => (
+              <li key={pair.word}>
+                <strong>{pair.word}</strong> — {pair.meaning}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {detail.can_edit && (
+        <AddQuestionForm
+          chapterId={chapterId}
+          onAdded={() => void reloadChapter()}
+          disabled={dirty}
+        />
+      )}
+
+      {detail.can_edit && (
+        <SubmissionsList
+          chapterId={chapterId}
+          onDecided={() => void reloadChapter()}
+          disabled={dirty}
+        />
       )}
     </div>
   );

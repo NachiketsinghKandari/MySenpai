@@ -142,6 +142,11 @@ class Question(Base):
     chapter_id: Mapped[str] = mapped_column(ForeignKey("chapters.id"), index=True)
     number: Mapped[int] = mapped_column(Integer)
     kind: Mapped[str] = mapped_column(String(30), default="recall")
+    # Which chapter section owns the row (questions | units | curveball |
+    # speech). Sections share kind values (curveball and recitation are both
+    # kind=recite), so section replace must key off this, not kind. Empty on
+    # legacy/seed rows: derive from kind+prompt (see import_apply).
+    section: Mapped[str] = mapped_column(String(20), default="")
     prompt: Mapped[str] = mapped_column(Text)
     # The English original, kept when the canonical prompt is recanonicalized
     # to another chapter language; English has no variant field of its own.

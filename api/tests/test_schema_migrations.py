@@ -38,7 +38,7 @@ def test_the_baseline_migration_matches_the_models(tmp_path, monkeypatch):
         version = connection.execute(
             sa.text("SELECT version_num FROM alembic_version")
         ).scalar_one()
-        assert version == "0012_review_chapter_nullable"
+        assert version == "0013_question_section"
         diff = compare_metadata(MigrationContext.configure(connection), Base.metadata)
     assert diff == []
 
@@ -62,7 +62,7 @@ def test_an_empty_alembic_version_table_is_adopted(tmp_path, monkeypatch):
             connection.execute(
                 sa.text("SELECT version_num FROM alembic_version")
             ).scalar_one()
-            == "0012_review_chapter_nullable"
+            == "0013_question_section"
         )
 
 
@@ -249,7 +249,7 @@ def test_drop_question_hints_downgrade_then_upgrade_roundtrip(tmp_path, monkeypa
             connection.execute(
                 sa.text("SELECT version_num FROM alembic_version")
             ).scalar_one()
-            == "0012_review_chapter_nullable"
+            == "0013_question_section"
         )
         assert {"hint", "hint_hi", "hint_hinglish", "hint_mr"}.isdisjoint(
             _columns(connection, "questions")
@@ -327,7 +327,7 @@ def test_question_edits_downgrade_then_upgrade_roundtrip(tmp_path, monkeypatch):
             connection.execute(
                 sa.text("SELECT version_num FROM alembic_version")
             ).scalar_one()
-            == "0012_review_chapter_nullable"
+            == "0013_question_section"
         )
         assert "question_edits" in _tables(connection)
         assert {
@@ -367,7 +367,6 @@ def test_populated_upgrade_to_head_preserves_rows_with_foreign_keys_on(tmp_path,
     from app.database_models import (
         Chapter,
         LearningSession,
-        Question,
         QuestionProgress,
         Subject,
         User,
@@ -381,22 +380,42 @@ def test_populated_upgrade_to_head_preserves_rows_with_foreign_keys_on(tmp_path,
             ]
         )
         session.flush()
-        session.add_all(
-            [
-                Chapter(
-                    id="chp-x",
-                    subject_id="bio",
-                    class_level="Class 7",
-                    title="X",
-                ),
-                Question(
-                    id="q-x",
-                    chapter_id="chp-x",
-                    number=1,
-                    prompt="Q?",
-                    expected_answer="A.",
-                ),
-            ]
+        session.add(
+            Chapter(
+                id="chp-x",
+                subject_id="bio",
+                class_level="Class 7",
+                title="X",
+            )
+        )
+        session.flush()
+        # The 0011 schema has no questions.section yet (it lands in 0013),
+        # so insert the way an old-schema row actually looks: raw SQL with
+        # only the columns that exist at this revision.
+        present = {
+            column["name"]
+            for column in sa.inspect(engine).get_columns("questions")
+        }
+        values = {
+            "id": "q-x",
+            "chapter_id": "chp-x",
+            "number": 1,
+            "kind": "recall",
+            "prompt": "Q?",
+            "expected_answer": "A.",
+            "recall_chunks": "[]",
+            "key_points": "[]",
+            "traps": "[]",
+            "origin": "seed",
+            "content_version": 0,
+        }
+        values = {k: v for k, v in values.items() if k in present}
+        session.execute(
+            sa.text(
+                f"INSERT INTO questions ({', '.join(values)}) "
+                f"VALUES ({', '.join(':' + k for k in values)})"
+            ),
+            values,
         )
         session.flush()
         session.add(
@@ -431,6 +450,12 @@ def test_populated_upgrade_to_head_preserves_rows_with_foreign_keys_on(tmp_path,
             if row[1] == "chapter_id"
         )
         assert chapter_id[3] == 0  # notnull = 0 after 0012
+        assert (
+            connection.execute(
+                sa.text("SELECT section FROM questions WHERE id = 'q-x'")
+            ).scalar_one()
+            == "questions"  # backfilled by 0013
+        )
 
 
 def test_legacy_adoption_adds_spaced_review_columns(tmp_path, monkeypatch):

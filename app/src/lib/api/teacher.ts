@@ -1,6 +1,9 @@
 import { api } from './client';
 import type {
+  ApiChapterSubmission,
+  ApiChapterSubmissionDetail,
   ApiEditProposal,
+  ApiGlossaryPair,
   ApiTeacherChapter,
   ApiTeacherChapterDetail,
   ApiTeacherChapterQuestion,
@@ -43,7 +46,14 @@ export function teacherChapterRequest(chapterId: string) {
 
 export function updateTeacherChapterRequest(
   chapterId: string,
-  input: { title?: string; summary?: string; language?: string },
+  input: {
+    title?: string;
+    summary?: string;
+    language?: string;
+    textbook_text?: string;
+    content_kind?: string;
+    glossary?: ApiGlossaryPair[];
+  },
 ) {
   return api<ApiTeacherChapterDetail>(
     `/api/teacher/chapters/${encodeURIComponent(chapterId)}`,
@@ -99,5 +109,64 @@ export function applyEditByInstructionRequest(
       method: 'POST',
       body: JSON.stringify(input),
     },
+  );
+}
+
+export function createTeacherQuestionRequest(
+  chapterId: string,
+  input: {
+    prompt: string;
+    answer: string;
+    key_points?: string[];
+    kind?: string;
+    accepts?: string[];
+  },
+) {
+  return api<ApiTeacherChapterQuestion>(
+    `/api/teacher/chapters/${encodeURIComponent(chapterId)}/questions`,
+    {
+      method: 'POST',
+      body: JSON.stringify(input),
+    },
+  );
+}
+
+export function deleteTeacherQuestionRequest(chapterId: string, questionId: string) {
+  return api<{ ok: boolean }>(
+    `/api/teacher/chapters/${encodeURIComponent(chapterId)}/questions/${encodeURIComponent(questionId)}`,
+    { method: 'DELETE' },
+  );
+}
+
+export function chapterSubmissionsRequest(chapterId: string) {
+  return api<ApiChapterSubmission[]>(
+    `/api/materials/chapters/${encodeURIComponent(chapterId)}/submissions`,
+  );
+}
+
+export function chapterSubmissionRequest(chapterId: string, submissionId: string) {
+  return api<ApiChapterSubmissionDetail>(
+    `/api/materials/chapters/${encodeURIComponent(chapterId)}/submissions/${encodeURIComponent(submissionId)}`,
+  );
+}
+
+export function approveSubmissionRequest(
+  chapterId: string,
+  submissionId: string,
+  sectionModes: Record<string, string> = {},
+) {
+  return api<ApiChapterSubmission>(
+    `/api/materials/chapters/${encodeURIComponent(chapterId)}/submissions/${encodeURIComponent(submissionId)}/approve`,
+    {
+      method: 'POST',
+      body: JSON.stringify({ section_modes: sectionModes }),
+    },
+  );
+}
+
+export function rejectSubmissionRequest(chapterId: string, submissionId: string) {
+  return api<ApiChapterSubmission>(
+    `/api/materials/chapters/${encodeURIComponent(chapterId)}/submissions/${encodeURIComponent(submissionId)}/reject`,
+    { method: 'POST' },
   );
 }

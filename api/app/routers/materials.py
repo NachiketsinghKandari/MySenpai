@@ -19,7 +19,14 @@ from sqlalchemy import func, select
 
 from ..dependencies import CurrentUser, DbSession
 from ..database import SessionLocal
-from ..database_models import Chapter, MaterialImage, Question, Subject, UploadJob
+from ..core import authorization as access
+from ..database_models import (
+    Chapter,
+    MaterialImage,
+    Question,
+    Subject,
+    UploadJob,
+)
 from ..settings import get_settings
 from ..content.enrichment import enrich_question
 from ..api_schemas import (
@@ -38,7 +45,6 @@ from ..content.ingestion import (
     detect_language,
     extract_questions,
     max_images,
-    parse_comparison,
     store_images,
     transcribe_images,
 )
@@ -48,10 +54,13 @@ from ..content.material_pipeline import (
     rasterize_pdf,
     split_page_transcripts,
 )
-from ..content.question_write import apply_question_content, chunk_for
-from ..content.unit_import import import_recitation_unit
+from ..content.import_apply import (
+    _apply_textbook_glossary,
+    _import_payload_items,
+    _validate_payload,
+    _validated_modes,
+)
 from ..tutor.language.registry import profile_for
-from ..tutor.text_utils import normalize
 
 logger = logging.getLogger(__name__)
 
@@ -59,14 +68,14 @@ router = APIRouter(prefix="/api/materials", tags=["materials"])
 
 
 class QuestionIn(BaseModel):
-    question: str = Field(min_length=3, max_length=500)
+    question: str = Field(min_length=3, max_length=1500)
     # One-character answers are real cloze answers ("a", "in"); blank answers
     # are rejected by _validate_import_question below.
-    answer: str = Field(min_length=1, max_length=8000)
+    answer: str = Field(min_length=1, max_length=24000)
     key_points: list[str] = Field(default_factory=list, max_length=8)
     required_words: list[str] = Field(default_factory=list, max_length=15)
-    source_question: str = Field(default="", max_length=500)
-    source_answer: str = Field(default="", max_length=8000)
+    source_question: str = Field(default="", max_length=1500)
+    source_answer: str = Field(default="", max_length=24000)
     needs_review: bool = False
     comparison: ComparisonOut | None = None
     kind: str = Field(default="recall", max_length=20)
@@ -101,19 +110,29 @@ class ExtractOut(BaseModel):
     units: list[RecitationUnitOut] = Field(default_factory=list)
     pages: list[PageSegregationOut] = Field(default_factory=list)
     chapters: list[ChapterGroupOut] = Field(default_factory=list)
+    # Generated twists + leftovers; included at import only if kept in review.
+    curveball: list[ExtractedQuestionOut] = Field(default_factory=list)
 
 
 class ImportRequest(BaseModel):
     title: str = Field(min_length=2, max_length=160)
+    # When set, import into this existing chapter instead of creating one.
+    # The caller must own it as teacher; students use submissions instead.
+    chapter_id: str | None = Field(default=None, max_length=64)
+    # Per-section choice for existing chapters: append | replace | keep.
+    section_modes: dict[str, str] = Field(default_factory=dict)
     class_level: str = Field(default="Class 7", max_length=30)
     subject_id: str = Field(min_length=2, max_length=64)
     upload_id: str | None = Field(default=None, max_length=64)
-    questions: list[QuestionIn] = Field(min_length=1, max_length=100)
-    textbook_text: str = Field(default="", max_length=60000)
+    # May be empty for a section-only re-upload (textbook/glossary/units/
+    # curveball only); _validate_payload requires some content overall.
+    questions: list[QuestionIn] = Field(default_factory=list, max_length=300)
+    textbook_text: str = Field(default="", max_length=180000)
     content_kind: str = Field(default="", max_length=20)
-    glossary: list[GlossaryPairOut] = Field(default_factory=list, max_length=200)
-    units: list[RecitationUnitOut] = Field(default_factory=list, max_length=40)
+    glossary: list[GlossaryPairOut] = Field(default_factory=list, max_length=600)
+    units: list[RecitationUnitOut] = Field(default_factory=list, max_length=120)
     discarded_page_indexes: list[int] = Field(default_factory=list, max_length=60)
+    curveball: list[QuestionIn] = Field(default_factory=list, max_length=60)
 
 
 class ImportOut(BaseModel):
@@ -124,6 +143,7 @@ class ImportOut(BaseModel):
     language: str
     warning: str = ""
     unit_count: int = 0
+    curveball_count: int = 0
 
 
 class MaterialLimitsOut(BaseModel):
@@ -144,11 +164,6 @@ def _comparison_out(comparison: Comparison | None) -> ComparisonOut | None:
         ),
     )
 
-
-def _comparison_in(comparison: ComparisonOut | None) -> Comparison | None:
-    if comparison is None:
-        return None
-    return parse_comparison(comparison.model_dump())
 
 
 def _exercise_kind(question: str) -> str:
@@ -172,100 +187,6 @@ def _question_out(item: ExtractedQuestion, kind: str = "recall") -> ExtractedQue
         page_index=item.page_index,
     )
 
-
-def _validate_import_question(question: QuestionIn, index: int) -> None:
-    # A blank prompt passes Pydantic's length check when it is only spaces.
-    # The UI asks the teacher to write it; this is the server-side backstop.
-    if not question.question.strip():
-        raise HTTPException(
-            status_code=400,
-            detail=f"Question {index} has no written question. Write it before saving.",
-        )
-    if not question.answer.strip():
-        raise HTTPException(
-            status_code=400,
-            detail=f"Question {index} has no answer. Add the answer before saving.",
-        )
-    if question.comparison is not None and (
-        not question.comparison.left.label.strip()
-        or not question.comparison.right.label.strip()
-        or not any(point.strip() for point in question.comparison.left.points)
-        or not any(point.strip() for point in question.comparison.right.points)
-    ):
-        raise HTTPException(
-            status_code=400,
-            detail=(
-                f"Question {index} has an incomplete comparison. "
-                "Name both sides and give each side at least one point."
-            ),
-        )
-    if question.comparison is not None:
-        for side in (question.comparison.left, question.comparison.right):
-            seen: set[str] = set()
-            for point in side.points:
-                text = point.strip()
-                if not text:
-                    continue
-                if normalize(text) in seen:
-                    raise HTTPException(
-                        status_code=400,
-                        detail=(
-                            f"Question {index} repeats the point '{text}' on one "
-                            "side of the comparison. Write each point once."
-                        ),
-                    )
-                seen.add(normalize(text))
-        return
-    points = [point.strip() for point in question.key_points if point.strip()]
-    if not points:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Question {index} has no key points. Add at least one.",
-        )
-    seen_points: set[str] = set()
-    for point in points:
-        if normalize(point) in seen_points:
-            raise HTTPException(
-                status_code=400,
-                detail=f"Question {index} repeats the key point '{point}'.",
-            )
-        seen_points.add(normalize(point))
-
-
-def _import_question(
-    db, chapter: Chapter, q_in: QuestionIn, language: str, number: int
-) -> Question:
-    question = Question(chapter_id=chapter.id, number=number, origin="upload")
-    db.add(question)
-    # Cloze alternatives are spellings of the one tested word: a single chunk
-    # whose accepts list the printed options, not separate required points.
-    recall_chunks = None
-    if q_in.kind == "cloze" and q_in.accepts:
-        chunk = chunk_for(q_in.answer.strip())
-        merged = [chunk["spoken"], *[value.strip() for value in q_in.accepts if value.strip()]]
-        chunk["accepts"] = list(dict.fromkeys(merged))[:8]
-        recall_chunks = [chunk]
-    try:
-        apply_question_content(
-            db,
-            question,
-            chapter_language=language,
-            prompt=q_in.question.strip(),
-            answer=q_in.answer.strip(),
-            key_points=[point.strip() for point in q_in.key_points if point.strip()][:8],
-            comparison=_comparison_in(q_in.comparison),
-            recall_chunks=recall_chunks,
-            required_words_extras=q_in.required_words,
-            traps=[],
-            follow_up=None,
-            variants={},
-            origin="upload",
-        )
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
-    if q_in.kind in ("cloze", "transform", "recite"):
-        question.kind = q_in.kind
-    return question
 
 
 async def _enrich_imported_questions(
@@ -468,6 +389,15 @@ def _build_extract_out(title, result, enriched, stored, upload_id) -> ExtractOut
             )
             for group in enriched.chapters
         ],
+        curveball=[
+            _question_out(
+                item,
+                kind=item.kind
+                if item.kind in ("recite", "cloze")
+                else _exercise_kind(item.question),
+            )
+            for item in enriched.curveball
+        ],
     )
 
 
@@ -624,7 +554,7 @@ def extract_job_status(job_id: str, user: CurrentUser, db: DbSession) -> Extract
         updated = job.updated_at
         if updated.tzinfo is None:
             updated = updated.replace(tzinfo=timezone.utc)
-        if (datetime.now(timezone.utc) - updated).total_seconds() > 900:
+        if (datetime.now(timezone.utc) - updated).total_seconds() > 2700:
             job.status = "failed"
             job.stage = "failed"
             job.error = "This upload was interrupted. Try again."
@@ -642,6 +572,12 @@ def extract_job_status(job_id: str, user: CurrentUser, db: DbSession) -> Extract
 _SUBJECT_LANGUAGE_BY_CODE = {"ENG": "en", "HIN": "hi", "MAR": "mr"}
 
 
+def _base_subject_code(code: str) -> str:
+    # Per-grade seeded subjects suffix the grade onto the base code (ENG2,
+    # HIN12; Class 7 keeps the bare ENG/HIN), so strip trailing digits.
+    return (code or "").strip().upper().rstrip("0123456789")
+
+
 def _extract_hints(db, subject_id: str) -> tuple[str | None, str | None]:
     """Prompt hints from the chosen subject; an unknown id is ignored, never fatal."""
     if not (subject_id or "").strip():
@@ -650,22 +586,25 @@ def _extract_hints(db, subject_id: str) -> tuple[str | None, str | None]:
     if not subject:
         logger.warning("Unknown subject_id %s on extract; continuing without hints", subject_id)
         return None, None
-    language = _SUBJECT_LANGUAGE_BY_CODE.get(subject.code) if subject.is_language else None
+    language = _SUBJECT_LANGUAGE_BY_CODE.get(_base_subject_code(subject.code)) if subject.is_language else None
     return language, subject.code
 
 
 def _detect_import_language(
-    subject: Subject, questions: list[QuestionIn]
+    subject: Subject, questions: list[QuestionIn], extra_text: str = ""
 ) -> tuple[str, str]:
     """Detect the chapter language and warn when it fights the subject.
 
     The detected language still wins for the chapter; the warning only tells
-    the teacher the subject and the copied text disagree.
+    the teacher the subject and the copied text disagree. Section-only
+    uploads carry their text in `extra_text` (textbook, glossary, units),
+    so detection still sees the chapter's actual language.
     """
-    language = detect_language(
-        "\n".join(f"{question.question} {question.answer}" for question in questions)
-    )
-    implied = _SUBJECT_LANGUAGE_BY_CODE.get(subject.code) if subject.is_language else None
+    sample = "\n".join(f"{question.question} {question.answer}" for question in questions)
+    if extra_text.strip():
+        sample = f"{sample}\n{extra_text}"
+    language = detect_language(sample)
+    implied = _SUBJECT_LANGUAGE_BY_CODE.get(_base_subject_code(subject.code)) if subject.is_language else None
     if implied is None or implied == language:
         return language, ""
     label = profile_for(language).label
@@ -675,6 +614,17 @@ def _detect_import_language(
         "language if that is wrong."
     )
     return language, warning
+
+
+def _section_text(payload: ImportRequest) -> str:
+    """Supplied textbook, glossary, and unit lines, for language detection."""
+    return "\n".join(
+        [
+            payload.textbook_text,
+            *[f"{pair.word} {pair.meaning}" for pair in payload.glossary],
+            *[line for unit in payload.units for line in unit.lines],
+        ]
+    )
 
 
 def _link_uploaded_images(db, user, payload: ImportRequest, chapter: Chapter) -> int:
@@ -699,6 +649,7 @@ def _link_uploaded_images(db, user, payload: ImportRequest, chapter: Chapter) ->
     return kept
 
 
+
 @router.post("/import", response_model=ImportOut)
 async def import_material(
     payload: ImportRequest,
@@ -706,57 +657,65 @@ async def import_material(
     db: DbSession,
     background_tasks: BackgroundTasks,
 ) -> ImportOut:
-    subject = db.get(Subject, payload.subject_id)
-    if not subject:
-        raise HTTPException(status_code=404, detail="That subject does not exist.")
-
-    for index, question in enumerate(payload.questions, start=1):
-        _validate_import_question(question, index)
-    if payload.content_kind and payload.content_kind not in ("prose", "poem"):
-        raise HTTPException(status_code=400, detail="Content kind must be prose or poem.")
-
-    next_order = (
-        db.scalar(
-            select(func.max(Chapter.sort_order)).where(Chapter.subject_id == subject.id)
+    _validate_payload(payload)
+    modes = _validated_modes(payload)
+    warning = ""
+    if payload.chapter_id:
+        # Re-upload into an existing chapter the caller owns as teacher.
+        chapter = access.visible_chapter(db, user, payload.chapter_id)
+        if chapter is None:
+            raise HTTPException(status_code=404, detail="That chapter does not exist.")
+        if chapter.teacher_id != user.id:
+            detail = (
+                "Send this to the chapter teacher for review instead."
+                if user.role != "teacher"
+                else "Only the teacher who added this chapter can add to it."
+            )
+            raise HTTPException(status_code=403, detail=detail)
+        language = chapter.language or "en"
+        _apply_textbook_glossary(db, chapter, payload, modes)
+    else:
+        subject = db.get(Subject, payload.subject_id)
+        if not subject:
+            raise HTTPException(status_code=404, detail="That subject does not exist.")
+        next_order = (
+            db.scalar(
+                select(func.max(Chapter.sort_order)).where(
+                    Chapter.subject_id == subject.id
+                )
+            )
+            or 0
+        ) + 1
+        language, warning = _detect_import_language(
+            subject, [*payload.questions, *payload.curveball], _section_text(payload)
         )
-        or 0
-    ) + 1
+        chapter = Chapter(
+            subject_id=subject.id,
+            class_level=payload.class_level or subject.class_level,
+            title=payload.title.strip(),
+            summary=f"{len(payload.questions)} questions from your notes.",
+            language=language,
+            published=True,
+            # A teacher's upload is her class content. A student's upload is their
+            # own; it must not join the global catalog the way it used to.
+            teacher_id=user.id if user.role == "teacher" else None,
+            created_by=user.id,
+            visibility="class" if user.role == "teacher" else "personal",
+            sort_order=int(next_order),
+            textbook_text=payload.textbook_text.strip() or None,
+            content_kind=payload.content_kind or None,
+            glossary=[
+                {"word": pair.word.strip(), "meaning": pair.meaning.strip()}
+                for pair in payload.glossary
+                if pair.word.strip() and pair.meaning.strip()
+            ],
+        )
+        db.add(chapter)
+        db.flush()
 
-    language, warning = _detect_import_language(subject, payload.questions)
-
-    chapter = Chapter(
-        subject_id=subject.id,
-        class_level=payload.class_level or subject.class_level,
-        title=payload.title.strip(),
-        summary=f"{len(payload.questions)} questions from your notes.",
-        language=language,
-        published=True,
-        # A teacher's upload is her class content. A student's upload is their
-        # own; it must not join the global catalog the way it used to.
-        teacher_id=user.id if user.role == "teacher" else None,
-        created_by=user.id,
-        visibility="class" if user.role == "teacher" else "personal",
-        sort_order=int(next_order),
-        textbook_text=payload.textbook_text.strip() or None,
-        content_kind=payload.content_kind or None,
-        glossary=[
-            {"word": pair.word.strip(), "meaning": pair.meaning.strip()}
-            for pair in payload.glossary
-            if pair.word.strip() and pair.meaning.strip()
-        ],
+    created, question_count, unit_count, curveball_count = _import_payload_items(
+        db, chapter, payload, language, modes
     )
-    db.add(chapter)
-    db.flush()
-
-    created: list[Question] = []
-    for number, q_in in enumerate(payload.questions, start=1):
-        created.append(_import_question(db, chapter, q_in, language, number))
-
-    unit_count = 0
-    for unit in payload.units:
-        unit_count += import_recitation_unit(
-            db, chapter, unit, language, len(payload.questions) + unit_count + 1
-        )
 
     # The photos were stored before extraction; attach them to the chapter now
     # so a retry or a teacher review can find the original pages.
@@ -786,12 +745,14 @@ async def import_material(
     return ImportOut(
         chapter_id=chapter.id,
         title=chapter.title,
-        question_count=len(payload.questions),
+        question_count=question_count,
         image_count=image_count,
         language=language,
         warning=warning,
         unit_count=unit_count,
+        curveball_count=curveball_count,
     )
+
 
 
 __all__ = ["router"]

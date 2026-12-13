@@ -3,6 +3,7 @@ import { api, withAudioToken } from './client';
 import type {
   ApiChapterDetail,
   ApiChapterStudy,
+  ApiChapterSubmission,
   ApiExtractJob,
   ApiExtractJobStatus,
   ApiHome,
@@ -10,6 +11,8 @@ import type {
   ApiMaterialImport,
   ApiMaterialImportInput,
   ApiMaterialLimits,
+  ApiNarration,
+  ApiSpeechResult,
 } from './types';
 
 export function homeRequest() {
@@ -98,5 +101,50 @@ export function importMaterialRequest(input: ApiMaterialImportInput) {
   return api<ApiMaterialImport>('/api/materials/import', {
     method: 'POST',
     body: JSON.stringify(input),
+  });
+}
+
+export function importSpeechRequest(input: {
+  title: string;
+  text: string;
+  subject_id?: string;
+  chapter_id?: string;
+}) {
+  return api<ApiSpeechResult>('/api/materials/import-speech', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+export function importSpeechPagesRequest(input: {
+  title: string;
+  subject_id?: string;
+  chapter_id?: string;
+  files: File[];
+}) {
+  const form = new FormData();
+  form.append('title', input.title);
+  if (input.subject_id?.trim()) form.append('subject_id', input.subject_id);
+  if (input.chapter_id?.trim()) form.append('chapter_id', input.chapter_id);
+  for (const file of input.files) form.append('files', file);
+  return api<ApiSpeechResult>('/api/materials/import-speech-pages', {
+    method: 'POST',
+    body: form,
+  });
+}
+
+export function narrationRequest(chapterId: string) {
+  return api<ApiNarration>(
+    `/api/materials/chapters/${encodeURIComponent(chapterId)}/narration`,
+  );
+}
+
+export function createSubmissionRequest(
+  chapterId: string,
+  payload: ApiMaterialImportInput,
+) {
+  return api<ApiChapterSubmission>('/api/materials/submissions', {
+    method: 'POST',
+    body: JSON.stringify({ chapter_id: chapterId, payload }),
   });
 }

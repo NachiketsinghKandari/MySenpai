@@ -10,6 +10,7 @@ through the one content funnel, and records a QuestionEdit audit row.
 from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ..api_schemas import (
@@ -17,6 +18,7 @@ from ..api_schemas import (
     EditByInstructionProposalOut,
     EditByInstructionRequest,
     TeacherChapterQuestion,
+    TeacherQuestionCreate,
     TeacherQuestionUpdate,
 )
 from ..content.edit_instruction import (
@@ -28,7 +30,9 @@ from ..content.edit_instruction import (
     unsupported_sentences,
     validate_proposal,
 )
-from ..content.question_write import apply_question_content
+from ..content.import_apply import _renumber_chapter_questions, delete_question_rows
+from ..content.ingestion import parse_comparison
+from ..content.question_write import apply_question_content, chunk_for
 from ..database_models import Chapter, Question, QuestionEdit, User
 from ..dependencies import CurrentUser, DbSession
 from ..settings import get_settings
@@ -173,3 +177,84 @@ def apply_edit_by_instruction(
         db.rollback()
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return _chapter_question_out(question)
+
+
+_QUESTION_KINDS = {"recall", "compare", "cloze", "transform", "recite", "speech"}
+
+
+@router.post(
+    "/chapters/{chapter_id}/questions", response_model=TeacherChapterQuestion
+)
+def create_chapter_question(
+    chapter_id: str,
+    payload: TeacherQuestionCreate,
+    user: CurrentUser,
+    db: DbSession,
+):
+    """Add one question to a section of the chapter (kind decides the section)."""
+    _require_teacher(user)
+    chapter = _editable_chapter(db, user, chapter_id)
+    kind = payload.kind.strip().lower() or "recall"
+    if kind not in _QUESTION_KINDS:
+        raise HTTPException(status_code=400, detail="Unknown question type.")
+    prompt = payload.prompt.strip()
+    answer = payload.answer.strip()
+    if len(prompt) < 3 or len(answer) < 1:
+        raise HTTPException(status_code=400, detail="Write the question and its answer.")
+    last = db.scalar(
+        select(func.max(Question.number)).where(Question.chapter_id == chapter.id)
+    )
+    section = "units" if kind == "recite" else "speech" if kind == "speech" else "questions"
+    question = Question(
+        chapter_id=chapter.id, number=int(last or 0) + 1, origin="teacher", section=section
+    )
+    db.add(question)
+    recall_chunks = None
+    if kind == "cloze" and payload.accepts:
+        chunk = chunk_for(answer)
+        merged = [chunk["spoken"], *[v.strip() for v in payload.accepts if v.strip()]]
+        chunk["accepts"] = list(dict.fromkeys(merged))[:8]
+        recall_chunks = [chunk]
+    try:
+        apply_question_content(
+            db,
+            question,
+            chapter_language=chapter.language or "en",
+            prompt=prompt,
+            answer=answer,
+            key_points=[p.strip() for p in payload.key_points if p.strip()][:8],
+            comparison=(
+                parse_comparison(payload.comparison.model_dump())
+                if payload.comparison is not None
+                else None
+            ),
+            recall_chunks=recall_chunks,
+            required_words_extras=[],
+            traps=[],
+            follow_up=None,
+            variants={},
+            origin="teacher",
+        )
+    except ValueError as exc:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if kind in ("cloze", "transform", "recite", "speech"):
+        question.kind = kind
+    db.commit()
+    return _chapter_question_out(question)
+
+
+@router.delete("/chapters/{chapter_id}/questions/{question_id}")
+def delete_chapter_question(
+    chapter_id: str, question_id: str, user: CurrentUser, db: DbSession
+):
+    """Remove one question and renumber the rest so ordering stays dense."""
+    _require_teacher(user)
+    chapter = _editable_chapter(db, user, chapter_id)
+    question = db.get(Question, question_id)
+    if not question or question.chapter_id != chapter.id:
+        raise HTTPException(status_code=404, detail="Question not found.")
+    delete_question_rows(db, [question])
+    _renumber_chapter_questions(db, chapter.id)
+    db.commit()
+    return {"ok": True}
