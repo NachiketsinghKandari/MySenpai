@@ -23,6 +23,7 @@ import { ReciteTopbar } from '../components/ReciteTopbar';
 import { ChapterModes } from '../components/ChapterModes';
 import { ConversationTurns, type ConversationTurn } from '../components/ConversationTurns';
 import { MicDock } from '../components/MicDock';
+import { PartialStrip } from '../components/PartialStrip';
 import { Modal } from '../components/Modal';
 import { Link, navigate, useLocation } from '../lib/router';
 import { useAuth } from '../lib/auth';
@@ -31,9 +32,7 @@ import { useUiCopy } from '../lib/useUiCopy';
 import { useInputState } from '../lib/useInputState';
 import { TUTOR_NAME } from '../lib/tutor';
 import { waitForPlayable } from '../lib/liveOpening';
-import {
-  unlockFeedbackAudio,
-} from '../lib/feedbackAudio';
+import { unlockFeedbackAudio } from '../lib/feedbackAudio';
 import { useFeedbackCues } from '../lib/useFeedbackCues';
 import {
   chapterRequest,
@@ -69,10 +68,12 @@ import {
   displayPrompt,
   isCurrentRevealId,
   logInvalidMarksOnce,
+  parseContinuation,
   playbackDoneMessage,
   progressChunkView,
   revealRefForAssistantEvent,
   type AnswerRevealState,
+  type ContinuationView,
   type PlaybackDoneReason,
   type QueuedPcmAudio,
   type RecitationEvent,
@@ -80,15 +81,8 @@ import {
 import { mergeHeard } from '../lib/readback';
 import { shouldShowSaidPoints } from '../lib/recitePresentation';
 import {
-  base64ToPcm16,
-  CAPTURE_SAMPLE_RATE,
-  floatToPcm16,
-  mergePcm,
-  openCaptureContext,
-  openPlaybackContext,
-  pcmToBase64,
-  PLAYBACK_SAMPLE_RATE,
-  StreamResampler,
+  base64ToPcm16, CAPTURE_SAMPLE_RATE, floatToPcm16, mergePcm, openCaptureContext,
+  openPlaybackContext, pcmToBase64, PLAYBACK_SAMPLE_RATE, StreamResampler,
 } from '../lib/recitationAudio';
 import { recitationCopy } from '../lib/recitationCopy';
 
@@ -115,6 +109,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   const [liveTranscript, setLiveTranscript] = useState('');
   const [conversation, setConversation] = useState<ConversationTurn[]>([]);
   const [tutorLine, setTutorLine] = useState('');
+  const [partial, setPartial] = useState<ContinuationView | null>(null);
   const transcriptRef = useRef<HTMLDivElement | null>(null);
   const [typedOpen, setTypedOpen] = useState(false);
   const [draft, setDraft] = useState('');
@@ -287,7 +282,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     revealFocusRef.current = false;
     revealClipRef.current = false;
     revealClipIdRef.current = undefined;
-    setReveal(null);
+    setReveal(null); setPartial(null);
     setReadbackTyped(false);
     if (restoreFocus) micRef.current?.focus({ preventScroll: true });
   }
@@ -1580,7 +1575,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         return;
       case 'assistant': {
         const text = event.text ?? '';
-        setTutorLine(text);
+        setTutorLine(text); setPartial(parseContinuation(event.continuation));
         const { isReveal, revealId } = revealRefForAssistantEvent(event, revealRef.current);
         addConversation('assistant', text);
         if (event.streaming) {
@@ -1655,7 +1650,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         revealRef.current = next;
         setReveal(next);
         setReadbackTyped(false);
-        setLiveTranscript('');
+        setLiveTranscript(''); setPartial(null);
         setStatus('speaking');
         return;
       }
@@ -2144,6 +2139,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
                 {tutorLine && tutorLine.trim() !== prompt.trim() && (
                   <p className="recite-tutor-line" aria-live="polite">{tutorLine}</p>
                 )}
+                {partial && <PartialStrip continuation={partial} />}
                 {showPointsSaid && (
                   <div className="recite-points-said">
                     <p className="recite-points-count">

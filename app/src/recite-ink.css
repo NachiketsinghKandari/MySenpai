@@ -715,7 +715,64 @@
   cursor: not-allowed;
 }
 
+/* L3 partial-feedback sentence strip. Heard words stay in ink, the words
+   the tutor just spoke carry the sayback current jade tint, and the
+   remainder is muted with a dashed underline. Tokens only; no transitions,
+   so reduced motion needs no movement to remove. */
+.recite-live-page .partial-strip {
+  margin-top: 4px;
+}
+
+.recite-live-page .partial-strip-text {
+  margin: 0 0 10px;
+  font-family: var(--mg-display, var(--lamp-display));
+  font-size: 19px;
+  line-height: 1.55;
+  color: var(--mg-ink, var(--lamp-ink));
+  text-wrap: pretty;
+}
+
+.recite-live-page .partial-word {
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.recite-live-page .partial-word.is-heard {
+  color: var(--mg-ink, var(--lamp-ink));
+}
+
+.recite-live-page .partial-word.is-just-spoken {
+  color: var(--mg-ink, var(--lamp-ink));
+  box-shadow: inset 0 -0.16em 0 color-mix(in srgb, var(--mg-progress, var(--lamp-jade)) 30%, transparent);
+}
+
+.recite-live-page .partial-word.is-remainder {
+  color: var(--mg-muted, var(--lamp-muted));
+  text-decoration-line: underline;
+  text-decoration-style: dashed;
+  text-decoration-color: var(--mg-muted, var(--lamp-muted));
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.recite-live-page .partial-strip-status {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--mg-ink-soft, var(--lamp-ink-soft));
+}
+
+@media (max-width: 560px) {
+  .recite-live-page .partial-strip-text {
+    font-size: 17px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .recite-live-page .partial-word {
+    transition: none;
+  }
+
   .recite-live-page .mic-orb {
     transition: none;
   }
