@@ -23,7 +23,7 @@ export function BrandMark({
       aria-label="MySenpai"
       focusable="false"
     >
-      <rect width="64" height="64" rx="14" fill="#17251f" />
+      <rect width="64" height="64" fill="#17251f" />
       <path d="M32 10c4 11 15 16 15 28a15 15 0 0 1-30 0c0-12 11-17 15-28Z" fill="#e0a63c" />
       <path d="M32 28c2 5 7 8 7 13a7 7 0 0 1-14 0c0-5 5-8 7-13Z" fill="#f3ebdc" />
       <path
