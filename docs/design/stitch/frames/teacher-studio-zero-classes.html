@@ -1,0 +1,126 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Teacher Studio — Zero Classes — MySenpai</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'paper': '#F6EFDF',
+        'paper-deep': '#EFE5D2',
+        'surface': '#FFFDF7',
+        'ink': '#1C1B18',
+        'ink-soft': '#3E3A33',
+        'muted': '#5E5A50',
+        'action': '#F2B134',
+        'action-hover': '#E6A52A',
+        'action-pressed': '#D99A1F',
+        'action-disabled': '#EFD9A6',
+        'action-ink': '#1C1B18',
+        'action-text': '#7A4E00',
+        'progress': '#2F6B4F',
+        'partial': '#C98A00',
+        'error': '#B3402E',
+        'line': '#1C1B1824',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'button': '13px',
+        'card': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'gutter': '20px',
+        'xl': '24px',
+        '2xl': '32px',
+        '3xl': '48px',
+      },
+      fontFamily: {
+        'headline': ['"Crimson Pro"', 'sans-serif'],
+        'numeral': ['"Crimson Pro"', 'sans-serif'],
+        'body': ['"Nunito"', 'sans-serif'],
+        'label': ['"Nunito"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['26px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'numeral': ['18px', { lineHeight: '24px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', fontWeight: '600' }],
+        'body-md': ['15px', { lineHeight: '22px', fontWeight: '500' }],
+        'body-sm': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'label-md': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-sm': ['13px', { lineHeight: '18px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'press': '100ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'press': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'press': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@500;600;700&amp;family=Nunito:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style id="paper-ruling">
+  body.bg-paper{
+    background-color:#F6EFDF;
+    background-image:repeating-linear-gradient(to bottom, rgba(28,27,24,.055) 0 1px, transparent 1px 28px);
+    background-position:0 18px;
+    background-attachment:fixed;
+  }
+</style></head>
+<body class="bg-paper text-ink font-body min-h-[884px]" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+  <div class="max-w-[640px] mx-auto w-full min-h-[884px] flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top Bar 56px with Hairline Under -->
+    <header class="sticky top-0 z-40 min-h-[56px] bg-surface px-gutter border-b border-line flex items-center justify-between gap-md">
+      <svg viewBox="0 0 64 64" class="w-7 h-7 shrink-0" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="14" fill="#17251f"></rect><path d="M32 52V33" stroke="#F6EFDF" stroke-width="4" stroke-linecap="round"></path><path d="M32 41C23.5 41 18 35 18 25.5 27.5 25.5 32 31.5 32 41Z" fill="#F6EFDF"></path><path d="M32 34C32 24.5 37.5 18 47 18 47 27.5 41.5 34 32 34Z" fill="#F2B134"></path></svg>
+      <span class="font-body text-label-sm text-muted" data-design-text-token="label-sm">Sunita Rao</span>
+    </header>
+
+    <!-- Main First-Run Content (Lower 40% Plain Paper) -->
+    <main class="px-gutter pt-3xl pb-2xl flex flex-col items-start gap-xl">
+
+      <div class="flex flex-col items-start gap-sm">
+        <p class="font-body text-label-sm tracking-widest uppercase text-muted" data-design-text-token="label-sm">TEACHER STUDIO</p>
+        <h1 class="font-headline text-headline-lg text-ink text-balance" data-design-text-token="headline-lg">Start with one class.</h1>
+        <p class="font-body text-body-lg text-ink-soft max-w-[34ch] text-pretty" data-design-text-token="body-lg">
+          A class takes a name, a grade, a medium, and a board. You get a join code the moment it exists.
+        </p>
+      </div>
+
+      <div class="w-full flex flex-col items-start gap-md">
+        <!-- COMPONENT: button-primary -->
+        <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full min-h-[48px] px-xl bg-action text-action-ink rounded-button border border-action-text border-b-[3px] font-body text-body-lg inline-flex items-center justify-center hover:bg-action-hover active:bg-action-pressed active:translate-y-[2px] active:border-b transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-paper">
+          <span data-design-text-token="body-lg">Create your first class</span>
+        </button>
+
+        <a href="#add-chapter" class="self-start min-h-[44px] inline-flex items-center font-body text-label-md text-ink underline decoration-action decoration-2 underline-offset-4 rounded-sm hover:text-ink-soft transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-paper">
+          <span data-design-text-token="label-md">Add a chapter without a class</span>
+        </a>
+      </div>
+
+    </main>
+
+  </div>
+
+
+
+</body></html>

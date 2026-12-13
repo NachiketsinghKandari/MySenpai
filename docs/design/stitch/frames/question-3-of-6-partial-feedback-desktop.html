@@ -3,7 +3,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Question 3 of 6 — Partial Feedback — MySenpai</title>
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-  <script id="tailwind-config" data-stitch-original-src="75c5191b332f7ed4===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
 globalThis.tailwind = globalThis.tailwind || {};
 globalThis.tailwind.config = {
   darkMode: 'class',
@@ -19,7 +19,6 @@ globalThis.tailwind.config = {
         'action': '#F2B134',
         'action-hover': '#E6A52A',
         'action-pressed': '#D99A1F',
-        'action-disabled': '#EFD9A6',
         'action-ink': '#1C1B18',
         'action-text': '#7A4E00',
         'progress': '#2F6B4F',
@@ -53,7 +52,7 @@ globalThis.tailwind.config = {
         'headline-lg': ['26px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
         'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
         'numeral': ['18px', { lineHeight: '24px', fontWeight: '600' }],
-        'body-lg': ['16px', { lineHeight: '24px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', fontWeight: '400' }],
         'body-md': ['15px', { lineHeight: '22px', fontWeight: '500' }],
         'body-sm': ['14px', { lineHeight: '20px', fontWeight: '500' }],
         'label-md': ['14px', { lineHeight: '20px', fontWeight: '600' }],
@@ -108,10 +107,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   }
 </style>
 </head>
-<body class="bg-paper text-ink font-body min-h-screen">
+<body class="bg-paper text-ink font-body min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
 
-  <div class="min-h-screen w-full px-gutter py-xl flex flex-col items-center">
-    <div class="w-full max-w-[932px] flex flex-col gap-2xl">
+  <div class="min-h-[1024px] w-full px-[32px] py-xl flex flex-col items-center" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <div class="w-full max-w-[1180px] flex flex-col gap-2xl">
 
       <!-- Top Bar: 44px close, centre "3 of 6", 44px sound toggle -->
       <header class="flex items-center justify-between gap-md">
@@ -127,37 +126,33 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       </header>
 
       <!-- Two Columns: 600px card + dock left, 300px rail right -->
-      <main class="grid grid-cols-1 lg:grid-cols-[600px_300px] gap-2xl items-start">
+      <main class="grid grid-cols-1 lg:grid-cols-[600px_300px] gap-2xl items-start w-full max-w-[932px] mx-auto">
 
         <!-- Left Column: 600px Question Card + Mic Dock & Two Text Buttons -->
         <section class="w-full flex flex-col gap-xl">
           <!-- COMPONENT: card-elevated -->
-          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface border border-line rounded-card p-xl shadow-[0_2px_8px_rgba(28,27,24,0.05)] flex flex-col gap-lg">
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface border border-line rounded-card p-xl shadow-[0_2px_0_rgba(28,27,24,0.08),0_18px_38px_-24px_rgba(28,27,24,0.45)] flex flex-col gap-lg">
             <header class="flex flex-col gap-xs">
               <p class="font-body text-label-sm text-muted" data-design-text-token="label-sm">Question 3</p>
-              <h1 class="font-headline text-[24px] leading-tight font-semibold text-ink text-balance" data-design-text-token="headline-lg">What is chlorophyll?</h1>
+              <h1 class="font-headline text-[34px] leading-[40px] font-semibold text-ink text-balance" data-design-text-token="headline-lg">What is chlorophyll?</h1>
             </header>
 
             <div class="pt-lg border-t border-line flex flex-col gap-lg">
-              <!-- Sentence strip -->
-              <p class="font-headline text-[19px] leading-[1.55] text-pretty" aria-label="Expected sentence: Chlorophyll is the green pigment in leaves that captures sunlight.">
-                <span class="text-progress underline decoration-progress decoration-solid decoration-2 underline-offset-4">Chlorophyll is the green pigment in leaves</span>
-                <span class="text-ink underline decoration-progress decoration-2 underline-offset-4">that captures</span>
-                <span class="text-muted underline decoration-muted decoration-dashed underline-offset-4">sunlight.</span>
-              </p>
-
-              <div class="flex flex-col gap-xs" aria-live="polite">
-                <p class="font-body text-[15px] leading-snug text-ink-soft">You have 7 of 10 words. Next: &#34;that captures&#34;.</p>
-                <p class="font-body text-label-sm text-action-text tabular-nums">69% · One more pass</p>
-              </div>
+              <p class="font-body text-[16px] leading-snug text-ink-soft">It is the green colour in the leaf…</p>
             </div>
 
             <!-- Gold "Show the words" inside the card -->
             <!-- COMPONENT: button-primary -->
-            <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full min-h-[48px] px-xl bg-action text-action-ink rounded-button border border-action-text border-b-[3px] font-body text-body-lg inline-flex items-center justify-center hover:bg-action-hover active:bg-action-pressed active:translate-y-[2px] active:border-b transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface">
+            <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full min-h-[48px] px-xl bg-action text-action-ink rounded-button border border-action-text border-b-[3px] font-body text-[15px] leading-[20px] font-bold inline-flex items-center justify-center hover:bg-action-hover active:bg-action-pressed active:translate-y-[2px] active:border-b transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface">
               <span data-design-text-token="body-lg">Show the words</span>
             </button>
           </article>
+
+          <section aria-label="Conversation so far" style="background:#FFFDF7;border:1px solid rgba(28,27,24,.14);border-radius:16px;height:128px;overflow-y:auto;padding:12px 16px;box-sizing:border-box;">
+            <h2 style="font-size:13px;line-height:1.3;margin:0 0 8px;color:#1C1B18;font-weight:600;">Conversation so far</h2>
+            <p style="font-size:14px;line-height:1.4;margin:0 0 6px;color:#1C1B18;"><span style="font-weight:600;">Senpai:</span> &#34;What is chlorophyll?&#34;</p>
+            <p style="font-size:14px;line-height:1.4;margin:0;color:#1C1B18;"><span style="font-weight:600;">You:</span> &#34;It is the green colour in the leaf&#34;</p>
+          </section>
 
           <!-- Mic Dock + Two Text Buttons under the card -->
           <div class="flex flex-col items-center gap-md">
@@ -184,10 +179,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
         <!-- Right Rail (300px): Numbered Coverage Rail -->
         <aside class="w-full flex flex-col gap-md">
-          <div class="bg-surface border border-line rounded-card p-gutter shadow-[0_2px_8px_rgba(28,27,24,0.05)] flex flex-col gap-lg">
+          <div class="bg-surface border border-line rounded-card p-[28px] shadow-[0_2px_0_rgba(28,27,24,0.08),0_18px_38px_-24px_rgba(28,27,24,0.45)] flex flex-col gap-lg">
             <div class="flex flex-col gap-xs">
               <p class="font-body text-label-sm text-muted" data-design-text-token="label-sm">Class 7 Science · Chapter 1</p>
-              <h2 class="font-headline text-headline-md text-ink" data-design-text-token="headline-md">Nutrition in plants</h2>
+              <h2 class="font-headline text-[22px] leading-[28px] text-ink" data-design-text-token="headline-md">Nutrition in plants</h2>
             </div>
 
             <div class="pt-md border-t border-line flex flex-col gap-sm">
@@ -199,7 +194,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 <span class="w-6 h-6 rounded-full bg-surface border border-line text-ink font-body text-label-sm tabular-nums inline-flex items-center justify-center shrink-0">5</span>
                 <span class="w-6 h-6 rounded-full bg-surface border border-line text-ink font-body text-label-sm tabular-nums inline-flex items-center justify-center shrink-0">6</span>
               </div>
-              <span class="font-body text-label-sm text-muted tabular-nums" data-design-text-token="label-sm">Question 3 of 6 - 69%</span>
+              <span class="font-body text-label-sm text-muted tabular-nums" data-design-text-token="label-sm">Question 3 of 6</span>
             </div>
           </div>
         </aside>

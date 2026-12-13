@@ -3,7 +3,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Question 3 of 6 — Partial Feedback — MySenpai</title>
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-  <script id="tailwind-config" data-stitch-original-src="75c5191b332f7ed4===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
 globalThis.tailwind = globalThis.tailwind || {};
 globalThis.tailwind.config = {
   darkMode: 'class',
@@ -108,9 +108,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   }
 </style>
 </head>
-<body class="bg-paper text-ink font-body min-h-screen">
+<body class="bg-paper text-ink font-body min-h-[884px]" data-stitch-vh="min-h-[884px]===min-h-screen">
 
-  <div class="max-w-[640px] mx-auto w-full min-h-screen px-gutter py-lg flex flex-col justify-between gap-xl">
+  <div class="max-w-[640px] mx-auto w-full min-h-[884px] px-gutter py-lg flex flex-col justify-between gap-xl" data-stitch-vh="min-h-[884px]===min-h-screen">
 
     <!-- Top Section: Top Bar + Progress Rail + Feedback Card -->
     <div class="flex flex-col gap-lg">
@@ -138,7 +138,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <span class="w-6 h-6 rounded-full bg-surface border border-line text-ink font-body text-label-sm tabular-nums inline-flex items-center justify-center shrink-0">5</span>
           <span class="w-6 h-6 rounded-full bg-surface border border-line text-ink font-body text-label-sm tabular-nums inline-flex items-center justify-center shrink-0">6</span>
         </div>
-        <span class="font-body text-label-sm text-muted tabular-nums" data-design-text-token="label-sm">Question 3 of 6 - 69%</span>
+        <span class="font-body text-label-sm text-muted tabular-nums" data-design-text-token="label-sm">Question 3 of 6</span>
       </div>
 
       <!-- Question Card with Word-Sequence Feedback -->
@@ -151,20 +151,17 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           </header>
 
           <div class="pt-lg border-t border-line flex flex-col gap-md">
-              <p class="font-headline text-[19px] leading-[1.55] text-pretty" aria-label="Expected sentence: Chlorophyll is the green pigment in leaves that captures sunlight.">
-                <span class="text-progress underline decoration-progress decoration-solid decoration-2 underline-offset-4">Chlorophyll is the green pigment in leaves</span>
-                <span class="text-ink underline decoration-progress decoration-2 underline-offset-4">that captures</span>
-                <span class="text-muted underline decoration-muted decoration-dashed underline-offset-4">sunlight.</span>
-              </p>
-
-              <div class="flex flex-col gap-xs" aria-live="polite">
-                <p class="font-body text-[15px] leading-snug text-ink-soft">You have 7 of 10 words. Next: &#34;that captures&#34;.</p>
-                <p class="font-body text-label-sm text-action-text tabular-nums">69% · One more pass</p>
-              </div>
+              <p class="font-body text-[16px] leading-snug text-ink-soft">It is the green colour in the leaf…</p>
             </div>
 
         </article>
       </main>
+
+      <section aria-label="Conversation so far" style="background:#FFFDF7;border:1px solid rgba(28,27,24,.14);border-radius:16px;height:128px;overflow-y:auto;padding:12px 16px;box-sizing:border-box;">
+        <h2 style="font-size:13px;line-height:1.3;margin:0 0 8px;color:#1C1B18;font-weight:600;">Conversation so far</h2>
+        <p style="font-size:14px;line-height:1.4;margin:0 0 6px;color:#1C1B18;"><span style="font-weight:600;">Senpai:</span> &#34;What is chlorophyll?&#34;</p>
+        <p style="font-size:14px;line-height:1.4;margin:0;color:#1C1B18;"><span style="font-weight:600;">You:</span> &#34;It is the green colour in the leaf&#34;</p>
+      </section>
 
     </div>
 

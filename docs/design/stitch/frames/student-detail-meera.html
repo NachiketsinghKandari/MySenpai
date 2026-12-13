@@ -1,0 +1,198 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Meera — Class 7B — MySenpai</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'paper': '#F6EFDF',
+        'paper-deep': '#EFE5D2',
+        'surface': '#FFFDF7',
+        'ink': '#1C1B18',
+        'ink-soft': '#3E3A33',
+        'muted': '#5E5A50',
+        'action': '#F2B134',
+        'action-hover': '#E6A52A',
+        'action-pressed': '#D99A1F',
+        'action-disabled': '#EFD9A6',
+        'action-ink': '#1C1B18',
+        'action-text': '#7A4E00',
+        'progress': '#2F6B4F',
+        'partial': '#C98A00',
+        'error': '#B3402E',
+        'line': '#1C1B1824',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'button': '13px',
+        'card': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'gutter': '20px',
+        'xl': '24px',
+        '2xl': '32px',
+        '3xl': '48px',
+      },
+      fontFamily: {
+        'headline': ['"Crimson Pro"', 'sans-serif'],
+        'numeral': ['"Crimson Pro"', 'sans-serif'],
+        'body': ['"Nunito"', 'sans-serif'],
+        'label': ['"Nunito"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['26px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'numeral': ['18px', { lineHeight: '24px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', fontWeight: '600' }],
+        'body-md': ['15px', { lineHeight: '22px', fontWeight: '500' }],
+        'body-sm': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'label-md': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-sm': ['13px', { lineHeight: '18px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'press': '100ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'press': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'press': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@500;600;700&amp;family=Nunito:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+<style id="paper-ruling">
+  body.bg-paper{
+    background-color:#F6EFDF;
+    background-image:repeating-linear-gradient(to bottom, rgba(28,27,24,.055) 0 1px, transparent 1px 28px);
+    background-position:0 18px;
+    background-attachment:fixed;
+  }
+</style></head>
+<body class="bg-paper text-ink font-body min-h-[884px]" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+  <div class="max-w-[640px] mx-auto w-full min-h-[884px] px-gutter py-lg flex flex-col gap-xl" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top Back Link + Student Header + Primary CTA -->
+    <header class="flex flex-col items-start gap-md">
+      <a href="#class-7b" class="min-h-[44px] px-sm -ml-sm text-ink font-body text-label-md inline-flex items-center gap-xs rounded-sm hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-paper">
+        <i data-lucide="arrow-left" class="w-5 h-5" aria-hidden="true"></i>
+        <span data-design-text-token="label-md">Class 7B</span>
+      </a>
+
+      <div class="flex flex-col items-start gap-xs">
+        <p class="font-body text-label-sm text-muted" data-design-text-token="label-sm">Class 7B - CBSE</p>
+        <h1 class="font-headline text-headline-lg text-ink" data-design-text-token="headline-lg">Meera</h1>
+        <p class="font-body text-label-sm text-muted tabular-nums" data-design-text-token="label-sm">4 recitations - last spoke 2 days ago</p>
+      </div>
+
+      <!-- Single Marigold Primary Button -->
+      <!-- COMPONENT: button-primary -->
+      <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full min-h-[48px] px-xl bg-action text-action-ink rounded-button border border-action-text border-b-[3px] font-body text-body-lg inline-flex items-center justify-center hover:bg-action-hover active:bg-action-pressed active:translate-y-[2px] active:border-b transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-paper">
+        <span data-design-text-token="body-lg">Open latest recitation</span>
+      </button>
+    </header>
+
+    <main class="flex flex-col gap-xl">
+
+      <!-- Card: Nutrition in plants -->
+      <!-- COMPONENT: card-elevated -->
+      <section data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface border border-line rounded-card p-gutter shadow-[0_2px_8px_rgba(28,27,24,0.05)] flex flex-col gap-md">
+        <div class="flex flex-col gap-xs">
+          <h2 class="font-headline text-headline-md text-ink" data-design-text-token="headline-md">Nutrition in plants</h2>
+          <p class="font-body text-label-sm text-muted tabular-nums" data-design-text-token="label-sm">4 of 6 questions</p>
+        </div>
+
+        <!-- Numbered Coverage Rail (40px circles) + 71% of words -->
+        <div class="flex flex-wrap items-center gap-sm">
+          <div class="flex items-center gap-xs" role="list" aria-label="Question coverage 1 to 6">
+            <span role="listitem" class="w-10 h-10 rounded-full bg-progress text-surface font-body text-label-md tabular-nums inline-flex items-center justify-center shrink-0" aria-label="Question 1 complete">1</span>
+            <span role="listitem" class="w-10 h-10 rounded-full bg-progress text-surface font-body text-label-md tabular-nums inline-flex items-center justify-center shrink-0" aria-label="Question 2 complete">2</span>
+            <span role="listitem" class="w-10 h-10 rounded-full bg-progress text-surface font-body text-label-md tabular-nums inline-flex items-center justify-center shrink-0" aria-label="Question 3 complete">3</span>
+            <span role="listitem" class="w-10 h-10 rounded-full bg-progress text-surface font-body text-label-md tabular-nums inline-flex items-center justify-center shrink-0" aria-label="Question 4 complete">4</span>
+            <span role="listitem" class="w-10 h-10 rounded-full bg-partial text-ink font-body text-label-md tabular-nums inline-flex items-center justify-center shrink-0" aria-label="Question 5 one more pass">5</span>
+            <span role="listitem" class="w-10 h-10 rounded-full bg-partial text-ink font-body text-label-md tabular-nums inline-flex items-center justify-center shrink-0" aria-label="Question 6 one more pass">6</span>
+          </div>
+          <span class="font-body text-label-sm text-muted tabular-nums" data-design-text-token="label-sm">71% of words</span>
+        </div>
+
+        <!-- Two Chip Rows -->
+        <div class="flex flex-col gap-sm pt-xs">
+          <div class="flex flex-wrap items-center gap-sm">
+            <span class="font-body text-label-sm text-muted" data-design-text-token="label-sm">Complete:</span>
+            <span class="px-sm py-xs rounded-sm border border-progress bg-surface font-body text-label-sm text-progress" data-design-text-token="label-sm">chlorophyll</span>
+            <span class="px-sm py-xs rounded-sm border border-progress bg-surface font-body text-label-sm text-progress" data-design-text-token="label-sm">guard cells</span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-sm">
+            <span class="font-body text-label-sm text-muted" data-design-text-token="label-sm">One more pass:</span>
+            <span class="px-sm py-xs rounded-sm border border-partial bg-surface font-body text-label-sm text-action-text" data-design-text-token="label-sm">stomata</span>
+            <span class="px-sm py-xs rounded-sm border border-partial bg-surface font-body text-label-sm text-action-text" data-design-text-token="label-sm">transpiration</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section: Doubts - 2 -->
+      <section class="flex flex-col gap-md">
+        <h2 class="font-headline text-headline-md text-ink tabular-nums" data-design-text-token="headline-md">Doubts - 2</h2>
+
+        <div class="flex flex-col gap-md">
+          <a href="#doubt-1" class="bg-surface border border-line rounded-card p-gutter shadow-[0_2px_8px_rgba(28,27,24,0.05)] flex flex-col gap-xs hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink">
+            <p class="font-body text-body-md font-semibold text-ink text-pretty" data-design-text-token="body-md">Why do stomata close at night?</p>
+            <p class="font-body text-label-sm text-muted tabular-nums" data-design-text-token="label-sm">Nutrition in plants - Open - 2 days ago</p>
+          </a>
+
+          <a href="#doubt-2" class="bg-paper-deep border border-line rounded-card p-gutter flex flex-col gap-xs hover:bg-surface transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink">
+            <p class="font-body text-body-md text-ink-soft text-pretty" data-design-text-token="body-md">What is transpiration?</p>
+            <p class="font-body text-label-sm text-muted" data-design-text-token="label-sm">Resolved - last week</p>
+          </a>
+        </div>
+      </section>
+
+      <!-- Section: Sessions - 4 -->
+      <section class="flex flex-col gap-md">
+        <h2 class="font-headline text-headline-md text-ink tabular-nums" data-design-text-token="headline-md">Sessions - 4</h2>
+
+        <div data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface border border-line rounded-card shadow-[0_2px_8px_rgba(28,27,24,0.05)] overflow-hidden divide-y divide-line">
+          <a href="#session-1" class="min-h-[56px] px-gutter py-md flex items-center justify-between gap-md hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ink">
+            <span class="font-body text-body-md text-ink tabular-nums" data-design-text-token="body-md">Mon 7 Dec</span>
+            <span class="font-body text-label-sm text-muted tabular-nums shrink-0" data-design-text-token="label-sm">4 of 6</span>
+          </a>
+
+          <a href="#session-2" class="min-h-[56px] px-gutter py-md flex items-center justify-between gap-md hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ink">
+            <span class="font-body text-body-md text-ink tabular-nums" data-design-text-token="body-md">Fri 4 Dec</span>
+            <span class="font-body text-label-sm text-muted tabular-nums shrink-0" data-design-text-token="label-sm">6 of 6</span>
+          </a>
+
+          <a href="#session-3" class="min-h-[56px] px-gutter py-md flex items-center justify-between gap-md hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ink">
+            <span class="font-body text-body-md text-ink tabular-nums" data-design-text-token="body-md">Wed 2 Dec</span>
+            <span class="font-body text-label-sm text-muted tabular-nums shrink-0" data-design-text-token="label-sm">ended at question 2</span>
+          </a>
+        </div>
+      </section>
+
+    </main>
+
+  </div>
+
+
+
+</body></html>

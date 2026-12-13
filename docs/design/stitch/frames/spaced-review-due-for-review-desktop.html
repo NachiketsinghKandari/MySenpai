@@ -1,0 +1,90 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Spaced review — Due for review — MySenpai</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'paper': '#F6EFDF',
+        'paper-deep': '#EFE5D2',
+        'surface': '#FFFDF7',
+        'ink': '#1C1B18',
+        'ink-soft': '#3E3A33',
+        'muted': '#5E5A50',
+        'action': '#F2B134',
+        'action-hover': '#E6A52A',
+        'action-pressed': '#D99A1F',
+        'action-disabled': '#EFD9A6',
+        'action-ink': '#1C1B18',
+        'action-text': '#7A4E00',
+        'progress': '#2F6B4F',
+        'partial': '#C98A00',
+        'error': '#B3402E',
+        'line': '#1C1B1824',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'button': '13px',
+        'card': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'gutter': '20px',
+        'xl': '24px',
+        '2xl': '32px',
+        '3xl': '48px',
+      },
+      fontFamily: {
+        'headline': ['"Crimson Pro"', 'sans-serif'],
+        'numeral': ['"Crimson Pro"', 'sans-serif'],
+        'body': ['"Nunito"', 'sans-serif'],
+        'label': ['"Nunito"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['26px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'numeral': ['18px', { lineHeight: '24px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', fontWeight: '600' }],
+        'body-md': ['15px', { lineHeight: '22px', fontWeight: '500' }],
+        'body-sm': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'label-md': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-sm': ['13px', { lineHeight: '18px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'press': '100ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'press': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'press': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@500;600;700&amp;family=Nunito:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+<style id="paper-ruling">
+  body.bg-paper{
+    background-color:#F6EFDF;
+    background-image:repeating-linear-gradient(to bottom, rgba(28,27,24,.055) 0 1px, transparent 1px 28px);
+    background-position:0 18px;
+    background-attachment:fixed;
+  }
+</style>
+</head><body class="bg-paper text-ink font-body min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen"><header class="sticky top-0 z-10 bg-surface border-b border-line"><div class="max-w-[932px] mx-auto px-gutter h-14 flex items-center justify-between gap-md"><a href="#" aria-label="Home" class="inline-flex items-center justify-center rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface"><svg width="28" height="28" viewBox="0 0 64 64" role="img" aria-label="MySenpai"><rect width="64" height="64" rx="14" fill="#17251F"></rect><path d="M32 52V33" stroke="#F6EFDF" stroke-width="4" stroke-linecap="round"></path><path d="M32 41C23.5 41 18 35 18 25.5 27.5 25.5 32 31.5 32 41Z" fill="#F6EFDF"></path><path d="M32 34C32 24.5 37.5 18 47 18 47 27.5 41.5 34 32 34Z" fill="#F2B134"></path></svg></a><a href="#account" aria-label="Your account" class="inline-flex items-center gap-sm min-h-[44px] px-xs rounded-sm hover:opacity-90 transition-opacity duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface shrink-0"><span class="w-9 h-9 rounded-full bg-paper-deep border-[1.5px] border-ink text-ink font-headline text-numeral inline-flex items-center justify-center" aria-hidden="true">A</span><span class="font-body text-label-md text-ink">Aryan</span></a></div></header><main class="max-w-[640px] mx-auto w-full px-gutter py-2xl flex flex-col gap-xl"><div class="flex flex-col gap-xs"><p class="font-body text-label-sm text-muted">Spaced review</p><h1 class="font-headline text-headline-lg text-ink">Due for review</h1><p class="font-body text-body-md text-ink-soft">6 questions are ready to say again.</p></div><section class="bg-surface border border-line rounded-card shadow-[0_2px_8px_rgba(28,27,24,0.05)] p-xl flex flex-col gap-md" aria-label="What to review"><h2 class="font-body text-body-lg text-ink">What to review</h2><div role="radiogroup" aria-label="Scope" class="flex flex-col"><button type="button" role="radio" aria-checked="true" class="w-full min-h-[52px] py-sm flex items-center gap-md text-left border-b border-line rounded-sm hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface"><span class="w-6 h-6 rounded-full border-2 border-ink inline-flex items-center justify-center shrink-0" aria-hidden="true"><span class="w-3 h-3 rounded-full bg-ink"></span></span><span class="flex flex-col gap-xs"><span class="font-body text-body-lg text-ink">Mix everything</span><span class="font-body text-label-sm text-muted">5 questions · Science and Maths</span></span></button><p class="pt-md font-body text-label-sm text-muted">By subject</p><button type="button" role="radio" aria-checked="false" class="w-full min-h-[52px] py-sm flex items-center gap-md text-left border-b border-line rounded-sm hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface"><span class="w-6 h-6 rounded-full border-2 border-ink/40 inline-flex items-center justify-center shrink-0" aria-hidden="true"></span><span class="flex flex-col gap-xs"><span class="font-body text-body-lg text-ink">Science</span><span class="font-body text-label-sm text-muted">4 due</span></span></button><button type="button" role="radio" aria-checked="false" class="w-full min-h-[52px] py-sm flex items-center gap-md text-left border-b border-line rounded-sm hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface"><span class="w-6 h-6 rounded-full border-2 border-ink/40 inline-flex items-center justify-center shrink-0" aria-hidden="true"></span><span class="flex flex-col gap-xs"><span class="font-body text-body-lg text-ink">Mathematics</span><span class="font-body text-label-sm text-muted">2 due</span></span></button><p class="pt-md font-body text-label-sm text-muted">By chapter</p><button type="button" role="radio" aria-checked="false" class="w-full min-h-[52px] py-sm flex items-center gap-md text-left border-b border-line rounded-sm hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface"><span class="w-6 h-6 rounded-full border-2 border-ink/40 inline-flex items-center justify-center shrink-0" aria-hidden="true"></span><span class="flex flex-col gap-xs"><span class="font-body text-body-lg text-ink">Nutrition in plants</span><span class="font-body text-label-sm text-muted">Science · 3 due</span></span></button><button type="button" role="radio" aria-checked="false" class="w-full min-h-[52px] py-sm flex items-center gap-md text-left border-b border-line rounded-sm hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface"><span class="w-6 h-6 rounded-full border-2 border-ink/40 inline-flex items-center justify-center shrink-0" aria-hidden="true"></span><span class="flex flex-col gap-xs"><span class="font-body text-body-lg text-ink">Respiration in organisms</span><span class="font-body text-label-sm text-muted">Science · 2 due</span></span></button><button type="button" role="radio" aria-checked="false" class="w-full min-h-[52px] py-sm flex items-center gap-md text-left rounded-sm hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface"><span class="w-6 h-6 rounded-full border-2 border-ink/40 inline-flex items-center justify-center shrink-0" aria-hidden="true"></span><span class="flex flex-col gap-xs"><span class="font-body text-body-lg text-ink">Fractions</span><span class="font-body text-label-sm text-muted">Mathematics · 1 due</span></span></button></div></section><section class="flex flex-col gap-sm" aria-label="How long"><h2 class="font-body text-body-lg text-ink">How long</h2><div role="radiogroup" aria-label="Session length" class="flex gap-sm"><button type="button" role="radio" aria-checked="true" class="flex-1 min-h-[48px] px-md rounded-button bg-paper-deep border border-ink text-ink font-body text-label-md inline-flex items-center justify-center transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-paper">5 minutes</button><button type="button" role="radio" aria-checked="false" class="flex-1 min-h-[48px] px-md rounded-button bg-surface border border-line text-ink-soft font-body text-label-md inline-flex items-center justify-center hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-paper">10 minutes</button></div><p class="font-body text-label-sm text-muted">5 minutes takes 5 questions. 10 minutes takes all 6 due.</p></section><p class="font-body text-label-sm text-muted">Senpai picked these from your past answers. Your teacher can see this session.</p><button type="button" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full min-h-[48px] px-xl bg-action text-action-ink rounded-button border border-action-text border-b-[3px] font-body text-body-lg inline-flex items-center justify-center hover:bg-action-hover active:bg-action-pressed active:translate-y-[2px] active:border-b transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-paper"><span>Start review: 5 questions</span></button></main></body></html>

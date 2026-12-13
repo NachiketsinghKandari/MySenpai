@@ -1,0 +1,175 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create Class — MySenpai</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'paper': '#F6EFDF',
+        'paper-deep': '#EFE5D2',
+        'surface': '#FFFDF7',
+        'ink': '#1C1B18',
+        'ink-soft': '#3E3A33',
+        'muted': '#5E5A50',
+        'action': '#F2B134',
+        'action-hover': '#E6A52A',
+        'action-pressed': '#D99A1F',
+        'action-disabled': '#EFD9A6',
+        'action-ink': '#1C1B18',
+        'action-text': '#7A4E00',
+        'progress': '#2F6B4F',
+        'partial': '#C98A00',
+        'error': '#B3402E',
+        'line': '#1C1B1824',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'button': '13px',
+        'card': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'gutter': '20px',
+        'xl': '24px',
+        '2xl': '32px',
+        '3xl': '48px',
+      },
+      fontFamily: {
+        'headline': ['"Crimson Pro"', 'sans-serif'],
+        'numeral': ['"Crimson Pro"', 'sans-serif'],
+        'body': ['"Nunito"', 'sans-serif'],
+        'label': ['"Nunito"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['26px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'numeral': ['18px', { lineHeight: '24px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', fontWeight: '600' }],
+        'body-md': ['15px', { lineHeight: '22px', fontWeight: '500' }],
+        'body-sm': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'label-md': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-sm': ['13px', { lineHeight: '18px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'press': '100ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'press': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'press': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@500;600;700&amp;family=Nunito:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+<style id="paper-ruling">
+  body.bg-paper{
+    background-color:#F6EFDF;
+    background-image:repeating-linear-gradient(to bottom, rgba(28,27,24,.055) 0 1px, transparent 1px 28px);
+    background-position:0 18px;
+    background-attachment:fixed;
+  }
+</style></head>
+<body class="bg-paper text-ink font-body min-h-[1024px] relative" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- 40% Dimmed Paper Scrim (no blur) -->
+  <div class="fixed inset-0 bg-ink/40 z-10" aria-hidden="true"></div>
+
+  <!-- Centred 480px Dialog -->
+  <div class="fixed inset-0 z-20 px-gutter py-xl flex items-center justify-center">
+    <section role="dialog" aria-modal="true" aria-labelledby="dialog-title" class="w-full max-w-[480px] bg-surface border border-line rounded-card p-gutter shadow-[0_2px_8px_rgba(28,27,24,0.05)] flex flex-col gap-lg">
+      <header class="pb-md border-b border-line flex items-center justify-between gap-md">
+        <h1 id="dialog-title" class="font-headline text-headline-lg text-ink" data-design-text-token="headline-lg">New class</h1>
+        <button type="button" class="min-h-[44px] px-sm -mr-sm inline-flex items-center justify-center font-body text-label-md text-muted hover:text-ink rounded-sm hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface">
+          <span data-design-text-token="label-md">Cancel</span>
+        </button>
+      </header>
+
+      <form class="flex flex-col gap-lg">
+        <!-- Field 1: Class name -->
+        <div class="flex flex-col gap-sm">
+          <label for="class-name" class="font-body text-label-sm text-ink" data-design-text-token="label-sm">Class name</label>
+          <input id="class-name" type="text" value="Class 7B" class="w-full min-h-[48px] px-lg bg-surface border border-line rounded-button font-body text-body-lg text-ink focus:outline-none focus:ring-2 focus:ring-ink focus:border-ink">
+        </div>
+
+        <!-- Field 2: Grade -->
+        <div class="flex flex-col gap-sm">
+          <label for="class-grade" class="font-body text-label-sm text-ink" data-design-text-token="label-sm">Grade</label>
+          <div class="relative">
+            <select id="class-grade" class="w-full min-h-[48px] pl-lg pr-2xl bg-none bg-surface border border-line rounded-button font-body text-body-lg text-ink appearance-none focus:outline-none focus:ring-2 focus:ring-ink focus:border-ink">
+              <option selected>Class 7</option>
+              <option>Class 6</option>
+              <option>Class 8</option>
+              <option>Class 9</option>
+            </select>
+            <i data-lucide="chevron-down" class="w-5 h-5 text-muted pointer-events-none absolute right-lg top-1/2 -translate-y-1/2" aria-hidden="true"></i>
+          </div>
+        </div>
+
+        <!-- Fields 3 & 4: Medium & Board -->
+        <div class="grid grid-cols-2 gap-md">
+          <div class="flex flex-col gap-sm">
+            <label for="class-medium" class="font-body text-label-sm text-ink" data-design-text-token="label-sm">Medium</label>
+            <div class="relative">
+              <select id="class-medium" class="w-full min-h-[48px] pl-lg pr-2xl bg-none bg-surface border border-line rounded-button font-body text-body-lg text-ink appearance-none focus:outline-none focus:ring-2 focus:ring-ink focus:border-ink">
+                <option selected>English</option>
+                <option>Hindi</option>
+              </select>
+              <i data-lucide="chevron-down" class="w-5 h-5 text-muted pointer-events-none absolute right-lg top-1/2 -translate-y-1/2" aria-hidden="true"></i>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-sm">
+            <label for="class-board" class="font-body text-label-sm text-ink" data-design-text-token="label-sm">Board</label>
+            <div class="relative">
+              <select id="class-board" class="w-full min-h-[48px] pl-lg pr-2xl bg-none bg-surface border border-line rounded-button font-body text-body-lg text-ink appearance-none focus:outline-none focus:ring-2 focus:ring-ink focus:border-ink">
+                <option selected>CBSE</option>
+                <option>ICSE</option>
+                <option>State Board</option>
+              </select>
+              <i data-lucide="chevron-down" class="w-5 h-5 text-muted pointer-events-none absolute right-lg top-1/2 -translate-y-1/2" aria-hidden="true"></i>
+            </div>
+          </div>
+        </div>
+
+        <!-- Helper Copy -->
+        <div class="flex flex-col gap-sm pt-xs">
+          <p class="font-body text-label-sm text-muted text-pretty" data-design-text-token="label-sm">
+            A code and a link are made with the class. You can share either one.
+          </p>
+          <p class="font-body text-label-sm text-muted text-pretty" data-design-text-token="label-sm">
+            Chapters bring their subject. This class can take chapters from more than one.
+          </p>
+        </div>
+
+        <!-- 180px Gold "Create Class 7B" Right-Aligned at the Bottom -->
+        <div class="w-full pt-sm flex justify-end">
+          <!-- COMPONENT: button-primary -->
+          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-[180px] min-h-[48px] px-lg bg-action text-action-ink rounded-button border border-action-text border-b-[3px] font-body text-body-lg inline-flex items-center justify-center hover:bg-action-hover active:bg-action-pressed active:translate-y-[2px] active:border-b transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface">
+            <span data-design-text-token="body-lg">Create Class 7B</span>
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+
+
+</body></html>

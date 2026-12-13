@@ -1,0 +1,255 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Question 3 of 6 — Listening — MySenpai</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'paper': '#F6EFDF',
+        'paper-deep': '#EFE5D2',
+        'surface': '#FFFDF7',
+        'ink': '#1C1B18',
+        'ink-soft': '#3E3A33',
+        'muted': '#5E5A50',
+        'action': '#F2B134',
+        'action-hover': '#E6A52A',
+        'action-pressed': '#D99A1F',
+        'action-ink': '#1C1B18',
+        'action-text': '#7A4E00',
+        'progress': '#2F6B4F',
+        'partial': '#C98A00',
+        'error': '#B3402E',
+        'line': '#1C1B1824',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'button': '13px',
+        'card': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'gutter': '20px',
+        'xl': '24px',
+        '2xl': '32px',
+        '3xl': '48px',
+      },
+      fontFamily: {
+        'headline': ['"Crimson Pro"', 'sans-serif'],
+        'numeral': ['"Crimson Pro"', 'sans-serif'],
+        'body': ['"Nunito"', 'sans-serif'],
+        'label': ['"Nunito"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['26px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'numeral': ['18px', { lineHeight: '24px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '22px', fontWeight: '500' }],
+        'body-sm': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'label-md': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-sm': ['13px', { lineHeight: '18px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'press': '100ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'press': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'press': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@500;600;700&amp;family=Nunito:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+<style id="mic-control">
+.mic-control{position:relative;border:1px solid rgba(28,27,24,.14);background:#FFFDF7;color:#1C1B18;box-shadow:0 3px 0 rgba(28,27,24,.10);transition:transform 120ms ease,background 160ms ease,box-shadow 120ms ease}
+.mic-control:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(28,27,24,.10)}
+.mic-control:focus-visible{outline:2px solid #1C1B18;outline-offset:4px}
+.mic-control[data-mic-state="listening"]{background:#B3402E;border-color:#B3402E;color:#FFFDF7;box-shadow:0 3px 0 #8C2F21}
+.mic-control[data-mic-state="listening"]:active{box-shadow:0 1px 0 #8C2F21}
+.mic-control[data-mic-state="checking"]{background:#EFE5D2;box-shadow:0 3px 0 rgba(28,27,24,.08)}
+.mic-control[data-mic-state="off"]{background:#EFE5D2;color:#5E5A50;box-shadow:0 3px 0 rgba(28,27,24,.08)}
+.mic-control[data-mic-state="error"]{border:2px solid #B3402E;box-shadow:0 3px 0 rgba(28,27,24,.08)}
+.mic-control[data-mic-state="disabled"]{opacity:.45;box-shadow:none;cursor:not-allowed}
+.mic-control[data-mic-state="disabled"]:active{transform:none}
+.mic-control .mic-stop{width:20px;height:20px;border-radius:3px;background:#FFFDF7;display:block}
+.mic-control .mic-dots{display:flex;gap:6px}
+.mic-control .mic-dots i{width:7px;height:7px;border-radius:50%;background:#1C1B18;opacity:.35;animation:mic-dot 1.2s infinite}
+.mic-control .mic-dots i:nth-child(2){animation-delay:.15s}
+.mic-control .mic-dots i:nth-child(3){animation-delay:.3s}
+.mic-control .mic-slash{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+@keyframes mic-dot{0%,80%,100%{opacity:.25}40%{opacity:.9}}
+@media (prefers-reduced-motion:reduce){.mic-control .mic-dots i{animation:none;opacity:.6}.mic-control{transition:none}}
+</style>
+<style id="paper-ruling">
+  body.bg-paper{
+    background-color:#F6EFDF;
+    background-image:repeating-linear-gradient(to bottom, rgba(28,27,24,.055) 0 1px, transparent 1px 28px);
+    background-position:0 18px;
+    background-attachment:fixed;
+  }
+</style>
+</head>
+<body class="bg-paper text-ink font-body min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <div class="min-h-[1024px] w-full px-[32px] py-xl flex flex-col items-center" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <div class="w-full max-w-[1180px] flex flex-col gap-2xl">
+
+      <!-- Top Bar: 44px close, centre "3 of 6", 44px sound toggle -->
+      <header class="flex items-center justify-between gap-md">
+        <button type="button" aria-label="Close question" class="min-w-[44px] min-h-[44px] text-ink rounded-sm inline-flex items-center justify-center hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-paper">
+          <i data-lucide="x" class="w-5 h-5" aria-hidden="true"></i>
+        </button>
+
+        <span class="font-body text-label-sm text-ink-soft tabular-nums" data-design-text-token="label-sm">3 of 6</span>
+
+        <button id="sound-toggle" type="button" aria-label="Toggle sound" aria-pressed="true" onclick="toggleSound()" class="min-w-[44px] min-h-[44px] text-ink rounded-sm inline-flex items-center justify-center hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-paper">
+          <i id="sound-icon" data-lucide="volume-2" class="w-5 h-5" aria-hidden="true"></i>
+        </button>
+      </header>
+
+      <!-- Two Columns: 600px card + dock left, 300px rail right -->
+      <main class="grid grid-cols-1 lg:grid-cols-[600px_300px] gap-2xl items-start w-full max-w-[932px] mx-auto">
+
+        <!-- Left Column: 600px Question Card + Actions + 72px Mic control Dock -->
+        <section class="w-full flex flex-col gap-lg">
+          <!-- COMPONENT: card-elevated -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface border border-line rounded-card p-xl shadow-[0_2px_0_rgba(28,27,24,0.08),0_18px_38px_-24px_rgba(28,27,24,0.45)] flex flex-col gap-lg">
+            <header class="flex flex-col gap-xs">
+              <p class="font-body text-label-sm text-muted" data-design-text-token="label-sm">Question 3</p>
+              <h1 class="font-headline text-[34px] leading-[40px] font-semibold text-ink max-w-[34ch]" data-design-text-token="headline-lg">What is chlorophyll?</h1>
+              <p class="font-body text-body-sm text-muted" data-design-text-token="body-sm">Answer in one or two sentences.</p>
+            </header>
+
+            <div class="pt-md border-t border-line flex flex-col gap-sm min-h-[140px] justify-between">
+              <p class="font-body text-body-lg text-ink-soft text-pretty" data-design-text-token="body-lg">
+                It is the green colour in the leaf...
+              </p>
+              <p id="card-status" class="font-body text-label-sm text-error" data-design-text-token="label-sm">Listening</p>
+            </div>
+          </article>
+
+          <!-- Secondary text actions under the card -->
+          <div class="flex items-center justify-between gap-md">
+            <!-- COMPONENT: button-tertiary -->
+            <button data-component-id="button-tertiary" data-component-type="button" data-component-variant="tertiary" type="button" class="min-h-[44px] px-sm text-ink font-body text-label-md inline-flex items-center justify-center rounded-sm hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-paper gap-xs">
+                <i data-lucide="volume-2" class="w-5 h-5" aria-hidden="true"></i>
+                <span data-design-text-token="label-md">Hear it again</span>
+            </button>
+
+            <button data-component-id="button-tertiary" data-component-type="button" data-component-variant="tertiary" type="button" class="min-h-[44px] px-sm text-ink font-body text-label-md inline-flex items-center justify-center rounded-sm hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-paper">
+              <span data-design-text-token="label-md">Type instead</span>
+            </button>
+          </div>
+
+          <!-- 72px Mic control Dock under the card -->
+          <div class="pt-md flex flex-col items-center gap-sm">
+            <button id="mic-btn" data-component-id="mic-control" data-component-type="mic" data-component-variant="listening" data-mic-state="listening" type="button" aria-label="Listening, tap to stop" aria-pressed="true" onclick="toggleListening()" class="mic-control w-[72px] h-[72px] rounded-[16px] inline-flex items-center justify-center">
+  <svg id="mic-idle-svg" class="hidden w-[28px] h-[28px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" x2="12" y1="19" y2="22"></line></svg>
+  <svg id="mic-stop-svg" class="w-[20px] h-[20px]" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><rect width="20" height="20" rx="3"></rect></svg>
+</button>
+
+            <span id="dock-label" class="font-body text-label-md text-ink" data-design-text-token="label-md">Listening</span>
+          </div>
+        </section>
+
+        <!-- Right Rail (300px): Chapter Summary, Numbered Coverage Rail, "Ask what this means" -->
+        <aside class="w-full flex flex-col gap-md">
+          <div class="bg-surface border border-line rounded-card p-[28px] shadow-[0_2px_0_rgba(28,27,24,0.08),0_18px_38px_-24px_rgba(28,27,24,0.45)] flex flex-col gap-lg">
+            <div class="flex flex-col gap-xs">
+              <p class="font-body text-label-sm text-muted" data-design-text-token="label-sm">Class 7 Science · Chapter 1</p>
+              <h2 class="font-headline text-[22px] leading-[28px] text-ink" data-design-text-token="headline-md">Nutrition in plants</h2>
+            </div>
+
+            <div class="pt-md border-t border-line flex flex-col gap-sm">
+              <div class="flex items-center gap-sm max-w-full" role="img" aria-label="Question 1 complete, question 2 partial, question 3 current, 3 unasked">
+                <span class="w-6 h-6 rounded-full bg-progress text-surface font-body text-label-sm tabular-nums inline-flex items-center justify-center shrink-0">1</span>
+                <span class="w-6 h-6 rounded-full bg-partial text-ink font-body text-label-sm tabular-nums inline-flex items-center justify-center shrink-0">2</span>
+                <span class="w-6 h-6 rounded-full bg-surface border-2 border-progress text-ink font-body text-label-sm tabular-nums inline-flex items-center justify-center shrink-0">3</span>
+                <span class="w-6 h-6 rounded-full bg-surface border border-line text-ink font-body text-label-sm tabular-nums inline-flex items-center justify-center shrink-0">4</span>
+                <span class="w-6 h-6 rounded-full bg-surface border border-line text-ink font-body text-label-sm tabular-nums inline-flex items-center justify-center shrink-0">5</span>
+                <span class="w-6 h-6 rounded-full bg-surface border border-line text-ink font-body text-label-sm tabular-nums inline-flex items-center justify-center shrink-0">6</span>
+              </div>
+              <span class="font-body text-label-sm text-muted tabular-nums" data-design-text-token="label-sm">Question 3 of 6 - 72%</span>
+            </div>
+
+            <div class="pt-md border-t border-line">
+              <button data-component-id="button-tertiary" data-component-type="button" data-component-variant="tertiary" type="button" class="min-h-[44px] w-full text-ink font-body text-label-md inline-flex items-center justify-start rounded-sm hover:bg-paper-deep px-sm -mx-sm transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface">
+                <span data-design-text-token="label-md">Ask what this means</span>
+              </button>
+            </div>
+          </div>
+        </aside>
+
+      </main>
+
+    </div>
+  </div>
+
+  
+
+  <script>
+    let isListening = true;
+    let isSoundOn = true;
+
+    function toggleListening() {
+      isListening = !isListening;
+      const micBtn = document.getElementById('mic-btn');
+      const listeningSvg = document.getElementById('mic-stop-svg');
+      const idleSvg = document.getElementById('mic-idle-svg');
+      const dockLabel = document.getElementById('dock-label');
+      const cardStatus = document.getElementById('card-status');
+
+      micBtn.setAttribute('aria-pressed', String(isListening));
+      micBtn.setAttribute('data-mic-state', isListening ? 'listening' : 'idle');
+      micBtn.setAttribute('data-component-variant', isListening ? 'listening' : 'idle');
+      micBtn.setAttribute('aria-label', isListening ? 'Listening, tap to stop' : 'Tap to answer');
+
+      if (isListening) {
+        listeningSvg.classList.remove('hidden');
+        idleSvg.classList.add('hidden');
+        dockLabel.textContent = 'Listening';
+        cardStatus.textContent = 'Listening';
+        cardStatus.classList.add('text-error');
+        cardStatus.classList.remove('text-muted');
+      } else {
+        listeningSvg.classList.add('hidden');
+        idleSvg.classList.remove('hidden');
+        dockLabel.textContent = 'Tap to answer';
+        cardStatus.textContent = 'Tap to answer';
+        cardStatus.classList.remove('text-error');
+        cardStatus.classList.add('text-muted');
+      }
+    }
+
+    function toggleSound() {
+      isSoundOn = !isSoundOn;
+      const btn = document.getElementById('sound-toggle');
+      btn.setAttribute('aria-pressed', String(isSoundOn));
+      const icon = document.getElementById('sound-icon');
+      icon.setAttribute('data-lucide', isSoundOn ? 'volume-2' : 'volume-x');
+      if (window.lucide) {
+        lucide.createIcons();
+      }
+    }
+  </script>
+
+
+</body></html>

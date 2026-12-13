@@ -3,7 +3,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Edit by instruction — Chapter editor — MySenpai</title>
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-  <script id="tailwind-config" data-stitch-original-src="75c5191b332f7ed4===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
 globalThis.tailwind = globalThis.tailwind || {};
 globalThis.tailwind.config = {
   darkMode: 'class',
@@ -87,9 +87,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     background-attachment:fixed;
   }
 </style></head>
-<body class="bg-paper text-ink font-body min-h-screen">
+<body class="bg-paper text-ink font-body min-h-[884px]" data-stitch-vh="min-h-[884px]===min-h-screen">
 
-  <div class="max-w-[640px] mx-auto w-full min-h-screen flex flex-col">
+  <div class="max-w-[640px] mx-auto w-full min-h-[884px] flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
 
     <!-- Top Back Link + Chapter Header + Gate Strip -->
     <header class="px-gutter pt-lg pb-lg flex flex-col items-start gap-md">
@@ -245,7 +245,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
 
   <div class="fixed inset-0 z-50 bg-ink/40 flex items-end sm:items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="ebi-title">
-    <section class="bg-surface w-full max-w-[640px] rounded-t-card sm:rounded-card p-xl flex flex-col gap-lg shadow-[0_8px_32px_rgba(28,27,24,0.18)] max-h-[92vh] overflow-y-auto">
+    <section class="bg-surface w-full max-w-[640px] rounded-t-card sm:rounded-card p-xl flex flex-col gap-lg shadow-[0_8px_32px_rgba(28,27,24,0.18)] max-h-[813px] overflow-y-auto" data-stitch-vh="max-h-[813px]===max-h-[92vh]">
       <h2 id="ebi-title" class="font-headline text-headline-md text-ink" data-design-text-token="headline-md">Edit by instruction</h2>
       <div class="relative">
         <textarea rows="3" placeholder="Say what should change, for example: make the answer shorter." aria-label="Instruction for question 3" class="w-full bg-paper border border-line rounded-input px-md py-md pr-[60px] font-body text-body-md text-ink placeholder:text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface resize-none"></textarea>
