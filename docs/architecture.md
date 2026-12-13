@@ -261,6 +261,19 @@ python scripts/check_code_clarity.py --update-baseline
 That records the smaller number. Do not raise a baseline to make room for new
 code; split the file or extract the function instead.
 
+## Migration transaction rules
+
+A batch rebuild (migration 0012 rebuilds `learning_sessions`) drops the
+original table, which SQLite rejects with foreign-key enforcement on while
+child rows reference it. SQLite ignores `PRAGMA foreign_keys` changes inside
+a transaction once one has begun, and pysqlite only begins lazily, so
+toggling from inside a migration is unreliable: it is a no-op after earlier
+DML in the same run, and re-enabling in-transaction leaves the pooled
+connection with FKs off. `api/migrations/env.py` therefore toggles FKs off
+before Alembic's transaction on local SQLite only (the Turso HTTP dialect's
+server owns enforcement), back on afterwards. Migrations that rebuild a
+referenced table verify with `PRAGMA foreign_key_check` before committing.
+
 ## What is deliberately not here
 
 - No device-side clip cache: "preloaded" means compiled on the server and warm

@@ -9,6 +9,7 @@ from sqlalchemy import (
     DateTime,
     Float,
     ForeignKey,
+    Index,
     Integer,
     String,
     Text,
@@ -230,7 +231,11 @@ class LearningSession(Base):
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("ses"))
     student_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
-    chapter_id: Mapped[str] = mapped_column(ForeignKey("chapters.id"), index=True)
+    # NULL on review sessions (kind="review", migration 0010): a review set
+    # snapshots questions across chapters, so no single chapter owns it.
+    chapter_id: Mapped[str | None] = mapped_column(
+        ForeignKey("chapters.id"), nullable=True, index=True
+    )
     classroom_id: Mapped[str | None] = mapped_column(ForeignKey("classrooms.id"), nullable=True)
     assignment_id: Mapped[str | None] = mapped_column(ForeignKey("assignments.id"), nullable=True)
     status: Mapped[str] = mapped_column(String(20), default="active")  # active | completed
@@ -244,6 +249,14 @@ class LearningSession(Base):
     cost: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # chapter | review. Review rows carry scope/minutes (migration 0009)
+    # and a NULL chapter_id (migration 0010); chapter rows read `chapter`.
+    kind: Mapped[str] = mapped_column(
+        String(20), default="chapter", server_default="chapter"
+    )
+    review_scope: Mapped[str | None] = mapped_column(String(20), nullable=True)  # mix|subject|chapter
+    review_scope_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    review_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
 
 class QuestionProgress(Base):
@@ -263,6 +276,49 @@ class QuestionProgress(Base):
     # How many times the tutor has asked for one point's exact words.
     correction_tries: Mapped[dict] = mapped_column(JSON, default=dict)
     complete: Mapped[bool] = mapped_column(Boolean, default=False)
+    # 0-based order of this question inside its session. NULL on rows created
+    # before session creation started stamping it; readers fall back to
+    # Question.number (see app/session_questions.py).
+    position: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow
+    )
+
+
+class QuestionReviewState(Base):
+    """Spaced-review schedule for one (student, question) pair.
+
+    Written once per finalized session that practised the question, by the
+    ladder in ``tutor/pedagogy/review_state.py``. There is no state row for a
+    question the student has never practised, so absence means "not due".
+    """
+
+    __tablename__ = "question_review_states"
+    __table_args__ = (
+        UniqueConstraint(
+            "student_id", "question_id", name="uq_review_state_student_question"
+        ),
+        Index(
+            "ix_question_review_states_student_next_due",
+            "student_id",
+            "next_due_at",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("rev"))
+    student_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    question_id: Mapped[str] = mapped_column(ForeignKey("questions.id"), index=True)
+    next_due_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    interval_days: Mapped[int] = mapped_column(Integer, default=1)
+    repetitions: Mapped[int] = mapped_column(Integer, default=0)
+    lapses: Mapped[int] = mapped_column(Integer, default=0)
+    last_practised_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    last_clean_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    last_outcome: Mapped[str] = mapped_column(String(20), default="practice")  # clean|partial|practice
+    last_session_id: Mapped[str] = mapped_column(ForeignKey("learning_sessions.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, onupdate=utcnow
     )

@@ -139,6 +139,7 @@ def _upgrade_legacy_schema() -> None:
     _ensure_enrollment_state_columns()
     _ensure_progress_chunk_columns()
     _ensure_session_cost_column()
+    _ensure_spaced_review_columns()
     _ensure_user_primary_language_column()
     _ensure_tts_asset_marks_column()
 
@@ -210,6 +211,27 @@ def _add_columns(connection, table: str, additions: dict[str, str]) -> None:
     for column, ddl in additions.items():
         if column not in existing:
             connection.execute(text(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}"))
+
+
+def _ensure_spaced_review_columns() -> None:
+    """Add review-session columns for the 0011/0012 schema on legacy DBs.
+
+    ``create_all`` cannot add columns to existing tables, and adoption
+    stamps head without running those migrations. ``kind`` carries a
+    server default so pre-existing sessions read as chapter sessions.
+    """
+    with engine.begin() as connection:
+        _add_columns(
+            connection,
+            "learning_sessions",
+            {
+                "kind": "VARCHAR(20) DEFAULT 'chapter'",
+                "review_scope": "VARCHAR(20)",
+                "review_scope_id": "VARCHAR(64)",
+                "review_minutes": "INTEGER",
+            },
+        )
+        _add_columns(connection, "question_progress", {"position": "INTEGER"})
 
 
 def _ensure_user_primary_language_column() -> None:
