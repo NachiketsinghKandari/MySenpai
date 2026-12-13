@@ -93,8 +93,10 @@ const SPEECH_CHUNK_MAX = 120;
  * truncates long model answers; sequential short utterances do not.
  */
 export function speechChunks(text: string): string[] {
-  const sentences =
-    text.match(/[^.!?।॥]+[.!?।॥]+["')\]]*\s*|[^.!?।॥]+$/g) ?? [];
+  // Split only where a terminator is followed by whitespace, so decimal
+  // points ("3.14") and abbreviations without a following space survive
+  // verbatim instead of being re-joined as "3. 14".
+  const sentences = text.split(/(?<=[.!?।॥])\s+/);
   const chunks: string[] = [];
   let current = '';
   const push = (piece: string) => {
@@ -150,7 +152,6 @@ export function speakText(
     onEnd?.();
     return sequence;
   }
-  const voice = pickIndianVoice(localeForLanguage(language));
   const clampedRate = Math.min(1.15, Math.max(0.7, rate || 0.95));
   let index = 0;
   const speakNext = () => {
@@ -163,6 +164,10 @@ export function speakText(
     const utterance = new SpeechSynthesisUtterance(chunks[index]);
     index += 1;
     utterance.lang = localeForLanguage(language);
+    // Re-pick per chunk: on the first tap the async voice list may still be
+    // empty (primeVoices races it); later chunks then get the Indian voice
+    // instead of inheriting the first chunk's fallback for the whole answer.
+    const voice = pickIndianVoice(localeForLanguage(language));
     if (voice) utterance.voice = voice;
     utterance.rate = clampedRate;
     utterance.pitch = 1.02;

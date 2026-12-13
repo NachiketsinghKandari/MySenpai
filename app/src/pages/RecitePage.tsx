@@ -82,7 +82,7 @@ import {
   openPlaybackContext,
   pcmToBase64,
   PLAYBACK_SAMPLE_RATE,
-  resampleToRate,
+  StreamResampler,
 } from '../lib/recitationAudio';
 import { recitationCopy } from '../lib/recitationCopy';
 
@@ -1099,15 +1099,17 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     source.connect(worklet);
     worklet.connect(gain);
     gain.connect(context.destination);
+    // Safari may run the capture context at the hardware rate instead of
+    // 16 kHz; the server expects 16 kHz PCM, so resample before packing. The
+    // resampler is streaming: independent per-buffer resampling would drift.
+    const resampler =
+      context.sampleRate === CAPTURE_SAMPLE_RATE
+        ? null
+        : new StreamResampler(context.sampleRate, CAPTURE_SAMPLE_RATE);
     worklet.port.onmessage = (event: MessageEvent<Float32Array>) => {
       lastAudioFrameRef.current = Date.now();
       if (!captureActiveRef.current) return;
-      // Safari may run the capture context at the hardware rate instead of
-      // 16 kHz; the server expects 16 kHz PCM, so resample before packing.
-      const samples =
-        context.sampleRate === CAPTURE_SAMPLE_RATE
-          ? event.data
-          : resampleToRate(event.data, context.sampleRate, CAPTURE_SAMPLE_RATE);
+      const samples = resampler ? resampler.push(event.data) : event.data;
       const pcm = floatToPcm16(samples);
       pcmBuffersRef.current.push(pcm);
       pcmSamplesRef.current += pcm.length;

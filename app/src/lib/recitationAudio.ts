@@ -104,3 +104,43 @@ export function resampleToRate(
   }
   return output;
 }
+
+/**
+ * Streaming resampler for capture buffers. Worklet messages arrive in small
+ * chunks (128 frames); resampling each independently floors every chunk and
+ * drifts the stream rate (42 of 42.67 samples at 48→16 kHz = 15.75 kHz sent
+ * as 16 kHz). This carries the fractional read position and the unconsumed
+ * tail across pushes so the output rate is exact over time.
+ */
+export class StreamResampler {
+  private leftover: Float32Array = new Float32Array(0);
+  private fraction = 0;
+
+  constructor(
+    private readonly fromRate: number,
+    private readonly toRate: number,
+  ) {}
+
+  push(input: Float32Array): Float32Array {
+    if (this.fromRate === this.toRate) return input;
+    const ratio = this.fromRate / this.toRate;
+    const buffer = new Float32Array(this.leftover.length + input.length);
+    buffer.set(this.leftover);
+    buffer.set(input, this.leftover.length);
+    const output: number[] = [];
+    let position = this.fraction;
+    while (Math.floor(position) + 1 < buffer.length) {
+      const base = Math.floor(position);
+      const part = position - base;
+      output.push(buffer[base] * (1 - part) + buffer[base + 1] * part);
+      position += ratio;
+    }
+    // The next read position can overshoot this buffer by up to one step;
+    // carry the overshoot as the fraction into the next buffer instead of
+    // dropping it, which would drift the output rate.
+    const start = Math.min(Math.floor(position), buffer.length);
+    this.leftover = buffer.slice(start);
+    this.fraction = position - start;
+    return Float32Array.from(output);
+  }
+}

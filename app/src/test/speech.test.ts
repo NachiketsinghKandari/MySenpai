@@ -38,6 +38,23 @@ describe('speechChunks', () => {
     expect(chunks.join(' ')).toBe(long);
   });
 
+  it('keeps decimal numbers verbatim', () => {
+    expect(speechChunks('The value is 3.14.')).toEqual(['The value is 3.14.']);
+  });
+
+  it('preserves decimals in long answers that split across chunks', () => {
+    const text =
+      'The area is 12.5 square units when the side measures 3.54 units across. ' +
+      'Formulas with decimals like 0.75 or 2.5 appear in many Class 6 chapters.';
+    const chunks = speechChunks(text);
+
+    expect(chunks.length).toBeGreaterThan(1);
+    expect(chunks.join(' ')).toBe(text);
+    for (const chunk of chunks) {
+      expect(chunk.length).toBeLessThanOrEqual(120);
+    }
+  });
+
   it('returns nothing for empty text', () => {
     expect(speechChunks('')).toEqual([]);
     expect(speechChunks('   ')).toEqual([]);
