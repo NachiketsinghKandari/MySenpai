@@ -484,3 +484,41 @@ def test_legacy_adoption_adds_spaced_review_columns(tmp_path, monkeypatch):
             ).scalar_one()
             == "chapter"
         )
+
+
+def test_upgrade_clears_stale_batch_tmp_table(tmp_path, monkeypatch):
+    """An interrupted 0012 attempt must not block every retry.
+
+    Production hit this: Turso held an empty `_alembic_tmp_learning_sessions`
+    (nullable chapter_id, zero rows) from an earlier partial attempt, and
+    each deploy failed creating the batch scratch table again. The upgrade
+    drops the stale copy first; the original table is untouched.
+    """
+    engine = sa.create_engine(f"sqlite:///{tmp_path / 'stale-tmp.db'}")
+    monkeypatch.setattr(db_module, "engine", engine)
+    command.upgrade(db_module._alembic_config(), "0011_spaced_review")
+
+    with engine.begin() as connection:
+        connection.execute(
+            sa.text(
+                "CREATE TABLE _alembic_tmp_learning_sessions "
+                "(id VARCHAR(64) PRIMARY KEY, chapter_id VARCHAR(64))"
+            )
+        )
+
+    command.upgrade(db_module._alembic_config(), "head")
+
+    with engine.connect() as connection:
+        assert (
+            connection.execute(
+                sa.text("SELECT version_num FROM alembic_version")
+            ).scalar_one()
+            == "0012_review_chapter_nullable"
+        )
+        tables = {
+            row[0]
+            for row in connection.execute(
+                sa.text("SELECT name FROM sqlite_master WHERE type='table'")
+            )
+        }
+        assert "_alembic_tmp_learning_sessions" not in tables
