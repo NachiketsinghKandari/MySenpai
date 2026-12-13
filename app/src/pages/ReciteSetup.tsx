@@ -39,6 +39,7 @@ export function reviewDetailFrom(due: ApiReviewDue): ApiChapterDetail {
       emoji: '',
       class_level: 'Mixed',
       subject_id: '',
+      teacher_id: null,
       ncert_ref: null,
       question_count: due.due_count,
     },

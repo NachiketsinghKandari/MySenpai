@@ -36,7 +36,6 @@ class LessonCompletion:
     finalized: bool
 
 
-<<<<<<< HEAD
 def _session_records(
     db: Session, session: LearningSession, *, duration_seconds: int, points_exact: int
 ) -> dict:
@@ -85,7 +84,8 @@ def _session_records(
         "is_most_exact": previous_most is not None and points_exact > previous_most,
         "previous_most_exact": previous_most,
     }
-=======
+
+
 def _previously_completed_question_ids(
     db: Session, student_id: str, exclude_session_id: str
 ) -> set[str]:
@@ -154,7 +154,37 @@ def _record_activity_day(db: Session, student_id: str, completed_at: datetime) -
         .prefix_with("OR IGNORE")
         .values(user_id=student_id, local_date=to_local_date(completed_at, app_zone()))
     )
->>>>>>> origin/main
+
+
+def _attach_records(
+    db: Session,
+    summary: dict,
+    session: LearningSession,
+    progress_rows: list[QuestionProgress],
+    completed_at: datetime,
+) -> None:
+    """Merge the student's personal bests into the summary JSON.
+
+    Duration and exact-point counts against prior completed sessions of the
+    same kind and chapter; naive SQLite datetimes normalized first. No schema
+    of its own - the summary dict carries it.
+    """
+    started_at = session.started_at
+    if started_at is None:
+        return
+    if started_at.tzinfo is None:
+        started_at = started_at.replace(tzinfo=UTC)
+    summary["records"] = _session_records(
+        db,
+        session,
+        duration_seconds=max(1, int((completed_at - started_at).total_seconds())),
+        points_exact=sum(
+            1
+            for row in progress_rows
+            for state in (row.chunk_states or {}).values()
+            if state == "correct"
+        ),
+    )
 
 
 def finalize_lesson(db: Session, session: LearningSession) -> LessonCompletion:
@@ -195,25 +225,7 @@ def finalize_lesson(db: Session, session: LearningSession) -> LessonCompletion:
     xp_earned = _earned_xp(db, session, summary)
     completed_at = datetime.now(UTC)
 
-    # Personal bests ride on the summary JSON - no schema of their own.
-    started_at = session.started_at
-    if started_at is not None:
-        # SQLite returns naive datetimes; the ladder needs one clock.
-        if started_at.tzinfo is None:
-            started_at = started_at.replace(tzinfo=UTC)
-        summary["records"] = _session_records(
-            db,
-            session,
-            duration_seconds=max(
-                1, int((completed_at - started_at).total_seconds())
-            ),
-            points_exact=sum(
-                1
-                for row in progress_rows
-                for state in (row.chunk_states or {}).values()
-                if state == "correct"
-            ),
-        )
+    _attach_records(db, summary, session, progress_rows, completed_at)
 
     claim = db.execute(
         update(LearningSession)
