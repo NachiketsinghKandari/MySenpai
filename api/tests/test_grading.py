@@ -140,7 +140,7 @@ def test_naming_every_point_in_one_terse_turn_succeeds_within_budget():
     assert first.stage == "complete"
     assert first.complete is True
     assert first.advance is True
-    assert first.assistant_text == "That's right — you explained it fully."
+    assert first.assistant_text == "You said all of it."
     assert first.landed == [
         "uses sunlight",
         "takes in carbon dioxide",
@@ -199,7 +199,7 @@ def test_a_paraphrase_is_corrected_in_place_not_credited():
     assert fixed.stage == "complete"
     assert fixed.complete is True
     assert fixed.advance is True
-    assert fixed.assistant_text == "That's right — you explained it fully."
+    assert fixed.assistant_text == "You said all of it."
     assert fixed.landed == [
         "objects that give out light",
         "examples are candles, bulbs and the sun",
@@ -218,7 +218,7 @@ def test_a_full_recital_succeeds_within_budget_without_the_model():
     assert result.stage == "complete"
     assert result.complete is True
     assert result.advance is True
-    assert result.assistant_text == "That's right — you explained it fully."
+    assert result.assistant_text == "You said all of it."
     assert result.landed == [
         "uses sunlight",
         "takes in carbon dioxide",
@@ -462,7 +462,7 @@ def test_a_comparison_point_not_yet_said_is_missing_not_wrong():
     assert complete.missing == []
     assert complete.complete is True
     assert complete.stage == "complete"
-    assert complete.assistant_text == "That's right — you explained it fully."
+    assert complete.assistant_text == "You said all of it."
 
 
 def test_comparison_summary_keeps_pair_order():
@@ -796,7 +796,7 @@ def test_a_near_miss_is_corrected_in_place_and_then_lands():
     assert done.stage == "complete"
     assert done.complete is True
     assert done.missing == []
-    assert done.assistant_text == "That's right — you explained it fully."
+    assert done.assistant_text == "You said all of it."
 
 
 def test_a_near_miss_at_step_one_is_corrected_in_place_without_the_verdict():
@@ -977,7 +977,7 @@ def test_points_built_up_over_turns_succeed_not_a_retell():
     assert complete.stage == "complete"
     assert complete.missing == []
     assert complete.landed == labels
-    assert complete.assistant_text == "That's right — you explained it fully."
+    assert complete.assistant_text == "You said all of it."
 
 
 def test_progress_exposes_each_chunk_state_for_the_live_rail():
@@ -1067,7 +1067,7 @@ def test_guided_completion_within_budget_upgrades_assisted_to_correct():
         "point 4": "correct",
         "point 5": "correct",
     }
-    assert result.assistant_text == "That's right — you explained it fully."
+    assert result.assistant_text == "You said all of it."
     assert result.completion is not None
     assert result.completion.reason == "complete"
     assert result.completion.missing == ()

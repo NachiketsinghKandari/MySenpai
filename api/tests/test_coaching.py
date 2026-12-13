@@ -988,19 +988,16 @@ def test_explicit_help_says_the_point_in_the_chapter_language():
 def test_a_completed_recitation_succeeds_in_the_chapter_language():
     import re
 
+    from app.tutor.pedagogy.coaching import copy_for
+
     cases = (
-        (
-            next(q for q in HINDI_QUESTIONS if q["id"] == "q-hindi-eidgah-chimta"),
-            "hi",
-            "सही है — आपने पूरा समझाया।",
-        ),
-        (
-            next(q for q in MARATHI_QUESTIONS if q["id"] == "q-marathi-bhitra-rain"),
-            "mr",
-            "बरोबर — तुम्ही पूर्ण समजावून सांगितले।",
-        ),
+        (next(q for q in HINDI_QUESTIONS if q["id"] == "q-hindi-eidgah-chimta"), "hi"),
+        (next(q for q in MARATHI_QUESTIONS if q["id"] == "q-marathi-bhitra-rain"), "mr"),
     )
-    for data, language, expected_complete in cases:
+    for data, language in cases:
+        # Compare against the language's own copy: the assertion is about
+        # routing, not about one authored sentence staying frozen.
+        expected_complete = copy_for(language)["complete"]
         q = question(data)
         result = evaluate_answer(
             q,

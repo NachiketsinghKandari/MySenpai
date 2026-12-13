@@ -159,7 +159,7 @@ def test_spoken_lines_match_the_tutor_segments():
     # The coaching ladder is compiled too, not built at runtime.
     assert "uses sunlight" in lines
     assert "makes food" in lines
-    assert "That's right — you explained it fully." in lines
+    assert "You said all of it." in lines
     assert "That is not the right answer." in lines
     # No line is compiled twice.
     assert len(lines) == len(set(lines))

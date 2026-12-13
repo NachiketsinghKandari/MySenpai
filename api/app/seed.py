@@ -27,7 +27,7 @@ DEMO_PASSWORD = "mysenpai123"
 # Bump this when the authored prompt, answer or points change. The
 # content sync updates seed-owned rows below this revision; teacher edits and
 # uploaded chapters are never touched.
-QUESTION_CONTENT_VERSION = 8
+QUESTION_CONTENT_VERSION = 9
 
 
 QUESTIONS: list[dict] = [

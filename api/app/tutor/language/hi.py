@@ -7,7 +7,7 @@ from .profile import LanguageProfile
 COPY = {
     "model_chunk": "{model}",
     "needs_practice": "इसे अभ्यास के लिए रख लेते हैं। अगला सवाल।",
-    "complete": "सही है — आपने पूरा समझाया।",
+    "complete": "आपने पूरा कह दिया।",
     "stop": "ठीक है। यहीं रुकते हैं।",
     "try_again": "चलो फिर से कोशिश करें।",
     "next_question": "अगला सवाल।",

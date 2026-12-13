@@ -67,8 +67,39 @@ DEMO_QUESTIONS: list[dict] = [
         ],
     },
     {
-        "id": "q-demo-chloroplast",
+        "id": "q-demo-oxygen",
         "number": 2,
+        "kind": "recall",
+        "prompt": "What is released during photosynthesis?",
+        "prompt_hi": "प्रकाश संश्लेषण में क्या निकलता है?",
+        "prompt_hinglish": "Photosynthesis mein kya release hota hai?",
+        "expected_answer": "Oxygen is released during photosynthesis.",
+        "recall_chunks": _chunks(
+            (
+                "releases oxygen",
+                ["oxygen", "o2", "oxygen gas", "ऑक्सीजन"],
+                "oxygen",
+            ),
+        ),
+        "key_points": ["releases oxygen"],
+        "traps": [
+            {
+                "wrong_claim": "Carbon dioxide is released during photosynthesis.",
+                "accepts": [
+                    "carbon dioxide is released",
+                    "releases carbon dioxide",
+                    "carbon dioxide nikalta hai",
+                ],
+                "correction": (
+                    "Carbon dioxide is taken in, not released. The gas that leaves the leaf "
+                    "is oxygen."
+                ),
+            }
+        ],
+    },
+    {
+        "id": "q-demo-chloroplast",
+        "number": 3,
         "kind": "recall",
         "prompt": "What is chloroplast?",
         "prompt_hi": "क्लोरोप्लास्ट क्या है?",
@@ -119,35 +150,5 @@ DEMO_QUESTIONS: list[dict] = [
         "traps": [],
         "follow_up": "Which part of the leaf has the most chloroplasts?",
     },
-    {
-        "id": "q-demo-oxygen",
-        "number": 3,
-        "kind": "recall",
-        "prompt": "What is released during photosynthesis?",
-        "prompt_hi": "प्रकाश संश्लेषण में क्या निकलता है?",
-        "prompt_hinglish": "Photosynthesis mein kya release hota hai?",
-        "expected_answer": "Oxygen is released during photosynthesis.",
-        "recall_chunks": _chunks(
-            (
-                "releases oxygen",
-                ["oxygen", "o2", "oxygen gas", "ऑक्सीजन"],
-                "oxygen",
-            ),
-        ),
-        "key_points": ["releases oxygen"],
-        "traps": [
-            {
-                "wrong_claim": "Carbon dioxide is released during photosynthesis.",
-                "accepts": [
-                    "carbon dioxide is released",
-                    "releases carbon dioxide",
-                    "carbon dioxide nikalta hai",
-                ],
-                "correction": (
-                    "Carbon dioxide is taken in, not released. The gas that leaves the leaf "
-                    "is oxygen."
-                ),
-            }
-        ],
-    },
+
 ]
