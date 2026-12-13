@@ -1,7 +1,7 @@
 # Screen map
 
 Every journey stage, its screen ID, where it lives in the Stitch project, and
-what it must prove. **93 canvas frames**: 46 mobile and 47 desktop, with one
+what it must prove. **95 canvas frames**: 47 mobile and 48 desktop, with one
 design-system card. The journey map below is the 38-frame planning set; the canvas is the
 built set.
 
@@ -52,6 +52,7 @@ Status: **Generated** = frame exists in the project. All 38 are generated.
 | T4 Review | Review extraction | S6 | Review Extraction — Check What We Read | Generated | Check against the page; mic per question |
 | T4 Review | Reading the pages (state) | S6 | Review Extraction — Reading the Pages | Generated | Thumbnail strip + skeletons; nothing saved yet |
 | T4 Edit | Chapter editor | S7 | Chapter Editor — Nutrition in Plants | Generated | Not assigned gate |
+| T4 Edit | Edit by instruction | S7 state | Edit by Instruction | Generated (13 Dec 2026) | Dictate or type; proposal diff; audited apply |
 | T4 Assign | Assign to class | S8 | Assign to Class — Publish Gate | Generated | Assignment is the publish gate |
 | T5 Student | Student detail | S9 | Student Detail — Meera | Generated | Coverage rail, doubts, sessions |
 | T6 Session | Session detail | S10 | Session Detail — Nutrition in Plants | Generated | Transcript and words/key points |
@@ -71,6 +72,8 @@ Status: **Generated** = frame exists in the project. All 38 are generated.
 | Offline | X-07 | Offline — Last Chapter Readable | Generated | Cached chapter stays readable |
 | Loading | X-08 | Student Home — Loading | Generated | Skeleton in the real layout |
 | Generic error | X-09 | Generic Error | Generated | Nothing lost, one retry |
+| Install app | X-10 | — (state inside A1/X-05) | Spec only (13 Dec 2026) | Asked for, never nagged |
+| Text-only session | X-11 | — (state of L2/L5) | Spec only (13 Dec 2026) | Same session, text transport |
 
 ## Journey coverage
 
@@ -102,13 +105,13 @@ Desktop is a second frame for every screen, not a new page: same content, one
 
 | Set | Count | Status |
 |---|---|---|
-| Mobile | 46 | Generated |
-| Desktop | 47 | Generated; includes Admin, which has no mobile frame |
-| Screens total | 93 | 46 mobile + 47 desktop |
-| Canvas items | 94 | 93 screens + the design system card |
+| Mobile | 47 | Generated |
+| Desktop | 48 | Generated; includes Admin, which has no mobile frame |
+| Screens total | 95 | 47 mobile + 48 desktop |
+| Canvas items | 96 | 95 screens + the design system card |
 
-Mobile is 46, not 47: the 47 unique screens include the Admin surface, which is
-desktop-first. Every other screen has both frames (92) plus Admin's one (93).
+Mobile is 47, not 48: the 48 unique screens include the Admin surface, which is
+desktop-first. Every other screen has both frames (94) plus Admin's one (95).
 
 No stale duplicates were found: the old L3, old R1, and old Class Board were
 replaced in place. The three "Tara" frame names were renamed to Senpai on

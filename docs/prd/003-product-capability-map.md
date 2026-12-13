@@ -1,6 +1,9 @@
 # PRD 003 — Product capability map: what the repo has, what Stitch promises, what neither has
 
 **Status:** audit complete; implementation not started (feeds Phases 1b–7 of `.opencode/todo.md`)  
+**Addendum 13 Dec 2026:** §6 items "edit-by-instruction" and "PWA install" have since been caught
+up in Stitch — S7-state spec + mobile/desktop frames (95 frames, REVIEW Batch 10), X-10 install
+and X-11 text-only session spec'd in `stitch-global.md`. The audit text below is unchanged.
 **Date:** 2026-12-13  
 **Branch:** `feat/student-marigold-ink` (post-rebase onto `origin/main`, PR #15 merged)  
 **Method:** three independent inventories (frontend `app/`, backend `api/`, design docs `docs/design/`)

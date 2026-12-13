@@ -1,0 +1,273 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Edit by instruction — Chapter editor — MySenpai</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="75c5191b332f7ed4===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'paper': '#F6EFDF',
+        'paper-deep': '#EFE5D2',
+        'surface': '#FFFDF7',
+        'ink': '#1C1B18',
+        'ink-soft': '#3E3A33',
+        'muted': '#5E5A50',
+        'action': '#F2B134',
+        'action-hover': '#E6A52A',
+        'action-pressed': '#D99A1F',
+        'action-disabled': '#EFD9A6',
+        'action-ink': '#1C1B18',
+        'action-text': '#7A4E00',
+        'progress': '#2F6B4F',
+        'partial': '#C98A00',
+        'error': '#B3402E',
+        'line': '#1C1B1824',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'button': '13px',
+        'card': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'gutter': '20px',
+        'xl': '24px',
+        '2xl': '32px',
+        '3xl': '48px',
+      },
+      fontFamily: {
+        'headline': ['"Crimson Pro"', 'sans-serif'],
+        'numeral': ['"Crimson Pro"', 'sans-serif'],
+        'body': ['"Nunito"', 'sans-serif'],
+        'label': ['"Nunito"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['26px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'numeral': ['18px', { lineHeight: '24px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', fontWeight: '600' }],
+        'body-md': ['15px', { lineHeight: '22px', fontWeight: '500' }],
+        'body-sm': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'label-md': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-sm': ['13px', { lineHeight: '18px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'press': '100ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'press': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'press': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@500;600;700&amp;family=Nunito:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+<style id="paper-ruling">
+  body.bg-paper{
+    background-color:#F6EFDF;
+    background-image:repeating-linear-gradient(to bottom, rgba(28,27,24,.055) 0 1px, transparent 1px 28px);
+    background-position:0 18px;
+    background-attachment:fixed;
+  }
+</style></head>
+<body class="bg-paper text-ink font-body min-h-screen">
+
+  <div class="max-w-[640px] mx-auto w-full min-h-screen flex flex-col">
+
+    <!-- Top Back Link + Chapter Header + Gate Strip -->
+    <header class="px-gutter pt-lg pb-lg flex flex-col items-start gap-md">
+      <a href="#studio" class="min-h-[44px] px-sm -ml-sm text-ink font-body text-label-md inline-flex items-center gap-xs rounded-sm hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-paper">
+        <i data-lucide="arrow-left" class="w-5 h-5" aria-hidden="true"></i>
+        <span data-design-text-token="label-md">Studio</span>
+      </a>
+
+      <div class="flex flex-col items-start gap-xs">
+        <p class="font-body text-label-sm text-muted" data-design-text-token="label-sm">Science - Class 7 - CBSE - English</p>
+        <h1 class="font-headline text-headline-lg text-ink" data-design-text-token="headline-lg">Nutrition in plants</h1>
+      </div>
+
+      <!-- Gate Strip -->
+      <div class="w-full p-md bg-paper-deep border border-line border-l-[3px] border-l-error rounded-button">
+        <p class="font-body text-label-sm text-error" data-design-text-token="label-sm">
+          Not assigned. No student can see this yet.
+        </p>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Content -->
+    <main class="flex-1 px-gutter pb-2xl flex flex-col gap-xl">
+
+      <!-- Card: Source -->
+      <section class="flex flex-col gap-md">
+        <h2 class="font-headline text-headline-md text-ink" data-design-text-token="headline-md">Source</h2>
+
+        <!-- COMPONENT: card-elevated -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface border border-line rounded-card p-gutter shadow-[0_2px_8px_rgba(28,27,24,0.05)] flex flex-col gap-md">
+          <div class="flex items-center gap-sm" role="list" aria-label="Source page thumbnails">
+            <div role="listitem" class="w-16 h-16 bg-paper border border-line rounded-sm p-xs flex flex-col justify-between items-start">
+              <span class="font-body text-label-sm text-muted tabular-nums" data-design-text-token="label-sm">1</span>
+              <span class="w-full h-1 bg-paper-deep rounded-full"></span>
+            </div>
+            <div role="listitem" class="w-16 h-16 bg-paper border border-line rounded-sm p-xs flex flex-col justify-between items-start">
+              <span class="font-body text-label-sm text-muted tabular-nums" data-design-text-token="label-sm">2</span>
+              <span class="w-full h-1 bg-paper-deep rounded-full"></span>
+            </div>
+            <div role="listitem" class="w-16 h-16 bg-paper border border-line rounded-sm p-xs flex flex-col justify-between items-start">
+              <span class="font-body text-label-sm text-muted tabular-nums" data-design-text-token="label-sm">3</span>
+              <span class="w-full h-1 bg-paper-deep rounded-full"></span>
+            </div>
+          </div>
+
+          <div class="flex flex-col items-start gap-xs">
+            <p class="font-body text-label-sm text-muted tabular-nums" data-design-text-token="label-sm">4 pages - 18 lines of text</p>
+            <a href="#read-source" class="min-h-[44px] px-sm -ml-sm inline-flex items-center font-body text-label-md text-ink rounded-sm hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink">
+              <span data-design-text-token="label-md">Read the source text</span>
+            </a>
+          </div>
+        </article>
+      </section>
+
+      <!-- Card: Summary -->
+      <section class="flex flex-col gap-md">
+        <h2 class="font-headline text-headline-md text-ink" data-design-text-token="headline-md">Summary</h2>
+
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface border border-line rounded-card p-gutter shadow-[0_2px_8px_rgba(28,27,24,0.05)]">
+          <p class="font-body text-body-md text-ink-soft text-pretty" data-design-text-token="body-md">
+            Green plants make their own food using sunlight, water, and carbon dioxide. Some plants also trap insects for nutrients.
+          </p>
+        </article>
+      </section>
+
+      <!-- Card: Notes -->
+      <section class="flex flex-col gap-md">
+        <h2 class="font-headline text-headline-md text-ink" data-design-text-token="headline-md">Notes</h2>
+
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface border border-line rounded-card p-gutter shadow-[0_2px_8px_rgba(28,27,24,0.05)] flex flex-col gap-lg">
+          <div class="flex flex-col gap-sm">
+            <p class="font-body text-label-sm tracking-widest uppercase text-muted" data-design-text-token="label-sm">KEY POINTS</p>
+            <div class="flex flex-wrap items-center gap-sm">
+              <span class="min-h-[32px] px-md bg-paper border border-line rounded-sm font-body text-label-sm text-ink inline-flex items-center" data-design-text-token="label-sm">chlorophyll</span>
+              <span class="min-h-[32px] px-md bg-paper border border-line rounded-sm font-body text-label-sm text-ink inline-flex items-center" data-design-text-token="label-sm">stomata</span>
+              <span class="min-h-[32px] px-md bg-paper border border-line rounded-sm font-body text-label-sm text-ink inline-flex items-center" data-design-text-token="label-sm">guard cells</span>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-sm">
+            <p class="font-body text-label-sm tracking-widest uppercase text-muted" data-design-text-token="label-sm">VOCABULARY</p>
+            <div class="flex flex-wrap items-center gap-sm">
+              <span class="min-h-[32px] px-md bg-paper border border-line rounded-sm font-body text-label-sm text-ink inline-flex items-center" data-design-text-token="label-sm">transpiration</span>
+              <span class="min-h-[32px] px-md bg-paper border border-line rounded-sm font-body text-label-sm text-ink inline-flex items-center" data-design-text-token="label-sm">starch</span>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <!-- Card: Questions - 6 -->
+      <section class="flex flex-col gap-md">
+        <h2 class="font-headline text-headline-md text-ink tabular-nums" data-design-text-token="headline-md">Questions - 6</h2>
+
+        <div data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface border border-line rounded-card shadow-[0_2px_8px_rgba(28,27,24,0.05)] overflow-hidden divide-y divide-line">
+          <div class="px-gutter py-md grid grid-cols-[28px_1fr_auto] gap-md items-baseline">
+            <span class="font-body text-label-sm text-muted tabular-nums" data-design-text-token="label-sm">01</span>
+            <p class="font-headline text-numeral text-ink text-pretty" data-design-text-token="numeral">What is photosynthesis?</p>
+            <span class="font-body text-label-sm text-muted tabular-nums shrink-0" data-design-text-token="label-sm">4 key points</span>
+          </div>
+
+          <div class="px-gutter py-md grid grid-cols-[28px_1fr_auto] gap-md items-baseline">
+            <span class="font-body text-label-sm text-muted tabular-nums" data-design-text-token="label-sm">02</span>
+            <p class="font-headline text-numeral text-ink text-pretty" data-design-text-token="numeral">Where does photosynthesis take place?</p>
+            <span class="font-body text-label-sm text-muted tabular-nums shrink-0" data-design-text-token="label-sm">3 key points</span>
+          </div>
+
+          <div class="px-gutter py-md grid grid-cols-[28px_1fr_auto] gap-md items-baseline">
+            <span class="font-body text-label-sm text-muted tabular-nums" data-design-text-token="label-sm">03</span>
+            <p class="font-headline text-numeral text-ink text-pretty" data-design-text-token="numeral">What is chlorophyll?</p>
+            <span class="font-body text-label-sm text-muted tabular-nums shrink-0" data-design-text-token="label-sm">3 key points</span>
+          </div>
+
+          <div class="px-gutter py-md grid grid-cols-[28px_1fr_auto] gap-md items-baseline">
+            <span class="font-body text-label-sm text-muted tabular-nums" data-design-text-token="label-sm">04</span>
+            <p class="font-headline text-numeral text-ink text-pretty" data-design-text-token="numeral">What are stomata?</p>
+            <span class="font-body text-label-sm text-muted tabular-nums shrink-0" data-design-text-token="label-sm">4 key points</span>
+          </div>
+
+          <div class="px-gutter py-md grid grid-cols-[28px_1fr_auto] gap-md items-baseline">
+            <span class="font-body text-label-sm text-muted tabular-nums" data-design-text-token="label-sm">05</span>
+            <p class="font-headline text-numeral text-ink text-pretty" data-design-text-token="numeral">How do pitcher plants get nitrogen?</p>
+            <span class="font-body text-label-sm text-muted tabular-nums shrink-0" data-design-text-token="label-sm">3 key points</span>
+          </div>
+
+          <div class="px-gutter py-md grid grid-cols-[28px_1fr_auto] gap-md items-baseline">
+            <span class="font-body text-label-sm text-muted tabular-nums" data-design-text-token="label-sm">06</span>
+            <p class="font-headline text-numeral text-ink text-pretty" data-design-text-token="numeral">Why are leaves called food factories?</p>
+            <span class="font-body text-label-sm text-muted tabular-nums shrink-0" data-design-text-token="label-sm">4 key points</span>
+          </div>
+        </div>
+
+        <button type="button" class="self-start min-h-[44px] px-sm -ml-sm inline-flex items-center font-body text-label-md text-ink rounded-sm hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink">
+          <span data-design-text-token="label-md">Edit questions</span>
+        </button>
+      </section>
+
+    </main>
+
+    <!-- Sticky Bottom Bar -->
+    <footer class="sticky bottom-0 z-10 bg-paper border-t border-line px-gutter py-md flex flex-col items-center gap-sm">
+      <!-- COMPONENT: button-primary -->
+      <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="hidden w-full min-h-[48px] px-xl bg-action text-action-ink rounded-button border border-action-text border-b-[3px] font-body text-body-lg inline-flex items-center justify-center hover:bg-action-hover active:bg-action-pressed active:translate-y-[2px] active:border-b transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-paper">
+        <span data-design-text-token="body-lg">Assign to class</span>
+      </button>
+      <p class="font-body text-label-sm text-muted text-center" data-design-text-token="label-sm">
+        Assignment is the only publish. There is no draft.
+      </p>
+    </footer>
+
+  </div>
+
+
+
+
+  <div class="fixed inset-0 z-50 bg-ink/40 flex items-end sm:items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="ebi-title">
+    <section class="bg-surface w-full max-w-[640px] rounded-t-card sm:rounded-card p-xl flex flex-col gap-lg shadow-[0_8px_32px_rgba(28,27,24,0.18)] max-h-[92vh] overflow-y-auto">
+      <h2 id="ebi-title" class="font-headline text-headline-md text-ink" data-design-text-token="headline-md">Edit by instruction</h2>
+      <div class="relative">
+        <textarea rows="3" placeholder="Say what should change, for example: make the answer shorter." aria-label="Instruction for question 3" class="w-full bg-paper border border-line rounded-input px-md py-md pr-[60px] font-body text-body-md text-ink placeholder:text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface resize-none"></textarea>
+        <button type="button" aria-label="Say the instruction" class="absolute right-sm top-sm min-w-[44px] min-h-[44px] bg-ink text-paper rounded-[13px] inline-flex items-center justify-center hover:bg-ink-soft transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface"><i data-lucide="mic" class="w-5 h-5" aria-hidden="true"></i></button>
+      </div>
+        <div class="flex flex-col gap-xs">
+          <p class="font-body text-label-sm text-muted tracking-wide">CURRENT</p>
+          <p class="font-body text-body-md text-muted leading-relaxed">Green plants make food using sunlight, water and carbon dioxide.</p>
+        </div>
+        <div class="flex flex-col gap-xs">
+          <p class="font-body text-label-sm text-muted tracking-wide">SUGGESTED</p>
+          <p class="font-body text-body-md text-ink leading-relaxed">Green plants make food using sunlight, <span class="text-progress font-semibold">water, air</span> and carbon dioxide.</p>
+        </div>
+      <p class="font-body text-[13px] leading-snug text-error">This clears the trap on question 3.</p>
+      <label class="flex items-center gap-sm min-h-[44px] cursor-pointer">
+        <input type="checkbox" class="w-5 h-5 shrink-0 accent-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface">
+        <span class="font-body text-body-md text-ink">Use this wording even though it is not from the page.</span>
+      </label>
+      <div class="flex items-center justify-between gap-md pt-sm border-t border-line">
+        <button type="button" class="min-h-[44px] px-md font-body text-label-md text-ink-soft rounded-button hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface">Discard</button>
+        <button type="button" disabled class="bg-action text-action-ink font-body text-label-md font-semibold min-h-[48px] px-lg rounded-button inline-flex items-center justify-center gap-xs opacity-45 cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface">Apply change</button>
+      </div>
+    </section>
+  </div>
+</body></html>

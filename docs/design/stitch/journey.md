@@ -1,6 +1,6 @@
 # Journey playbook
 
-The exact click-through order for the 93 Stitch frames (47 unique screens). Use it to review a flow
+The exact click-through order for the 95 Stitch frames (48 unique screens). Use it to review a flow
 screen by screen, or to connect the frames in Stitch's prototype mode.
 
 Project: `https://stitch.google.com/projects/7293747258423088128`
@@ -106,6 +106,18 @@ Nothing due stays on Due for review with the nothing-due lines; the mark still g
 
 The gate is explicit: the chapter is invisible until the assign step. The
 Chapter Editor shows `Not assigned. No student can see this yet.`
+
+## Teacher: edit by instruction
+
+| Step | Frame | Tap | Goes to |
+|---|---|---|---|
+| 1 | Chapter Editor — Nutrition in Plants | `Edit by instruction` | the instruction sheet over the editor |
+| 2 | the sheet | dictate or type, then `Suggest a change` | Current vs Suggested proposal |
+| 3 | the sheet | tick the wording checkbox if shown, then `Apply change` | Chapter Editor, change saved + audited |
+| 4 | the sheet | `Discard` | Chapter Editor, unchanged |
+
+Manual edits stay one tap away (`Edit questions`); the two paths are never stacked, and the
+instruction sheet will not open over a dirty manual draft.
 
 ## Teacher: class ordering
 
