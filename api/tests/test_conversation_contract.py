@@ -472,6 +472,39 @@ def test_provider_final_waits_for_the_turn_deadline(monkeypatch):
     assert calls == ["arm"]
 
 
+def test_non_final_segment_keeps_the_pause_deadline(monkeypatch):
+    """A phrase boundary is not a turn end; do not shorten the pause."""
+    from app.tutor.engine import input_state
+
+    tutor = _handler_tutor(QUESTIONS[0])
+    tutor._vad_speaking = False
+    tutor._pending_stt = "Plants use"
+    tutor._last_interim = ""
+    tutor._pending_speech_final = False
+    calls: list[str] = []
+
+    def short(_tutor) -> None:
+        calls.append("short")
+
+    def long() -> None:
+        calls.append("long")
+
+    monkeypatch.setattr(input_state, "arm_final_settle", short)
+    tutor._arm_confirmation_after_final = long
+    asyncio.run(
+        input_state.accumulate_provider_final(
+            tutor,
+            "sunlight",
+            is_final=False,
+            speech_final=False,
+            from_finalize=False,
+        )
+    )
+
+    assert calls == ["long"]
+    assert tutor._pending_speech_final is False
+
+
 def test_idle_coach_waits_for_ready_input():
     """Typing or an unresolved mic prompt is not a thinking pause."""
     from app.tutor.engine import input_state

@@ -101,10 +101,15 @@ async def accumulate_provider_final(
             "heard": tutor.live_heard(partial),
         }
     )
-    # The child has already stopped; only the provider's tail segment can
-    # still arrive. Settle briefly instead of restarting a full silence window.
+    # Only a turn-ending final may use the short settle. A Deepgram segment
+    # with speech_final=False is a phrase boundary; shortening the deadline
+    # there would grade a child who paused mid-answer. Let the existing pause
+    # deadline decide for a non-final segment.
     if not tutor._vad_speaking:
-        arm_final_settle(tutor)
+        if is_final:
+            arm_final_settle(tutor)
+        else:
+            tutor._arm_confirmation_after_final()
 
 
 __all__ = ["accumulate_provider_final", "arm_final_settle", "set_input_state"]
