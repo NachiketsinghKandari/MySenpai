@@ -26,7 +26,6 @@ from app.database_models import (
     QuestionProgress,
     QuestionReviewState,
 )
-from app.tutor.pedagogy.review_state import outcome_of, plan_step
 
 # How many due questions one mixed review session holds. Long enough to be
 # worth opening the microphone; short enough to finish while attention lasts.
@@ -35,6 +34,10 @@ REVIEW_SET_LIMIT = 12
 
 def apply_review_schedule(db: Session, session: LearningSession) -> None:
     """Write one review-state row per question this session practised."""
+    # Imported here: the pedagogy package's __init__ pulls in completion,
+    # which pulls in this store - a module-level import would close that loop.
+    from app.tutor.pedagogy.review_state import outcome_of, plan_step
+
     now = datetime.now(UTC)
     progress_rows = list(
         db.scalars(
