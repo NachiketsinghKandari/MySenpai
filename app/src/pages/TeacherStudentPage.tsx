@@ -98,7 +98,7 @@ export function TeacherStudentPage({ studentId }: { studentId: string }) {
             </p>
           </div>
         </div>
-        {latestSession && (
+        {latestSession && latestSession.chapter_id && (
           <Link
             to={`/teacher/sessions/${latestSession.session_id}`}
             className="button button-primary button-large studio-hero-action"

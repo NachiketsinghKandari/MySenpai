@@ -13,11 +13,11 @@ from sqlalchemy.orm import Session
 
 from ..api_schemas import ReviewCreateRequest, ReviewDueOut, SessionCreated
 from ..api_serializers import _visible_chapter_filters, review_due_out
-from .sessions import created_payload, progress_for
 from ..database_models import Enrollment, LearningSession
 from ..dependencies import CurrentUser, DbSession
-from ..tutor.pedagogy import review_state
-from ..tutor.pedagogy.review_state import due_questions, pick_review_language
+from ..review_store import due_counts_by_language, due_questions
+from ..tutor.pedagogy.review_state import pick_review_language
+from .sessions import created_payload, progress_for
 
 router = APIRouter(prefix="/api/review", tags=["review"])
 
@@ -43,7 +43,7 @@ def _review_language(db: Session, user, requested: str | None) -> str:
                 status_code=400, detail="Choose English, Hindi, Hinglish, or Marathi."
             )
         return code
-    counts = review_state.due_counts_by_language(
+    counts = due_counts_by_language(
         db, user.id, *_visible_chapter_filters(db, user)
     )
     picked = pick_review_language(counts, user.primary_language)

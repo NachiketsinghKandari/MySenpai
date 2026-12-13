@@ -35,8 +35,12 @@ from .database_models import (
     User,
 )
 from .time_utils import to_local
-from .tutor.pedagogy import review_state
+from .review_store import due_counts_by_language, oldest_overdue_days
 from .tutor.pedagogy.question_content import display_point, display_points
+from .tutor.pedagogy.review_state import (
+    REVIEW_CHAPTER_ID,
+    pick_review_language as review_state_pick,
+)
 from .session_questions import session_questions
 
 
@@ -49,7 +53,7 @@ def review_chapter_summary(
     (``review``) is what client links key on.
     """
     return ChapterSummary(
-        id=review_state.REVIEW_CHAPTER_ID,
+        id=REVIEW_CHAPTER_ID,
         title="Mixed review",
         summary="Questions from your chapters that are due for practice.",
         language=session.language or "en",
@@ -63,14 +67,14 @@ def review_chapter_summary(
 def review_due_out(db: Session, user: User) -> ReviewDueOut:
     """The student's due summary, in the language their review would use."""
     filters = _visible_chapter_filters(db, user)
-    counts = review_state.due_counts_by_language(db, user.id, *filters)
-    language = review_state.pick_review_language(counts, user.primary_language)
+    counts = due_counts_by_language(db, user.id, *filters)
+    language = review_state_pick(counts, user.primary_language)
     if not language:
         return ReviewDueOut(due_count=0, language="", overdue_days=0)
     return ReviewDueOut(
         due_count=counts[language],
         language=language,
-        overdue_days=review_state.oldest_overdue_days(db, user.id, language, *filters),
+        overdue_days=oldest_overdue_days(db, user.id, language, *filters),
     )
 
 

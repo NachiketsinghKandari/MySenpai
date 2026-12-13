@@ -11,7 +11,7 @@ interface ReciteSideCardsProps {
   voiceProvider: VoiceProvider;
 }
 
-/** The live stage's side rail: who Tara is, and the no-exam promise. */
+/** The live stage's side rail: who the tutor is, and the no-exam promise. */
 export function ReciteSideCards({
   copy,
   isSpeaking,

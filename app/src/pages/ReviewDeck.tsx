@@ -10,8 +10,8 @@ interface ReviewDeckProps {
   pointsSaidLabel: string | null;
   isSpeaking: boolean;
   speakingHint: string;
-  /** Peek: the same honest help turn as saying "flip" - Tara shows the
-   * answer and the ledger marks the turn. */
+  /** Peek: the same honest help turn as saying "flip" - the tutor shows
+   * the answer and the ledger marks the turn. */
   onPeek: () => void;
 }
 
@@ -70,7 +70,7 @@ export function ReviewDeck({
             <Eye size={15} aria-hidden="true" /> Show me the answer
           </button>
           <p className="deck-hint" data-testid="review-deck-hint">
-            Say &ldquo;flip&rdquo; and Tara turns the card. Say &ldquo;next&rdquo; to move on.
+            Say &ldquo;flip&rdquo; and the card turns over. Say &ldquo;next&rdquo; to move on.
           </p>
         </div>
       </div>

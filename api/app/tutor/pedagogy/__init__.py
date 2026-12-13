@@ -6,11 +6,7 @@ from .question_content import chunk_index, chunk_labels, model_answer, prompt_te
 from .grading import DialogueResult, build_summary, evaluate_answer
 from .lesson_policy import CompletionPlan, plan_completion
 from .review_state import (
-    apply_review_schedule,
     clean_interval_days,
-    due_count,
-    due_counts_by_language,
-    due_questions,
     outcome_of,
     pick_review_language,
     plan_step,
@@ -31,7 +27,6 @@ __all__ = [
     "LessonCompletion",
     "ReadbackSettlement",
     "SlotCorrection",
-    "apply_review_schedule",
     "build_summary",
     "chunk_index",
     "chunk_labels",
@@ -40,9 +35,6 @@ __all__ = [
     "decide",
     "derive_required_words",
     "detect_slot_correction",
-    "due_count",
-    "due_counts_by_language",
-    "due_questions",
     "evaluate_answer",
     "finalize_lesson",
     "model_answer",

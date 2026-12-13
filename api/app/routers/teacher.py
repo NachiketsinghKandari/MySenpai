@@ -40,7 +40,7 @@ from ..api_schemas import (
 )
 from ..api_serializers import audio_label, canonical_audio_rows, progress_rows, stored_audio
 from ..content.ingestion import comparison_from_chunks, parse_comparison
-from ..tutor.pedagogy import review_state
+from ..review_store import due_count
 from ..content.question_write import (
     apply_question_content,
     check_language_switch,
@@ -782,7 +782,7 @@ def student_detail(
         sessions_completed=completed,
         last_active=latest.started_at if latest else None,
         latest_session_id=latest.session_id if latest else None,
-        review_due_count=review_state.due_count(db, student.id),
+        review_due_count=due_count(db, student.id),
         chapters=chapters,
         sessions=summaries[:60],
     )

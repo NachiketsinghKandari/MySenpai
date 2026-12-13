@@ -15,10 +15,10 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.database_models import LearningSession, QuestionProgress, User
+from app.review_store import apply_review_schedule
 from app.session_questions import session_questions
 
 from .grading import build_summary
-from .review_state import apply_review_schedule
 
 
 @dataclass(frozen=True)

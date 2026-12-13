@@ -188,10 +188,12 @@ def teacher_can_read_session(
 ) -> bool:
     if user.role != "teacher":
         return False
-    # A review session has no single chapter; the enrollment check below is
-    # what bounds it.
-    chapter = db.get(Chapter, session.chapter_id) if session.chapter_id else None
-    if chapter and chapter.teacher_id != user.id:
+    # Review sessions carry no chapter: mixed sets span every teacher's
+    # chapters and the student's uploads, so no teacher passes this gate on
+    # them. They appear in the teacher's session LISTS as metadata rows; the
+    # detail and audio stay the student's own.
+    chapter = db.get(Chapter, session.chapter_id)
+    if not chapter or chapter.teacher_id != user.id:
         return False
     enrolled = db.scalar(
         select(Enrollment.id)
