@@ -1,0 +1,141 @@
+# Branch DoD — Marigold & Ink overhaul (`feat/student-marigold-ink`)
+
+Status: **branch-specific exit criteria**, 13 December 2026.
+Branch: `feat/student-marigold-ink` · PR #16 (draft, target `main`) · HEAD `201fb6e`
+(= `checkpoint/working-app`). Companion docs: `docs/flow-backend-map.md` (screen →
+endpoint map), `docs/prd/003-product-capability-map.md` (capability audit),
+`docs/design/DECISIONS.md` (D1–D23 register), `.opencode/todo.md` (phase ledger).
+
+Scope: this DoD gates **promotion of PR #16 to ready/merge only**. `main`/prod stay
+untouched until the owner explicitly promotes. At authoring time the branch is
+21 commits ahead of `origin/main` and 2 behind it (dedup refactors
+`8e83d57`, `34e6ea4`) — the Phase 7 rebase is still owed.
+
+Rule carried over from the flow map: **no screen ships against an endpoint that
+does not exist.** Blocked flows are documented below, not faked.
+
+## 1. Exit gates
+
+### Promotion hygiene
+
+- [ ] Rebased onto current `origin/main`, zero conflicts, PR #16 mergeable
+- [ ] `checkpoint/working-app` retagged to the final HEAD to be merged
+      (demo/submission fallback is preserved before any rebase or merge)
+- [ ] Working tree clean; PR #16 draft → ready **only on the owner's explicit call**
+
+### Automated gates
+
+- [ ] `cd app && npm run build`
+- [ ] `cd app && npm test` (96/96 at HEAD `201fb6e`)
+- [ ] `npx tsc --noEmit` clean
+- [ ] API: `tests/test_api.py`, `tests/test_lesson_completion.py`,
+      `tests/test_voice_word_route.py` pass
+- [ ] `python3 scripts/check_code_clarity.py` PASS with **no baseline raises**
+      (`app/src/pages/RecitePage.tsx` 2,352-line baseline is shrink-only;
+      new code is extracted, per `useAnswerDictation`, `AssignmentEditModal`)
+- [ ] `node .opencode/skills/interface-craft/scripts/audit-ui.mjs --page=<changed page>`
+      per changed page: 0 hard bans, at most 2 un-authored soft tells per screen;
+      eight-point review run and one accessory removed per UI change
+
+### Design invariants (per screen, DECISIONS D1–D23)
+
+- [ ] One gold primary action per view; never the same destination linked twice
+      above the fold; Home always one tap via the sprout mark (no tab bar)
+- [ ] Gold = action, jade = progress only, brick = recording/error; no new hue;
+      flame is the streak glyph only; mic playfulness via motion, not hue
+- [ ] No XP/rank/percentile/podium display, no Tara/mascot, no confetti, no emoji
+      icons, no `Sparkles`, no decorative blobs/gradients/glows, no text wordmark
+- [ ] Marigold & Ink tokens only (`--mg-*` canonical in `app/src/learn.css`;
+      legacy sheets migrated off `--lamp-*` names — see §2 cross-cutting)
+- [ ] States designed: loading, empty, error, disabled, focus, 320px,
+      reduced-motion, muted, 200% text
+
+### Backend honesty
+
+- [ ] Every built screen maps to a real endpoint in `docs/flow-backend-map.md`
+- [ ] Live-session smoke against the real backend, end to end:
+      all-correct → chime → read-back → completion hold → streak increments;
+      partial path → no chime → read-back → chime when landed
+      (hybrid `RecitePage.tsx` has never been live-smoked)
+- [ ] Screenshots at 390px and 1440px for every changed authed screen
+      (Home/Learn/Report/Teacher/Upload-review need a live API)
+
+## 2. Screen ledger
+
+App today: 13 routes, all lazy in `app/src/App.tsx` — `/login`, `/signup`,
+`/join[/:token]`, `/`, `/learn/:chapterId`, `/recite/:chapterId`,
+`/report/session/:id`, `/upload`, `/teacher`, `/teacher/upload`,
+`/teacher/chapters/:id`, `/teacher/classes/:id`, `/teacher/students/:id`,
+`/teacher/sessions/:id`. Canvas: 95 Stitch frames (47M/48D) — **framed ≠ built**.
+
+### Built to spec on this branch
+
+| Screen | Route | Backend | Notes |
+|---|---|---|---|
+| A1 Sign in | `/login` | `POST /api/auth/login` | Single-column 380px shell, one gold `Sign in`; demo accounts dev-only; screenshot-verified 390px + 1440px |
+| A1 Create account | `/signup` | `POST /api/auth/register` | Same A1 shell; role/class/language fields unchanged |
+| A2 Join class | `/join[/:token]` | `POST /api/classes/join` | Back arrow, serif title, tracked code field always visible, token chip, brick-edge error |
+| U1/U2/U3 Upload + check answers | `/upload`, `/teacher/upload` | materials limits → extract-job → poll → import | U2 reading state (steps card, 72px skeletons, quiet Cancel) + U3 per-question 44px dictation mic into the same answer field; Phase 5 done (`.opencode/todo.md:12`) |
+
+Fixed/restored on this branch — correct behaviour, **not** full frame parity:
+Home exact `Continue: Question N of M` (`current_question_index` on
+`HomeRecentSession`) and streak now written by `finalize_lesson`; R1 Hinglish
+`prompt_hinglish` branch; E1 `/learn/:chapter?q=:question` links and D7
+Play/Pause labels; S4 assignment-edit UI on shipped
+`PATCH /api/teacher/assignments/:id`; Tara avatar removed from live Recite (D12);
+`/api/voice/word` visibility-gated. Cross-cutting built: D21 56px solid brand bar,
+D5 paper ruling on `body` background, canonical `--mg-*` tokens (with `--lamp-*`
+aliases), sprout brand mark, legacy display/radius/focus remap.
+
+### Wired to backend, parity restyle pending (Phases 2/3/6)
+
+| Screen | Route | Backend | What's missing |
+|---|---|---|---|
+| H1/H2 Home | `/` | `GET /api/home` | Week-strip lit days still derived from the streak count (`app/src/components/InkWeekStrip.tsx`), not real activity days |
+| R1 The answers | `/learn/:id` | study + voice TTS | Function complete; anatomy polish only |
+| L2/L4/L4a/L4b/L5/L6/L7 Recite core | `/recite/:id` | sessions + `WS /ws/pipecat/sessions/:id` | Core loop, cues, held completion card shipped; L1 primer, L3 strip, and mic six states missing (below) |
+| E1 Session report | `/report/session/:id` | `GET /api/sessions/:id` | Full report anatomy vs frame (learn links already restored) |
+| S1/S2 Studio, S3 Create class | `/teacher` | teacher overview/chapters | Legacy skin; global token remap only — page anatomy pending |
+| S7 Chapter editor (+ edit-by-instruction) | `/teacher/chapters/:id` | chapter/question PATCH/PUT, propose/apply | App ahead of design (framed 13 Dec); publish-gate strip restyle pending |
+| S4 Class / S8 Assign | `/teacher/classes/:id` | roster/invite/assignments | Assignment edit built; page anatomy pending |
+| S9 Student detail | `/teacher/students/:id` | `GET /api/teacher/students/:id` | Wired; anatomy restyle pending |
+| S10 Session detail | `/teacher/sessions/:id` | teacher session + audio | Wired, speed chips 1×/1.5×/2× present; anatomy restyle pending |
+| X-06 NotFound, X-08 Loading, X-10 Install | fragments in `app/src/App.tsx` | PWA shipped | Exist but legacy-styled, not frame parity |
+| Cross-cutting tokens | all sheets | — | Per-sheet `--lamp-*` → `--mg-*` migration remains (aliases in place, Phase 2 remainder) |
+
+### Pending — not built (no route and/or no backend)
+
+| Screen | Route | Blocker |
+|---|---|---|
+| L1 First-run primer | inside Recite first card | Phase 3 app work (primer inside first card, per D22) |
+| L3 Partial-feedback sentence strip + coverage % | inside Recite | Needs an additive WS field: model-answer tokens + heard prefix from `continuation_span` (currently server-internal). Coverage % has no backend number (chunk grading only; `coverage.py` dormant; D9 60/40 unverified) — backend first, then strip UI |
+| Mic checking / off / error states | Recite dock | Phase 3 (checking 3-dot, off slash, error ring; square mic six states, D6) |
+| SR1–SR3 Spaced review | `/review` — does not exist | **No backend**: no due queue, no session-kind tag, session is single-chapter vs mixed-chapter SR. Backend design first (Phase 4), then SR1 picker / SR2 shell / SR3 hold + "Senpai recommended" tag. SR1 nothing-due frame also pending (Phase 1b, Stitch composer) |
+| D1–D3 Doubts + S11 doubts board | `/doubts` — does not exist | No backend; blocked on Appendix D rulings (8 questions) |
+| Progress / class board P1/P2 | — | No route/backend; O4 keep-or-drop ruling open |
+| X-05 Account and settings + delete-account | header account popover only | `GET/PATCH /api/auth/me` exists; delete-account endpoint missing (G12) |
+| X-07 Offline, X-09 Generic error | — | Spec-only states; X-10/X-11 spec'd 13 Dec, not yet built as screens |
+
+## 3. Owner rulings blocking build (PRD 003 §9)
+
+- [ ] D22 zero-tap auto-advance vs gold `Next question` on L4 frames (G8)
+- [ ] XP: eradicate server-side computation or amend register to internal-only
+      (XP still computed in `api/app/tutor/pedagogy/completion.py`, never rendered)
+- [ ] Doubts Appendix D (8 questions) — sizes G2
+- [ ] Poem scope (G17): stanza recitation/read-back in pilot or not
+- [ ] O1 Stitch design-system card (MCP rejects updates) · O2 placement/level-check
+      flows · O3 mic checking/error frames vs CSS-only · O4 participation board
+      keep-or-drop · O6 unify the three six-question sample sets
+- [ ] REVIEW Batches 1–6 sign-off — design-done gate, independent of app build
+
+## 4. Promotion sequence
+
+1. Phase 3: continuation-indices WS field (backend tests first) → L3 strip +
+   coverage honesty ruling; mic six states; L1 primer; D22-vs-`Next` ruling
+2. Phase 6 remainder: teacher anatomies (S1/S2 Studio, S7 gate strip, S10),
+   full E1 anatomy — endpoints all exist
+3. Phase 4: spaced-review backend design → `/review` UI (SR1–SR3)
+4. Phase 2 remainder: migrate every sheet's `--lamp-*` names to `--mg-*`
+5. Phase 7: rebase onto `origin/main`, retag `checkpoint/working-app`,
+   full §1 gates + live-session smoke + authed screenshots at 390px/1440px
+6. Mark PR #16 ready and merge **only on the owner's explicit call**
