@@ -106,6 +106,26 @@ describe('LoginPage (A1/X-01)', () => {
     expect(document.body.textContent).not.toContain('Enter both fields to sign in.');
   });
 
+  it('enables Sign in when a password manager fills the fields with change only, no input event', async () => {
+    mountReact(<LoginPage />);
+    await flushAsync();
+
+    const button = submitButton('Sign in');
+    expect(button.disabled).toBe(true);
+
+    // Autofill simulation: native setter + a `change` event, deliberately
+    // no `input` event (what some browsers/managers emit on saved-password fill).
+    const fill = (input: HTMLInputElement, text: string) => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+      setter?.call(input, text);
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+    act(() => fill(emailInput(), 'aryan@school.edu.in'));
+    expect(button.disabled).toBe(true);
+    act(() => fill(passwordInput(), 'chapter123'));
+    expect(button.disabled).toBe(false);
+  });
+
   it('signs in with the typed email (trimmed) and password', async () => {
     signIn.mockResolvedValue(undefined);
     mountReact(<LoginPage />);

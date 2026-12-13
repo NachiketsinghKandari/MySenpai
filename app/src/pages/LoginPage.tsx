@@ -1,5 +1,5 @@
 import { messageOf } from '../lib/errors';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../lib/auth';
 import { readPendingJoin } from '../lib/join';
 import { Link, navigate } from '../lib/router';
@@ -21,6 +21,7 @@ export function LoginPage() {
   // disabled state); it never writes back into a field.
   const emailRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [slow, setSlow] = useState(false);
@@ -32,6 +33,26 @@ export function LoginPage() {
       (passwordRef.current?.value ?? '') !== '';
     setCanSubmit((current) => (current === ready ? current : ready));
   }
+
+  // Autofill path (saved passwords, password managers): some browsers and
+  // managers fill the fields with a native `change` — or no event at all —
+  // instead of `input`, so a React `onInput` alone can leave the button
+  // disabled under visibly filled fields. Native listeners on the form
+  // catch both events, and the mount sync covers values restored before
+  // this component attached.
+  useEffect(() => {
+    const form = formRef.current;
+    if (!form) return;
+    form.addEventListener('input', syncCanSubmit);
+    form.addEventListener('change', syncCanSubmit);
+    syncCanSubmit();
+    return () => {
+      form.removeEventListener('input', syncCanSubmit);
+      form.removeEventListener('change', syncCanSubmit);
+    };
+    // syncCanSubmit reads only refs and setState; attach once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function submit() {
     const email = (emailRef.current?.value ?? '').trim();
@@ -63,11 +84,11 @@ export function LoginPage() {
 
         <section className="ink-card ink-auth-card">
           <form
+            ref={formRef}
             onSubmit={(event) => {
               event.preventDefault();
               void submit();
             }}
-            onInput={syncCanSubmit}
           >
             <label className="field">
               <span>Email</span>
