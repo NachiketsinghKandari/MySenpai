@@ -115,7 +115,7 @@ aliases), sprout brand mark, legacy display/radius/focus remap.
 | L1 First-run primer | inside Recite first card | Phase 3 app work (primer inside first card, per D22) |
 | Coverage % (L3 strip shipped) | inside Recite | Strip UI **built** 13 Dec (`PartialStrip`, 8 wire tests; API suite 986 pass) — live voice-session screenshot owed; status-line copy English-only pending keys. Coverage % still has no backend number (chunk grading only; `coverage.py` dormant; D9 60/40 unverified) — stays hidden pending ruling |
 | Mic checking / off / error states | Recite dock | Phase 3 (checking 3-dot, off slash, error ring; square mic six states, D6) |
-| SR1–SR3 Spaced review | `/review` — does not exist | **No backend**: no due queue, no session-kind tag, session is single-chapter vs mixed-chapter SR. Backend design first (Phase 4), then SR1 picker / SR2 shell / SR3 hold + "Senpai recommended" tag. SR1 nothing-due frame also pending (Phase 1b, Stitch composer) |
+| SR1–SR3 Spaced review | `/review` — does not exist | **Design approved 13 Dec, rulings recorded** (ladder 1/3/7/14/30; most-overdue language + strict order; filtered per-teacher view; all visible practised in universe). P0+P1 (migration 0009, `question_review_states`, due endpoint) building; mixed sessions (P2) + picker/UI (P3/P4) next. SR1 nothing-due frame also pending (Phase 1b) |
 | D1–D3 Doubts + S11 doubts board | `/doubts` — does not exist | No backend; blocked on Appendix D rulings (8 questions) |
 | Progress / class board P1/P2 | — | No route/backend; O4 keep-or-drop ruling open |
 | X-05 Account and settings + delete-account | header account popover only | `GET/PATCH /api/auth/me` exists; delete-account endpoint missing (G12) |
