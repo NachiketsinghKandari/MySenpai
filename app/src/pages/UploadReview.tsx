@@ -1,0 +1,163 @@
+import {
+  extractJobStatusRequest,
+  type ApiChapterGroup,
+  type ApiGlossaryPair,
+  type ApiMaterialExtraction,
+  type ApiPageSegregation,
+  type ApiRecitationUnit,
+} from '../lib/api';
+
+export async function waitForJobResult(
+  jobId: string,
+  onStage: (stage: string) => void,
+): Promise<ApiMaterialExtraction> {
+  for (let attempt = 0; attempt < 240; attempt += 1) {
+    const status = await extractJobStatusRequest(jobId);
+    onStage(status.stage);
+    if (status.status === 'done' && status.result) return status.result;
+    if (status.status === 'failed') {
+      throw new Error(status.error || 'That material could not be read.');
+    }
+    await new Promise((resolve) => setTimeout(resolve, 2500));
+  }
+  throw new Error('Reading is taking too long. Try again.');
+}
+
+export function ChaptersNote({ chapters }: { chapters?: ApiChapterGroup[] }) {
+  if (!chapters || chapters.length <= 1) return null;
+  return (
+    <p className="tiny-print">
+      This upload holds more than one lesson. Leave out the pages below that do not belong to
+      this chapter.
+    </p>
+  );
+}
+
+const PAGE_KIND_LABELS: Record<string, string> = {
+  textbook: 'Textbook page',
+  notes: 'Notes page',
+  stray: 'Another lesson',
+};
+
+export function PagesDiscardList({
+  pages,
+  discarded,
+  onToggle,
+}: {
+  pages: ApiPageSegregation[];
+  discarded: number[];
+  onToggle: (pageIndex: number, leaveOut: boolean) => void;
+}) {
+  if (!pages.length) return null;
+  return (
+    <section aria-label="Uploaded pages">
+      <h3 className="review-kicker">Pages</h3>
+      {pages.map((page) => (
+        <label key={page.page_index} className="field">
+          <span>
+            Page {page.page_index} — {PAGE_KIND_LABELS[page.kind] ?? 'Page'}
+            {page.chapter_key && page.chapter_key !== 'chapter-1'
+              ? `, ${page.chapter_key}`
+              : ''}
+          </span>
+          <input
+            type="checkbox"
+            checked={discarded.includes(page.page_index)}
+            onChange={(event) => onToggle(page.page_index, event.target.checked)}
+          />
+          <span>Leave this page out</span>
+        </label>
+      ))}
+    </section>
+  );
+}
+
+export function TextbookBlock({ text }: { text?: string }) {
+  if (!text) return null;
+  return (
+    <details className="upload-review-pasted">
+      <summary>Textbook text</summary>
+      <pre>{text}</pre>
+    </details>
+  );
+}
+
+export function GlossaryList({ glossary }: { glossary?: ApiGlossaryPair[] }) {
+  if (!glossary?.length) return null;
+  return (
+    <section aria-label="Word meanings">
+      <h3 className="review-kicker">Word meanings</h3>
+      <ul>
+        {glossary.map((pair) => (
+          <li key={pair.word}>
+            <span>{pair.word}</span> — <span>{pair.meaning}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+export function UnitsList({
+  units,
+  excluded,
+  onToggle,
+}: {
+  units: ApiRecitationUnit[];
+  excluded: number[];
+  onToggle: (unitIndex: number, include: boolean) => void;
+}) {
+  if (!units.length) return null;
+  return (
+    <section aria-label="Recitation">
+      <h3 className="review-kicker">Recitation</h3>
+      {units.map((unit, unitIndex) => (
+        <label key={unit.label} className="field">
+          <span>
+            {unit.label} — {unit.lines.length} line{unit.lines.length === 1 ? '' : 's'}
+          </span>
+          <input
+            type="checkbox"
+            checked={!excluded.includes(unitIndex)}
+            onChange={(event) => onToggle(unitIndex, event.target.checked)}
+          />
+          <span>Include</span>
+        </label>
+      ))}
+    </section>
+  );
+}
+
+export function CorrectionBlock({
+  question,
+  answer,
+  sourceQuestion,
+  sourceAnswer,
+  onUseNotes,
+}: {
+  question: string;
+  answer: string;
+  sourceQuestion: string;
+  sourceAnswer: string;
+  onUseNotes: () => void;
+}) {
+  const corrected = Boolean(
+    (sourceQuestion && sourceQuestion !== question) ||
+      (sourceAnswer && sourceAnswer !== answer),
+  );
+  if (!corrected) return null;
+  return (
+    <div>
+      <p className="review-note">
+        Spelling was corrected against the textbook. Check the change below.
+      </p>
+      <details className="upload-review-pasted">
+        <summary>From your notes, before correction</summary>
+        <pre>{[sourceQuestion, sourceAnswer].filter(Boolean).join('\n')}</pre>
+      </details>
+      <button type="button" className="button button-ghost button-small" onClick={onUseNotes}>
+        Use notes wording
+      </button>
+    </div>
+  );
+}

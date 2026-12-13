@@ -1,0 +1,710 @@
+"""Tests for the second-stage upload pipeline (segregate/correct/structure)."""
+
+from __future__ import annotations
+
+import asyncio
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import select
+
+from app.content import material_pipeline as pipeline
+from app.content.ingestion import Comparison, ComparisonSide, ExtractedQuestion
+from app.database import SessionLocal
+from app.database_models import Chapter, MaterialImage, Question, User
+
+
+def _login(client: TestClient) -> dict[str, str]:
+    response = client.post(
+        "/api/auth/login",
+        json={"email": "meera@mysenpai.app", "password": "mysenpai123"},
+    )
+    assert response.status_code == 200, response.text
+    return {"Authorization": f"Bearer {response.json()['access_token']}"}
+
+
+# --- split_page_transcripts ---------------------------------------------------
+
+
+def test_split_page_transcripts_reads_markers_in_order():
+    joined = "--- Page 1 ---\nFirst page text.\n\n--- Page 2 ---\nSecond page."
+    assert pipeline.split_page_transcripts(joined) == [
+        "First page text.",
+        "Second page.",
+    ]
+
+
+def test_split_page_transcripts_handles_unreadable_and_plain_text():
+    joined = "--- Page 1 (unreadable) ---\n\n--- Page 2 ---\nReadable."
+    assert pipeline.split_page_transcripts(joined) == ["", "Readable."]
+    assert pipeline.split_page_transcripts("just pasted text") == ["just pasted text"]
+    assert pipeline.split_page_transcripts("  ") == []
+
+
+# --- recitation_units --------------------------------------------------------
+
+
+def test_recitation_units_split_poem_into_stanzas():
+    text = "Rain is falling gently\nOn the green green ground\n\nSing sing sing\nAll day long"
+    units = pipeline.recitation_units(text, "poem")
+    assert [unit.label for unit in units] == ["Stanza 1", "Stanza 2"]
+    assert units[0].lines == ["Rain is falling gently", "On the green green ground"]
+    assert units[1].text == "Sing sing sing\nAll day long"
+
+
+def test_recitation_units_split_prose_into_paragraphs_and_skip_tiny_blocks():
+    text = (
+        "The river flows slowly through the village and past the old stone bridge.\n\n"
+        "Short.\n\n"
+        "Children gather on its banks every morning to watch the boats go by."
+    )
+    units = pipeline.recitation_units(text, "prose")
+    assert [unit.label for unit in units] == ["Paragraph 1", "Paragraph 2"]
+    assert pipeline.recitation_units("", "poem") == []
+
+
+# --- segregate_pages ----------------------------------------------------------
+
+
+def test_segregate_falls_back_to_notes_when_model_is_absent(monkeypatch):
+    async def no_model(system, user, **kwargs):
+        return None
+
+    monkeypatch.setattr(pipeline, "chat_json", no_model)
+    kinds, keys, content_kind, glossary = asyncio.run(pipeline.segregate_pages(["a", "b"]))
+    assert kinds == ["notes", "notes"]
+    assert keys == ["chapter-1", "chapter-1"]
+    assert content_kind == "prose"
+    assert glossary == []
+
+
+def test_segregate_parses_kinds_glossary_and_dedupes(monkeypatch):
+    async def fake(system, user, **kwargs):
+        assert "--- Page 1 ---" in user
+        return {
+            "pages": [
+                {"page": 1, "kind": "textbook"},
+                {"page": 2, "kind": "notes"},
+                {"page": 3, "kind": "stray"},
+                {"page": 9, "kind": "textbook"},
+            ],
+            "content_kind": "poem",
+            "glossary": [
+                {"word": " उत्सव ", "meaning": "समारोह"},
+                {"word": "उत्सव", "meaning": "duplicate entry"},
+                {"word": "", "meaning": "nowhere"},
+            ],
+        }
+
+    monkeypatch.setattr(pipeline, "chat_json", fake)
+    kinds, keys, content_kind, glossary = asyncio.run(
+        pipeline.segregate_pages(["t1", "n1", "s1"])
+    )
+    assert kinds == ["textbook", "notes", "stray"]
+    assert keys == ["chapter-1", "chapter-1", "chapter-1"]
+    assert content_kind == "poem"
+    assert [(pair.word, pair.meaning) for pair in glossary] == [("उत्सव", "समारोह")]
+
+
+def test_assemble_textbook_keeps_only_textbook_pages_in_order():
+    text = pipeline.assemble_textbook(
+        ["book one", "handwritten", "book two", ""], ["textbook", "notes", "textbook", "textbook"]
+    )
+    assert text == "book one\n\nbook two"
+
+
+# --- correct_questions --------------------------------------------------------
+
+
+def _mangalyaan_item() -> ExtractedQuestion:
+    return ExtractedQuestion(
+        question="What is the meaning of the word Mangalyaan?",
+        answer="The word Mangal means mass and yaan means craft.",
+        key_points=["Mangal means mass", "yaan means craft"],
+        required_words=["mass"],
+        source_question="What is the meaning of the word Mangalyaan?",
+        source_answer="The word Mangal means mass and yaan means craft.",
+    )
+
+
+def test_correct_questions_fixes_spelling_and_keeps_original(monkeypatch):
+    async def fake(system, user, **kwargs):
+        assert "means mass" in user  # the handwritten original reached the model
+        return {
+            "items": [
+                {
+                    "index": 0,
+                    "question": "What is the meaning of the word Mangalyaan?",
+                    "answer": "The word Mangal means Mars and yaan means craft.",
+                    "key_points": ["Mangal means Mars", "yaan means craft"],
+                }
+            ]
+        }
+
+    monkeypatch.setattr(pipeline, "chat_json", fake)
+    original = _mangalyaan_item()
+    [fixed] = asyncio.run(pipeline.correct_questions([original], "Mangal means Mars"))
+    assert fixed.answer == "The word Mangal means Mars and yaan means craft."
+    assert fixed.source_answer == "The word Mangal means mass and yaan means craft."
+    assert fixed.needs_review is True
+    assert fixed.source_key_points == ["Mangal means mass", "yaan means craft"]
+    assert fixed.source_required_words == ["mass"]
+    assert fixed.required_words == []
+    assert fixed.key_points == ["Mangal means Mars", "yaan means craft"]
+    # The caller's item is never mutated in place.
+    assert original.answer.endswith("means mass and yaan means craft.")
+
+
+def test_correct_questions_noops_without_model_json(monkeypatch):
+    async def no_model(system, user, **kwargs):
+        return None
+
+    monkeypatch.setattr(pipeline, "chat_json", no_model)
+    original = _mangalyaan_item()
+    [result] = asyncio.run(pipeline.correct_questions([original], ""))
+    assert result is original
+
+
+def test_correct_questions_never_touches_comparisons(monkeypatch):
+    async def must_not_be_called(system, user, **kwargs):  # pragma: no cover
+        raise AssertionError("comparison items must skip correction")
+
+    monkeypatch.setattr(pipeline, "chat_json", must_not_be_called)
+    item = ExtractedQuestion(
+        question="Distinguish between a solid and a liquid.",
+        answer="Solid: holds its shape. Liquid: flows.",
+        comparison=Comparison(
+            left=ComparisonSide(label="Solid", points=["holds its shape"]),
+            right=ComparisonSide(label="Liquid", points=["flows"]),
+        ),
+    )
+    [result] = asyncio.run(pipeline.correct_questions([item], "textbook"))
+    assert result is item
+
+
+# --- import endpoint ----------------------------------------------------------
+
+
+def _question_payload() -> dict:
+    return {
+        "question": "What is photosynthesis?",
+        "answer": "Photosynthesis is how green plants make food using sunlight, water and carbon dioxide.",
+        "key_points": ["green plants make food", "sunlight"],
+    }
+
+
+def test_import_stores_textbook_glossary_units_and_discards(client: TestClient):
+    headers = _login(client)
+    with SessionLocal() as db:
+        meera = db.scalar(select(User).where(User.email == "meera@mysenpai.app"))
+        assert meera is not None
+        for index in (1, 2):
+            db.add(
+                MaterialImage(
+                    user_id=meera.id,
+                    upload_id="mat-pipeline-test",
+                    object_key=f"materials/test/pipeline-{index}.jpg",
+                    content_type="image/jpeg",
+                    storage_backend="local",
+                    byte_size=10,
+                    original_name=f"page{index}.jpg",
+                    page_index=index,
+                    page_kind="notes",
+                )
+            )
+        db.commit()
+
+    response = client.post(
+        "/api/materials/import",
+        headers=headers,
+        json={
+            "title": "Pipeline chapter",
+            "subject_id": "sub-science-7",
+            "upload_id": "mat-pipeline-test",
+            "questions": [_question_payload()],
+            "textbook_text": "Photosynthesis is the process by which plants make food.",
+            "content_kind": "prose",
+            "glossary": [{"word": "photosynthesis", "meaning": "making food using light"}],
+            "units": [
+                {"label": "Paragraph 1", "lines": ["Photosynthesis is the process by which plants make food."]}
+            ],
+            "discarded_page_indexes": [2],
+        },
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["unit_count"] == 1
+    assert body["image_count"] == 1
+
+    with SessionLocal() as db:
+        chapter = db.get(Chapter, body["chapter_id"])
+        assert chapter is not None
+        assert chapter.textbook_text.startswith("Photosynthesis is the process")
+        assert chapter.content_kind == "prose"
+        assert chapter.glossary == [
+            {"word": "photosynthesis", "meaning": "making food using light"}
+        ]
+        questions = db.scalars(
+            select(Question).where(Question.chapter_id == chapter.id).order_by(Question.number)
+        ).all()
+        assert [q.kind for q in questions] == ["recall", "recite"]
+        assert questions[1].prompt == "Recite paragraph 1"
+        images = db.scalars(
+            select(MaterialImage).where(MaterialImage.upload_id == "mat-pipeline-test")
+        ).all()
+        by_index = {image.page_index: image for image in images}
+        assert by_index[1].discarded is False
+        assert by_index[2].discarded is True
+        assert by_index[2].chapter_id == chapter.id
+
+
+def test_import_rejects_unknown_content_kind(client: TestClient):
+    response = client.post(
+        "/api/materials/import",
+        headers=_login(client),
+        json={
+            "title": "Pipeline chapter",
+            "subject_id": "sub-science-7",
+            "questions": [_question_payload()],
+            "content_kind": "essay",
+        },
+    )
+    assert response.status_code == 400, response.text
+    assert "prose or poem" in response.json()["detail"]
+
+
+# --- cloze / exercises ---------------------------------------------------------
+
+
+def test_normalize_cloze_prompt_writes_dash_for_every_blank_marker():
+    assert (
+        pipeline.normalize_cloze_prompt("The cat jumped ____ the table.")
+        == "The cat jumped dash the table."
+    )
+    assert (
+        pipeline.normalize_cloze_prompt("She put the book ( ) the shelf.")
+        == "She put the book dash the shelf."
+    )
+    assert pipeline.normalize_cloze_prompt("No blank here.") == "No blank here."
+
+
+def test_is_cloze_question_needs_blank_and_short_answer():
+    assert pipeline.is_cloze_question("Jumped ____ the table.", "over")
+    assert pipeline.is_cloze_question("Jumped dash the table.", "on")
+    assert not pipeline.is_cloze_question("Jumped ____ the table.", "A very long answer here now")
+    assert not pipeline.is_cloze_question("What jumped?", "over")
+
+
+def test_extract_exercises_normalizes_cloze_and_keeps_printed_alternatives(monkeypatch):
+    async def fake(system, user, **kwargs):
+        return {
+            "items": [
+                {
+                    "question": "The cat jumped ____ the table.",
+                    "answer": "over",
+                    "key_points": ["over", "on"],
+                },
+                {
+                    "question": "Change to passive voice: She writes a letter.",
+                    "answer": "A letter is written by her.",
+                    "key_points": ["A letter is written by her"],
+                },
+                {"question": "", "answer": "skipped"},
+            ]
+        }
+
+    monkeypatch.setattr(pipeline, "chat_json", fake)
+    items = asyncio.run(pipeline.extract_exercises("material with printed exercises"))
+    assert [item.question for item in items] == [
+        "The cat jumped dash the table.",
+        "Change to passive voice: She writes a letter.",
+    ]
+    assert items[0].key_points == ["over"]
+    assert items[0].accepts == ["on"]
+    assert items[0].required_words == ["over"]
+    assert items[1].key_points == ["A letter is written by her."]
+
+
+def test_extract_exercises_falls_back_to_empty_without_model(monkeypatch):
+    async def no_model(system, user, **kwargs):
+        return None
+
+    monkeypatch.setattr(pipeline, "chat_json", no_model)
+    assert asyncio.run(pipeline.extract_exercises("material with printed exercises")) == []
+
+
+def test_enrich_dedupes_exercises_against_extracted_questions(monkeypatch):
+    existing = ExtractedQuestion(
+        question="What is photosynthesis?",
+        answer="Photosynthesis is how plants make food.",
+        key_points=["plants make food"],
+    )
+
+    async def fake(system, user, **kwargs):
+        if "sort photographed" in system:
+            return {
+                "pages": [
+                    {"page": 1, "kind": "textbook"},
+                    {"page": 2, "kind": "notes"},
+                ],
+                "content_kind": "prose",
+                "glossary": [],
+            }
+        if "fix a student's" in system:
+            return {
+                "items": [
+                    {
+                        "index": 0,
+                        "question": existing.question,
+                        "answer": existing.answer,
+                        "key_points": existing.key_points,
+                    }
+                ]
+            }
+        return {
+            "items": [
+                {"question": existing.question, "answer": existing.answer, "key_points": []},
+                {"question": "The cat jumped ____ the table.", "answer": "over", "key_points": ["over"]},
+            ]
+        }
+
+    monkeypatch.setattr(pipeline, "chat_json", fake)
+    enriched = asyncio.run(pipeline.enrich_material(["book page", "notebook page"], [existing]))
+    assert len(enriched.questions) == 1
+    assert [item.question for item in enriched.exercises] == ["The cat jumped dash the table."]
+
+
+def test_import_cloze_kind_persists_without_touching_recall(client: TestClient):
+    response = client.post(
+        "/api/materials/import",
+        headers=_login(client),
+        json={
+            "title": "Cloze chapter",
+            "subject_id": "sub-science-7",
+            "questions": [
+                _question_payload(),
+                {
+                    "question": "The cat jumped dash the table.",
+                    "answer": "over",
+                    "key_points": ["over"],
+                    "accepts": ["on"],
+                    "kind": "cloze",
+                },
+            ],
+        },
+    )
+    assert response.status_code == 200, response.text
+    with SessionLocal() as db:
+        stored = db.scalars(
+            select(Question)
+            .where(Question.chapter_id == response.json()["chapter_id"])
+            .order_by(Question.number)
+        ).all()
+    assert [q.kind for q in stored] == ["recall", "cloze"]
+    assert stored[1].expected_answer == "over"
+    assert stored[1].recall_chunks[0]["accepts"] == ["over", "on"]
+
+
+# --- chapter grouping ----------------------------------------------------------
+
+
+def test_primary_chapter_prefers_most_textbook_pages_and_groups_order():
+    kinds = ["textbook", "notes", "textbook", "textbook"]
+    keys = ["gender", "gender", "mangalyaan", "mangalyaan"]
+    primary = pipeline.primary_chapter(kinds, keys)
+    assert primary == "mangalyaan"
+    groups = pipeline.chapter_groups(keys, primary)
+    assert [(g.key, g.page_indexes, g.is_primary) for g in groups] == [
+        ("mangalyaan", [3, 4], True),
+        ("gender", [1, 2], False),
+    ]
+    text = pipeline.assemble_textbook(
+        ["g book", "g notes", "m book one", "m book two"], kinds, keys, primary
+    )
+    assert text == "m book one\n\nm book two"
+
+
+# --- PDF rasterizer ------------------------------------------------------------
+
+
+class _FakePixmap:
+    def tobytes(self, kind: str) -> bytes:
+        return b"png-bytes"
+
+
+class _FakePage:
+    def __init__(self, width: float = 800, height: float = 1000):
+        self.rect = type("Rect", (), {"width": width, "height": height})()
+
+    def get_pixmap(self, dpi=None, matrix=None):
+        return _FakePixmap()
+
+
+class _FakeDocument:
+    def __init__(self, pages: int):
+        self.page_count = pages
+        self._pages = [_FakePage() for _ in range(pages)]
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+    def __iter__(self):
+        return iter(self._pages)
+
+
+def test_rasterize_pdf_renders_pages_and_enforces_cap(monkeypatch):
+    import sys
+    import types
+
+    fake_module = types.ModuleType("pymupdf")
+    fake_module.Matrix = lambda x, y: (x, y)
+    fake_module.open = lambda stream, filetype: _FakeDocument(2)  # noqa: ARG005
+    monkeypatch.setitem(sys.modules, "pymupdf", fake_module)
+    assert pipeline.rasterize_pdf(b"%PDF", max_pages=60) == [
+        (b"png-bytes", "image/png"),
+        (b"png-bytes", "image/png"),
+    ]
+    with pytest.raises(ValueError, match="at most"):
+        pipeline.rasterize_pdf(b"%PDF", max_pages=1)
+
+
+def test_rasterize_pdf_without_library_is_a_clear_error(monkeypatch):
+    import sys
+
+    monkeypatch.setitem(sys.modules, "pymupdf", None)
+    with pytest.raises(ValueError, match="not installed"):
+        pipeline.rasterize_pdf(b"%PDF", max_pages=60)
+
+
+# --- background extract jobs + PDF uploads --------------------------------------
+
+
+def _install_extract_fakes(monkeypatch, *, explode: bool = False):
+    from app.content.ingestion import ExtractionResult
+    from app.platform.llm_client import LLMError
+    from app.routers import materials
+
+    async def fake_transcribe(images, language=None):
+        return "--- Page 1 ---\nThe word Mangal means Mars."
+
+    async def fake_extract(source, **kwargs):
+        if explode:
+            raise LLMError("model is down")
+        return ExtractionResult(
+            title="Job chapter",
+            questions=[
+                ExtractedQuestion(
+                    question="What does Mangal mean?",
+                    answer="Mangal means Mars.",
+                    key_points=["Mangal means Mars"],
+                )
+            ],
+            source_chars=len(source),
+        )
+
+    async def fake_enrich(transcripts, questions):
+        return pipeline.EnrichedMaterial(
+            pages=[pipeline.PageInfo(index=1, kind="notes", transcript="t")],
+            textbook_text="The word Mangal means Mars.",
+            content_kind="prose",
+            questions=questions,
+        )
+
+    monkeypatch.setattr(materials, "transcribe_images", fake_transcribe)
+    monkeypatch.setattr(materials, "extract_questions", fake_extract)
+    monkeypatch.setattr(materials, "enrich_material", fake_enrich)
+
+
+def test_extract_job_runs_in_background_and_reports_result(client: TestClient, monkeypatch):
+    _install_extract_fakes(monkeypatch)
+    headers = _login(client)
+    response = client.post(
+        "/api/materials/extract-job",
+        headers=headers,
+        data={"title": "Job chapter"},
+        files=[("files", ("page.jpg", b"fake-jpeg", "image/jpeg"))],
+    )
+    assert response.status_code == 200, response.text
+    job_id = response.json()["job_id"]
+    status = client.get(f"/api/materials/extract-jobs/{job_id}", headers=headers)
+    assert status.status_code == 200, status.text
+    body = status.json()
+    assert body["status"] == "done"
+    assert body["result"]["title"] == "Job chapter"
+    assert body["result"]["textbook_text"].startswith("The word Mangal")
+
+
+def test_extract_job_failure_is_reported_for_polling(client: TestClient, monkeypatch):
+    _install_extract_fakes(monkeypatch, explode=True)
+    headers = _login(client)
+    response = client.post(
+        "/api/materials/extract-job",
+        headers=headers,
+        data={"title": "Job chapter"},
+        files=[("files", ("page.jpg", b"fake-jpeg", "image/jpeg"))],
+    )
+    assert response.status_code == 200, response.text
+    status = client.get(
+        f"/api/materials/extract-jobs/{response.json()['job_id']}", headers=headers
+    )
+    assert status.json()["status"] == "failed"
+    assert "model is down" in status.json()["error"]
+
+
+def test_pdf_upload_is_rasterized_into_pages(client: TestClient, monkeypatch):
+    _install_extract_fakes(monkeypatch)
+    from app.routers import materials
+
+    monkeypatch.setattr(
+        materials,
+        "rasterize_pdf",
+        lambda data, max_pages: [(b"png-1", "image/png"), (b"png-2", "image/png")],
+    )
+    response = client.post(
+        "/api/materials/extract",
+        headers=_login(client),
+        data={"title": "PDF chapter"},
+        files=[("files", ("chapter.pdf", b"%PDF-fake", "application/pdf"))],
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert len(body["images"]) == 2
+    assert body["images"][0]["page_index"] == 1
+
+
+# --- Greptile review fixes -----------------------------------------------------
+
+
+def test_short_cloze_answer_imports(client: TestClient):
+    response = client.post(
+        "/api/materials/import",
+        headers=_login(client),
+        json={
+            "title": "Short cloze chapter",
+            "subject_id": "sub-science-7",
+            "questions": [
+                {
+                    "question": "The cat is dash the table.",
+                    "answer": "in",
+                    "key_points": ["in"],
+                    "accepts": ["on"],
+                    "kind": "cloze",
+                }
+            ],
+        },
+    )
+    assert response.status_code == 200, response.text
+    with SessionLocal() as db:
+        stored = db.scalars(
+            select(Question).where(Question.chapter_id == response.json()["chapter_id"])
+        ).all()
+    assert stored[0].kind == "cloze"
+    assert stored[0].recall_chunks[0]["accepts"] == ["in", "on"]
+
+
+def test_cloze_stopword_answer_matches_only_for_cloze_kind():
+    from types import SimpleNamespace
+
+    from app.tutor.pedagogy.grading import assess_chunks
+
+    chunks = [{"label": "in", "spoken": "in", "accepts": ["in", "on"]}]
+    cloze = SimpleNamespace(kind="cloze", recall_chunks=chunks, traps=[])
+    recall = SimpleNamespace(kind="recall", recall_chunks=chunks, traps=[])
+    assert assess_chunks(cloze, "in")["in"] == "correct"
+    assert assess_chunks(cloze, "on")["in"] == "correct"
+    assert assess_chunks(recall, "in")["in"] == "missing"
+
+
+def test_recitation_preserves_long_and_repeated_lines(client: TestClient):
+    long_line = " ".join(["river"] * 150)
+    response = client.post(
+        "/api/materials/import",
+        headers=_login(client),
+        json={
+            "title": "Poem chapter",
+            "subject_id": "sub-science-7",
+            "questions": [_question_payload()],
+            "units": [
+                {
+                    "label": "Stanza 1",
+                    "lines": ["Sing sing sing", long_line, "Sing sing sing", "Sing sing sing"],
+                }
+            ],
+        },
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["unit_count"] >= 1
+    with SessionLocal() as db:
+        stored = db.scalars(
+            select(Question)
+            .where(Question.chapter_id == response.json()["chapter_id"], Question.kind == "recite")
+            .order_by(Question.number)
+        ).all()
+    joined = "\n".join(q.expected_answer for q in stored)
+    assert long_line in joined
+    assert joined.count("Sing sing sing") == 3
+
+
+def test_stale_job_expires_on_status_read(client: TestClient):
+    from datetime import datetime, timedelta, timezone
+
+    from app.database_models import UploadJob
+
+    headers = _login(client)
+    with SessionLocal() as db:
+        meera = db.scalar(select(User).where(User.email == "meera@mysenpai.app"))
+        assert meera is not None
+        old = datetime.now(timezone.utc) - timedelta(minutes=20)
+        job = UploadJob(
+            user_id=meera.id,
+            upload_id="mat-stale",
+            status="running",
+            stage="reading",
+            created_at=old,
+            updated_at=old,
+        )
+        db.add(job)
+        db.commit()
+        job_id = job.id
+    status = client.get(f"/api/materials/extract-jobs/{job_id}", headers=headers)
+    assert status.status_code == 200, status.text
+    assert status.json()["status"] == "failed"
+    assert "interrupted" in status.json()["error"]
+
+
+def test_attribute_pages_finds_containing_transcript():
+    found = ExtractedQuestion(
+        question="What does Mangal mean?",
+        answer="Mangal means Mars.",
+        source_answer="Mangal means Mars.",
+    )
+    missing = ExtractedQuestion(question="Other?", answer="Not on any page here.")
+    pipeline._attribute_pages([found, missing], ["Unrelated first page.", "Answer: Mangal means Mars."])
+    assert found.page_index == 2
+    assert missing.page_index == 0
+
+
+def test_rasterize_pdf_rejects_huge_page(monkeypatch):
+    import sys
+    import types
+
+    class HugeDocument:
+        page_count = 1
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def __iter__(self):
+            return iter([_FakePage(width=4000, height=1000)])
+
+    fake_module = types.ModuleType("pymupdf")
+    fake_module.open = lambda stream, filetype: HugeDocument()  # noqa: ARG005
+    monkeypatch.setitem(sys.modules, "pymupdf", fake_module)
+    with pytest.raises(ValueError, match="too large"):
+        pipeline.rasterize_pdf(b"%PDF", max_pages=60)

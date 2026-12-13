@@ -12,7 +12,8 @@ import {
 import { Link, navigate } from '../lib/router';
 import { useAuth } from '../lib/auth';
 import {
-  extractMaterialRequest,
+  extractJobRequest,
+  extractJobStatusRequest,
   homeRequest,
   importMaterialRequest,
   materialLimitsRequest,
@@ -21,10 +22,19 @@ import {
   type ApiMaterialExtraction,
   type ApiSubject,
 } from '../lib/api';
+import {
+  ChaptersNote,
+  CorrectionBlock,
+  GlossaryList,
+  PagesDiscardList,
+  TextbookBlock,
+  UnitsList,
+  waitForJobResult,
+} from './UploadReview';
 
 type SourceTab = 'text' | 'photos';
 
-const DEFAULT_MAX_PAGES = 20;
+const DEFAULT_MAX_PAGES = 60;
 const MAX_KEY_POINTS = 8;
 
 type ReviewQuestion = ApiExtractedQuestion & { reviewKey: string };
@@ -112,6 +122,9 @@ export function UploadPage() {
   const [result, setResult] = useState<ApiMaterialExtraction | null>(null);
   const [questions, setQuestions] = useState<ReviewQuestion[]>([]);
   const [reviewPageUrls, setReviewPageUrls] = useState<string[]>([]);
+  const [discardedPages, setDiscardedPages] = useState<number[]>([]);
+  const [excludedUnits, setExcludedUnits] = useState<number[]>([]);
+  const [jobStage, setJobStage] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -119,10 +132,12 @@ export function UploadPage() {
       setReviewPageUrls((current) => (current.length ? [] : current));
       return;
     }
-    const urls = files.map((file) => URL.createObjectURL(file));
+    const urls = files.map((file) =>
+      file.type.startsWith('image/') ? URL.createObjectURL(file) : '',
+    );
     setReviewPageUrls(urls);
     return () => {
-      for (const url of urls) URL.revokeObjectURL(url);
+      for (const url of urls) if (url) URL.revokeObjectURL(url);
     };
   }, [files, tab]);
 
@@ -159,7 +174,10 @@ export function UploadPage() {
   }, []);
 
   const sourceReady = tab === 'text' ? text.trim().length >= 20 : files.length > 0;
-  const missingFields = questions.some(
+  const includedQuestions = questions.filter(
+    (item) => !(item.page_index && discardedPages.includes(item.page_index)),
+  );
+  const missingFields = includedQuestions.some(
     (item) =>
       !item.question.trim() ||
       !item.answer.trim() ||
@@ -168,7 +186,12 @@ export function UploadPage() {
 
   function addFiles(incoming: FileList | null) {
     if (!incoming) return;
-    const next = Array.from(incoming).filter((file) => file.type.startsWith('image/'));
+    const next = Array.from(incoming).filter(
+      (file) =>
+        file.type.startsWith('image/') ||
+        file.type === 'application/pdf' ||
+        file.name.toLowerCase().endsWith('.pdf'),
+    );
     const merged = [...files, ...next];
     if (merged.length > maxPages) {
       setError(`You can add up to ${maxPages} pages at a time.`);
@@ -180,28 +203,35 @@ export function UploadPage() {
     if (!sourceReady || busy) return;
     setBusy(true);
     setError('');
+    setJobStage('queued');
     try {
-      const extraction = await extractMaterialRequest({
+      const job = await extractJobRequest({
         text: tab === 'text' ? text : undefined,
         files: tab === 'photos' ? files : undefined,
         title: title.trim() || undefined,
         subject_id: subjectId || undefined,
       });
+      const extraction = await waitForJobResult(job.job_id, setJobStage);
       const normalized = (extraction.questions ?? []).map(normalizeExtractedQuestion);
       setResult({ ...extraction, questions: normalized });
       setQuestions(normalized.map(createReviewQuestion));
+      setDiscardedPages(
+        (extraction.pages ?? []).filter((page) => page.suggested_discard).map((page) => page.page_index),
+      );
+      setExcludedUnits([]);
       setTitle(extraction.title);
       if (!subjectId && subjects[0]) setSubjectId(subjects[0].id);
     } catch (err) {
       setError(messageOf(err, 'That material could not be read.'));
     } finally {
       setBusy(false);
+      setJobStage('');
     }
   }
 
   async function saveChapter() {
-    if (!result || !subjectId || importing || missingFields || questions.length === 0) return;
-    const cleaned = questions.map(cleanExtractedQuestion);
+    if (!result || !subjectId || importing || missingFields || includedQuestions.length === 0) return;
+    const cleaned = includedQuestions.map(cleanExtractedQuestion);
     setImporting(true);
     setError('');
     try {
@@ -211,6 +241,11 @@ export function UploadPage() {
         subject_id: subjectId,
         upload_id: result.upload_id || undefined,
         questions: cleaned,
+        textbook_text: result.textbook_text || undefined,
+        content_kind: result.content_kind || undefined,
+        glossary: result.glossary?.length ? result.glossary : undefined,
+        units: (result.units ?? []).filter((_, unitIndex) => !excludedUnits.includes(unitIndex)),
+        discarded_page_indexes: discardedPages,
       });
       navigate(
         user?.role === 'teacher'
@@ -322,7 +357,7 @@ export function UploadPage() {
               <input
                 ref={fileInputRef}
                 type="file"
-                accept="image/*"
+                accept="image/*,application/pdf,.pdf"
                 multiple
                 hidden
                 onChange={(event) => addFiles(event.target.files)}
@@ -336,9 +371,9 @@ export function UploadPage() {
                   <UploadCloud size={22} aria-hidden="true" />
                 </span>
                 <div>
-                  <strong>{files.length ? `${files.length} page${files.length === 1 ? '' : 's'} ready` : `Add up to ${maxPages} photos`}</strong>
+                  <strong>{files.length ? `${files.length} file${files.length === 1 ? '' : 's'} ready` : `Add up to ${maxPages} pages`}</strong>
                   <p className="muted">
-                    Straight, bright pages read best. {maxPages} pages per chapter.
+                    Photos or a PDF. Straight, bright pages read best.
                   </p>
                 </div>
               </button>
@@ -415,7 +450,8 @@ export function UploadPage() {
             >
               {busy ? (
                 <>
-                  <Loader2 size={18} className="spin" aria-hidden="true" /> Reading your questions…
+                  <Loader2 size={18} className="spin" aria-hidden="true" />{' '}
+                  {jobStage === 'reading' ? 'Reading your pages…' : 'Reading your questions…'}
                 </>
               ) : (
                 'Read questions'
@@ -454,6 +490,8 @@ export function UploadPage() {
               onClick={() => {
                 setResult(null);
                 setQuestions([]);
+                setDiscardedPages([]);
+                setExcludedUnits([]);
                 setError('');
               }}
             >
@@ -495,21 +533,31 @@ export function UploadPage() {
               <h3 className="review-kicker">Check against the page</h3>
               {tab === 'photos' && reviewPageUrls.length > 0 && (
                 <div className="upload-review-pages">
-                  {reviewPageUrls.map((url, pageIndex) => (
-                    <a
-                      key={url}
-                      className="upload-review-page"
-                      href={url}
-                      target="_blank"
-                      rel="noreferrer"
-                      aria-label={`Open page ${pageIndex + 1}`}
-                    >
-                      <img
-                        src={url}
-                        alt={`Page ${pageIndex + 1} of the uploaded material`}
-                      />
-                    </a>
-                  ))}
+                  {reviewPageUrls.map((url, pageIndex) =>
+                    url ? (
+                      <a
+                        key={url}
+                        className="upload-review-page"
+                        href={url}
+                        target="_blank"
+                        rel="noreferrer"
+                        aria-label={`Open page ${pageIndex + 1}`}
+                      >
+                        <img
+                          src={url}
+                          alt={`Page ${pageIndex + 1} of the uploaded material`}
+                        />
+                      </a>
+                    ) : (
+                      <span
+                        key={`pdf-${pageIndex}`}
+                        className="upload-review-page"
+                        aria-label={`PDF file ${pageIndex + 1}`}
+                      >
+                        <span className="muted">PDF</span>
+                      </span>
+                    ),
+                  )}
                 </div>
               )}
               {tab === 'text' && text.trim().length > 0 && (
@@ -519,6 +567,36 @@ export function UploadPage() {
                 </details>
               )}
             </section>
+          )}
+
+          <ChaptersNote chapters={result.chapters} />
+          {result.pages && result.pages.length > 0 && (
+            <PagesDiscardList
+              pages={result.pages}
+              discarded={discardedPages}
+              onToggle={(pageIndex, leaveOut) =>
+                setDiscardedPages((current) =>
+                  leaveOut
+                    ? [...current, pageIndex]
+                    : current.filter((number) => number !== pageIndex),
+                )
+              }
+            />
+          )}
+          <TextbookBlock text={result.textbook_text} />
+          <GlossaryList glossary={result.glossary} />
+          {result.units && result.units.length > 0 && (
+            <UnitsList
+              units={result.units}
+              excluded={excludedUnits}
+              onToggle={(unitIndex, include) =>
+                setExcludedUnits((current) =>
+                  include
+                    ? current.filter((number) => number !== unitIndex)
+                    : [...current, unitIndex],
+                )
+              }
+            />
           )}
 
           {result.images?.length > 0 && (
@@ -531,6 +609,8 @@ export function UploadPage() {
           <ol className="extracted-list">
             {questions.map((item, index) => {
               const comparison = item.comparison;
+              const sourceQuestion = item.source_question ?? '';
+              const sourceAnswer = item.source_answer ?? '';
               const missingQuestion = !item.question.trim();
               const describedBy =
                 [
@@ -548,6 +628,24 @@ export function UploadPage() {
                         Check this against your page. The wording may differ.
                       </p>
                     )}
+                    <CorrectionBlock
+                      question={item.question}
+                      answer={item.answer}
+                      sourceQuestion={sourceQuestion}
+                      sourceAnswer={sourceAnswer}
+                      onUseNotes={() =>
+                        updateQuestion(index, {
+                          question: sourceQuestion || item.question,
+                          answer: sourceAnswer || item.answer,
+                          key_points: item.source_key_points?.length
+                            ? [...item.source_key_points]
+                            : item.key_points,
+                          required_words: item.source_required_words?.length
+                            ? [...item.source_required_words]
+                            : item.required_words,
+                        })
+                      }
+                    />
                     <button
                       type="button"
                       className="icon-button review-remove"
@@ -675,7 +773,7 @@ export function UploadPage() {
               className="button button-primary button-large button-full"
               onClick={() => void saveChapter()}
               disabled={
-                !subjectId || importing || questions.length === 0 || missingFields
+                !subjectId || importing || includedQuestions.length === 0 || missingFields
               }
               aria-describedby={missingFields ? 'review-blank-note' : undefined}
             >

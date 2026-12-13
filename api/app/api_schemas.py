@@ -154,6 +154,37 @@ class ComparisonOut(BaseModel):
     right: ComparisonSideOut
 
 
+class GlossaryPairOut(BaseModel):
+    """One word-meaning pair from a gloss box or vocabulary list."""
+
+    word: str
+    meaning: str
+
+
+class RecitationUnitOut(BaseModel):
+    """One recitable stanza or paragraph of textbook text."""
+
+    label: str
+    lines: list[str] = Field(default_factory=list)
+
+
+class PageSegregationOut(BaseModel):
+    """How one uploaded page was classified during segregation."""
+
+    page_index: int
+    kind: str = "unknown"  # textbook | notes | stray
+    suggested_discard: bool = False
+    chapter_key: str = "chapter-1"
+
+
+class ChapterGroupOut(BaseModel):
+    """Pages grouped by lesson when one dump spans several chapters."""
+
+    key: str
+    page_indexes: list[int] = Field(default_factory=list)
+    is_primary: bool = False
+
+
 class ExtractedQuestionOut(BaseModel):
     """One question exactly as the model copied it from the material.
 
@@ -170,6 +201,11 @@ class ExtractedQuestionOut(BaseModel):
     source_answer: str = ""
     needs_review: bool = False
     comparison: ComparisonOut | None = None
+    kind: str = "recall"  # recall | compare | cloze | transform | recite
+    accepts: list[str] = Field(default_factory=list)
+    source_key_points: list[str] = Field(default_factory=list)
+    source_required_words: list[str] = Field(default_factory=list)
+    page_index: int = 0
 
 
 class QuestionOut(ORMModel):

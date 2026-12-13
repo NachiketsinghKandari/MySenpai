@@ -117,6 +117,14 @@ class Chapter(Base):
     )
     visibility: Mapped[str] = mapped_column(String(20), default="library")
     sort_order: Mapped[int] = mapped_column(Integer, default=0)
+    # The textbook pages of an upload, assembled in reading order. This is the
+    # source of truth that handwritten notes are corrected against; None for
+    # chapters seeded without textbook pages.
+    textbook_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # prose | poem for uploaded chapters; drives recitation unit splitting.
+    content_kind: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    # Word-meaning pairs (shabdarth / gloss boxes) as {"word", "meaning"} dicts.
+    glossary: Mapped[list | None] = mapped_column(JSON, nullable=True, default=list)
 
     subject: Mapped[Subject] = relationship()
     questions: Mapped[list[Question]] = relationship(
@@ -343,7 +351,41 @@ class MaterialImage(Base):
     storage_backend: Mapped[str] = mapped_column(String(20), default="r2")
     byte_size: Mapped[int] = mapped_column(Integer, default=0)
     original_name: Mapped[str] = mapped_column(String(255), default="")
+    # Position within one upload (1-based, matching the stored page order),
+    # the verbatim vision transcript, and the segregation verdict:
+    # textbook | notes | stray | unknown. `discarded` pages are kept for audit
+    # but excluded from the chapter the teacher publishes.
+    page_index: Mapped[int | None] = mapped_column(Integer, nullable=True, default=0)
+    transcript: Mapped[str | None] = mapped_column(Text, nullable=True)
+    page_kind: Mapped[str | None] = mapped_column(String(20), nullable=True, default="unknown")
+    discarded: Mapped[bool | None] = mapped_column(Boolean, nullable=True, default=False)
+    # Lesson slug assigned during segregation when one dump spans chapters.
+    chapter_key: Mapped[str | None] = mapped_column(String(64), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class UploadJob(Base):
+    """One background textbook/notes extraction, polled by the upload UI.
+
+    The synchronous extract endpoint stays for small uploads; large mixed
+    dumps (textbook + notes, dozens of pages) run here so the teacher is not
+    staring at a spinner for minutes. `result` holds the ExtractOut payload
+    once the job finishes.
+    """
+
+    __tablename__ = "upload_jobs"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: new_id("job"))
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    upload_id: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    status: Mapped[str] = mapped_column(String(20), default="queued")  # queued|running|done|failed
+    stage: Mapped[str] = mapped_column(String(40), default="")
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    result: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow
+    )
 
 
 class Observation(Base):

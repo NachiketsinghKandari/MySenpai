@@ -3,6 +3,8 @@ import { api, withAudioToken } from './client';
 import type {
   ApiChapterDetail,
   ApiChapterStudy,
+  ApiExtractJob,
+  ApiExtractJobStatus,
   ApiHome,
   ApiMaterialExtraction,
   ApiMaterialImport,
@@ -48,7 +50,7 @@ export function materialLimitsRequest() {
   return api<ApiMaterialLimits>('/api/materials/limits');
 }
 
-export function extractMaterialRequest(input: {
+function materialForm(input: {
   text?: string;
   title?: string;
   subject_id?: string;
@@ -59,10 +61,37 @@ export function extractMaterialRequest(input: {
   if (input.title?.trim()) form.append('title', input.title);
   if (input.subject_id?.trim()) form.append('subject_id', input.subject_id);
   for (const file of input.files ?? []) form.append('files', file);
+  return form;
+}
+
+export function extractMaterialRequest(input: {
+  text?: string;
+  title?: string;
+  subject_id?: string;
+  files?: File[];
+}) {
   return api<ApiMaterialExtraction>('/api/materials/extract', {
     method: 'POST',
-    body: form,
+    body: materialForm(input),
   });
+}
+
+export function extractJobRequest(input: {
+  text?: string;
+  title?: string;
+  subject_id?: string;
+  files?: File[];
+}) {
+  return api<ApiExtractJob>('/api/materials/extract-job', {
+    method: 'POST',
+    body: materialForm(input),
+  });
+}
+
+export function extractJobStatusRequest(jobId: string) {
+  return api<ApiExtractJobStatus>(
+    `/api/materials/extract-jobs/${encodeURIComponent(jobId)}`,
+  );
 }
 
 export function importMaterialRequest(input: ApiMaterialImportInput) {

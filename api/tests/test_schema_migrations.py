@@ -38,7 +38,7 @@ def test_the_baseline_migration_matches_the_models(tmp_path, monkeypatch):
         version = connection.execute(
             sa.text("SELECT version_num FROM alembic_version")
         ).scalar_one()
-        assert version == "0006_prompt_en"
+        assert version == "0008_upload_jobs"
         diff = compare_metadata(MigrationContext.configure(connection), Base.metadata)
     assert diff == []
 
@@ -62,7 +62,7 @@ def test_an_empty_alembic_version_table_is_adopted(tmp_path, monkeypatch):
             connection.execute(
                 sa.text("SELECT version_num FROM alembic_version")
             ).scalar_one()
-            == "0006_prompt_en"
+            == "0008_upload_jobs"
         )
 
 
@@ -249,7 +249,7 @@ def test_drop_question_hints_downgrade_then_upgrade_roundtrip(tmp_path, monkeypa
             connection.execute(
                 sa.text("SELECT version_num FROM alembic_version")
             ).scalar_one()
-            == "0006_prompt_en"
+            == "0008_upload_jobs"
         )
         assert {"hint", "hint_hi", "hint_hinglish", "hint_mr"}.isdisjoint(
             _columns(connection, "questions")
@@ -327,7 +327,7 @@ def test_question_edits_downgrade_then_upgrade_roundtrip(tmp_path, monkeypatch):
             connection.execute(
                 sa.text("SELECT version_num FROM alembic_version")
             ).scalar_one()
-            == "0006_prompt_en"
+            == "0008_upload_jobs"
         )
         assert "question_edits" in _tables(connection)
         assert {

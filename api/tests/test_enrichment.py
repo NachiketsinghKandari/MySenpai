@@ -931,6 +931,7 @@ def test_import_enriches_questions_and_keeps_the_response_shape(client, monkeypa
         "image_count",
         "language",
         "warning",
+        "unit_count",
     }
     assert body["question_count"] == 1
     assert body["language"] == "en"

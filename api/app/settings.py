@@ -257,8 +257,8 @@ class Settings(BaseSettings):
     # future uploads. "auto" uses R2 when credentials are present and falls
     # back to local disk for development.
     # How many photographed pages one chapter may include. Vision calls dominate
-    # ingestion cost, so this is the env knob. The API caps it at 50.
-    chapter_max_pages: int = 20
+    # ingestion cost, so this is the env knob. The API caps it at 60.
+    chapter_max_pages: int = 60
 
     object_storage: str = "auto"  # auto | r2 | local | off
     storage_local_dir: str = "./data/storage"
