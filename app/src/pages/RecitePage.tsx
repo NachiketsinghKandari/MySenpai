@@ -192,8 +192,13 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
 
   useEffect(() => {
     typedOpenRef.current = typedOpen;
-    if (stageRef.current === 'live') {
-      sendInputState(typedOpen ? 'typing' : 'ready');
+    if (stageRef.current !== 'live') return;
+    if (typedOpen) {
+      sendInputState('typing');
+    } else if (inputStateRef.current !== 'opening') {
+      // Hiding the panel may also start a microphone request. Do not overwrite
+      // its pending state with ready before the permission prompt resolves.
+      sendInputState('ready');
     }
   }, [typedOpen]);
 
