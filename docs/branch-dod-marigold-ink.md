@@ -129,6 +129,13 @@ aliases), sprout brand mark, legacy display/radius/focus remap.
 - R4 routing: student home canonical `/home` in D24 + specs (`/` redirects students; teacher `/` → `/teacher` unchanged); app routing lands with the parallel code agents.
 - R5 recite setup (L1): spec desktop amended to the full 1120px row; Stitch `First-Run Mic Primer (Desktop)` updated to 1120 container, text-left/button-right start card, mic note below (primer copy kept; verified).
 
+13 Dec 2026 post-D24 rulings (DECISIONS D25) — app code landed by parallel agents, integrator verifies:
+
+- Minimal L3 card: question + live student transcript + mic dock only. Model strip, word-count/next line, coverage line and points-said deleted from the card (`PartialStrip.tsx` deleted, RecitePage net −64 before mic change); feedback voice-only, model answer still in L4 reveal. Continuation wire kept, no longer rendered.
+- One history surface: small (~128px) always-visible scrollable transcript box below the card (auto-scroll existing); transcript sheet modal + desktop side history removed. L3 Stitch frames rebuilt to match (mobile + desktop) — canvas update at integration.
+- Mic tap while Listening = stop & check (browser `recognition.stop()` flush; pipecat 8×100ms silence burst → VAD stop → pending flush; nothing-heard tap aborts to idle). Browser path harness-tested (stopCalls/transcript frame/checking state); pipecat burst has no automated proof — live voice smoke owed.
+- Upload U1 desktop enforced: 720px column, drop zone `width:100%` (240px centred ≥1024px), disabled primary quiet + reason line. Spec already matched; code-only fix, no canvas change owed (U1 frames already show this measure).
+
 ## 3. Owner rulings blocking build (PRD 003 §9)
 
 - [ ] D22 zero-tap auto-advance vs gold `Next question` on L4 frames (G8)

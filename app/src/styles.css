@@ -1778,6 +1778,7 @@ textarea {
 
 .drop-zone {
   display: flex;
+  width: 100%;
   align-items: center;
   gap: 13px;
   padding: 18px;
@@ -1825,6 +1826,44 @@ textarea {
 
 .photo-zone .drop-icon {
   color: var(--amber-deep);
+}
+
+/* U1 desktop: single 720px column, 240px centred drop area. */
+@media (min-width: 1024px) {
+  .page.upload-page {
+    max-width: 720px;
+  }
+
+  .upload-page .drop-zone {
+    min-height: 240px;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    border: 1.5px dashed var(--mg-line);
+    background: var(--mg-paper-deep);
+    border-radius: 18px;
+  }
+
+  .upload-page .drop-zone > div {
+    flex: 0 0 auto;
+  }
+}
+
+/* Disabled primary: quiet, never faded gold (D14 / U1). */
+.upload-page .upload-primary-bar .button-primary:disabled {
+  background: var(--mg-paper-deep);
+  border: 1px solid var(--mg-line);
+  box-shadow: none;
+  color: var(--mg-muted);
+  opacity: 1;
+}
+
+.upload-disabled-reason {
+  margin: 8px 0 0;
+  color: var(--mg-muted);
+  font-size: 0.78rem;
+  line-height: 1.45;
 }
 
 .photo-list {

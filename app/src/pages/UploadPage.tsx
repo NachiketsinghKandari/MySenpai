@@ -582,6 +582,7 @@ export function UploadPage() {
                     (!existingChapterId && !effectiveSubjectId)
                   : !sourceReady)
               }
+              aria-describedby={!sourceReady ? 'upload-read-reason' : undefined}
             >
               {busy ? (
                 <>
@@ -598,6 +599,11 @@ export function UploadPage() {
                 'Read questions'
               )}
             </button>
+            {!sourceReady && (
+              <p className="upload-disabled-reason" id="upload-read-reason">
+                Add a photo or paste your questions to continue.
+              </p>
+            )}
             <p className="tiny-print">
               The page is read by a model. Check the questions before you start; nothing is saved
               until you do.

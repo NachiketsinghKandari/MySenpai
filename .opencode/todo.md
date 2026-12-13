@@ -3,6 +3,7 @@
 - [ ] Phase-wise implementation of compacted-session plans
   - [/] Flow-wise UI update mapped to backend (Auth→Home→Learn→Recite→Report→Upload→Teacher) — batch 1 done 13 Dec (G20/G21/G4, voice-word gate, A1 shell, U3 dictation, S4 assignment-edit, Tara removal, paper ruling + --mg tokens; map in docs/flow-backend-map.md). Remaining: Phase 2 sheet migration, Phase 3 strip UI + L1 primer, Phase 4 SR backend (Phase 5 U2/U3 done; Phase 6 E1 + teacher anatomies built 13 Dec, screenshot-verified seeded API)
   - [ ] 13 Dec owner rulings R1–R5 + recite-setup screenshot fix landed (D24: navbar spread, auth split, /home, Other chapters, 1120px setup row; Stitch frames updated) — app code by parallel agents, integrator verifies build/screenshots
+  - [ ] 13 Dec post-D24 rulings (D25): minimal L3 card (strip/counts deleted, PartialStrip gone), scrollable transcript box below card replacing sheet/side history, mic listening-tap = stop & check (browser tested; pipecat silence-burst live smoke owed), upload U1 desktop 720px/full-width drop zone — integrator verifies gates + screenshots + L3 Stitch rebuild
   - [x] PRD 003 — repo-wide capability scan vs Stitch (have / build / Stitch-behind / extra)
   - [x] Phase 0 — Inventory + baseline gates (tsc/test clean, canvas fresh downloads verified)
   - [x] Phase 1 — Frame completion pass: rebuild L3 partial-feedback mobile+desktop to spec (strip, no inline exchange), add D21 brand bar to doubts-board both frames, reconcile DECISIONS §6 / REVIEW rows

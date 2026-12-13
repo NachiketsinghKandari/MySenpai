@@ -6,8 +6,8 @@ import type { RecitationCopy } from '../lib/recitationCopy';
  * The recitation's focus bar (D21).
  *
  * No logo and no wordmark while the child is reciting: the page's job is one
- * question, and the bar only carries the way out, the language, the chime
- * toggle, and the transcript. The sound control is 44x44 per D7 and mutes the
+ * question, and the bar only carries the way out, the language, and the chime
+ * toggle. The sound control is 44x44 per D7 and mutes the
  * cue, never the tutor.
  */
 export function ReciteTopbar({
@@ -17,7 +17,6 @@ export function ReciteTopbar({
   muted,
   copy,
   onToggleSound,
-  onOpenTranscript,
   onEnd,
 }: {
   chapterTitle: string;
@@ -26,7 +25,6 @@ export function ReciteTopbar({
   muted: boolean;
   copy: RecitationCopy;
   onToggleSound: () => void;
-  onOpenTranscript: () => void;
   onEnd: () => void;
 }) {
   return (
@@ -51,9 +49,6 @@ export function ReciteTopbar({
           onClick={onToggleSound}
         >
           {muted ? <VolumeX size={18} aria-hidden="true" /> : <Volume2 size={18} aria-hidden="true" />}
-        </button>
-        <button type="button" className="button button-quiet button-small recite-transcript-trigger" onClick={onOpenTranscript}>
-          {copy.conversationLabel}
         </button>
         <button type="button" className="button button-quiet button-small" onClick={onEnd}>
           <Square size={15} aria-hidden="true" /> {copy.endSession}

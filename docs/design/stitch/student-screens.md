@@ -781,7 +781,7 @@ No gold button on this screen.
 | | |
 |---|---|
 | Route | `/recite/:chapterId` |
-| Purpose | Show the words the child has said in order, the next words to say, and the coverage. Never show a score or an idea count. |
+| Purpose | Let the tutor say what landed and what comes next; the card itself shows only the question and the child's own live words. Never show a score, a word count, or an idea count. |
 | Entered from | An evaluated turn whose word sequence is incomplete |
 | Exits to | L2 (answer again), L4 (show the words), D1 |
 | Primary action | Gold `Show the words` |
@@ -792,62 +792,59 @@ No gold button on this screen.
    its fill is mustard when coverage is 50–99%, brick below 50%. Under the rail:
    `Question 3 of 6 · 77%`.
 2. The prompt stays at the top of the card at 24px serif. Feedback never replaces the question.
-3. The expected answer as a sentence strip, 19px serif, line height 1.55:
-   - the spoken prefix in jade, solid underline
-   - the remaining words in muted, dashed underline
-   - the next two to four words in ink with a 2px jade underline
-   For Q3: `Chlorophyll is the green pigment in leaves` in jade, `that` and `captures` underlined as
-   the next words, `sunlight` muted and dashed.
-4. One line at 15px ink-soft: `You have 7 of 10 words. Next: "that captures".`
-5. Coverage line at 13px: `69% · One more pass` in mustard. The percentage is never inside a circle.
-6. Dock: the mic mic, idle, labelled `Answer again`; gold `Show the words`; text buttons
-   `Ask what this means` and `Type instead` on one wrap-safe row.
-7. No red. No cross. No score. No `Two of three ideas`. No key-point chips on the child screen.
+3. Nothing else is printed in the card (amended 13 Dec 2026, D25): no sentence strip, no
+   `You have N of M words`, no `Next: …`, no coverage line, no points-said count. What landed and
+   what comes next are spoken by the tutor only. The child's live uttered words show under the
+   prompt as they are heard.
+4. Below the card: one small scrollable transcript box (~128px tall, hairline, surface fill) holding
+   tutor lines and the child's prior attempts, newest at the bottom, auto-scrolling. This is the one
+   history surface (D22) — no transcript sheet, no side history.
+5. Dock: the mic mic, idle, labelled `Answer again`; gold `Show the words`; text buttons
+   `Ask what this means` and `Type instead` on one wrap-safe row. Tapping the mic while it is
+   listening stops the attempt and checks what was heard (D25 stop-&-check).
+6. No red. No cross. No score. No `Two of three ideas`. No key-point chips on the child screen.
 
-**Poem variant.** The strip keeps the line breaks. A spoken line stays jade; the current line is
-underlined; later stanzas are muted. The status counts words in the current stanza only, and the
-coverage line still uses the whole answer.
+**Poem variant.** Unchanged for the L4 reveal/read-back. L3 prints no strip on any variant (D25).
 
 **Desktop 1440**
 
-The same two-column shell as L2. The strip sits under the prompt at 600px, the rail shows the same
-node, and the gold stays inside the card. The strip never runs wider than 34 characters per line.
+The same two-column shell as L2. The card stays in the main column (~640px) and the transcript box
+sits directly below it in the same column; the rail shows the same node.
 
 **Components**
 
-App bar, numbered coverage rail, surface card, sentence strip, mic dock, primary button, text
-buttons.
+App bar, numbered rail, surface card, live transcript, mic dock, primary button, text buttons,
+transcript box (below card).
 
 **Copy, exact**
 
 - Status while checking: `Checking your answer…`
-- Progress: `You have 7 of 10 words. Next: "that captures".`
-- Coverage: `69% · One more pass` (mustard) / `34% · Full pass` (brick) / `100% · Complete` (jade)
+- History box heading: `Conversation so far`
 - Actions: `Answer again`, `Show the words`, `Ask what this means`, `Type instead`
 
 **States**
 
 | State | Behaviour |
 |---|---|
-| Loading | `Checking your answer…` takes the strip's place; the prompt and rail stay; the gold is absent. |
-| Empty | Not applicable; an evaluated turn always has a spoken prefix or zero words. Zero words shows the whole strip muted and `0 of 10 words`. |
+| Loading | `Checking your answer…` in the status line; the prompt and rail stay; the gold is absent. |
+| Empty | Zero words heard: the tutor says so. The card shows the question and the mic only — no `0 of 10 words` line. |
 | Error | The turn is kept on screen. One notice: `We could not check that answer. It is still here. Try again.` Gold `Try again`, text `Type instead`. |
 | Disabled | `Show the words` is never disabled. A `Next question` control does not appear on this screen at all. |
-| Focus | The new strip and status are announced politely. Focus stays on the mic; the feedback is not a dialog. |
-| 320 px | The strip wraps at word boundaries, the status wraps to four lines, the dock stays pinned. |
-| Reduced motion | The prefix and underline appear without a stagger. |
-| 200% text | The card scrolls; the dock and the gold stay reachable; the strip wraps rather than shrinking. |
+| Focus | Tutor feedback is announced politely (aria-live, not printed); focus stays on the mic. |
+| 320 px | The transcript box stays ~128px and scrolls internally; the dock stays pinned. |
+| Reduced motion | No strip motion exists; status text swaps instantly. |
+| 200% text | The card scrolls; the dock, gold and transcript box stay reachable; nothing clips. |
 
 **Stitch prompt**
 
 ```text
-Use the existing MySenpai - Marigold & Ink design system. Replace the existing "Question 3 of 6 — Partial Feedback" screen with this word-sequence version; do not add a duplicate.
+Use the existing MySenpai - Marigold & Ink design system. Replace the existing "Question 3 of 6 — Partial Feedback" screen with this minimal-card version (13 Dec 2026, D25); do not add a duplicate.
 Screen: partial answer feedback on question 3 of 6, mobile 390x844.
 Top bar: 44px close, centre "3 of 6" at 13px, 44px sound toggle.
-Numbered six-node rail: circles 1 and 2 jade complete, 3 mustard partial with a 2px jade ring, 4-6 hairline; numbers inside the circles. Under the rail "Question 3 of 6 - 69%".
-Surface card, 22px radius, 24px padding: label "Question 3" at 12px muted, serif prompt "What is chlorophyll?" at 24px.
-A sentence strip at 19px serif: jade "Chlorophyll is the green pigment in leaves", then the next words "that captures" in ink with a 2px jade underline, then "sunlight" muted with a dashed underline. One line "You have 7 of 10 words. Next: "that captures"." A mustard line "69% - One more pass".
-Bottom dock: mic mic labelled "Answer again", full-width marigold "Show the words", text buttons "Ask what this means" and "Type instead".
+Numbered six-node rail: circles 1 and 2 jade complete, 3 paper with a 2px jade ring, 4-6 hairline; numbers inside the circles. Under the rail "Question 3 of 6".
+Surface card, 22px radius, 24px padding: label "Question 3" at 12px muted, serif prompt "What is chlorophyll?" at 24px, and the child's live words in 16px ink-soft "It is the green colour in the leaf". No sentence strip, no word count, no coverage line, no score.
+Bottom dock inside the card: mic mic labelled "Answer again", full-width marigold "Show the words", text buttons "Ask what this means" and "Type instead".
+Below the card: one small scrollable transcript box (about 128px tall, hairline border) headed "Conversation so far" with one tutor line and one student line.
 No red, no cross, no score, no idea chips, no key-point chips.
 ```
 

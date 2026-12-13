@@ -2,11 +2,9 @@ import { messageOf } from '../lib/errors';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
-  Check,
   CheckCircle2,
   CircleHelp,
   Mic,
-  PencilLine,
   Send,
   ShieldCheck,
   Sprout,
@@ -24,7 +22,6 @@ import { ReciteSideCards } from '../components/ReciteSideCards';
 import { ReviewDueLine, ReviewEyebrow } from '../components/ReviewLiveMeta';
 import { ConversationTurns, type ConversationTurn } from '../components/ConversationTurns';
 import { MicDock } from '../components/MicDock';
-import { PartialStrip } from '../components/PartialStrip';
 import { Modal } from '../components/Modal';
 import { Link, navigate } from '../lib/router';
 import { isNothingDueError, reviewHeaderLabel, type ReviewRouteParams } from '../lib/reviewSession';
@@ -68,13 +65,11 @@ import { asAnswerLanguage, type AnswerLanguage } from '../lib/languages';
 import { activeWordAt, estimateWordStarts, fallbackDurationMs, resolveWordStarts } from '../lib/wordTiming';
 import {
   buildRevealState,
-  chunkDisplayState,
   displayPrompt,
   isCurrentRevealId,
   logInvalidMarksOnce,
   parseContinuation,
   playbackDoneMessage,
-  progressChunkView,
   revealRefForAssistantEvent,
   type AnswerRevealState,
   type ContinuationView,
@@ -83,7 +78,6 @@ import {
   type RecitationEvent,
 } from '../lib/recitationWire';
 import { mergeHeard } from '../lib/readback';
-import { shouldShowSaidPoints } from '../lib/recitePresentation';
 import {
   base64ToPcm16, CAPTURE_SAMPLE_RATE, floatToPcm16, mergePcm, openCaptureContext,
   openPlaybackContext, pcmToBase64, PLAYBACK_SAMPLE_RATE, StreamResampler,
@@ -135,7 +129,6 @@ export function RecitePage(props: RecitePageProps) {
   const [summary, setSummary] = useState<RecitationSummary | null>(null);
   const [voiceProvider, setVoiceProvider] = useState<VoiceProvider>('browser');
   const [sttProvider, setSttProvider] = useState<SttProvider>('browser');
-  const [transcriptOpen, setTranscriptOpen] = useState(false);
   const { muted, toggleMuted, cueCorrect, cueComplete } = useFeedbackCues();
   // The socket handlers and startListening are bound on the first live render,
   // before setSttProvider has re-rendered. Reading the provider from state
@@ -190,6 +183,7 @@ export function RecitePage(props: RecitePageProps) {
   );
   const endOpenRef = useRef(false);
   const browserMicWantedRef = useRef(false);
+  const heardThisAttemptRef = useRef(false);
   const recognitionRestartRef = useRef<number | null>(null);
   const recognitionFailuresRef = useRef(0);
   const revealRef = useRef<AnswerRevealState | null>(null);
@@ -955,6 +949,7 @@ export function RecitePage(props: RecitePageProps) {
   function finishListening() {
     // Browser recognition always ends after one utterance. Reopening it is
     // what keeps the mic on; nothing here may stop the capture stream.
+    heardThisAttemptRef.current = false;
     setLiveTranscript('');
     setStatus('thinking');
   }
@@ -1260,6 +1255,7 @@ export function RecitePage(props: RecitePageProps) {
           // A run that produces words is working; only an error-heavy streak
           // without any result should reach the give-up notice.
           recognitionFailuresRef.current = 0;
+          heardThisAttemptRef.current = true;
           updateReadbackHeard(spoken, readbackBaselineRef.current);
           if (lastFinal) scheduleReadbackFinish(600);
         }
@@ -1296,6 +1292,7 @@ export function RecitePage(props: RecitePageProps) {
           }
         }
       }
+      if (interim.trim()) heardThisAttemptRef.current = true;
       setLiveTranscript(interim);
     };
     recognition.onerror = (event) => {
@@ -1416,6 +1413,36 @@ export function RecitePage(props: RecitePageProps) {
     void startListening(true);
   }
 
+  // Owner ruling (13 Dec; D6/L2): tapping the red square while listening is
+  // stop & check. Browser stop() flushes a final via onresult (abort discards);
+  // wanted=false keeps onend from reopening mid-check. Pipecat: capture-off
+  // alone strands the turn (server VAD never stops), so silence first.
+  function stopAttempt() {
+    const heard = liveTranscript.trim() !== '' || heardThisAttemptRef.current;
+    heardThisAttemptRef.current = false;
+    const recognition = recognitionRef.current;
+    if (recognition) {
+      browserMicWantedRef.current = false;
+      if (heard) {
+        try { recognition.stop(); } catch { stopRecognition(); }
+        setStatus('thinking');
+      } else {
+        stopRecognition();
+        setMicStatus('idle');
+        setStatus('ready');
+      }
+      setLiveTranscript('');
+      return;
+    }
+    if (captureActiveRef.current) {
+      const silence = pcmToBase64(new Int16Array(1600));
+      for (let index = 0; index < 8; index += 1) send({ type: 'audio', data: silence });
+      stopCapture();
+      setStatus(heard ? 'thinking' : 'ready');
+      setLiveTranscript('');
+    }
+  }
+
   function bargeIn() {
     const currentReveal = revealRef.current;
     if (currentReveal && currentReveal.phase === 'read') {
@@ -1435,9 +1462,9 @@ export function RecitePage(props: RecitePageProps) {
       void startListening(true);
       return;
     }
-    // The mic is already open. Tapping again must never stop the recording;
-    // it only retries permission when the mic never started.
-    if (micStatus !== 'listening') void startListening(true);
+    // Stop & check while listening (see stopAttempt); retry otherwise.
+    if (micStatus === 'listening') { stopAttempt(); return; }
+    void startListening(true);
   }
 
   function playServerAudio(
@@ -1590,7 +1617,7 @@ export function RecitePage(props: RecitePageProps) {
         if (event.progress) setProgress(event.progress);
         if (typeof event.index === 'number') setIndex(event.index);
         if (typeof event.total === 'number') setTotal(event.total);
-        setLiveTranscript(''); setTutorLine('');
+        setLiveTranscript(''); heardThisAttemptRef.current = false; setTutorLine('');
         // A question change must not throw away an answer being typed.
         if (!(typedOpenRef.current && document.activeElement?.id === 'recite-typed')) {
           typedOpenRef.current = false;
@@ -1675,7 +1702,7 @@ export function RecitePage(props: RecitePageProps) {
         revealRef.current = next;
         setReveal(next);
         setReadbackTyped(false);
-        setLiveTranscript(''); setPartial(null);
+        setLiveTranscript(''); heardThisAttemptRef.current = false; setPartial(null);
         setStatus('speaking');
         return;
       }
@@ -1707,6 +1734,7 @@ export function RecitePage(props: RecitePageProps) {
         return;
       }
       case 'transcript.partial':
+        if (event.text?.trim()) heardThisAttemptRef.current = true;
         if (revealRef.current?.mode === 'say') {
           // Before completion the child may be heard, but nothing is
           // accepted as read-back yet.
@@ -1717,7 +1745,7 @@ export function RecitePage(props: RecitePageProps) {
         return;
       case 'transcript.final':
         if (event.text) addConversation('student', event.text);
-        setLiveTranscript('');
+        setLiveTranscript(''); heardThisAttemptRef.current = false;
         setStatus('thinking');
         return;
       case 'progress': {
@@ -2036,11 +2064,6 @@ export function RecitePage(props: RecitePageProps) {
     ? Math.round(((index + (progress?.complete ? 1 : 0)) / effectiveTotal) * 100)
     : 0;
   const prompt = displayPrompt(question, progress, language, detail?.questions[0]);
-  const { visibleChunks, correctCount, total: saidTotal } = progressChunkView(progress);
-  const showPointsSaid = shouldShowSaidPoints({
-    stage, reveal: Boolean(reveal), summary: Boolean(summary),
-    progress, questionId: question?.id ?? null, visibleCount: visibleChunks.length,
-  });
 
   if (summary) {
     if (isReview) {
@@ -2066,7 +2089,6 @@ export function RecitePage(props: RecitePageProps) {
         muted={muted}
         copy={copy}
         onToggleSound={toggleMuted}
-        onOpenTranscript={() => setTranscriptOpen(true)}
         onEnd={() => setEndOpen(true)}
       />
 
@@ -2162,42 +2184,7 @@ export function RecitePage(props: RecitePageProps) {
                 <h1 className="exam-question-text">{prompt}</h1>
                 {isReview && <ReviewDueLine progress={progress} />}
                 {tutorLine && tutorLine.trim() !== prompt.trim() && (
-                  <p className="recite-tutor-line" aria-live="polite">{tutorLine}</p>
-                )}
-                {partial && <PartialStrip continuation={partial} />}
-                {showPointsSaid && (
-                  <div className="recite-points-said">
-                    <p className="recite-points-count">
-                      {copy.pointsSaid(correctCount, saidTotal)}
-                    </p>
-                    <div className="recite-chips">
-                      {visibleChunks.slice(0, 8).map((chunk, pointIndex) => {
-                        const displayState = chunkDisplayState(chunk.state);
-                        const stateLabel =
-                          displayState === 'near'
-                            ? copy.pointStateNear
-                            : displayState === 'wrong'
-                              ? copy.pointStateWrong
-                              : copy.pointStateCorrect;
-                        return (
-                          <span
-                            className={`recite-chip is-${displayState}`}
-                            key={`${chunk.label}-${pointIndex}`}
-                          >
-                            {chunk.state === 'correct' ? (
-                              <Check size={12} aria-hidden="true" />
-                            ) : displayState === 'near' ? (
-                              <PencilLine size={12} aria-hidden="true" />
-                            ) : (
-                              <X size={12} aria-hidden="true" />
-                            )}
-                            {chunk.text}
-                            <span className="sr-only">, {stateLabel}</span>
-                          </span>
-                        );
-                      })}
-                    </div>
-                  </div>
+                  <p className="sr-only" aria-live="polite">{tutorLine}</p>
                 )}
                 {isSpeaking && <p className="speaking-hint">{copy.speakingHint}</p>}
               </div>
@@ -2307,22 +2294,6 @@ export function RecitePage(props: RecitePageProps) {
           <button type="button" className="button button-primary" onClick={requestEnd}>
             {copy.notices.endAndSummary}
           </button>
-        </div>
-      </Modal>
-
-      <Modal
-        open={transcriptOpen}
-        onClose={() => setTranscriptOpen(false)}
-        title={copy.conversationLabel}
-      >
-        <div className="recite-transcript-sheet" role="log" aria-label={copy.conversationSoFar}>
-          <ConversationTurns
-            turns={conversation}
-            studentName={user?.name ?? 'You'}
-            tutorName={TUTOR_NAME}
-            emptyText={copy.conversationEmpty(TUTOR_NAME)}
-            keyPrefix="sheet-"
-          />
         </div>
       </Modal>
 

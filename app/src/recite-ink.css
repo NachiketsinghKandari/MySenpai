@@ -260,9 +260,23 @@
   margin: 0 auto;
 }
 
-.recite-live-page .recite-side,
-.recite-live-page .recite-conversation {
+.recite-live-page .recite-side {
   display: none;
+}
+
+.recite-live-page .recite-conversation {
+  display: block;
+  max-height: none;
+  margin-top: 14px;
+  border: 1px solid var(--mg-line);
+  border-radius: 16px;
+  background: var(--mg-surface);
+  padding: 12px 14px;
+}
+
+.recite-live-page .recite-conversation-body {
+  max-height: 128px;
+  overflow-y: auto;
 }
 
 .recite-live-page .exam-question-card {
@@ -765,64 +779,7 @@
   cursor: not-allowed;
 }
 
-/* L3 partial-feedback sentence strip. Heard words stay in ink, the words
-   the tutor just spoke carry the sayback current jade tint, and the
-   remainder is muted with a dashed underline. Tokens only; no transitions,
-   so reduced motion needs no movement to remove. */
-.recite-live-page .partial-strip {
-  margin-top: 4px;
-}
-
-.recite-live-page .partial-strip-text {
-  margin: 0 0 10px;
-  font-family: var(--mg-display);
-  font-size: 19px;
-  line-height: 1.55;
-  color: var(--mg-ink);
-  text-wrap: pretty;
-}
-
-.recite-live-page .partial-word {
-  -webkit-box-decoration-break: clone;
-  box-decoration-break: clone;
-}
-
-.recite-live-page .partial-word.is-heard {
-  color: var(--mg-ink);
-}
-
-.recite-live-page .partial-word.is-just-spoken {
-  color: var(--mg-ink);
-  box-shadow: inset 0 -0.16em 0 color-mix(in srgb, var(--mg-progress) 30%, transparent);
-}
-
-.recite-live-page .partial-word.is-remainder {
-  color: var(--mg-muted);
-  text-decoration-line: underline;
-  text-decoration-style: dashed;
-  text-decoration-color: var(--mg-muted);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
-}
-
-.recite-live-page .partial-strip-status {
-  margin: 0;
-  font-size: 15px;
-  line-height: 1.45;
-  color: var(--mg-ink-soft);
-}
-
-@media (max-width: 560px) {
-  .recite-live-page .partial-strip-text {
-    font-size: 17px;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .recite-live-page .partial-word {
-    transition: none;
-  }
-
   .recite-live-page .mic-orb {
     transition: none;
   }
