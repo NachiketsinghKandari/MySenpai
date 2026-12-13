@@ -591,16 +591,19 @@ def _extract_hints(db, subject_id: str) -> tuple[str | None, str | None]:
 
 
 def _detect_import_language(
-    subject: Subject, questions: list[QuestionIn]
+    subject: Subject, questions: list[QuestionIn], extra_text: str = ""
 ) -> tuple[str, str]:
     """Detect the chapter language and warn when it fights the subject.
 
     The detected language still wins for the chapter; the warning only tells
-    the teacher the subject and the copied text disagree.
+    the teacher the subject and the copied text disagree. Section-only
+    uploads carry their text in `extra_text` (textbook, glossary, units),
+    so detection still sees the chapter's actual language.
     """
-    language = detect_language(
-        "\n".join(f"{question.question} {question.answer}" for question in questions)
-    )
+    sample = "\n".join(f"{question.question} {question.answer}" for question in questions)
+    if extra_text.strip():
+        sample = f"{sample}\n{extra_text}"
+    language = detect_language(sample)
     implied = _SUBJECT_LANGUAGE_BY_CODE.get(_base_subject_code(subject.code)) if subject.is_language else None
     if implied is None or implied == language:
         return language, ""
@@ -672,8 +675,15 @@ async def import_material(
             )
             or 0
         ) + 1
+        section_text = "\n".join(
+            [
+                payload.textbook_text,
+                *[f"{pair.word} {pair.meaning}" for pair in payload.glossary],
+                *[line for unit in payload.units for line in unit.lines],
+            ]
+        )
         language, warning = _detect_import_language(
-            subject, [*payload.questions, *payload.curveball]
+            subject, [*payload.questions, *payload.curveball], section_text
         )
         chapter = Chapter(
             subject_id=subject.id,

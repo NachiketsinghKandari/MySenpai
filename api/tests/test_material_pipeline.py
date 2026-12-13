@@ -1256,6 +1256,33 @@ def test_section_only_reimport_needs_no_ordinary_questions(client: TestClient):
         _delete_chapter(chapter_id)
 
 
+def test_section_only_chapter_detects_language_from_textbook(client: TestClient):
+    headers = _login(client)
+    response = client.post(
+        "/api/materials/import",
+        headers=headers,
+        json={
+            "title": "Hindi textbook only",
+            "subject_id": "sub-hindi-7",
+            "questions": [],
+            "textbook_text": (
+                "भारत एक विशाल देश है। यहाँ के लोग बहुत मेहनती हैं "
+                "और प्रकृति से प्रेम करते हैं।"
+            ),
+            "glossary": [{"word": "प्रकृति", "meaning": "nature"}],
+        },
+    )
+    assert response.status_code == 200, response.text
+    chapter_id = response.json()["chapter_id"]
+    try:
+        with SessionLocal() as db:
+            chapter = db.get(Chapter, chapter_id)
+            assert chapter is not None
+            assert chapter.language == "hi"
+    finally:
+        _delete_chapter(chapter_id)
+
+
 def test_rejected_submission_cannot_be_approved_afterwards(client: TestClient):
     teacher = _login(client)
     chapter_id = _import_chapter(client, teacher)
