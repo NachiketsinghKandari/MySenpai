@@ -172,7 +172,7 @@ export function SignupPage() {
                     ))}
                   </select>
                   <small className="field-hint">
-                    This changes the buttons and labels you see.
+                    This changes the chapter words you see.
                   </small>
                 </label>
               </>

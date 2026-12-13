@@ -245,7 +245,7 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
       </header>
 
       <div className="learn-body">
-        <main className="learn-main">
+        <div className="learn-main">
           {voiceError && (
             <p className="learn-voice-error" role="alert">
               {voiceError}
@@ -330,7 +330,7 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
               <Mic size={18} /> {copy.learnPracticeCta} <ArrowRight size={17} />
             </Link>
           </div>
-        </main>
+        </div>
 
         <aside className="learn-aside">
           <h2>{copy.learnAsideTitle}</h2>

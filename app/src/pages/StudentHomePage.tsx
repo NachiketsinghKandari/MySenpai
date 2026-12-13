@@ -200,7 +200,7 @@ export function StudentHomePage() {
             <Flame size={22} />
           </span>
           <div>
-            <strong>{user.streak} day streak</strong>
+            <strong>{user.streak > 0 ? `${user.streak} day streak` : 'No streak yet'}</strong>
             <p>Small steps every day</p>
           </div>
         </div>

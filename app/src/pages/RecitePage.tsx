@@ -2063,7 +2063,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       </div>
 
       <div className="recite-layout">
-        <main className="recite-main">
+        <div className="recite-main">
           <article className={`exam-question-card recite-question-card ${isSpeaking ? 'tara-is-speaking' : ''} ${reveal ? 'is-revealing' : ''}`}>
             <div className="question-speaker">
               <TaraAvatar size="medium" speaking={isSpeaking} />
@@ -2286,7 +2286,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
               ))}
             </div>
           </section>
-        </main>
+        </div>
 
         <aside className="recite-side">
           <section className="recite-side-card personal-card">
