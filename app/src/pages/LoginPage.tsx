@@ -8,10 +8,11 @@ import { InstallApp } from '../components/InstallApp';
 import { AuthBrand } from '../components/AuthBrand';
 import { FormError } from '../components/FormError';
 
-// Demo credentials are a local convenience, not a production feature. Vite
-// replaces import.meta.env.DEV at build time, so the accounts and the
-// auto-submit buttons are removed from a production bundle.
-const DEMO_ENABLED = import.meta.env.DEV;
+// Demo credentials are a local convenience. Vite replaces import.meta.env.DEV
+// at build time, so they always show in `vite dev`; a production bundle keeps
+// them too unless VITE_SHOW_DEMO=false is set at build time (e.g. on Vercel).
+const DEMO_ENABLED =
+  import.meta.env.DEV || import.meta.env.VITE_SHOW_DEMO !== 'false';
 const DEMO_ACCOUNTS = DEMO_ENABLED
   ? [
       {
