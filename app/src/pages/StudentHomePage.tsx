@@ -138,7 +138,7 @@ export function StudentHomePage() {
           </div>
           <aside className="ink-side-column">
             <article className="ink-card ink-week-card">
-              <InkWeekStrip thisWeekDays={user.this_week_days} streakWeeks={user.streak_weeks} />
+              <InkWeekStrip thisWeekDays={user.this_week_days ?? 0} streakWeeks={user.streak_weeks ?? 0} />
             </article>
           </aside>
         </div>
@@ -268,7 +268,7 @@ export function StudentHomePage() {
 
         <aside className="ink-side-column">
           <article className="ink-card ink-week-card">
-            <InkWeekStrip thisWeekDays={user.this_week_days} streakWeeks={user.streak_weeks} />
+            <InkWeekStrip thisWeekDays={user.this_week_days ?? 0} streakWeeks={user.streak_weeks ?? 0} />
           </article>
 
           {recent ? (
