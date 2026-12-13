@@ -20,6 +20,7 @@ import { asAnswerLanguage, type AnswerLanguage } from '../lib/languages';
 import { usePerfReady } from '../lib/usePerfReady';
 import { useUiCopy } from '../lib/useUiCopy';
 import { startTtsTiming } from '../lib/perf';
+import { ChapterModes } from '../components/ChapterModes';
 
 // A compiled clip should start in milliseconds. If the provider is having a
 // bad day, say so and let the browser voice read the answer instead of
@@ -278,9 +279,12 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
 
   return (
     <div className="ink-page ink-page-has-start">
-      <Link to="/home" className="ink-link">
-        <ArrowLeft size={15} aria-hidden="true" /> {copy.notices.backHome}
-      </Link>
+      <div className="chapter-mode-row">
+        <Link to="/home" className="ink-link">
+          <ArrowLeft size={15} aria-hidden="true" /> {copy.notices.backHome}
+        </Link>
+        <ChapterModes chapterId={chapter.id} active="learn" />
+      </div>
 
       <header className="ink-report-head">
         <p className="ink-kicker">

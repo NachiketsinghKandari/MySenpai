@@ -159,7 +159,12 @@ aliases), sprout brand mark, legacy display/radius/focus remap.
 5. Phase 7: rebase onto `origin/main` (renumber any unapplied branch
    migrations behind applied main revisions and sweep every revision
    reference in docs/tests/docstrings — rebase #4 precedent: SR chain is
-   now 0009_chapter_submissions → 0011_spaced_review → 0012), retag
+   now 0009_chapter_submissions → 0011_spaced_review → 0012; **rebase #5
+   done 13 Dec onto `d711e84`**: main had absorbed 0011 (identical) and a
+   Turso-fixed 0012 (PR23–PR25) plus 0013_question_section, so branch
+   duplicate migrations were dropped, main's fixed 0012/env kept, branch
+   FK regression tests renumbered onto 0011/0012 and kept beside main's;
+   Turso verified stamped 0012 (no downgrade); gates green, see commit), retag
    `checkpoint/working-app`, full §1 gates + live-session smoke +
    authed screenshots at 390px/1440px
 6. Mark PR #16 ready and merge **only on the owner's explicit call**

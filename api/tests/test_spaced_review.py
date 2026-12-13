@@ -614,7 +614,7 @@ def test_migration_0009_upgrades_0008_and_backfills_positions(tmp_path, monkeypa
     with engine.connect() as connection:
         version = connection.execute(
             sa.text("SELECT version_num FROM alembic_version")).scalar_one()
-        assert version == "0012_review_chapter_nullable"
+        assert version == "0013_question_section"
         assert {"kind", "review_scope", "review_scope_id", "review_minutes"} <= columns(
             "learning_sessions")
         assert "position" in columns("question_progress")
@@ -1269,7 +1269,7 @@ def test_migration_0010_nullable_chapter_roundtrip(tmp_path, monkeypatch):
     with engine.connect() as connection:
         assert connection.execute(
             sa.text("SELECT version_num FROM alembic_version")).scalar_one() == (
-            "0012_review_chapter_nullable")
+            "0013_question_section")
         assert chapter_notnull(connection) == 0
         ids = {row[0] for row in connection.execute(
             sa.text("SELECT id FROM learning_sessions"))}

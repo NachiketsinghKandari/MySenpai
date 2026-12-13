@@ -61,8 +61,6 @@ from ..database_models import (
     LearningSession,
     Question,
     SessionAudio,
-    Turn,
-    Subject,
     User,
 )
 from ..dependencies import AudioUser, CurrentUser, DbSession

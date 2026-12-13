@@ -1,15 +1,7 @@
 import { messageOf } from '../lib/errors';
 import { CLASS_LEVELS, DEFAULT_CLASS_LEVEL } from '../lib/classes';
 import { useEffect, useRef, useState } from 'react';
-import {
-  ArrowLeft,
-  Camera,
-  FileText,
-  Loader2,
-  Mic,
-  Trash2,
-  UploadCloud,
-} from 'lucide-react';
+import { ArrowLeft, Loader2 } from 'lucide-react';
 import { useAnswerDictation } from './useAnswerDictation';
 import { Link, navigate } from '../lib/router';
 import { useAuth } from '../lib/auth';
@@ -31,13 +23,10 @@ import {
 } from '../lib/api';
 import {
   ChaptersNote,
-  ComparisonOrKeyPoints,
-  CorrectionBlock,
   CurveballList,
   GlossaryList,
   PagesDiscardList,
   SectionModes,
-  SpeechPagesPicker,
   TextbookBlock,
   UnitsList,
   createReviewQuestion,
@@ -49,20 +38,11 @@ import {
   ReadingState,
   type ReviewQuestion,
 } from './UploadReview';
-import {
-  cleanExtractedQuestion,
-  createReviewQuestion,
-  hasIncompleteComparison,
-  normalizeExtractedQuestion,
-  type ReviewQuestion,
-} from './uploadQuestions';
 import { UploadQuestionCard } from './UploadQuestionCard';
 
-type SourceTab = 'text' | 'photos' | 'speech';
+import { UploadSourceSection, type SourceTab } from './UploadSourceSection';
 
 const DEFAULT_MAX_PAGES = 60;
-let reviewKeySeed = 0;
-
 export function UploadPage() {
   const { user } = useAuth();
   const [tab, setTab] = useState<SourceTab>('photos');
@@ -399,217 +379,43 @@ export function UploadPage() {
       {busy && !result && <ReadingState stage={jobStage} onCancel={cancelRead} />}
 
       {!result && !busy && (
-        <section className="notes-editor-card" aria-busy={busy}>
-          <div className="source-switch" role="tablist" aria-label="Where are your questions?">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === 'photos'}
-              className={tab === 'photos' ? 'is-selected' : ''}
-              onClick={() => setTab('photos')}
-            >
-              <Camera size={16} aria-hidden="true" /> Photos
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === 'text'}
-              className={tab === 'text' ? 'is-selected' : ''}
-              onClick={() => setTab('text')}
-            >
-              <FileText size={16} aria-hidden="true" /> Paste text
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === 'speech'}
-              className={tab === 'speech' ? 'is-selected' : ''}
-              onClick={() => setTab('speech')}
-            >
-              <Mic size={16} aria-hidden="true" /> Speech / debate
-            </button>
-          </div>
-
-          {tab !== 'photos' ? (
-            <>
-              <label className="field upload-text-field">
-                <span>
-                  {tab === 'speech'
-                    ? 'Your speech or debate points'
-                    : 'Questions and answers'}
-                </span>
-                <textarea
-                  value={text}
-                  onChange={(event) => {
-                    setText(event.target.value);
-                    setError('');
-                  }}
-                  rows={7}
-                  placeholder={
-                    tab === 'speech'
-                      ? '- First point of the speech\n- Second point\n- Closing line'
-                      : 'Q1. What is photosynthesis?\nAns. Photosynthesis is the process in which green plants make food using sunlight.'
-                  }
-                />
-              </label>
-              {tab === 'speech' && (
-                <SpeechPagesPicker
-                  files={speechFiles}
-                  onFiles={(list) => addFiles(list, true)}
-                />
-              )}
-            </>
-          ) : (
-            <div className="upload-photo-body">
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*,application/pdf,.pdf"
-                multiple
-                hidden
-                onChange={(event) => addFiles(event.target.files)}
-              />
-              <button
-                type="button"
-                className="drop-zone photo-zone"
-                onClick={() => fileInputRef.current?.click()}
-              >
-                <span className="drop-icon">
-                  <UploadCloud size={22} aria-hidden="true" />
-                </span>
-                <div>
-                  <strong>{files.length ? `${files.length} ${plural(files.length, 'file')} ready` : `Add up to ${maxPages} pages`}</strong>
-                  <p className="muted">
-                    Photos or a PDF. Straight, bright pages read best.
-                  </p>
-                </div>
-              </button>
-              {files.length > 0 && (
-                <ul className="photo-list">
-                  {files.map((file, index) => (
-                    <li key={`${file.name}-${index}`} className="photo-chip">
-                      <span>{file.name}</span>
-                      <button
-                        type="button"
-                        className="icon-button"
-                        aria-label={`Remove ${file.name}`}
-                        onClick={() => setFiles((current) => current.filter((_, i) => i !== index))}
-                      >
-                        <Trash2 size={14} aria-hidden="true" />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          )}
-
-          <div className="field-row">
-            <label className="field">
-              <span>Class</span>
-              <select value={classLevel} onChange={(event) => { const level = event.target.value; setClassLevel(level); setSubjectId(subjects.find((s) => s.class_level === level)?.id ?? subjects[0]?.id ?? ''); }}>
-                {CLASS_LEVELS.map((level) => (
-                  <option key={level} value={level}>
-                    {level}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="field">
-              <span>Subject</span>
-              <select
-                value={effectiveSubjectId}
-                onChange={(event) => setSubjectId(event.target.value)}
-                disabled={!subjectOptions.length}
-              >
-                {!subjectOptions.length && <option value="">Loading subjects…</option>}
-                {subjectOptions.map((subject) => (
-                  <option key={subject.id} value={subject.id}>
-                    {subject.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-
-          {existingChapters.length > 0 && (
-            <label className="field">
-              <span>Add to an existing chapter (optional)</span>
-              <select
-                value={existingChapterId}
-                onChange={(event) => setExistingChapterId(event.target.value)}
-              >
-                <option value="">New chapter</option>
-                {existingChapters.map((chapter) => (
-                  <option key={chapter.id} value={chapter.id}>
-                    {chapter.title}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          {existingChapterId && user?.role !== 'teacher' && (
-            <p className="tiny-print">
-              Your additions go to the teacher for review before they go live.
-            </p>
-          )}
-
-          <label className="field">
-            <span>Chapter name (optional)</span>
-            <input
-              value={title}
-              onChange={(event) => setTitle(event.target.value)}
-              placeholder="We will name it from the page"
-              maxLength={160}
-            />
-          </label>
-
-          {error && (
-            <p className="inline-error" role="alert">
-              {error}
-            </p>
-          )}
-
-          <div className="upload-primary-bar">
-            <button
-              type="button"
-              className="button button-primary button-large button-full"
-              onClick={() => void (tab === 'speech' ? saveSpeech() : readQuestions())}
-              disabled={
-                busy ||
-                (tab === 'speech'
-                  ? !(text.trim().length >= 20 || speechFiles.length > 0) ||
-                    (!existingChapterId && !effectiveSubjectId)
-                  : !sourceReady)
-              }
-              aria-describedby={!sourceReady ? 'upload-read-reason' : undefined}
-            >
-              {busy ? (
-                <>
-                  <Loader2 size={18} className="spin" aria-hidden="true" />{' '}
-                  {tab === 'speech'
-                    ? 'Saving your speech…'
-                    : jobStage === 'reading'
-                      ? 'Reading your pages…'
-                      : 'Reading your questions…'}
-                </>
-              ) : tab === 'speech' ? (
-                'Save speech practice'
-              ) : (
-                'Read questions'
-              )}
-            </button>
-            {!sourceReady && (
-              <p className="upload-disabled-reason" id="upload-read-reason">
-                Add a photo or paste your questions to continue.
-              </p>
-            )}
-            <p className="tiny-print">
-              The page is read by a model. Check the questions before you start; nothing is saved
-              until you do.
-            </p>
-          </div>
-        </section>
+        <UploadSourceSection
+          tab={tab}
+          onTabChange={setTab}
+          text={text}
+          onTextChange={(value) => {
+            setText(value);
+            setError('');
+          }}
+          speechFiles={speechFiles}
+          onSpeechFiles={(list) => addFiles(list, true)}
+          files={files}
+          maxPages={maxPages}
+          onAddFiles={(list) => addFiles(list)}
+          onRemoveFile={(index) =>
+            setFiles((current) => current.filter((_, i) => i !== index))
+          }
+          fileInputRef={fileInputRef}
+          classLevel={classLevel}
+          onClassLevelChange={(level) => {
+            setClassLevel(level);
+            setSubjectId(subjects.find((s) => s.class_level === level)?.id ?? subjects[0]?.id ?? '');
+          }}
+          effectiveSubjectId={effectiveSubjectId}
+          subjectOptions={subjectOptions}
+          onSubjectChange={setSubjectId}
+          existingChapters={existingChapters}
+          existingChapterId={existingChapterId}
+          onExistingChapterChange={setExistingChapterId}
+          isTeacher={user?.role === 'teacher'}
+          title={title}
+          onTitleChange={setTitle}
+          error={error}
+          busy={busy}
+          jobStage={jobStage}
+          sourceReady={sourceReady}
+          onPrimary={() => (tab === 'speech' ? saveSpeech() : readQuestions())}
+        />
       )}
 
       {result && (
@@ -776,139 +582,26 @@ export function UploadPage() {
           )}
 
           <ol className="extracted-list">
-            {questions.map((item, index) => {
-              const comparison = item.comparison;
-              const sourceQuestion = item.source_question ?? '';
-              const sourceAnswer = item.source_answer ?? '';
-              const missingQuestion = !item.question.trim();
-              const describedBy =
-                [
-                  item.needs_review ? `question-${index}-review` : '',
-                  missingQuestion ? `question-${index}-prompt` : '',
-                ]
-                  .filter(Boolean)
-                  .join(' ') || undefined;
-              return (
-                <li key={item.reviewKey} className="extracted-item">
-                  <div className="review-item-head">
-                    <span className="review-item-number">{index + 1}.</span>
-                    {item.needs_review && (
-                      <p className="review-note" id={`question-${index}-review`}>
-                        Check this against your page. The wording may differ.
-                      </p>
-                    )}
-                    <CorrectionBlock
-                      question={item.question}
-                      answer={item.answer}
-                      sourceQuestion={sourceQuestion}
-                      sourceAnswer={sourceAnswer}
-                      onUseNotes={() =>
-                        updateQuestion(index, {
-                          question: sourceQuestion || item.question,
-                          answer: sourceAnswer || item.answer,
-                          key_points: item.source_key_points?.length
-                            ? [...item.source_key_points]
-                            : item.key_points,
-                          required_words: item.source_required_words?.length
-                            ? [...item.source_required_words]
-                            : item.required_words,
-                        })
-                      }
-                    />
-                    <button
-                      type="button"
-                      className="icon-button review-remove"
-                      aria-label={`Remove question ${index + 1}`}
-                      onClick={() => removeQuestion(index)}
-                    >
-                      <Trash2 size={16} aria-hidden="true" />
-                    </button>
-                  </div>
-
-                  {missingQuestion && (
-                    <p
-                      className="review-note review-note-prompt"
-                      id={`question-${index}-prompt`}
-                    >
-                      This answer has no printed question. Write the question from your page.
-                    </p>
-                  )}
-
-                  <label className="field review-field">
-                    <span>Question</span>
-                    <textarea
-                      value={item.question}
-                      onChange={(event) =>
-                        updateQuestion(index, { question: event.target.value })
-                      }
-                      rows={2}
-                      placeholder={missingQuestion ? 'Write the question' : 'Question'}
-                      aria-describedby={describedBy}
-                    />
-                  </label>
-
-                  <div className="field review-field">
-                    <span id={`question-${index}-answer-label`}>Answer</span>
-                    <div className="review-answer-row">
-                      <textarea
-                        value={item.answer}
-                        onChange={(event) => {
-                          dictation.clearError();
-                          updateQuestion(index, { answer: event.target.value });
-                        }}
-                        rows={3}
-                        placeholder="Answer"
-                        aria-labelledby={`question-${index}-answer-label`}
-                        aria-describedby={
-                          dictatingIndex === index || dictationError?.index === index
-                            ? `question-${index}-mic-note`
-                            : undefined
-                        }
-                      />
-                      {dictation.supported && (
-                        <button
-                          type="button"
-                          className={`review-mic ${dictatingIndex === index ? 'is-listening' : ''}`}
-                          onClick={() => dictation.toggle(index, item.answer)}
-                          aria-label={
-                            dictatingIndex === index
-                              ? `Stop dictation for question ${index + 1}`
-                              : `Say the answer to question ${index + 1}`
-                          }
-                          aria-pressed={dictatingIndex === index}
-                        >
-                          <Mic size={20} aria-hidden="true" />
-                        </button>
-                      )}
-                    </div>
-                    {dictatingIndex === index && (
-                      <span className="review-note" id={`question-${index}-mic-note`}>
-                        Listening — say the answer.
-                      </span>
-                    )}
-                    {dictatingIndex !== index && dictationError?.index === index && (
-                      <span
-                        className="review-note"
-                        id={`question-${index}-mic-note`}
-                        role="alert"
-                      >
-                        {dictationError.message}
-                      </span>
-                    )}
-                  </div>
-
-                  <ComparisonOrKeyPoints
-                    comparison={comparison ?? null}
-                    keyPoints={item.key_points}
-                    index={index}
-                    onComparison={(side, patch) => updateComparison(index, side, patch)}
-                    onKeyPoints={(value) =>
-                      updateQuestion(index, { key_points: value.split('\n') })
-                    }
-                  />
-                </li>
-              );
-            })}
+            {questions.map((item, index) => (
+              <UploadQuestionCard
+                key={item.reviewKey}
+                item={item}
+                index={index}
+                onUpdate={(patch) => updateQuestion(index, patch)}
+                onUpdateComparison={(side, patch) => updateComparison(index, side, patch)}
+                onRemove={() => removeQuestion(index)}
+                dictating={dictatingIndex === index}
+                dictationErrorMessage={
+                  dictationError?.index === index ? dictationError.message : null
+                }
+                dictationSupported={dictation.supported}
+                onToggleDictation={() => dictation.toggle(index, item.answer)}
+                onAnswerChange={(value) => {
+                  dictation.clearError();
+                  updateQuestion(index, { answer: value });
+                }}
+              />
+            ))}
           </ol>
 
           {error && (
