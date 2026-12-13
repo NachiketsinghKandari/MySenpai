@@ -96,7 +96,7 @@ def test_nothing_is_due_before_the_first_session(client: TestClient, headers):
 
 
 def test_ending_a_session_halfway_makes_it_due(client: TestClient, headers):
-    session_id = _ended_session_with_unfinished_answers(client, headers)
+    _ended_session_with_unfinished_answers(client, headers)
 
     due = client.get("/api/review/due", headers=headers).json()
     assert due["due_count"] >= 1
