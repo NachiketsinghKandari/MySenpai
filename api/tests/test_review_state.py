@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from app.database import SessionLocal
-from app.database_models import QuestionProgress, User
+from app.database_models import Enrollment, QuestionProgress, User
 from app.tutor.pedagogy.review_state import outcome_of, plan_step
 
 NUTRITION = {"chapter_id": "chp-nutrition", "language": "en"}
@@ -136,6 +136,40 @@ def test_a_teacher_sees_the_students_due_count(
     detail = client.get(f"/api/teacher/students/{student_id}", headers=teacher_headers)
     assert detail.status_code == 200, detail.text
     assert detail.json()["review_due_count"] >= 1
+
+
+def test_a_teacher_reads_review_sessions_with_no_chapter(
+    client: TestClient, headers, teacher_headers
+):
+    """A review session must not 500 the teacher views it appears in.
+
+    The summary row has no chapter at all, so both the student page and the
+    class page have to serialize it.
+    """
+    _ended_session_with_unfinished_answers(client, headers)
+    created = client.post("/api/review/sessions", headers=headers, json={})
+    assert created.status_code == 200, created.text
+
+    with SessionLocal() as db:
+        student_id = db.scalar(select(User.id).where(User.email == "aryan@mysenpai.app"))
+        class_id = db.scalar(
+            select(Enrollment.classroom_id).where(
+                Enrollment.student_id == student_id, Enrollment.status == "active"
+            )
+        )
+    detail = client.get(f"/api/teacher/students/{student_id}", headers=teacher_headers)
+    assert detail.status_code == 200, detail.text
+    review_rows = [
+        row for row in detail.json()["sessions"] if row["chapter_id"] is None
+    ]
+    assert review_rows, "the open review session is missing from the history"
+    assert all(row["chapter_title"] == "Mixed review" for row in review_rows)
+
+    class_page = client.get(f"/api/teacher/classes/{class_id}", headers=teacher_headers)
+    assert class_page.status_code == 200, class_page.text
+    assert any(
+        row["chapter_id"] is None for row in class_page.json()["recent_sessions"]
+    )
 
 
 def _open_session(client: TestClient, headers) -> str:

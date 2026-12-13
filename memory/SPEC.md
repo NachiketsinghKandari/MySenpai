@@ -80,8 +80,13 @@ misconceptions, and saves a summary. Teachers own chapters/classes and read ever
 ## Environment notes (preview pod)
 - The MySenpai stack is NOT supervisor-managed here; run manually:
   - API: `cd api && APP_ENV=dev SEED_DEMO=true VOICE_PROVIDER=browser STT_PROVIDER=browser
+    JWT_SECRET="<random 32+ chars>" 
+    ALLOWED_ORIGINS="http://localhost:5173,http://localhost:3000,http://127.0.0.1:3000,<public origin>"
     ALLOWED_ORIGIN_REGEX='^https://[a-z0-9-]+(\.[a-z0-9-]+)*\.(emergentcf\.cloud|emergentagent\.com)$'
     python -m uvicorn app.main:app --host 0.0.0.0 --port 8001`
+    (any public ALLOWED_ORIGINS entry trips the JWT_SECRET guard; a random secret satisfies it)
   - Web: `cd app && VITE_API_BASE="" VITE_PROXY_TARGET=http://127.0.0.1:8001 npx vite --port 3000 --host`
+    (`VITE_API_BASE=""` is the deliberate same-origin build; it suppresses the "API address
+    not configured" banner)
 - The WS admission checks Origin — without the regex above, sockets from the preview host are
   rejected and typed answers silently never grade.

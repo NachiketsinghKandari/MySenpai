@@ -425,7 +425,8 @@ class TeacherSessionSummary(BaseModel):
     student_avatar_tone: str
     classroom_id: str | None = None
     classroom_name: str | None = None
-    chapter_id: str
+    # Review sessions carry no chapter; the title reads "Mixed review" then.
+    chapter_id: str | None = None
     chapter_title: str
     status: str
     started_at: datetime
