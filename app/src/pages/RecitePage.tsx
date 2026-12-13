@@ -1900,7 +1900,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     send({ type: 'end' });
     if (socketRef.current?.readyState !== WebSocket.OPEN && session) {
       void endSessionRequest(session.session_id)
-        .catch(() => undefined)
+        .then(() => { dropCached(HOME_CACHE_KEY); void refresh(); }).catch(() => undefined)
         .finally(() => navigate(`/report/session/${session.session_id}`, { replace: true }));
     }
   }

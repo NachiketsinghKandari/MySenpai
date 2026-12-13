@@ -9,10 +9,12 @@ legacy ``users.streak`` column is no longer read. Backfill is the distinct
 (local day of ``completed_at``) per student over already-completed
 sessions, so an existing student's streak survives the switch. Stored
 timestamps are UTC (naive ones are read as UTC) and rendered into the
-configured app timezone before the date is taken.
+configured app timezone before the date is taken. The zone is the same
+resolved ``Settings.app_timezone`` the app itself uses (process env, then
+``api/.env``, then the default), so backfilled days and newly recorded
+days can never disagree near midnight.
 """
 from datetime import UTC, datetime
-from os import environ
 from typing import Sequence, Union
 from zoneinfo import ZoneInfo
 
@@ -24,6 +26,12 @@ revision: str = "0014_activity_days"
 down_revision: Union[str, Sequence[str], None] = "0013_question_section"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
+
+
+def _zone() -> ZoneInfo:
+    from app.settings import get_settings
+
+    return ZoneInfo(get_settings().app_timezone)
 
 
 def _local_date(completed_at, zone: ZoneInfo):
@@ -46,7 +54,7 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("user_id", "local_date"),
     )
     bind = op.get_bind()
-    zone = ZoneInfo(environ.get("APP_TIMEZONE") or "Asia/Kolkata")
+    zone = _zone()
     rows = bind.execute(
         sa.text(
             "SELECT student_id, completed_at FROM learning_sessions "

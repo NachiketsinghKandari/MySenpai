@@ -142,6 +142,67 @@ def _upgrade_legacy_schema() -> None:
     _ensure_spaced_review_columns()
     _ensure_user_primary_language_column()
     _ensure_tts_asset_marks_column()
+    _backfill_activity_days()
+
+
+def _backfill_activity_days() -> None:
+    """Backfill activity_days for legacy databases adoption stamps at head.
+
+    ``create_all`` creates the empty table, but adoption never runs 0014's
+    upgrade, so completed sessions would not count toward the streak. Same
+    conversion as the migration; minimal schemas and unknown students are
+    skipped, and INSERT OR IGNORE keeps a re-run harmless.
+    """
+    from datetime import UTC, datetime
+
+    from .time_utils import app_zone
+    from .tutor.pedagogy.streak import to_local_date
+
+    with engine.begin() as connection:
+        existing = {
+            row[1]
+            for row in connection.execute(
+                text("PRAGMA table_info('learning_sessions')")
+            ).all()
+        }
+        if not {"student_id", "status", "completed_at"} <= existing:
+            return
+        user_ids = {
+            str(row[0]) for row in connection.execute(text("SELECT id FROM users")).all()
+        }
+        rows = connection.execute(
+            text(
+                "SELECT student_id, completed_at FROM learning_sessions "
+                "WHERE status = 'completed' AND completed_at IS NOT NULL"
+            )
+        ).fetchall()
+        zone = app_zone()
+        seen: set[tuple[str, str]] = set()
+        for student_id, completed_at in rows:
+            if not student_id or str(student_id) not in user_ids:
+                continue
+            if isinstance(completed_at, str):
+                parsed = completed_at.strip()
+                completed_at = datetime.fromisoformat(
+                    parsed.removesuffix("Z") + ("+00:00" if parsed.endswith("Z") else "")
+                )
+            if isinstance(completed_at, datetime):
+                if completed_at.tzinfo is None:
+                    completed_at = completed_at.replace(tzinfo=UTC)
+                local_day = to_local_date(completed_at, zone).isoformat()
+            else:
+                continue
+            key = (str(student_id), local_day)
+            if key in seen:
+                continue
+            seen.add(key)
+            connection.execute(
+                text(
+                    "INSERT OR IGNORE INTO activity_days (user_id, local_date) "
+                    "VALUES (:user_id, :local_date)"
+                ),
+                {"user_id": key[0], "local_date": local_day},
+            )
 
 
 def _drop_obsolete_question_columns() -> None:

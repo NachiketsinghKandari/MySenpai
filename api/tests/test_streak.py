@@ -272,3 +272,58 @@ def test_partial_completion_awards_proportional_xp(client, headers):
     assert len(row["chunks"]) == 6
     # floor(5 * 3 / 6 + 0.5) == 3
     assert completion.xp_earned == 3
+
+
+def test_legacy_adoption_backfills_activity_days(tmp_path, monkeypatch):
+    """Pre-Alembic DBs are stamped at head without running 0014.
+
+    create_all makes the empty activity_days table; the legacy backfill
+    must fill it from completed sessions (IST days, duplicates collapsed,
+    active sessions and unknown students skipped).
+    """
+    import sqlalchemy as sa
+
+    from app import database as db_module
+
+    engine = sa.create_engine(f"sqlite:///{tmp_path / 'legacy-streak.db'}")
+    with engine.begin() as connection:
+        connection.execute(
+            sa.text(
+                "CREATE TABLE users (id VARCHAR(64) PRIMARY KEY, "
+                "name VARCHAR(120), email VARCHAR(255), password_hash VARCHAR(255))"
+            )
+        )
+        connection.execute(
+            sa.text(
+                "INSERT INTO users VALUES ('usr-lg', 'Legacy', 'lg@example.com', 'h')"
+            )
+        )
+        connection.execute(
+            sa.text(
+                "CREATE TABLE learning_sessions (id VARCHAR(64) PRIMARY KEY, "
+                "student_id VARCHAR(64), chapter_id VARCHAR(64), "
+                "status VARCHAR(20), completed_at DATETIME)"
+            )
+        )
+        connection.execute(
+            sa.text(
+                "INSERT INTO learning_sessions VALUES "
+                "('ses-lg-1', 'usr-lg', 'chp-x', 'completed', '2026-01-05T19:00:00'), "
+                "('ses-lg-2', 'usr-lg', 'chp-x', 'completed', '2026-01-05T20:30:00'), "
+                "('ses-lg-3', 'usr-lg', 'chp-x', 'completed', '2026-01-04T19:00:00'), "
+                "('ses-lg-4', 'usr-lg', 'chp-x', 'active', '2026-01-05T19:00:00'), "
+                "('ses-lg-5', 'usr-ghost', 'chp-x', 'completed', '2026-01-05T19:00:00')"
+            )
+        )
+    monkeypatch.setattr(db_module, "engine", engine)
+
+    db_module.init_db()
+
+    with engine.connect() as connection:
+        rows = connection.execute(
+            sa.text("SELECT user_id, local_date FROM activity_days ORDER BY local_date")
+        ).all()
+    assert [(row[0], str(row[1])) for row in rows] == [
+        ("usr-lg", "2026-01-05"),
+        ("usr-lg", "2026-01-06"),
+    ]
