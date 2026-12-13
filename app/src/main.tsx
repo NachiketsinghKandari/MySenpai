@@ -12,6 +12,8 @@ import './student-mobile.css';
 import './recite-mobile.css';
 import './teacher-mobile.css';
 import './student-ink.css';
+import './student-ink-chapters.css';
+import './student-ink-report.css';
 import './recite-ink.css';
 
 const root = document.getElementById('root');

@@ -162,10 +162,12 @@ function isReviewSession(session: ApiSession): boolean {
 }
 
 function sessionRecitePath(session: ApiSession): string {
-  // Route by kind, not by chapter presence: a single-chapter review has a
-  // non-null chapter, but its session id only resumes on the review route.
-  if (isReviewSession(session)) return `/recite/review?session=${session.session_id}`;
-  return session.chapter ? `/recite/${session.chapter.id}` : `/recite/review?session=${session.session_id}`;
+  // Completed-session actions only (StillOpen routes by kind, above): a
+  // finished review's set is due again only in the future, so the review
+  // route would re-select different (or no) questions. Repeat the chapter
+  // when there is one; a multi-chapter review goes back to the picker.
+  if (session.chapter) return `/recite/${session.chapter.id}`;
+  return '/review';
 }
 
 function StillOpen({ session }: { session: ApiSession }) {
@@ -457,7 +459,7 @@ export function SessionReportPage({ sessionId }: { sessionId: string }) {
           </p>
           <div className="ink-report-actions">
             <ChapterReciteLink to={sessionRecitePath(session)}>
-              Start: Question 1 of {total}
+              {session.chapter ? `Start: Question 1 of ${total}` : 'Start a new review'}
             </ChapterReciteLink>
             <Link to="/home" className="ink-link">
               Back to home
@@ -477,7 +479,11 @@ export function SessionReportPage({ sessionId }: { sessionId: string }) {
       {!isEmpty && (
         <div className="ink-report-actions">
           <ChapterReciteLink to={sessionRecitePath(session)}>
-            {pending > 0 ? 'Practise the chapter again' : 'Recite it again'}
+            {!session.chapter
+              ? 'Start a new review'
+              : pending > 0
+                ? 'Practise the chapter again'
+                : 'Recite it again'}
           </ChapterReciteLink>
           <Link to="/home" className="ink-link">
             Back to home

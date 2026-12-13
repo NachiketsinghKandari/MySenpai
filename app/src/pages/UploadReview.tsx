@@ -10,6 +10,7 @@ import {
   type ApiPageSegregation,
   type ApiRecitationUnit,
 } from '../lib/api';
+import { cleanPoints, MAX_KEY_POINTS } from '../lib/keyPoints';
 
 export const READ_CANCELLED = '__read_cancelled__';
 
@@ -271,8 +272,6 @@ export function CorrectionBlock({
   );
 }
 
-const MAX_KEY_POINTS = 8;
-
 const READING_STEPS = ['Photo received', 'Reading questions and answers', 'Checking the lines'];
 
 /**
@@ -423,10 +422,6 @@ export function normalizeExtractedQuestion(item: ApiExtractedQuestion): ApiExtra
         }
       : null,
   };
-}
-
-function cleanPoints(points: string[]): string[] {
-  return points.map((point) => point.trim()).filter(Boolean).slice(0, MAX_KEY_POINTS);
 }
 
 export function cleanExtractedQuestion(item: ReviewQuestion): ApiExtractedQuestion {
