@@ -62,53 +62,67 @@ export function SessionList({
   }
   return (
     <div className="studio-session-list">
-      {sessions.map((session) => (
-        <Link
-          key={session.session_id}
-          to={`/teacher/sessions/${session.session_id}`}
-          className="studio-session-row"
-        >
-          {showStudent && (
-            <span
-              className={`avatar avatar-small avatar-${session.student_avatar_tone}`}
-              aria-hidden="true"
-            >
-              {session.student_name.slice(0, 1)}
-            </span>
-          )}
-          <span className="studio-session-copy">
-            <strong>
-              {showStudent ? session.student_name : session.chapter_title}
-            </strong>
-            <span>
-              {showStudent ? `${session.chapter_title}, ` : ''}
-              {formatRelativeIST(session.started_at)}
-            </span>
-          </span>
-          <span className="studio-session-tags">
-            {session.status === 'active' ? (
-              <span className="studio-tag is-open">In progress</span>
-            ) : (
-              <Points
-                done={session.completed_questions}
-                total={session.total_questions}
-              />
-            )}
-            {session.has_audio && (
-              <span className="studio-tag">
-                <Headphones size={14} aria-hidden="true" />
-                {formatDuration(session.duration_ms)}
+      {sessions.map((session) => {
+        const row = (
+          <>
+            {showStudent && (
+              <span
+                className={`avatar avatar-small avatar-${session.student_avatar_tone}`}
+                aria-hidden="true"
+              >
+                {session.student_name.slice(0, 1)}
               </span>
             )}
-            {session.turn_count > 0 && (
-              <span className="studio-tag">
-                <FileText size={14} aria-hidden="true" />
-                Transcript
+            <span className="studio-session-copy">
+              <strong>
+                {showStudent ? session.student_name : session.chapter_title}
+              </strong>
+              <span>
+                {showStudent ? `${session.chapter_title}, ` : ''}
+                {formatRelativeIST(session.started_at)}
               </span>
-            )}
-          </span>
-        </Link>
-      ))}
+            </span>
+            <span className="studio-session-tags">
+              {session.status === 'active' ? (
+                <span className="studio-tag is-open">In progress</span>
+              ) : (
+                <Points
+                  done={session.completed_questions}
+                  total={session.total_questions}
+                />
+              )}
+              {session.has_audio && (
+                <span className="studio-tag">
+                  <Headphones size={14} aria-hidden="true" />
+                  {formatDuration(session.duration_ms)}
+                </span>
+              )}
+              {session.turn_count > 0 && (
+                <span className="studio-tag">
+                  <FileText size={14} aria-hidden="true" />
+                  Transcript
+                </span>
+              )}
+            </span>
+          </>
+        );
+        // A mixed review (no chapter) is list metadata for teachers: the
+        // detail and audio routes stay the student's own, so the row is
+        // shown, never linked.
+        return session.chapter_id ? (
+          <Link
+            key={session.session_id}
+            to={`/teacher/sessions/${session.session_id}`}
+            className="studio-session-row"
+          >
+            {row}
+          </Link>
+        ) : (
+          <div key={session.session_id} className="studio-session-row is-static">
+            {row}
+          </div>
+        );
+      })}
     </div>
   );
 }

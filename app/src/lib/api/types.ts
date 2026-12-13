@@ -229,7 +229,8 @@ export interface TeacherSessionSummary {
   student_avatar_tone: string;
   classroom_id: string | null;
   classroom_name: string | null;
-  chapter_id: string;
+  /** Null on a mixed-review session: list metadata only, never a detail link. */
+  chapter_id: string | null;
   chapter_title: string;
   status: SessionStatus;
   started_at: string;

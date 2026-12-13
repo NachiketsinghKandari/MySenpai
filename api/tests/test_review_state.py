@@ -126,6 +126,19 @@ def test_a_clean_answer_is_due_tomorrow_not_today(client: TestClient, headers):
     assert due["due_count"] == 0
 
 
+def test_a_guided_answer_is_due_today_not_tomorrow(client: TestClient, headers):
+    """A completion that needed the coach's help keeps its assisted trace
+    through finalize, so the ladder holds it due today (partial), never
+    pushing it a day out as a clean answer would."""
+    session_id = _open_session(client, headers)
+    _mark_all_covered(session_id, state="assisted")
+    ended = client.post(f"/api/sessions/{session_id}/end", headers=headers)
+    assert ended.status_code == 200, ended.text
+
+    due = client.get("/api/review/due", headers=headers).json()
+    assert due["due_count"] >= 1
+
+
 def test_a_teacher_sees_the_students_due_count(
     client: TestClient, headers, teacher_headers
 ):
@@ -164,6 +177,16 @@ def test_a_teacher_reads_review_sessions_with_no_chapter(
     ]
     assert review_rows, "the open review session is missing from the history"
     assert all(row["chapter_title"] == "Mixed review" for row in review_rows)
+
+    # The rows are metadata only: no teacher passes the detail/audio gate
+    # for a mixed set that may hold another teacher's chapters.
+    review_id = created.json()["session_id"]
+    detail_page = client.get(f"/api/teacher/sessions/{review_id}", headers=teacher_headers)
+    assert detail_page.status_code == 404, detail_page.text
+    audio_page = client.get(
+        f"/api/teacher/sessions/{review_id}/audio/aud-missing", headers=teacher_headers
+    )
+    assert audio_page.status_code == 404, audio_page.text
 
     class_page = client.get(f"/api/teacher/classes/{class_id}", headers=teacher_headers)
     assert class_page.status_code == 200, class_page.text
@@ -224,8 +247,8 @@ def _ended_session_with_unfinished_answers(client: TestClient, headers) -> str:
     return session_id
 
 
-def _mark_all_covered(session_id: str) -> None:
-    """Cover every question independently: each becomes due tomorrow."""
+def _mark_all_covered(session_id: str, *, state: str = "correct") -> None:
+    """Cover every question in ``state``: correct is due tomorrow, assisted today."""
     from app.database_models import Question
 
     with SessionLocal() as db:
@@ -238,5 +261,5 @@ def _mark_all_covered(session_id: str) -> None:
             row.complete = True
             row.landed_labels = labels
             row.missing_labels = []
-            row.chunk_states = {label: "correct" for label in labels}
+            row.chunk_states = {label: state for label in labels}
         db.commit()

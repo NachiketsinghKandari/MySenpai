@@ -15,15 +15,16 @@ from datetime import UTC, datetime
 from sqlalchemy import insert, select, update
 from sqlalchemy.orm import Session
 
+from app import review_store
 from app.database_models import (
     ActivityDay,
     LearningSession,
     QuestionProgress,
     User,
 )
-from app.review_store import apply_review_schedule
 from app.session_questions import session_questions
 from app.time_utils import app_zone
+
 from .grading import build_summary
 from .streak import to_local_date
 
@@ -249,7 +250,10 @@ def finalize_lesson(db: Session, session: LearningSession) -> LessonCompletion:
         db.execute(update(User).where(User.id == session.student_id).values(xp=User.xp + xp_earned))
         _record_activity_day(db, session.student_id, completed_at)
         # The finalize winner owns the schedule write; a lost race skips it.
-        apply_review_schedule(db, session)
+        # The store is bound as a module, not the function: it imports the
+        # pure review rules through this package, so a from-import here
+        # would close an import cycle at module level.
+        review_store.apply_review_schedule(db, session)
 
     db.commit()
     db.refresh(session)

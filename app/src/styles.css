@@ -4411,6 +4411,10 @@ textarea {
   background: var(--paper-warm);
 }
 
+.studio-session-row.is-static:hover {
+  background: transparent;
+}
+
 .studio-session-copy {
   display: flex;
   flex-direction: column;

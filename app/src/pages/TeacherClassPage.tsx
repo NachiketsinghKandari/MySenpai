@@ -256,9 +256,10 @@ export function TeacherClassPage({ classId }: { classId: string }) {
   if (!detail) return <StudioLoading label="Opening the class roster" />;
 
   const { classroom, students, assignments, recent_sessions } = detail;
+  // The hero opens a readable recitation; a mixed review is list-only.
+  const chapterSessions = recent_sessions.filter((session) => session.chapter_id);
   const latest =
-    recent_sessions.find((session) => session.status === 'completed') ??
-    recent_sessions[0];
+    chapterSessions.find((session) => session.status === 'completed') ?? chapterSessions[0];
   const inviteUrl = classroom.invite_path
     ? absoluteInviteUrl(classroom.invite_path)
     : '';

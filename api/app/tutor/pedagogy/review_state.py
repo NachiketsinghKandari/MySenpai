@@ -14,8 +14,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from typing import TYPE_CHECKING
 
-from app.database_models import QuestionProgress, QuestionReviewState
+if TYPE_CHECKING:
+    # Annotation-only: the rules read attributes off these rows but never
+    # query or construct them, so this module imports no DB code at runtime.
+    from app.database_models import QuestionProgress, QuestionReviewState
 
 # Days until the next review after each consecutive clean answer. The first
 # clean answer is due tomorrow; a fifth is due in five weeks.

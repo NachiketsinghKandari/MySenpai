@@ -51,8 +51,11 @@ export function TeacherStudentPage({ studentId }: { studentId: string }) {
 
   const { student, classroom, chapters, sessions } = detail;
   const latest = chapters[0];
+  // The hero opens a readable recitation; a mixed review is list-only, so
+  // the latest completed chapter session is the one the button opens.
+  const chapterSessions = sessions.filter((session) => session.chapter_id);
   const latestSession =
-    sessions.find((session) => session.status === 'completed') ?? sessions[0];
+    chapterSessions.find((session) => session.status === 'completed') ?? chapterSessions[0];
 
   return (
     <div className="page studio-page">
