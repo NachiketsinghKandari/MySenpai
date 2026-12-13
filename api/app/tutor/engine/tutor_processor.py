@@ -1639,6 +1639,8 @@ class TutorProcessor(SessionWriter, FrameProcessor):
         if getattr(self, "_input_state", "ready") == "paused":
             # The cap stands down while held; leaving paused re-arms it.
             return
+        if self.finished:
+            return
         async with self.lock:
             current = self._current()
             if not current:
@@ -2050,6 +2052,7 @@ class TutorProcessor(SessionWriter, FrameProcessor):
         self._cancel_pause_nudge()
         self._cancel_slot_correction()
         self._cancel_idle()
+        self._cancel_readback_cap()
         self._cancel_playback_end()
         reveal_playback.discard_pending(self)
         self._cancel_reveal_advance()

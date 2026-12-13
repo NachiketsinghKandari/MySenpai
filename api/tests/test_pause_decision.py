@@ -1021,6 +1021,16 @@ def test_readback_cap_does_not_fire_while_paused():
     assert tutor.spoken == []
 
 
+def test_readback_cap_does_not_fire_after_finalize():
+    tutor = _tutor(_question())
+    tutor.finished = True
+    tutor._readback_mode = True
+
+    asyncio.run(tutor._readback_cap_after(0))
+
+    assert tutor.spoken == []
+
+
 def test_transcription_while_paused_is_dropped_not_graded():
     from pipecat.frames.frames import TranscriptionFrame
     from pipecat.processors.frame_processor import FrameDirection
