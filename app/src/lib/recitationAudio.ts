@@ -46,17 +46,61 @@ export function base64ToPcm16(encoded: string): Int16Array {
   return new Int16Array(bytes.buffer, 0, Math.floor(bytes.byteLength / 2));
 }
 
+/** The AudioContext constructor, with the pre-14.1 Safari prefix aliased. */
+export function audioContextCtor(): typeof AudioContext {
+  const prefixed = (
+    window as Window & { webkitAudioContext?: typeof AudioContext }
+  ).webkitAudioContext;
+  return window.AudioContext ?? prefixed;
+}
+
 /**
- * Open the playback graph at the rate the clips are synthesised at.
+ * Open a context at the requested rate, falling back to the hardware rate.
  *
- * Some WebKit/Android builds reject a hardware-independent sample rate. The
- * graph resamples our 24 kHz buffers when it runs at 44.1/48 kHz, so the
- * default rate is a correct fallback and much better than a silent tutor.
+ * Some WebKit/Android builds reject a hardware-independent sample rate. For
+ * playback the graph resamples our buffers, so the default rate is a correct
+ * fallback. For capture the caller must check `context.sampleRate` and
+ * resample to the rate the server expects (see resampleToRate).
  */
-export function openPlaybackContext(rate = PLAYBACK_SAMPLE_RATE): AudioContext {
+export function createAudioContext(options?: AudioContextOptions): AudioContext {
+  const Ctor = audioContextCtor();
   try {
-    return new AudioContext({ sampleRate: rate });
+    return new Ctor(options);
   } catch {
-    return new AudioContext();
+    return new Ctor();
   }
+}
+
+/** Open the playback graph at the rate the clips are synthesised at. */
+export function openPlaybackContext(rate = PLAYBACK_SAMPLE_RATE): AudioContext {
+  return createAudioContext({ sampleRate: rate });
+}
+
+/** Open the capture graph at the rate the server expects (16 kHz PCM). */
+export function openCaptureContext(): AudioContext {
+  return createAudioContext({ sampleRate: CAPTURE_SAMPLE_RATE });
+}
+
+/**
+ * Linear-interpolation resample. Speech STT tolerates this easily; it exists
+ * for builds (notably Safari) that silently run the capture context at the
+ * hardware rate instead of the requested 16 kHz.
+ */
+export function resampleToRate(
+  input: Float32Array,
+  fromRate: number,
+  toRate: number,
+): Float32Array {
+  if (fromRate === toRate || input.length === 0) return input;
+  const ratio = fromRate / toRate;
+  const outputLength = Math.max(1, Math.floor(input.length / ratio));
+  const output = new Float32Array(outputLength);
+  for (let index = 0; index < outputLength; index += 1) {
+    const position = index * ratio;
+    const base = Math.floor(position);
+    const fraction = position - base;
+    const next = Math.min(base + 1, input.length - 1);
+    output[index] = input[base] * (1 - fraction) + input[next] * fraction;
+  }
+  return output;
 }

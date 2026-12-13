@@ -214,6 +214,9 @@ vi.mock('../lib/speech', () => ({
     return recognizer;
   },
   isTtsSupported: () => false,
+  // This mock models a browser with a working recognizer (Chrome-like).
+  isSpeechSupported: () => true,
+  primeSpeechSynthesis: vi.fn(),
   languageLabel: () => 'English',
   browserRate: () => 1.15,
   speakText: vi.fn(() => 0),
