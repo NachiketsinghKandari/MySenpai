@@ -570,6 +570,12 @@ def extract_job_status(job_id: str, user: CurrentUser, db: DbSession) -> Extract
 _SUBJECT_LANGUAGE_BY_CODE = {"ENG": "en", "HIN": "hi", "MAR": "mr"}
 
 
+def _base_subject_code(code: str) -> str:
+    # Per-grade seeded subjects suffix the grade onto the base code (ENG2,
+    # HIN12; Class 7 keeps the bare ENG/HIN), so strip trailing digits.
+    return (code or "").strip().upper().rstrip("0123456789")
+
+
 def _extract_hints(db, subject_id: str) -> tuple[str | None, str | None]:
     """Prompt hints from the chosen subject; an unknown id is ignored, never fatal."""
     if not (subject_id or "").strip():
@@ -578,7 +584,7 @@ def _extract_hints(db, subject_id: str) -> tuple[str | None, str | None]:
     if not subject:
         logger.warning("Unknown subject_id %s on extract; continuing without hints", subject_id)
         return None, None
-    language = _SUBJECT_LANGUAGE_BY_CODE.get(subject.code) if subject.is_language else None
+    language = _SUBJECT_LANGUAGE_BY_CODE.get(_base_subject_code(subject.code)) if subject.is_language else None
     return language, subject.code
 
 
@@ -593,7 +599,7 @@ def _detect_import_language(
     language = detect_language(
         "\n".join(f"{question.question} {question.answer}" for question in questions)
     )
-    implied = _SUBJECT_LANGUAGE_BY_CODE.get(subject.code) if subject.is_language else None
+    implied = _SUBJECT_LANGUAGE_BY_CODE.get(_base_subject_code(subject.code)) if subject.is_language else None
     if implied is None or implied == language:
         return language, ""
     label = profile_for(language).label

@@ -28,6 +28,19 @@ describe('shared frontend units', () => {
   });
 
   it('has one class-level list with a valid default', () => {
+    expect(CLASS_LEVELS).toEqual([
+      'Class 2',
+      'Class 3',
+      'Class 4',
+      'Class 5',
+      'Class 6',
+      'Class 7',
+      'Class 8',
+      'Class 9',
+      'Class 10',
+      'Class 11',
+      'Class 12',
+    ]);
     expect(CLASS_LEVELS).toContain(DEFAULT_CLASS_LEVEL);
   });
 });

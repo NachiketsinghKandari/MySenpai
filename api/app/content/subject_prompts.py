@@ -20,8 +20,14 @@ SUBJECT_OVERLAYS: dict[str, str] = {
 
 
 def subject_overlay(code: str | None) -> str:
-    """The style overlay for a subject code, or "" when there is none."""
-    return SUBJECT_OVERLAYS.get((code or "").strip().upper(), "")
+    """The style overlay for a subject code, or "" when there is none.
+
+    Per-grade seeded subjects suffix the grade onto the base code (``SCI9``
+    for Class 9 Science; Class 7 keeps the bare ``SCI``), so trailing digits
+    are stripped before lookup.
+    """
+    base = (code or "").strip().upper().rstrip("0123456789")
+    return SUBJECT_OVERLAYS.get(base, "")
 
 
 __all__ = ["SUBJECT_OVERLAYS", "subject_overlay"]
