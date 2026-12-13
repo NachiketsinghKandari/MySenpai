@@ -67,9 +67,7 @@ body {
 .chapter-mode-row {
   display: flex;
   align-items: center;
-  /* Left cluster on both mode screens (Learn + Recite setup): the toggle
-     sits right after Back home, so its spot cannot drift with each page's
-     container measure (1040 vs 1120). */
+  justify-content: space-between;
   flex-wrap: wrap;
   gap: 14px;
   margin-bottom: 22px;

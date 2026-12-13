@@ -206,7 +206,7 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
           <h1 className="ink-page-title">{copy.notices.chapterNotReady}</h1>
           <p className="ink-meta">{loadError}</p>
           <Link to="/home" className="ink-quiet">
-            {copy.notices.backHome}
+            {uiCopy.backHome}
           </Link>
         </article>
       </div>
@@ -283,7 +283,7 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
     <div className="ink-page ink-page-has-start">
       <div className="chapter-mode-row">
         <Link to="/home" className="ink-link">
-          <ArrowLeft size={15} aria-hidden="true" /> {copy.notices.backHome}
+          <ArrowLeft size={15} aria-hidden="true" /> {uiCopy.backHome}
         </Link>
         <ChapterModes chapterId={chapter.id} active="learn" />
       </div>
@@ -334,7 +334,7 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
           <h2>{copy.learnEmptyTitle}</h2>
           <p className="ink-meta">{copy.learnEmptyBody}</p>
           <Link to="/home" className="ink-quiet">
-            {copy.notices.backHome}
+            {uiCopy.backHome}
           </Link>
         </article>
       ) : (

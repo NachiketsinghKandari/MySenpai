@@ -10,6 +10,10 @@
   margin: 0 auto;
 }
 
+.recite-setup-page .chapter-mode-row {
+  margin-bottom: 16px;
+}
+
 .recite-setup-page .recite-setup-hero,
 .recite-setup-page .recite-start-card,
 .recite-setup-page .recite-assignment-note {
