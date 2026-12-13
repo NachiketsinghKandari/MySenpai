@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 
 from app.tutor.language.preference import PRIMARY_LANGUAGES
 
@@ -223,6 +223,12 @@ class QuestionOut(ORMModel):
     prompt_hinglish: str | None = None
     prompt_mr: str | None = None
     follow_up: str | None = None
+    # Provenance, filled by session-context serializers (a review question
+    # comes from another chapter); titles stay null outside a session.
+    chapter_id: str | None = None
+    chapter_title: str | None = None
+    subject_id: str | None = None
+    subject_name: str | None = None
 
 
 class StudyQuestionOut(BaseModel):
@@ -291,12 +297,47 @@ class ProgressOut(BaseModel):
     missing: list[str]
     chunks: list[ProgressChunk] = Field(default_factory=list)
     complete: bool
+    # Spaced-review schedule for this question, when a state row exists.
+    review_last_practised_at: datetime | None = None
+    review_repetitions: int | None = None
 
 
 class SessionCreateRequest(BaseModel):
-    chapter_id: str
+    """Chapter session by default; a review session snapshots due questions.
+
+    ``chapter_id`` is required exactly for chapter sessions. A review
+    session instead picks a scope (mix everything, one subject, or one
+    chapter) and a length; it has no chapter and no assignment.
+    """
+
+    kind: Literal["chapter", "review"] = "chapter"
+    chapter_id: str | None = Field(default=None, max_length=64)
     language: str = "en"
     assignment_id: str | None = None
+    scope: Literal["mix", "subject", "chapter"] = "mix"
+    scope_id: str | None = Field(default=None, max_length=64)
+    minutes: Literal[5, 10] = 5
+
+    @model_validator(mode="after")
+    def _check_kind_fields(self) -> SessionCreateRequest:
+        if self.kind == "chapter":
+            if not (self.chapter_id or "").strip():
+                raise ValueError("chapter_id is required for a chapter session.")
+            if self.scope_id is not None:
+                raise ValueError("scope_id is only for review sessions.")
+            if self.scope != "mix":
+                raise ValueError("scope is only for review sessions.")
+            return self
+        if (self.chapter_id or "").strip():
+            raise ValueError("chapter_id is only for chapter sessions.")
+        if self.assignment_id is not None:
+            raise ValueError("assignment_id is not allowed for review sessions.")
+        if self.scope == "mix":
+            if self.scope_id is not None:
+                raise ValueError("scope_id is not allowed for a mix review.")
+        elif not (self.scope_id or "").strip():
+            raise ValueError("scope_id is required unless scope is mix.")
+        return self
 
     @field_validator("language")
     @classmethod
@@ -311,7 +352,15 @@ class SessionCreateRequest(BaseModel):
 
 class SessionCreated(BaseModel):
     session_id: str
-    chapter: ChapterSummary
+    # Null on a multi-chapter review set; `chapters` always lists the
+    # distinct snapshot chapters in first-appearance order.
+    chapter: ChapterSummary | None
+    chapters: list[ChapterSummary] = Field(default_factory=list)
+    kind: str = "chapter"
+    review_scope: str | None = None
+    review_scope_id: str | None = None
+    minutes: int | None = None
+    total_questions: int = 0
     question: QuestionOut
     progress: ProgressOut
     language: str
@@ -335,7 +384,15 @@ class AudioOut(BaseModel):
 class SessionState(BaseModel):
     session_id: str
     status: str
-    chapter: ChapterSummary
+    # Null on a multi-chapter review set; `chapters` lists the distinct
+    # snapshot chapters in first-appearance order.
+    chapter: ChapterSummary | None
+    chapters: list[ChapterSummary] = Field(default_factory=list)
+    kind: str = "chapter"
+    review_scope: str | None = None
+    review_scope_id: str | None = None
+    minutes: int | None = None
+    total_questions: int = 0
     language: str
     current_question_index: int
     progress: list[ProgressOut]
@@ -355,6 +412,7 @@ class HomeChapter(BaseModel):
     subject: SubjectOut
     assignment: AssignmentOut | None = None
     active_session_id: str | None = None
+    active_question_index: int | None = None
 
 
 class HomeClassroom(BaseModel):
@@ -377,7 +435,15 @@ class HomeRecentSession(BaseModel):
 
     session_id: str
     status: str
-    chapter: ChapterSummary
+    # Null for a review session: the card renders from `summary` instead
+    # (stored subject_names, no per-row queries on this cold-start screen).
+    chapter: ChapterSummary | None
+    kind: str = "chapter"
+    subject_names: list[str] = Field(default_factory=list)
+    # Exact resume position (0-based) so Home can label "Continue: Question N"
+    # without deriving it from the completed count. Already stored on the
+    # session row; this is one int, no extra query.
+    current_question_index: int = 0
     summary: dict[str, Any] | None = None
     xp_earned: int
     started_at: datetime
@@ -411,8 +477,13 @@ class TeacherSessionSummary(BaseModel):
     student_avatar_tone: str
     classroom_id: str | None = None
     classroom_name: str | None = None
-    chapter_id: str
-    chapter_title: str
+    # Null on review sessions, which span chapters; `subject_names` (from
+    # the teacher's filtered questions) names them instead.
+    chapter_id: str | None = None
+    chapter_title: str | None = None
+    kind: str = "chapter"
+    review_scope: str | None = None
+    subject_names: list[str] = Field(default_factory=list)
     status: str
     started_at: datetime
     completed_at: datetime | None = None
@@ -652,6 +723,43 @@ class TeacherOverview(BaseModel):
     student_count: int = 0
     sessions_this_week: int = 0
     recent_sessions: list[TeacherSessionSummary] = Field(default_factory=list)
+
+
+class ReviewDueSubject(BaseModel):
+    subject_id: str
+    name: str
+    due_count: int
+    # Due in the language a session for this scope would actually select
+    # (the scope's most-overdue candidate's language); the picker promises
+    # session sizes from this, never from the all-language due_count.
+    selectable_count: int = 0
+
+
+class ReviewDueChapter(BaseModel):
+    chapter_id: str
+    title: str
+    subject_id: str
+    subject_name: str
+    language: str
+    due_count: int
+
+
+class ReviewDueOut(BaseModel):
+    """SR1 picker data: every due question counted once, by subject/chapter.
+
+    `question_caps` mirrors REVIEW_MINUTE_CAPS (5 minutes -> 5 questions).
+    `mix_subject_names` names the subjects in the default 5-minute mix set
+    (single language, most overdue first), in selection order.
+    """
+
+    total_due: int
+    # Mix-scope selectable count: due in the language of the single most
+    # overdue candidate (what select_due_questions would put in a session).
+    selectable_count: int = 0
+    question_caps: dict[str, int]
+    mix_subject_names: list[str] = Field(default_factory=list)
+    subjects: list[ReviewDueSubject] = Field(default_factory=list)
+    chapters: list[ReviewDueChapter] = Field(default_factory=list)
 
 
 class VoiceConfig(BaseModel):

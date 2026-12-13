@@ -62,7 +62,8 @@ screen.
 
 | Component | Anatomy | Rules |
 |---|---|---|
-| **App bar** | 44px row, left close or back, 13px centre label, right sound toggle | Never a logo. Never two right controls. Centre label is the chapter or `2 of 6`. |
+| **Brand bar** | 56px sticky row: 28px app mark left, the account control right when the page already has one | Top-level screens only: surface fill, 1px hairline under, standing off the paper. Never a text wordmark. Never two right controls. Not shown while reciting. |
+| **App bar** | 44px row, left close or back, 13px centre label, right sound toggle | Focus screens only. No logo; the brand bar is not shown here. Never two right controls. Centre label is the chapter or `2 of 6`. |
 | **Primary button** | Marigold fill, ink label 15px, 48px tall, 13px radius, 3px press ledge | Exactly one per screen. Label names the next thing: `Start: Question 1 of 6`, `See my summary`, `Ask Senpai`. |
 | **Quiet button** | Surface fill, hairline, ink label, 44px | Secondary path only. Never marigold, never outlined gold. |
 | **Text link** | Ink text, marigold 2px underline, 44px target | The third action at most. Never a second route to the same place. |
@@ -86,28 +87,37 @@ a faded gold fill.
 
 | ID | Screen | Route | Purpose | Entered from | Exits to |
 |---|---|---|---|---|---|
-| **S1** | **A1 Sign in** | `/login`, `/signup` | Get the child into their own account, not a demo one | Any signed-out route, invite link | `/` or `/join` |
-| **S1** | **A2 Join a class** | `/join`, `/join/:token` | Enter the teacher's class code | Invite link, home link, after sign-up | `/`, or `/upload` if no assignment |
-| **S6** | **H1 Home, assigned** | `/` | Name today's one action and the week's shape | Sign-in, session end, back | `/recite/:chapterId`, `/learn/:chapterId`, `/doubts` |
-| **S6** | **H2 Home, no assignment** | `/` | One action: upload question answers | Sign-in, join, teacher has not assigned | `/upload`, `/join` |
-| **S5** | **U1 Upload** | `/upload` | Turn a photo or typed questions into a practisable chapter | H2, home | `/learn/:chapterId`, then `/recite/:chapterId` |
+| **S1** | **A1 Sign in** | `/login`, `/signup` | Get the child into their own account, not a demo one | Any signed-out route, invite link | `/home` or `/join` |
+| **S1** | **A2 Join a class** | `/join`, `/join/:token` | Enter the teacher's class code | Invite link, home link, after sign-up | `/home`, or `/upload` if no assignment |
+| **S6** | **H1 Home, assigned** | `/home` | Name today's one action and the week's shape | Sign-in, session end, back | `/recite/:chapterId`, `/learn/:chapterId`, `/doubts` |
+| **S6** | **H2 Home, no assignment** | `/home` | One action: upload question answers | Sign-in, join, teacher has not assigned | `/upload`, `/join` |
+| **S5** | **U1 Upload** | `/upload` | Turn a photo or typed questions into a practisable chapter | H2, home | U2 (reading), U3 (check answers), then `/learn/:chapterId` |
+| **S5** | **U2 Reading the page (state)** | `/upload` | Show the photo being read, skeleton at final size | U1 photo chosen | U3 |
+| **S5** | **U3 Check your answers** | `/upload` | Fix any misread line by typing or by saying it | U2 | `/learn/:chapterId`, then `/recite/:chapterId` |
 | **S2** | **R1 Read the answers** | `/learn/:chapterId` | Read model answers before speaking | H1 link, L1 link | `/recite/:chapterId` |
 | **S2** | **L1 First-run primer** | `/recite/:chapterId` | First card with the first-run mic primer; home opens it directly | Home's gold on a first visit, or the mic permission was never granted | L2, same card |
 | **S2** | **L2 Question and listening** | `/recite/:chapterId` | Ask one question, hear one answer | Home (returning child), L1 (first run), a retry, a next card | L3, L4, L5, L6 |
 | **S2** | **L3 Partial feedback** | `/recite/:chapterId` | Say what landed, name one gap | L2 or L4 evaluation | L2 retry, L4 model, D1 |
 | **S2** | **L4 Model and read-back** | `/recite/:chapterId` | Hear the model, read it back | L3 `Show the words`, `I don't know`, attempt cap | L3 landed, next card |
+| **S2** | **L4a All correct (state)** | `/recite/:chapterId` | Confirm every point landed, then move on | grading with `complete: true` | next card, L7 |
+| **S2** | **L4b Read-back landed (state)** | `/recite/:chapterId` | Confirm the child read the whole answer | read-back match | next card, L7 |
 | **S2** | **L5 Typing fallback** | `/recite/:chapterId` | Answer without the mic | Any card, mic denied | L3, L4 |
 | **S2** | **L6 Mic denied** | `/recite/:chapterId` | Recover from a blocked microphone | Permission denial, insecure origin | L5, L2 |
 | **S3** | **L7 Held completion** | `/recite/:chapterId` (end state) | Mark the chapter, hold, one next step | Last question, early end | `/report/session/:id` |
-| **S4** | **E1 Report** | `/report/session/:id` | Show what landed and what is pending | L7, home recent row | `/recite/:chapterId`, `/` |
+| **S3** | **L7a Held completion, all six (variant)** | `/recite/:chapterId` (end state) | Close a clean chapter | Last question, all six complete | `/report/session/:id` |
+| **S4** | **E1 Report** | `/report/session/:id` | Show what landed and what is pending | L7, home recent row | `/recite/:chapterId`, `/home` |
+| **SR** | **SR1 Spaced review picker** | `/review` **proposed** | Pick due questions by mix, subject, or chapter for a 5–10 minute spoken session | Home, whether assigned or not | SR2 (live session) |
+| **SR** | **SR2 Spaced review session** | Live session (L2 shell) | Speak due questions in Senpai's voice, one at a time | SR1 | SR3 at set end; L3–L6 states as usual |
+| **SR** | **SR3 Spaced review complete** | Live session end state | Mark the review set, hold, one next step | SR2, last question | `/report/session/:id` (tagged “Senpai recommended”) |
 | **D** | **D1 Doubt sheet** | Overlay on `/recite/:chapterId` | Ask Senpai in context; she answers from the chapter, and the teacher is the escalation | `Ask what this means` | Back to L2 or L3, `/doubts` |
 | **D** | **D2 Doubts list** | `/doubts` **proposed** | See every doubt and its state | Home footer, D1 | D3 |
 | **D** | **D3 Doubt detail** | `/doubts/:id` **proposed** | Read the answer and who gave it, ask another question, delete your own doubt | D2 | D2 |
 
 Flow, in one line:
 
-`/login → /join → / → /recite/:chapterId → L2 … L7 → /report/session/:id`
-`/ → /upload → R1 → /recite/:chapterId`
+`/login → /join → /home → /recite/:chapterId → L2 … L7 → /report/session/:id`
+`/home → /upload (U1 → U2 → U3) → R1 → /recite/:chapterId`
+`/home → SR1 → SR2 → SR3 → /report/session/:id` (Senpai recommended; works with or without an assignment)
 `L2 or L3 → D1 → /doubts → /doubts/:id`
 
 There is **no class chat**, no peer reply, no reaction, and no public profile anywhere in this set.
@@ -135,12 +145,12 @@ and the token prefill. Keep the copy identical where the two files overlap.
 | Route | `/login`; `/signup` reuses this shell with the role fixed to student |
 | Purpose | Get the child into their own account. No demo account, no install banner. |
 | Entered from | Any signed-out route, a teacher's invite link |
-| Exits to | `/` when the child has a class, `/join` when they do not |
+| Exits to | `/home` when the child has a class, `/join` when they do not |
 | Primary action | Gold `Sign in` |
 
 **Mobile, top to bottom**
 
-1. 20px top space, wordmark `MySenpai` at 20px ink, top left.
+1. 20px top space, the 28px app mark top left. No text wordmark.
 2. 48px below it, serif 30px `Sign in`.
 3. 16px ink-soft `Say the chapter out loud.`
 4. Surface card, 20px padding: `Email` and `Password`, 48px tall, 13px radius, hairline. Labels
@@ -150,10 +160,15 @@ and the token prefill. Keep the copy identical where the two files overlap.
 7. One muted 12px footnote: `Your teacher can read your answers.`
 8. Nothing else: no demo rows, no install card, no illustration, no second card.
 
-**Desktop 1440**
+**Desktop 1440 (≥1024px — split layout, D24/R2)**
 
-The same 380px column, left-aligned inside it and centred vertically on paper. Wordmark 24px. No
-marketing panel beside it, no split screen. The page is mostly paper, and that is the point.
+Two columns on paper. Left story panel: the 28px app mark top-left (no text wordmark), serif
+heading `Practise out loud, one question at a time.`, then 16px body `Your teacher sets the
+chapter. Senpai asks each question aloud, listens, and helps you finish the answer. You can type
+instead.` Right: the existing 380px form column unchanged — `Sign in` heading, Email/Password
+fields, one gold `Sign in`, the join/create-account links and the footnote. `/signup` reuses this
+panel with its create-account form in the right column. Below 1024px the single-column mobile
+layout above stands, form first, with no panel.
 
 **Components**
 
@@ -168,7 +183,7 @@ No app bar. Surface card. Primary button. Two text links. Inline notice for the 
 | Error | Inline notice above the button: `Those details do not match. Check the password.` Field borders stay hairline; never red text on the label. |
 | Disabled | Gold button quiet-outlined until both fields have text, with the reason `Enter both fields to sign in.` |
 | Focus | Email focused on load. Ink ring, 2px, paper offset. Enter submits. |
-| 320 px | Card padding 16px, wordmark 20px, fields full width, no horizontal scroll. |
+| 320 px | Card padding 16px, mark 24px, fields full width, no horizontal scroll. |
 | Reduced motion | No change; the screen has no motion. |
 | 200% text | Card grows, fields grow to 56px min, the footnote wraps, the page scrolls. No fixed heights. |
 
@@ -177,7 +192,7 @@ No app bar. Surface card. Primary button. Two text links. Inline notice for the 
 ```text
 Style: STYLE.
 Screen: student sign in, signed out. Auth screen, no app navigation.
-Small wordmark "MySenpai" at 20px top left. 48px below, serif heading "Sign in" at 30px, then one 16px ink-soft line: "Say the chapter out loud."
+The 28px app mark top left. 48px below, serif heading "Sign in" at 30px, then one 16px ink-soft line: "Say the chapter out loud."
 A surface card with two fields, label above each at 13px: "Email" and "Password", 48px tall, 13px radius, hairline border. A full-width marigold button "Sign in" with an ink label.
 Under the card, one text link "Join a class with a code" in ink with a marigold underline, then a muted line "New here? Create an account".
 One muted 12px footnote: "Your teacher can read your answers."
@@ -193,7 +208,7 @@ No demo accounts, no install banner, no illustration, no second button.
 | Route | `/join`, `/join/:token` |
 | Purpose | Enter the class code in one field, with the invite token pre-filling the first attempt. |
 | Entered from | Invite link, home, after sign-up |
-| Exits to | `/` when joined; `/upload` if the class has no assignment |
+| Exits to | `/home` when joined; `/upload` if the class has no assignment |
 | Primary action | Gold `Join this class` |
 
 **Mobile, top to bottom**
@@ -273,7 +288,7 @@ Rule: **a number with no source is not shown.** The sentence stays, the number g
 
 | | |
 |---|---|
-| Route | `/` |
+| Route | `/home` |
 | Purpose | Answer "what do I do now?" with one action, then show the week's shape and the doubts entry. |
 | Entered from | Sign-in, session end, back navigation |
 | Exits to | `/recite/:chapterId`, `/learn/:chapterId`, `/doubts` |
@@ -294,14 +309,14 @@ Rule: **a number with no source is not shown.** The sentence stays, the number g
    - seven circles, Monday and Tuesday jade, then `This week: 2 days` and `3 weeks in a row`
    - 12px muted `Saturday and Sunday are rest days.`
 4. Doubts row, full-width, 56px: `My doubts` at 15px, `2 waiting` at 12px muted, chevron.
-5. Below the fold: `Also assigned` at 13px muted, then one plain row `The Road Not Taken ·
+5. Below the fold: `Other chapters` at 13px muted, then one plain row `The Road Not Taken ·
    Class 9 English · 0 of 6`. No button, no gold.
-6. No second chapter card above the fold. No streak number. No XP. No level.
+6. No second chapter card above the fold. No level.
 
 **Desktop 1440**
 
 Two columns, 1040px max: main 640px with the chapter card, rail 300px with the week card and the
-doubts row. The greeting is 40px. The gold button keeps its 640px width, not full-bleed. The `Also assigned` row
+doubts row. The greeting is 40px. The gold button keeps its 640px width, not full-bleed. The `Other chapters` row
 sits under the chapter card in the main column. Same single gold.
 
 **Components**
@@ -350,7 +365,7 @@ No second gold, no XP, no streak number.
 
 | | |
 |---|---|
-| Route | `/` |
+| Route | `/home` |
 | Purpose | One action: upload question answers. No library fallback, no fake chapter. |
 | Entered from | Sign-in, join, teacher has not assigned |
 | Exits to | `/upload`; `/join` when the child has no class at all |
@@ -418,7 +433,7 @@ No library chapter, no chapter list, no second gold.
 | Route | `/upload` |
 | Purpose | Turn a photo of the page, or typed questions, into a personal chapter the child can practise immediately. |
 | Entered from | H2, home |
-| Exits to | `/learn/:chapterId` (review), then `/recite/:chapterId` |
+| Exits to | U2 (reading), U3 (check answers), then `/learn/:chapterId` |
 | Primary action | Gold `Take a photo` |
 
 **Mobile, top to bottom**
@@ -433,9 +448,10 @@ No library chapter, no chapter list, no second gold.
 6. Quiet button `Choose from gallery`.
 7. Text link `Type the questions instead`.
 8. Muted 12px `Stays private to you. Your teacher can see it.`
-9. Reading state: skeleton rows replace the drop area, then a review list.
+9. Reading state: skeleton rows replace the drop area, then a review list (framed as U2).
 10. Review state: `We read 6 questions. Check any line that looks wrong.` at 16px, six editable
-    rows, each with a number and one line of text, and one gold `Practise these questions`.
+    rows, each with a number and one line of text, and one gold `Practise these questions`
+    (framed as U3, with a mic per question).
 
 **Desktop 1440**
 
@@ -478,6 +494,66 @@ A full-width marigold button "Take a photo". Under it a quiet outlined button "C
 One muted line: "Stays private to you. Your teacher can see it."
 No illustration, no camera preview mock, no second gold.
 ```
+
+---
+
+#### U2 — Reading the page (state of U1)
+
+| | |
+|---|---|
+| Route | `/upload` reading state |
+| Purpose | Show the photo being read, at final size, with the next screen already shaped. |
+| Entered from | U1 (`Take a photo` / `Choose from gallery`) |
+| Exits to | U3 when the read lands; U1 on cancel or unreadable photo |
+| Primary action | None. Zero gold on a state screen; `Cancel` is quiet. |
+
+**Mobile, top to bottom**
+
+1. App bar as U1: back arrow, centre `Upload`.
+2. Serif 26px `Reading your page`; body 16px `We are reading the photo. Your questions appear here
+   when they are ready.`
+3. Steps card: `Photo received` (jade tick, done), `Reading questions and answers` (jade ring,
+   current), `Checking the lines` (muted, unlit).
+4. Three 72px paper-deep skeleton blocks at final row size. No shimmer, no spinner (D14).
+5. Status pill `Reading the page…`.
+6. Quiet `Cancel` centred at the bottom; returns to U1 with the photo kept.
+
+**Desktop 1440:** same content in U1's single 720px column.
+
+**States:** inherited from U1 Loading — after 20s the body line becomes `This page is taking long.
+You can try another photo.`; an unreadable photo exits to the U1 error state, never a dead end.
+Focus lands on the heading. Reduced motion: steps and skeletons swap in place.
+
+#### U3 — Check your answers (state of U1)
+
+| | |
+|---|---|
+| Route | `/upload` review state |
+| Purpose | Fix any misread line before practising — by saying it, or by typing it. |
+| Entered from | U2 |
+| Exits to | `/learn/:chapterId` (R1), then `/recite/:chapterId` |
+| Primary action | Gold `Practise these questions` |
+
+**Mobile, top to bottom**
+
+1. App bar: back arrow, centre `Check answers`.
+2. Serif 26px `Check your answers`; body 16px `We read 6 questions. Check any line that looks wrong.`
+3. Six question cards, each: muted `Question N`; at top right a 44×44 mic button (aria
+   `Say the answer to question N`, D7 inline voice) beside a quiet `Edit`; serif prompt 20px; the
+   read answer in a paper-deep box. `Edit` turns the box into a text field; the mic dictates into
+   the same box — one correction path, two inputs, never two saved copies. A short read carries a
+   brick line under the answer: `This answer looks short.`
+4. Muted hint: `Tap the mic and say the answer, or tap Edit to type it.`
+5. Gold `Practise these questions`, full width.
+
+**Desktop 1440:** same content in U1's single 720px column; cards roomier, gold full column width.
+
+**States:** disabled — gold quiet-outlined until at least one question is readable, reason
+`We need one question to start.` (U1); listening — the card's mic fills brick with a stop square
+while it dictates, the dictated words land in the answer box, tapping again stops (D7); focus —
+mic and `Edit` keep the 2px ink ring, focus returns to the card after dictation; 320px — mic and
+`Edit` stay 44px, the prompt wraps; 200% text — cards grow, the list scrolls, the gold remains
+reachable at the end.
 
 ---
 
@@ -578,10 +654,14 @@ that tap. A returning child never sees this screen.
 8. No second card, no chapter image, no tokens, no resume line. A returning child resumes from home,
    and a mid-chapter mic reset is handled by L6, not by this screen.
 
-**Desktop 1440**
+**Desktop 1440 (≥1024px — full-width setup face, D24/R5)**
 
-A 560px card centred, with the chapter summary to its left in a 300px column at 1440. One gold
-button, inside the card.
+The setup face spans the full 1120px desktop container (not a centred 560/640/720px column). Inside
+it the start card is a row: the primer text on the left (flexible, max ~520px — the lines above
+stay word for word) and one gold `Start: Question 1 of 6` on the right, single-line
+(`white-space: nowrap`, min-width 280px, never squashed mid-row). The mic note `Your teacher can
+read your answers and hear the recording.` sits below the row, with `Read the answers first` as
+the text link. Mobile layout unchanged.
 
 **Why this is not the double start.** The audit's complaint was a second screen that renamed the
 action `Start practice` after home had already said `Start: Question 1 of 6`. Here home opens the
@@ -690,7 +770,7 @@ Top bar: 44px close, centre "3 of 6" at 13px, 44px sound toggle.
 A numbered six-node rail: 24px circles with numbers inside; 1 and 2 jade complete with paper numbers; 3 paper with a 2px jade ring and ink number; 4-6 paper with a hairline. Under the rail "Question 3 of 6" in 12px muted.
 A large surface card, 22px radius, 24px padding: small muted label "Question 3", serif prompt at 28px "What is chlorophyll?", muted line "Answer in one or two sentences.", a 16px ink-soft live transcript "It is the green colour in the leaf…", and a 13px status "Listening".
 Under the prompt, three 44px text buttons: "Hear it again", "Ask what this means", "Type instead".
-Bottom dock on paper: an 88px square mic filled brick #B3402E with a 20px paper stop square, one label "Listening" beneath it; the waveform is in the status line. No second stop control, no "Tap to stop" text.
+Bottom dock on paper (amended 13 Dec 2026, D26): a 72px rounded-square mic at rest; while listening or while Senpai speaks it becomes one compact pill (~172×56) with animated equaliser bars and its label ("Listening" / "Speaking") — brick when listening, surface with ink bars when speaking. The pill stays the tap target (stop & check / interrupt). Beside the mic square/pill sits the brick Pause/Play square (in the spot the old full-size listening square occupied, D27); pausing shows a paused panel (gold Resume, quiet End) in place of the dock. The focus bar's one red control is End session: brick fill, Power icon + label, opening the leave sheet.
 No gold button on this screen.
 ```
 
@@ -701,7 +781,7 @@ No gold button on this screen.
 | | |
 |---|---|
 | Route | `/recite/:chapterId` |
-| Purpose | Show the words the child has said in order, the next words to say, and the coverage. Never show a score or an idea count. |
+| Purpose | Let the tutor say what landed and what comes next; the card itself shows only the question and the child's own live words. Never show a score, a word count, or an idea count. |
 | Entered from | An evaluated turn whose word sequence is incomplete |
 | Exits to | L2 (answer again), L4 (show the words), D1 |
 | Primary action | Gold `Show the words` |
@@ -712,62 +792,62 @@ No gold button on this screen.
    its fill is mustard when coverage is 50–99%, brick below 50%. Under the rail:
    `Question 3 of 6 · 77%`.
 2. The prompt stays at the top of the card at 24px serif. Feedback never replaces the question.
-3. The expected answer as a sentence strip, 19px serif, line height 1.55:
-   - the spoken prefix in jade, solid underline
-   - the remaining words in muted, dashed underline
-   - the next two to four words in ink with a 2px jade underline
-   For Q3: `Chlorophyll is the green pigment in leaves` in jade, `that` and `captures` underlined as
-   the next words, `sunlight` muted and dashed.
-4. One line at 15px ink-soft: `You have 7 of 10 words. Next: "that captures".`
-5. Coverage line at 13px: `69% · One more pass` in mustard. The percentage is never inside a circle.
-6. Dock: the mic mic, idle, labelled `Answer again`; gold `Show the words`; text buttons
-   `Ask what this means` and `Type instead` on one wrap-safe row.
-7. No red. No cross. No score. No `Two of three ideas`. No key-point chips on the child screen.
+3. Nothing else is printed in the card (amended 13 Dec 2026, D25): no sentence strip, no
+   `You have N of M words`, no `Next: …`, no coverage line, no points-said count. What landed and
+   what comes next are spoken by the tutor only. The child's live uttered words show under the
+   prompt as they are heard.
+4. Below the card: one small scrollable transcript box (~128px tall, hairline, surface fill) holding
+   tutor lines and the child's prior attempts, newest at the bottom, auto-scrolling. This is the one
+   history surface (D22) — no transcript sheet, no side history.
+5. Dock: the mic mic, idle, labelled `Answer again`; gold `Show the words`; text buttons
+   `Ask what this means` and `Type instead` on one wrap-safe row. While listening or while
+   Senpai speaks the dock becomes a compact pill with equaliser bars and its label (D26);
+   tapping it while listening still stops the attempt and checks what was heard
+   (D25 stop-&-check). Pause/play sits in the dock beside the mic; End session is the
+   focus bar's red button (D27).
+6. No red. No cross. No score. No `Two of three ideas`. No key-point chips on the child screen.
 
-**Poem variant.** The strip keeps the line breaks. A spoken line stays jade; the current line is
-underlined; later stanzas are muted. The status counts words in the current stanza only, and the
-coverage line still uses the whole answer.
+**Poem variant.** Unchanged for the L4 reveal/read-back. L3 prints no strip on any variant (D25).
 
 **Desktop 1440**
 
-The same two-column shell as L2. The strip sits under the prompt at 600px, the rail shows the same
-node, and the gold stays inside the card. The strip never runs wider than 34 characters per line.
+The same two-column shell as L2. The card stays in the main column (~640px) and the transcript box
+sits directly below it in the same column; the rail shows the same node.
 
 **Components**
 
-App bar, numbered coverage rail, surface card, sentence strip, mic dock, primary button, text
-buttons.
+App bar, numbered rail, surface card, live transcript, mic dock, primary button, text buttons,
+transcript box (below card).
 
 **Copy, exact**
 
 - Status while checking: `Checking your answer…`
-- Progress: `You have 7 of 10 words. Next: "that captures".`
-- Coverage: `69% · One more pass` (mustard) / `34% · Full pass` (brick) / `100% · Complete` (jade)
+- History box heading: `Conversation so far`
 - Actions: `Answer again`, `Show the words`, `Ask what this means`, `Type instead`
 
 **States**
 
 | State | Behaviour |
 |---|---|
-| Loading | `Checking your answer…` takes the strip's place; the prompt and rail stay; the gold is absent. |
-| Empty | Not applicable; an evaluated turn always has a spoken prefix or zero words. Zero words shows the whole strip muted and `0 of 10 words`. |
+| Loading | `Checking your answer…` in the status line; the prompt and rail stay; the gold is absent. |
+| Empty | Zero words heard: the tutor says so. The card shows the question and the mic only — no `0 of 10 words` line. |
 | Error | The turn is kept on screen. One notice: `We could not check that answer. It is still here. Try again.` Gold `Try again`, text `Type instead`. |
 | Disabled | `Show the words` is never disabled. A `Next question` control does not appear on this screen at all. |
-| Focus | The new strip and status are announced politely. Focus stays on the mic; the feedback is not a dialog. |
-| 320 px | The strip wraps at word boundaries, the status wraps to four lines, the dock stays pinned. |
-| Reduced motion | The prefix and underline appear without a stagger. |
-| 200% text | The card scrolls; the dock and the gold stay reachable; the strip wraps rather than shrinking. |
+| Focus | Tutor feedback is announced politely (aria-live, not printed); focus stays on the mic. |
+| 320 px | The transcript box stays ~128px and scrolls internally; the dock stays pinned. |
+| Reduced motion | No strip motion exists; status text swaps instantly. |
+| 200% text | The card scrolls; the dock, gold and transcript box stay reachable; nothing clips. |
 
 **Stitch prompt**
 
 ```text
-Use the existing MySenpai - Marigold & Ink design system. Replace the existing "Question 3 of 6 — Partial Feedback" screen with this word-sequence version; do not add a duplicate.
+Use the existing MySenpai - Marigold & Ink design system. Replace the existing "Question 3 of 6 — Partial Feedback" screen with this minimal-card version (13 Dec 2026, D25); do not add a duplicate.
 Screen: partial answer feedback on question 3 of 6, mobile 390x844.
 Top bar: 44px close, centre "3 of 6" at 13px, 44px sound toggle.
-Numbered six-node rail: circles 1 and 2 jade complete, 3 mustard partial with a 2px jade ring, 4-6 hairline; numbers inside the circles. Under the rail "Question 3 of 6 - 69%".
-Surface card, 22px radius, 24px padding: label "Question 3" at 12px muted, serif prompt "What is chlorophyll?" at 24px.
-A sentence strip at 19px serif: jade "Chlorophyll is the green pigment in leaves", then the next words "that captures" in ink with a 2px jade underline, then "sunlight" muted with a dashed underline. One line "You have 7 of 10 words. Next: "that captures"." A mustard line "69% - One more pass".
-Bottom dock: mic mic labelled "Answer again", full-width marigold "Show the words", text buttons "Ask what this means" and "Type instead".
+Numbered six-node rail: circles 1 and 2 jade complete, 3 paper with a 2px jade ring, 4-6 hairline; numbers inside the circles. Under the rail "Question 3 of 6".
+Surface card, 22px radius, 24px padding: label "Question 3" at 12px muted, serif prompt "What is chlorophyll?" at 24px, and the child's live words in 16px ink-soft "It is the green colour in the leaf". No sentence strip, no word count, no coverage line, no score.
+Bottom dock inside the card: mic mic labelled "Answer again", full-width marigold "Show the words", text buttons "Ask what this means" and "Type instead".
+Below the card: one small scrollable transcript box (about 128px tall, hairline border) headed "Conversation so far" with one tutor line and one student line.
 No red, no cross, no score, no idea chips, no key-point chips.
 ```
 
@@ -797,6 +877,27 @@ No red, no cross, no score, no idea chips, no key-point chips.
 8. While reading: the model text stays, matched words get a 2px jade underline, missed words a
    dotted hairline; a 12px status shows `7 of 20 words`. No score, no percentage bar.
 9. When every word matches: `You read all of it.` at 16px ink, gold `Next question`.
+
+#### L4a — All correct (state of L4)
+
+Reached when every required point landed on the first attempt. It is a state, not a new route.
+
+1. The question's rail node becomes jade fill with the 2px jade ring; the label shows
+   `Question N of M · 100%`.
+2. The model card is unchanged. Every required phrase is underlined jade — including the words
+   that were dotted on an earlier attempt. No mustard remains on the card.
+3. `20 of 20 words` replaces the partial count.
+4. Status line: 16px volume icon in jade + `Senpai is reading the answer.`
+5. One gold `Next question`; quiet `Hear it again` carrying a volume icon. `Skip for now` is gone.
+6. Sound: the correct cue (C5–G5, 450ms) fires once, after the recorder closes, and only when
+   `complete` is true. It is muteable and never plays at zero or partial coverage.
+
+#### L4b — Read-back landed (state of L4)
+
+1. Same card and rail as L4a: node jade, `100%`, every phrase underlined jade.
+2. The status line becomes `You read all of it.` at 16px ink, with no icon.
+3. The cue fires on this transition only.
+4. Gold `Next question` is the only action; `Hear it again` stays quiet and icon-led.
 
 **Poem variant:** the model is shown as stanzas, and the read-back runs stanza by stanza, one
 stanza per screen height, with `Next stanza` replacing `Read it back` between stanzas. The status
@@ -961,6 +1062,13 @@ No mic mic, no pulsing ring, no "Tap to answer" text anywhere, no red illustrati
 
 ### S3 · Completion
 
+
+**All-six variant:** all six rail nodes are jade with no current ring, and the label reads
+`6 complete · 100% of words`. The one true line becomes something like
+`All six answers came out in order.` Gold `See my summary`, text `Back to home`; no second gold.
+No confetti, mascot, trophy, or stamp. The completion cue is the three-note arpeggio (C5–E5–G5,
+720ms); the rail fills once, then stills, and reduced motion shows the final frame on first paint.
+
 #### L7 — Held completion card
 
 | | |
@@ -968,7 +1076,7 @@ No mic mic, no pulsing ring, no "Tap to answer" text anywhere, no red illustrati
 | Route | `/recite/:chapterId`, end state |
 | Purpose | Mark the chapter once, hold it, and give one next action. No toast, no auto-redirect, no confetti. |
 | Entered from | The last card, or an early end |
-| Exits to | `/report/session/:id`, `/` |
+| Exits to | `/report/session/:id`, `/home` |
 | Primary action | Gold `See my summary` |
 
 **Mobile, top to bottom**
@@ -1031,6 +1139,109 @@ No confetti, no leaf, no mascot, no illustration, no second gold.
 
 ---
 
+### SR · Spaced review
+
+Senpai brings questions back when they are due (D23). The flow is available whether or not a chapter is
+assigned, and home carries one quiet entry to it in both states (H1, H2). A review session is a normal
+session in every count that matters — questions practised, words said, and the streak day — and it is
+tagged “Senpai recommended” wherever sessions are listed, including the teacher's student view. There is
+no XP.
+
+#### SR1 — Spaced review picker
+
+| | |
+|---|---|
+| Route | `/review` **proposed** |
+| Purpose | Choose which due questions Senpai asks now, and for how long. |
+| Entered from | Home (H1 or H2) |
+| Exits to | SR2 |
+| Primary action | Gold `Start review: N questions` |
+
+**Mobile, top to bottom**
+
+1. Brand bar (D21): sprout mark left (home), account chip right.
+2. Muted `Spaced review`, then serif `Due for review`, then `6 questions are ready to say again.`
+3. Surface card headed `What to review` with one radio group, 44px+ rows:
+   - `Mix everything` — `5 questions · Science and Maths` (default selected)
+   - group label `By subject`: `Science` (`4 due`), `Mathematics` (`2 due`)
+   - group label `By chapter`: `Nutrition in plants` (`Science · 3 due`),
+     `Respiration in organisms` (`Science · 2 due`), `Fractions` (`Mathematics · 1 due`)
+4. `How long`: two segmented buttons `5 minutes` (default) and `10 minutes`, then the caption
+   `5 minutes takes 5 questions. 10 minutes takes all 6 due.` The caption and the gold label follow the
+   selection: 5 minutes caps the set at 5 questions, 10 minutes takes up to 10.
+5. Muted line: `Senpai picked these from your past answers. Your teacher can see this session.`
+6. Gold `Start review: 5 questions`, full width. Nothing else is marigold.
+
+**Nothing due:** the heading stays, the meta becomes `Nothing is due right now.`, the card, length
+choice and gold are gone (zero primaries on a state screen), and one muted line remains: `Senpai will
+bring the next question back here when it is due.` The mark still goes home. (Designed here; no separate
+frame yet.)
+
+**Desktop 1440:** same content in one centred 640px column under the full-width brand bar; the account
+chip gains the name.
+
+**States:** loading — skeleton card at final size, gold quiet-outlined: `Finding what is due…`; error —
+`Senpai could not load your due questions.` with quiet `Try again`, card retained; focus — radio rows and
+segmented buttons carry the 2px ink ring; 320px — rows wrap, gold stays reachable; muted/reduced motion
+as L2.
+
+#### SR2 — Spaced review session
+
+| | |
+|---|---|
+| Route | Live session, same shell as L2 |
+| Purpose | Speak due questions one at a time, in Senpai's voice. |
+| Entered from | SR1 |
+| Exits to | SR3 at the end of the set; L3, L4, L5, L6 as usual |
+| Primary action | The mic. No gold button (as L2). |
+
+SR2 **is** L2 with four label changes; every state (loading, checking, partial, model, read-back,
+typing, mic denied) and every rule (D6, D7, D13, D22) is inherited unchanged:
+
+1. App-bar centre reads `Review · 2 of 5` (position in set), not the chapter count.
+2. The node rail has as many nodes as the set (5 here): 1 jade complete, 2 current with the jade ring,
+   3–5 unasked. Under it: `Question 2 of 5 - 100%`.
+3. The card eyebrow names the source: `Science · Nutrition in plants`; under the prompt, after
+   `Answer in one or two sentences.`, SR2 adds the due line
+   `Last practised 3 days ago · landed once before`.
+4. Desktop right rail is the review summary, not the chapter summary: `Spaced review`,
+   `Due for review`, `5 questions · session length 5 minutes`, the rail, and
+   `Senpai picked these from your past answers.`
+
+The frames show the listening state (brick square, `Listening` pill and label, live transcript).
+Feedback states L3, L4a and L4b apply verbatim; nothing about grading changes with the source.
+
+#### SR3 — Spaced review complete
+
+| | |
+|---|---|
+| Route | Live session end state, as L7 |
+| Purpose | Mark the review set once, hold it, and give one next action. |
+| Entered from | SR2, last question |
+| Exits to | `/report/session/:id` (tagged “Senpai recommended”), `/home` |
+| Primary action | Gold `See my summary` |
+
+SR3 is the L7 held card with review labels; motion, the D13 completion cue, focus behaviour, and
+hold-not-redirect are inherited:
+
+1. Muted `Review complete` instead of `Chapter complete`.
+2. Serif headline keeps the L7 shape with the set size: `Five questions. Said out loud.`
+3. Ink line names the scopes covered: `Spaced review · Science and Maths`; muted stats gain the words
+   said: `5 of 5 answered · 128 words said`.
+4. Rail nodes equal the set size; an all-landed set is all jade with `5 complete · 100% of words`;
+   mixed sets band exactly as L7 (jade complete, mustard one more pass).
+5. Week card as L7 (the session lights today like any practice). Desktop: one centred 420px surface
+   card, as L7.
+6. Gold `See my summary` opens the E1 report for this session, tagged “Senpai recommended”;
+   `Back to home` stays a text link.
+
+**Counting (D23):** the set adds to questions practised and words said everywhere they are shown (home
+recent row, My Progress, teacher student detail), and the day counts toward the streak (D11). The report
+and teacher session lists carry the “Senpai recommended” tag. No XP, no percentile, no rank, and no
+copy about missed days.
+
+---
+
 ### S4 · Report
 
 #### E1 — Session report
@@ -1040,7 +1251,7 @@ No confetti, no leaf, no mascot, no illustration, no second gold.
 | Route | `/report/session/:id` |
 | Purpose | The source of truth for what landed and what is pending. Separate what the child said from the model answer. |
 | Entered from | L7, a recent row on home |
-| Exits to | `/recite/:chapterId`, `/` |
+| Exits to | `/recite/:chapterId`, `/home` |
 | Primary action | Gold `Practise the two pending questions` |
 
 **Mobile, top to bottom**
@@ -1248,7 +1459,7 @@ A quiet outlined button "Save this doubt". No gold button, no reply field, no ch
 | Route | `/doubts` **proposed** |
 | Purpose | Every doubt the child has asked, with its state, in one private list. |
 | Entered from | Home footer row, D1 |
-| Exits to | D3, `/` |
+| Exits to | D3, `/home` |
 | Primary action | None. This is a read-and-open screen. |
 
 **Mobile, top to bottom**

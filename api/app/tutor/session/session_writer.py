@@ -286,13 +286,29 @@ class SessionWriter:
         # alone spends nothing, and its rung never overwrites the count of
         # emitted assists.
         self._awaiting_echo = bool(result.meta.get("awaiting_echo"))
-        return result, progress_out(progress, question).model_dump(mode="json")
+        return result, self._progress_payload(progress, question)
 
     def _record_pause_nudge(self, question: Question, line: str, pause_ms: int) -> None:
         self._observe(question, "pause", f"pause:{pause_ms}", line)
 
     def _record_coach(self, question: Question, decision: Any) -> None:
         self._observe(question, "coach", decision.reason, decision.text)
+
+    def _progress_payload(
+        self, progress: QuestionProgress, question: Question
+    ) -> dict:
+        """Progress wire payload, with the review schedule when one exists."""
+        states = getattr(self, "review_states", {}) or {}
+        return progress_out(
+            progress, question, review_state=states.get(question.id)
+        ).model_dump(mode="json")
+
+    def _question_payload(self, question: Question) -> dict:
+        """Question wire payload, with chapter/subject provenance."""
+        sources = getattr(self, "_question_sources", {}) or {}
+        return question_out(
+            question, source=sources.get(question.id)
+        ).model_dump(mode="json")
 
     def _prepare_question(
         self, question: Question, progress: QuestionProgress
@@ -305,8 +321,8 @@ class SessionWriter:
         self.session.current_question_index = self.index
         self.db.commit()
         return (
-            question_out(question).model_dump(mode="json"),
-            progress_out(progress, question).model_dump(mode="json"),
+            self._question_payload(question),
+            self._progress_payload(progress, question),
         )
 
     def _advance_index(self, *, commit: bool = True) -> None:

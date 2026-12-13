@@ -76,9 +76,11 @@ These are already decided; the prompts should not reopen them:
    out of the pilot.
 
 Coverage: 19 student frames + 12 teacher frames + 7 unique cross-surface
-frames = **38 unique screens**. X-01 and X-03 are the same frames as A1 and A2.
-`screen-map.md` is the checklist. All 38 frames are generated in the shared
-Stitch project as of 9 Dec 2026.
+frames = 38 unique screens at the 9 Dec 2026 inventory, plus the three
+positive-feedback screens (L4a, L4b, L7a) and the three spaced-review
+screens (SR1–SR3), the upload reading/check screens (U2, U3, S6 reading), and the edit-by-instruction state (S7, 13 Dec 2026) = **48 unique screens** (95 frames: 47 mobile, 48 desktop). X-01 and X-03 are the same frames as A1 and A2.
+`screen-map.md` is the checklist. All 95 frames are in the shared Stitch
+project.
 
 The generated frames are references, not production code. The invariants that
 must survive implementation are in `screen-map.md`: one 20px alignment grid, one

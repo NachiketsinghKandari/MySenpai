@@ -1,15 +1,8 @@
 import { messageOf } from '../lib/errors';
 import { CLASS_LEVELS, DEFAULT_CLASS_LEVEL } from '../lib/classes';
 import { useEffect, useRef, useState } from 'react';
-import {
-  ArrowLeft,
-  Camera,
-  FileText,
-  Loader2,
-  Mic,
-  Trash2,
-  UploadCloud,
-} from 'lucide-react';
+import { ArrowLeft, ChevronDown, Loader2 } from 'lucide-react';
+import { useAnswerDictation } from './useAnswerDictation';
 import { Link, navigate } from '../lib/router';
 import { useAuth } from '../lib/auth';
 import { plural } from '../lib/plural';
@@ -30,26 +23,24 @@ import {
 } from '../lib/api';
 import {
   ChaptersNote,
-  CorrectionBlock,
   CurveballList,
   GlossaryList,
   PagesDiscardList,
   SectionModes,
-  SpeechPagesPicker,
   TextbookBlock,
   UnitsList,
-  waitForJobResult,
-} from './UploadReview';
-import {
-  cleanExtractedQuestion,
   createReviewQuestion,
+  cleanExtractedQuestion,
   hasIncompleteComparison,
   normalizeExtractedQuestion,
+  waitForJobResult,
+  READ_CANCELLED,
+  ReadingState,
   type ReviewQuestion,
-} from './uploadQuestions';
+} from './UploadReview';
 import { UploadQuestionCard } from './UploadQuestionCard';
 
-type SourceTab = 'text' | 'photos' | 'speech';
+import { UploadSourceSection, type SourceTab } from './UploadSourceSection';
 
 const DEFAULT_MAX_PAGES = 60;
 export function UploadPage() {
@@ -64,6 +55,8 @@ export function UploadPage() {
   const [subjectId, setSubjectId] = useState('');
   const [classLevel, setClassLevel] = useState(user?.class_level ?? DEFAULT_CLASS_LEVEL);
   const [busy, setBusy] = useState(false);
+  const [savingSpeech, setSavingSpeech] = useState(false);
+  const speechSaveRef = useRef(false);
   const [importing, setImporting] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState<ApiMaterialExtraction | null>(null);
@@ -84,6 +77,13 @@ export function UploadPage() {
   const [keptCurveball, setKeptCurveball] = useState<number[]>([]);
   const [sentNote, setSentNote] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
+  // Per-question dictation (U3/S6): say the corrected answer into the same
+  // field typing edits; the import payload is unchanged.
+  const dictation = useAnswerDictation({
+    language: user?.primary_language ?? undefined,
+    onText: (index, value) => updateQuestion(index, { answer: value }),
+  });
+  const { dictatingIndex, error: dictationError } = dictation;
 
   useEffect(() => {
     if (tab !== 'photos' || files.length === 0) {
@@ -192,8 +192,17 @@ export function UploadPage() {
     else setFiles(merged.slice(0, maxPages));
   }
 
+  const readTokenRef = useRef(0);
+
+  function cancelRead() {
+    readTokenRef.current += 1;
+    setBusy(false);
+    setJobStage('');
+  }
+
   async function readQuestions() {
     if (!sourceReady || busy) return;
+    const token = ++readTokenRef.current;
     setBusy(true);
     setError('');
     setJobStage('queued');
@@ -204,7 +213,10 @@ export function UploadPage() {
         title: title.trim() || undefined,
         subject_id: effectiveSubjectId || undefined,
       });
-      const extraction = await waitForJobResult(job.job_id, setJobStage);
+      const extraction = await waitForJobResult(job.job_id, setJobStage, () =>
+        readTokenRef.current === token,
+      );
+      if (readTokenRef.current !== token) return;
       const normalized = (extraction.questions ?? []).map(normalizeExtractedQuestion);
       setResult({ ...extraction, questions: normalized });
       setQuestions(normalized.map(createReviewQuestion));
@@ -217,15 +229,25 @@ export function UploadPage() {
       setTitle(extraction.title);
       if (!subjectId && subjects[0]) setSubjectId(subjects[0].id);
     } catch (err) {
+      if (readTokenRef.current !== token) return;
+      if (err instanceof Error && err.message === READ_CANCELLED) return;
       setError(messageOf(err, 'That material could not be read.'));
     } finally {
-      setBusy(false);
-      setJobStage('');
+      if (readTokenRef.current === token) {
+        setBusy(false);
+        setJobStage('');
+      }
     }
   }
 
   async function saveSpeech() {
-    if (busy) return;
+    // Speech saving is not cancellable reading: it never shows the reading
+    // screen (whose Cancel only invalidates the read token), and the
+    // in-flight ref keeps a second save from starting even if busy clears.
+    if (busy || speechSaveRef.current) return;
+    speechSaveRef.current = true;
+    const token = ++readTokenRef.current;
+    setSavingSpeech(true);
     setBusy(true);
     setError('');
     const speechTitle = title.trim() || 'My speech';
@@ -246,13 +268,18 @@ export function UploadPage() {
               subject_id: attachChapter ? undefined : effectiveSubjectId,
               chapter_id: attachChapter,
             });
+      if (readTokenRef.current !== token) return;
       navigate(
         user?.role === 'teacher'
           ? `/teacher/chapters/${encodeURIComponent(saved.chapter_id)}`
           : `/learn/${encodeURIComponent(saved.chapter_id)}`,
       );
     } catch (err) {
+      if (readTokenRef.current !== token) return;
       setError(messageOf(err, 'That speech could not be saved.'));
+    } finally {
+      speechSaveRef.current = false;
+      setSavingSpeech(false);
       setBusy(false);
     }
   }
@@ -332,6 +359,9 @@ export function UploadPage() {
   }
 
   function removeQuestion(index: number) {
+    // A dictated index would point at the wrong answer after the list
+    // shifts; stop dictation before the removal lands.
+    dictation.stop();
     setQuestions((current) => current.filter((_, itemIndex) => itemIndex !== index));
   }
 
@@ -362,212 +392,46 @@ export function UploadPage() {
         </div>
       </header>
 
-      {!result && (
-        <section className="notes-editor-card" aria-busy={busy}>
-          <div className="source-switch" role="tablist" aria-label="Where are your questions?">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === 'photos'}
-              className={tab === 'photos' ? 'is-selected' : ''}
-              onClick={() => setTab('photos')}
-            >
-              <Camera size={16} aria-hidden="true" /> Photos
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === 'text'}
-              className={tab === 'text' ? 'is-selected' : ''}
-              onClick={() => setTab('text')}
-            >
-              <FileText size={16} aria-hidden="true" /> Paste text
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === 'speech'}
-              className={tab === 'speech' ? 'is-selected' : ''}
-              onClick={() => setTab('speech')}
-            >
-              <Mic size={16} aria-hidden="true" /> Speech / debate
-            </button>
-          </div>
+      {busy && !result && !savingSpeech && <ReadingState stage={jobStage} onCancel={cancelRead} />}
 
-          {tab !== 'photos' ? (
-            <>
-              <label className="field upload-text-field">
-                <span>
-                  {tab === 'speech'
-                    ? 'Your speech or debate points'
-                    : 'Questions and answers'}
-                </span>
-                <textarea
-                  value={text}
-                  onChange={(event) => {
-                    setText(event.target.value);
-                    setError('');
-                  }}
-                  rows={7}
-                  placeholder={
-                    tab === 'speech'
-                      ? '- First point of the speech\n- Second point\n- Closing line'
-                      : 'Q1. What is photosynthesis?\nAns. Photosynthesis is the process in which green plants make food using sunlight.'
-                  }
-                />
-              </label>
-              {tab === 'speech' && (
-                <SpeechPagesPicker
-                  files={speechFiles}
-                  onFiles={(list) => addFiles(list, true)}
-                />
-              )}
-            </>
-          ) : (
-            <div className="upload-photo-body">
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*,application/pdf,.pdf"
-                multiple
-                hidden
-                onChange={(event) => addFiles(event.target.files)}
-              />
-              <button
-                type="button"
-                className="drop-zone photo-zone"
-                onClick={() => fileInputRef.current?.click()}
-              >
-                <span className="drop-icon">
-                  <UploadCloud size={22} aria-hidden="true" />
-                </span>
-                <div>
-                  <strong>{files.length ? `${files.length} ${plural(files.length, 'file')} ready` : `Add up to ${maxPages} pages`}</strong>
-                  <p className="muted">
-                    Photos or a PDF. Straight, bright pages read best.
-                  </p>
-                </div>
-              </button>
-              {files.length > 0 && (
-                <ul className="photo-list">
-                  {files.map((file, index) => (
-                    <li key={`${file.name}-${index}`} className="photo-chip">
-                      <span>{file.name}</span>
-                      <button
-                        type="button"
-                        className="icon-button"
-                        aria-label={`Remove ${file.name}`}
-                        onClick={() => setFiles((current) => current.filter((_, i) => i !== index))}
-                      >
-                        <Trash2 size={14} aria-hidden="true" />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          )}
-
-          <div className="field-row">
-            <label className="field">
-              <span>Class</span>
-              <select value={classLevel} onChange={(event) => { const level = event.target.value; setClassLevel(level); setSubjectId(subjects.find((s) => s.class_level === level)?.id ?? subjects[0]?.id ?? ''); }}>
-                {CLASS_LEVELS.map((level) => (
-                  <option key={level} value={level}>
-                    {level}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="field">
-              <span>Subject</span>
-              <select
-                value={effectiveSubjectId}
-                onChange={(event) => setSubjectId(event.target.value)}
-                disabled={!subjectOptions.length}
-              >
-                {!subjectOptions.length && <option value="">Loading subjects…</option>}
-                {subjectOptions.map((subject) => (
-                  <option key={subject.id} value={subject.id}>
-                    {subject.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-
-          {existingChapters.length > 0 && (
-            <label className="field">
-              <span>Add to an existing chapter (optional)</span>
-              <select
-                value={existingChapterId}
-                onChange={(event) => setExistingChapterId(event.target.value)}
-              >
-                <option value="">New chapter</option>
-                {existingChapters.map((chapter) => (
-                  <option key={chapter.id} value={chapter.id}>
-                    {chapter.title}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          {existingChapterId && user?.role !== 'teacher' && (
-            <p className="tiny-print">
-              Your additions go to the teacher for review before they go live.
-            </p>
-          )}
-
-          <label className="field">
-            <span>Chapter name (optional)</span>
-            <input
-              value={title}
-              onChange={(event) => setTitle(event.target.value)}
-              placeholder="We will name it from the page"
-              maxLength={160}
-            />
-          </label>
-
-          {error && (
-            <p className="inline-error" role="alert">
-              {error}
-            </p>
-          )}
-
-          <div className="upload-primary-bar">
-            <button
-              type="button"
-              className="button button-primary button-large button-full"
-              onClick={() => void (tab === 'speech' ? saveSpeech() : readQuestions())}
-              disabled={
-                busy ||
-                (tab === 'speech'
-                  ? !(text.trim().length >= 20 || speechFiles.length > 0) ||
-                    (!existingChapterId && !effectiveSubjectId)
-                  : !sourceReady)
-              }
-            >
-              {busy ? (
-                <>
-                  <Loader2 size={18} className="spin" aria-hidden="true" />{' '}
-                  {tab === 'speech'
-                    ? 'Saving your speech…'
-                    : jobStage === 'reading'
-                      ? 'Reading your pages…'
-                      : 'Reading your questions…'}
-                </>
-              ) : tab === 'speech' ? (
-                'Save speech practice'
-              ) : (
-                'Read questions'
-              )}
-            </button>
-            <p className="tiny-print">
-              The page is read by a model. Check the questions before you start; nothing is saved
-              until you do.
-            </p>
-          </div>
-        </section>
+      {!result && (!busy || savingSpeech) && (
+        <UploadSourceSection
+          tab={tab}
+          onTabChange={setTab}
+          text={text}
+          onTextChange={(value) => {
+            setText(value);
+            setError('');
+          }}
+          speechFiles={speechFiles}
+          onSpeechFiles={(list) => addFiles(list, true)}
+          files={files}
+          maxPages={maxPages}
+          onAddFiles={(list) => addFiles(list)}
+          onRemoveFile={(index) =>
+            setFiles((current) => current.filter((_, i) => i !== index))
+          }
+          fileInputRef={fileInputRef}
+          classLevel={classLevel}
+          onClassLevelChange={(level) => {
+            setClassLevel(level);
+            setSubjectId(subjects.find((s) => s.class_level === level)?.id ?? subjects[0]?.id ?? '');
+          }}
+          effectiveSubjectId={effectiveSubjectId}
+          subjectOptions={subjectOptions}
+          onSubjectChange={setSubjectId}
+          existingChapters={existingChapters}
+          existingChapterId={existingChapterId}
+          onExistingChapterChange={setExistingChapterId}
+          isTeacher={user?.role === 'teacher'}
+          title={title}
+          onTitleChange={setTitle}
+          error={error}
+          busy={busy}
+          jobStage={jobStage}
+          sourceReady={sourceReady}
+          onPrimary={() => (tab === 'speech' ? saveSpeech() : readQuestions())}
+        />
       )}
 
       {result && (
@@ -607,17 +471,21 @@ export function UploadPage() {
           <div className="field-row">
             <label className="field">
               <span>Class</span>
-              <select value={classLevel} onChange={(event) => { const level = event.target.value; setClassLevel(level); setSubjectId(subjects.find((s) => s.class_level === level)?.id ?? subjects[0]?.id ?? ''); }}>
+              <span className="ink-select-wrap">
+                <select className="ink-select" value={classLevel} onChange={(event) => { const level = event.target.value; setClassLevel(level); setSubjectId(subjects.find((s) => s.class_level === level)?.id ?? subjects[0]?.id ?? ''); }}>
                 {CLASS_LEVELS.map((level) => (
                   <option key={level} value={level}>
                     {level}
                   </option>
                 ))}
               </select>
+                <ChevronDown size={16} aria-hidden="true" className="ink-select-chevron" />
+              </span>
             </label>
             <label className="field">
               <span>Subject</span>
-              <select
+              <span className="ink-select-wrap">
+                <select className="ink-select"
                 value={effectiveSubjectId}
                 onChange={(event) => setSubjectId(event.target.value)}
                 disabled={!subjectOptions.length}
@@ -629,6 +497,8 @@ export function UploadPage() {
                   </option>
                 ))}
               </select>
+                <ChevronDown size={16} aria-hidden="true" className="ink-select-chevron" />
+              </span>
             </label>
           </div>
 
@@ -742,6 +612,19 @@ export function UploadPage() {
                 onUpdate={(patch) => updateQuestion(index, patch)}
                 onUpdateComparison={(side, patch) => updateComparison(index, side, patch)}
                 onRemove={() => removeQuestion(index)}
+                dictating={dictatingIndex === index}
+                dictationErrorMessage={
+                  dictationError?.index === index ? dictationError.message : null
+                }
+                dictationSupported={dictation.supported}
+                onToggleDictation={() => dictation.toggle(index, item.answer)}
+                onAnswerChange={(value) => {
+                  // Typing while dictating would be overwritten by the next
+                  // speech result (rebuilt from the pre-dictation text).
+                  if (dictatingIndex !== null) dictation.stop();
+                  dictation.clearError();
+                  updateQuestion(index, { answer: value });
+                }}
               />
             ))}
           </ol>

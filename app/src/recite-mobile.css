@@ -179,7 +179,7 @@
   .recite-tutor-line {
     display: block;
     margin: 10px 0 0;
-    color: var(--lamp-ink-soft);
+    color: var(--mg-ink-soft);
     font-size: 0.95rem;
     line-height: 1.45;
   }

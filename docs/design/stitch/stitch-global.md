@@ -101,8 +101,11 @@ Stamps survive only on named objects: `TODAY'S RECITATION`, `LANDED`,
 - Section gap: 24px mobile, 48px desktop.
 - Student measure: one 640px column, centred on 1440. Cards never stretch wider.
 - Teacher measure: 240px rail plus one 880px column, max 1140px total.
-- Fixed shell: 56px app bar, one docked action at the bottom inside the safe
-  area. No second docked bar.
+- Fixed shell: top-level screens open with a 56px sticky brand bar (surface fill,
+  1px hairline under, 28px app mark at left, account at right when the page has
+  one), then one docked action at the bottom inside the safe area. While
+  reciting, the 44px focus app bar replaces it: close, centre label, sound
+  toggle, no logo. No page carries two bars.
 
 ### 2.5 Radii
 
@@ -122,10 +125,11 @@ No 24px card, no 8px input, no rounded button at 999px.
 - Primary button: a 3px `#7A4E00` bottom ledge, not a blur. Press moves the
   button down 1px and the ledge to 1px.
 - Every other separation is a 1px `line` hairline or 24px of space.
-- Page ruling: one 1px rule at `rgba(28,27,24,.02)` every 28px, starting 18px
+- Page ruling: one 1px rule at `rgba(28,27,24,.055)` every 28px, starting 18px
   from the top, fixed to the viewport, on every screen. It is ink at low alpha,
   never a new hue. One strength everywhere: no grain, no margin rule, no second
-  ruling value, no clear masks.
+  ruling value, no clear masks. At `.02` the rule disappears on real displays,
+  which reads as screens having no ruling at all; `.055` is the floor.
 - No inner shadows, no glow, no bevel, no glass, no texture image.
 
 ### 2.7 Buttons
@@ -160,10 +164,10 @@ proximity, not a border per row.
   jade `#2F6B4F` fill with paper letter; a rest day is a 1px line and muted
   letter. Marigold is never used here: it is the action, not progress.
 - StreakMark: one 16px Lucide `Flame` outline, stroke 2, ink `#1C1B18`, beside a
-  serif count and `weeks in a row`. The flame counts **weeks**, the strip counts
-  **days**; weekends are rest. The flame is never filled, coloured, animated,
-  larger than 20px, or alone. At 0 weeks it is hidden; at 30+ the count reads
-  `30+`. It never appears in the app bar or on L2–L6 while the child is speaking.
+  serif count and `weeks in a row` (D11). The strip counts this week's days;
+  weekends are rest. The flame is never filled, coloured, animated,
+  larger than 20px, or alone. At 0 weeks the phrase is hidden. It never
+  appears in the app bar or on L2–L6 while the child is speaking.
   There is no freeze, repair, countdown, or loss copy.
 
 ### 2.10 Icons
@@ -305,18 +309,17 @@ Its design is archived at `app/public/design/senpai-mascot.html` and
 ### 2.17 Streak, ordering, and the class board
 
 - **Streak:** the week card shows the StreakMark, the seven-day strip, `This
-  week: N days`, and `My progress`. The flame counts weeks; the strip counts
-  days. The card is one 44px+ target. No gold on the card.
+  week: N days`, and `My progress`. The flame counts days beside the strip.
+  The card is one 44px+ target. No gold on the card.
 - **My progress:** a student screen with the streak, words spoken, a
-  chapter-equivalent milestone, a top-half percentile line, and three records.
+  chapter-equivalent milestone, and three records. No percentile line.
   One gold: `Practise today's chapter`. No rank number, no XP, no badges.
 - **Teacher ordering:** inside the existing class roster, a 44px segmented
   control `By need · Most questions · Most words`. No rank column, no podium,
   no medals. The first three rows may be 80px with 20px serif names and a jade
   left edge; rows 4+ stay 56px. The note `Students do not see this list.` sits on
   the control row.
-- **Class board:** off by default, teacher-enabled. Top three as three cards
-  (1st paper-deep and taller, 2nd/3rd surface), then an alphabetical
+- **Class board:** off by default, teacher-enabled. No podium: an alphabetical
   `Everyone who practised this week` list with 8px jade marks and no counts. No
   bottom, no zeros, no rank number. Footer: `Your teacher chooses whether the
   class sees this board.`
@@ -413,7 +416,7 @@ deferred.
 
 | ID | Screen | Route | Component | Journey | Status |
 |---|---|---|---|---|---|
-| S-01 | Home, today's one action | `/` | `StudentHomePage` | S6 | documented |
+| S-01 | Home, today's one action | `/home` | `StudentHomePage` | S6 | documented |
 | S-02 | Read the answers | `/learn/:chapterId` | `LearnPage` | S2 prep | documented |
 | S-03 | Recite setup | `/recite/:chapterId` | `RecitePage` | S2 | documented |
 | S-04 | One question, live | `/recite/:chapterId` | `RecitePage` | S2 | documented |
@@ -424,7 +427,7 @@ deferred.
 | S-09 | Ask a doubt (sheet) | `/recite/:chapterId` | — | — | missing |
 | S-10 | My doubts, child-private | — | — | — | missing |
 | S-11 | My uploads, personal chapters | — | — | S5 implied | missing |
-| S-12 | Streak detail (week strip sheet) | `/` sheet | — | S6 | state, missing |
+| S-12 | Streak detail (week strip sheet) | `/home` sheet | — | S6 | state, missing |
 | S-13 | Microphone blocked | `/recite/:chapterId` | `RecitePage` | S2 | state, missing |
 
 ### 4.2 Teacher
@@ -457,7 +460,8 @@ deferred.
 | X-07 | Offline | any | — | — | spec below |
 | X-08 | Loading | any | — | — | spec below |
 | X-09 | Generic error | any | — | — | spec below |
-| X-10 | Install app | popover | `InstallApp` | — | exists, no new spec |
+| X-10 | Install app | popover + sign-in row | `InstallApp` | — | exists; spec below, no standalone frame |
+| X-11 | Text-only session (browser providers) | state of L2/L5 | `RecitePage` | — | exists; spec below, no new frame |
 
 ### 4.4 Missing, and where it belongs
 
@@ -480,14 +484,14 @@ deferred.
 | Chat | `PRODUCT-BRIEF.md`: no free chat channel; doubts are structured |
 | Payments, pricing, school billing | Payer comes later; D3 rejects any purchase surface in a child's route |
 | Parent dashboard | Parent is not a user in the pilot |
-| Ranked child leaderboard | Rejected. The teacher may order the roster; the class board is an opt-in top-three plus participation list, no full rank and no bottom (§2.17). |
+| Ranked child leaderboard | Rejected. The teacher may order the roster; the class board is an opt-in participation list, alphabetical, no full rank and no bottom (§2.17). |
 | XP, avatars, seals | D2: XP internal now, avatars deferred |
 | Notification digest | Open question 28; not designed yet |
 | Poem line and stanza editing | `content-model.md`: a later addition |
 
-Coverage: 14 documented student and teacher screens; 11 student or teacher
-surfaces still unowned, 4 of them states; 10 cross-surface rows, 9 specified
-below; 8 deferred surfaces.
+Coverage: 48 unique canvas screens (95 frames); 11 student or teacher
+surfaces still unowned, 4 of them states; 11 cross-surface rows, X-10 and X-11
+specified below as states; 8 deferred surfaces.
 
 ---
 
@@ -495,12 +499,15 @@ below; 8 deferred surfaces.
 
 Desktop is the same screen: the card keeps its mobile width (420–640px,
 depending on the screen) and centres in the frame, and the paper fills the
-rest. No new column, no second panel, no footer.
+rest. No new column, no second panel, no footer. Exceptions (D24, 13 Dec 2026): at ≥1024px sign-in
+and create-account use the left story panel beside the 380px form column (X-01/X-02), and the recite
+setup face spans the full 1120px container with a start-card row; student home canonical route is
+`/home` (`/` redirects students there; teacher `/` → `/teacher` unchanged).
 
 ### X-01 Sign in
 
 Job: return to the one assigned chapter. One action: sign in.
-Mobile: wordmark 20px top left, 48px below a serif H1 "Sign in", one line "Say
+Mobile: app mark 28px top left, 48px below a serif H1 "Sign in", one line "Say
 the chapter out loud.", a paper card with Email and Password, the marigold
 button "Sign in", and one text link "New here? Create an account". Nothing else.
 States: empty fields with no pre-filled demo values; field error; wrong password
@@ -509,7 +516,7 @@ MySenpai. Your details are still here. Try again."; loading "Signing in…".
 
 ```text
 Screen: Sign in, mobile 390x844 then desktop 1440x900.
-Top to bottom: small wordmark, serif heading "Sign in", one line "Say the
+Top to bottom: 28px app mark, serif heading "Sign in", one line "Say the
 chapter out loud.", a single paper card with two fields (Email, Password)
 and the marigold button "Sign in", then one ink text link "New here? Create
 an account". Nothing else on the page.
@@ -659,6 +666,44 @@ marigold button "Try again", and one text link "Go to my home".
 No error code, no stack text, no illustration, no long apology.
 ```
 
+### X-10 Install app — spec added 13 Dec 2026
+
+The app shipped PWA install before the design had a frame for it. This text is the spec; there is
+deliberately **no standalone install screen** — install lives inside A1 (sign-in, a quiet row under
+the form) and X-05 (the `Install app` state row).
+
+Job: add MySenpai to the home screen when the person asks, never nag. States, in order:
+- Available (browser offers install): tapping the row fires the native install prompt. Nothing
+  custom drawn over the OS sheet.
+- iOS/topics without a prompt: the row expands to one instruction line, `Tap Share, then
+  "Add to Home Screen".`
+- Installed: the row is hidden everywhere.
+- Dismissed: the row hides for 30 days, then returns once.
+- In-app browsers (webviews that cannot install): the row never shows.
+
+No banner, no modal takeover, no first-visit prompt, no rating or notification ask attached to it.
+The service worker behind it (shell network-first, assets cache-first, `/api` and `/ws` never
+cached) is invisible; there is no "update available" prompt — new versions take over on the next
+natural load.
+
+```text
+Screen: Install row states, mobile 390x844.
+A plain paper page showing two rows separated by a hairline, as they appear inside the account
+page: "Install app" with the sub-line "Add MySenpai to your home screen."; below it, expanded,
+"Install app" with the sub-line "Tap Share, then Add to Home Screen." No button, no marigold,
+no illustration, no banner.
+```
+
+### X-11 Text-only session (browser providers) — spec added 13 Dec 2026
+
+When no server voice is configured, the same live session runs text-only inside the same socket:
+L2/L5/L6 screens unchanged, answers typed (L5) or sent by the browser's own speech recognition,
+tutor lines arriving as text and spoken with the browser voice where available. This is a **state
+of the recite screens, not a new screen** — no frame, no provider names anywhere on screen, and
+provider failures are absorbed server-side (the session continues; there is no provider-error
+surface). The sound toggle still mutes only the feedback chimes (D7). The grading, coaching,
+reveal, and read-back machinery runs identically; only the audio transport differs.
+
 ---
 
 ## 6. How to use with Stitch
@@ -686,7 +731,7 @@ Review checklist, run on every generated screen:
 |---|---|
 | Squint | One focal point: the primary action. Nothing else competes. |
 | Grayscale | Hierarchy survives with no colour; the action is still the loudest object. |
-| Swap logo | Replace the wordmark with another ed-tech logo. If it still fits, the screen is generic. |
+| Swap logo | Replace the app mark with another ed-tech logo. If it still fits, the screen is generic. |
 | Five seconds | A stranger can name the one action without reading the body. |
 | Read aloud | Copy sounds like a teacher, not a brochure: no praise, no filler, no "let's". |
 | 320px | No horizontal scroll, no clipped label, docked action clears the safe area. |
@@ -702,7 +747,7 @@ Review checklist, run on every generated screen:
 | Use one paper card and one marigold action per screen | Generate a dashboard, a stat-card row, or a settings hub |
 | Name the chapter, the question, and the count | Generate a pricing page, plan comparison, or upgrade banner |
 | Keep the palette roles and one shadow | Generate a chat app, message thread, or inbox |
-| Write real Indian classroom copy | Generate a full ranked child list, a bottom-of-class, medals, or a rank number. A top-three highlight and a participation list are allowed (§2.17). |
+| Write real Indian classroom copy | Generate a full ranked child list, a bottom-of-class, medals, or a rank number. A participation list is allowed (§2.17); no podium. |
 | Start mobile at 390 × 844 | Generate hearts, lives, XP badges, leagues, or streak freezes |
 | Give each state its own generation | Copy Duolingo's green owl, its flame character, confetti, or button slab. Senpai is the tutor's voice; there is no character. |
 | Keep 44px targets and a visible focus ring | Use emoji, gradients, glass, blur, glow, decorative blobs, or doodles |

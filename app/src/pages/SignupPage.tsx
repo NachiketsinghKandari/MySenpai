@@ -3,12 +3,12 @@ import { CLASS_LEVELS, DEFAULT_CLASS_LEVEL } from '../lib/classes';
 import { PRIMARY_LANGUAGE_OPTIONS } from '../lib/languages';
 import type { PrimaryLanguage } from '../lib/api';
 import { useRef, useState } from 'react';
-import { ArrowLeft, Loader2, Sprout } from 'lucide-react';
+import { ArrowLeft, ChevronDown } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { readPendingJoin } from '../lib/join';
+import { AuthStoryPanel } from '../components/AuthStoryPanel';
+import { BrandMark } from '../components/BrandMark';
 import { Link, navigate } from '../lib/router';
-import { AuthBrand } from '../components/AuthBrand';
-import { FormError } from '../components/FormError';
 
 export function SignupPage() {
   const { signUp } = useAuth();
@@ -57,15 +57,13 @@ export function SignupPage() {
   }
 
   return (
-    <div className="auth-page auth-page-single">
-      <section className="auth-panel">
-        <div className="auth-card">
-          <AuthBrand size={20} />
-
-          <h2>Make your account</h2>
-          <p className="muted">
-            One account. No marks, no timer.
-          </p>
+    <div className="ink-auth-page ink-auth-split">
+      <AuthStoryPanel />
+      <div className="ink-auth-form-column">
+      <BrandMark size={28} className="ink-auth-form-mark" />
+      <h1 className="ink-auth-title">Create your account</h1>
+      <p className="ink-auth-sub">Say the chapter out loud.</p>
+      <section className="ink-card ink-auth-card">
 
           <form
             onSubmit={(event) => {
@@ -139,7 +137,8 @@ export function SignupPage() {
               <>
                 <label className="field">
                   <span>Class</span>
-                  <select
+                  <span className="ink-select-wrap">
+                    <select className="ink-select"
                     value={classLevel}
                     onChange={(event) => setClassLevel(event.target.value)}
                   >
@@ -149,11 +148,14 @@ export function SignupPage() {
                       </option>
                     ))}
                   </select>
+                    <ChevronDown size={16} aria-hidden="true" className="ink-select-chevron" />
+                  </span>
                 </label>
 
                 <label className="field">
                   <span>App language</span>
-                  <select
+                  <span className="ink-select-wrap">
+                    <select className="ink-select"
                     value={primaryLanguage}
                     onChange={(event) =>
                       setPrimaryLanguage(event.target.value as PrimaryLanguage)
@@ -165,6 +167,8 @@ export function SignupPage() {
                       </option>
                     ))}
                   </select>
+                    <ChevronDown size={16} aria-hidden="true" className="ink-select-chevron" />
+                  </span>
                   <small className="field-hint">
                     This changes the chapter words you see.
                   </small>
@@ -172,25 +176,29 @@ export function SignupPage() {
               </>
             )}
 
-            <FormError>{error}</FormError>
+            {error && (
+              <p className="form-error" role="alert">
+                {error}
+              </p>
+            )}
 
             <button
               type="submit"
-              className="button button-primary button-full button-large"
+              className="ink-primary ink-auth-submit"
               disabled={busy}
             >
-              {busy ? <Loader2 size={19} className="spin" /> : <Sprout size={19} />}
-              {busy ? 'Making your account…' : 'Create account'}
+              {busy ? 'Creating account…' : 'Create account'}
             </button>
           </form>
-
-          <p className="auth-foot">
-            <Link to="/login">
-              <ArrowLeft size={15} /> I already have an account
-            </Link>
-          </p>
-        </div>
       </section>
+
+      <p className="ink-auth-new">
+        <Link to="/login" className="ink-link">
+          <ArrowLeft size={15} aria-hidden="true" /> I already have an account
+        </Link>
+      </p>
+      <p className="ink-auth-footnote">Your teacher can read your answers.</p>
+      </div>
     </div>
   );
 }

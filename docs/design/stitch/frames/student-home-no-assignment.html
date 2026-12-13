@@ -1,0 +1,187 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Home — No Assignment — MySenpai</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'paper': '#F6EFDF',
+        'paper-deep': '#EFE5D2',
+        'surface': '#FFFDF7',
+        'ink': '#1C1B18',
+        'ink-soft': '#3E3A33',
+        'muted': '#5E5A50',
+        'action': '#F2B134',
+        'action-hover': '#E6A52A',
+        'action-pressed': '#D99A1F',
+        'action-disabled': '#EFD9A6',
+        'action-ink': '#1C1B18',
+        'action-text': '#7A4E00',
+        'progress': '#2F6B4F',
+        'partial': '#C98A00',
+        'error': '#B3402E',
+        'line': '#1C1B1824',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'button': '13px',
+        'card': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'gutter': '20px',
+        'xl': '24px',
+        '2xl': '32px',
+        '3xl': '48px',
+      },
+      fontFamily: {
+        'headline': ['"Crimson Pro"', 'sans-serif'],
+        'numeral': ['"Crimson Pro"', 'sans-serif'],
+        'body': ['"Nunito"', 'sans-serif'],
+        'label': ['"Nunito"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['26px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'numeral': ['18px', { lineHeight: '24px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', fontWeight: '600' }],
+        'body-md': ['15px', { lineHeight: '22px', fontWeight: '500' }],
+        'body-sm': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'label-md': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-sm': ['13px', { lineHeight: '18px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'press': '100ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'press': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'press': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@500;600;700&amp;family=Nunito:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+<style id="paper-ruling">
+  body.bg-paper{
+    background-color:#F6EFDF;
+    background-image:repeating-linear-gradient(to bottom, rgba(28,27,24,.055) 0 1px, transparent 1px 28px);
+    background-position:0 18px;
+    background-attachment:fixed;
+  }
+</style></head>
+<body class="bg-paper text-ink font-body min-h-[884px]" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+  <header class="sticky top-0 z-40 bg-surface border-b border-line">
+    <div class="mx-auto w-full max-w-[640px] px-gutter h-14 flex items-center justify-between">
+      <a href="#home" aria-label="MySenpai home" class="inline-flex items-center min-h-[44px] -ml-sm pl-sm rounded-sm hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface"><svg viewBox="0 0 64 64" class="w-7 h-7 shrink-0" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="14" fill="#17251f"></rect><path d="M32 52V33" stroke="#F6EFDF" stroke-width="4" stroke-linecap="round"></path><path d="M32 41C23.5 41 18 35 18 25.5 27.5 25.5 32 31.5 32 41Z" fill="#F6EFDF"></path><path d="M32 34C32 24.5 37.5 18 47 18 47 27.5 41.5 34 32 34Z" fill="#F2B134"></path></svg></a>
+      <a href="#account" aria-label="Your account" class="w-[44px] h-[44px] -mr-xs inline-flex items-center justify-center rounded-full hover:opacity-90 transition-opacity duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface shrink-0">
+        <span class="w-9 h-9 rounded-full bg-paper-deep border-[1.5px] border-ink text-ink font-headline text-numeral inline-flex items-center justify-center" aria-hidden="true">A</span>
+      </a>
+    </div>
+  </header>
+
+
+
+  <div class="max-w-[640px] mx-auto w-full min-h-[884px] px-gutter py-xl flex flex-col gap-xl" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top Row: Greeting + Date on left, 44px Account Avatar Button right-aligned -->
+    <header class="flex items-start justify-between gap-md">
+      <div class="flex flex-col gap-xs">
+        <h1 class="font-headline text-headline-lg text-ink text-balance" data-design-text-token="headline-lg">Good evening, Aryan.</h1>
+        <p class="font-body text-label-sm text-muted" data-design-text-token="label-sm">Friday, 12 December</p>
+      </div>
+
+      
+    </header>
+
+    <main class="flex flex-col gap-lg">
+
+      <!-- Empty Assignment Surface Card (20px padding) -->
+      <!-- COMPONENT: card-action -->
+      <section data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-surface border border-line rounded-card p-gutter shadow-[0_2px_8px_rgba(28,27,24,0.05)] flex flex-col gap-lg">
+        <div class="flex flex-col gap-sm">
+          <h2 class="font-headline text-headline-lg text-ink text-balance" data-design-text-token="headline-lg">No chapter assigned yet.</h2>
+          <p class="font-body text-body-lg text-ink-soft text-pretty" data-design-text-token="body-lg">
+            Upload your question answers and practise them now. Your teacher can see what you upload.
+          </p>
+        </div>
+
+        <div class="flex flex-col items-start gap-sm">
+          <!-- COMPONENT: button-primary -->
+          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full min-h-[48px] px-xl bg-action text-action-ink rounded-button border border-action-text border-b-[3px] font-body text-body-lg inline-flex items-center justify-center hover:bg-action-hover active:bg-action-pressed active:translate-y-[2px] active:border-b transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface">
+            <span data-design-text-token="body-lg">Upload your question answers</span>
+          </button>
+
+          <a href="#join-class" class="min-h-[44px] inline-flex items-center font-body text-label-md text-ink underline decoration-line underline-offset-4 hover:text-action-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface rounded-sm">
+            <span data-design-text-token="label-md">Join a class</span>
+          </a>
+        </div>
+
+        <div class="pt-md border-t border-line flex items-center justify-between gap-md">
+          <div class="flex flex-col gap-xs">
+            <p class="font-body text-label-md text-ink" data-design-text-token="label-md">Already uploaded a chapter?</p>
+            <p class="font-body text-body-sm text-muted" data-design-text-token="body-sm">Practise your own chapter while you wait.</p>
+          </div>
+          <a href="#uploaded-chapters" class="min-h-[44px] px-sm inline-flex items-center font-body text-label-md text-ink underline decoration-line underline-offset-4 hover:text-action-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface rounded-sm shrink-0">
+            <span data-design-text-token="label-md">Practise</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- Weekly Practice Strip Card (7 unlit day circles, Sat/Sun dashed; StreakMark hidden at 0 weeks) -->
+      <!-- COMPONENT: card-elevated -->
+      <section data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface border border-line rounded-card p-gutter shadow-[0_2px_8px_rgba(28,27,24,0.05)] flex flex-col gap-md">
+        <div class="flex flex-col gap-xs">
+          <p class="font-body text-label-md text-ink tabular-nums" data-design-text-token="label-md">This week: 0 days</p>
+          <p class="font-body text-body-sm text-muted" data-design-text-token="body-sm">One answer lights this week.</p>
+        </div>
+
+        <div class="flex items-center justify-between gap-xs" role="img" aria-label="Monday through Sunday, 0 days practised this week">
+          <span class="w-8 h-8 rounded-full bg-surface border border-line text-ink-soft font-body text-label-sm inline-flex items-center justify-center shrink-0">M</span>
+          <span class="w-8 h-8 rounded-full bg-surface border border-line text-ink-soft font-body text-label-sm inline-flex items-center justify-center shrink-0">T</span>
+          <span class="w-8 h-8 rounded-full bg-surface border border-line text-ink-soft font-body text-label-sm inline-flex items-center justify-center shrink-0">W</span>
+          <span class="w-8 h-8 rounded-full bg-surface border border-line text-ink-soft font-body text-label-sm inline-flex items-center justify-center shrink-0">T</span>
+          <span class="w-8 h-8 rounded-full bg-surface border border-line text-ink-soft font-body text-label-sm inline-flex items-center justify-center shrink-0">F</span>
+          <span class="w-8 h-8 rounded-full bg-surface border border-dashed border-line text-muted font-body text-label-sm inline-flex items-center justify-center shrink-0">S</span>
+          <span class="w-8 h-8 rounded-full bg-surface border border-dashed border-line text-muted font-body text-label-sm inline-flex items-center justify-center shrink-0">S</span>
+        </div>
+
+        <div class="flex justify-start">
+          <a href="#my-progress" class="min-h-[44px] inline-flex items-center font-body text-label-md text-ink underline decoration-line underline-offset-4 hover:text-ink-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface rounded-sm">
+            <span data-design-text-token="label-md">My progress</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- 56px My Doubts Row -->
+      <!-- COMPONENT: card-interactive -->
+      <a href="#my-doubts" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="min-h-[56px] bg-surface border border-line rounded-card px-gutter shadow-[0_2px_8px_rgba(28,27,24,0.05)] flex items-center justify-between gap-md hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-paper">
+        <span class="font-body text-body-md text-ink" data-design-text-token="body-md">My doubts</span>
+        <i data-lucide="chevron-right" class="w-5 h-5 text-muted shrink-0" aria-hidden="true"></i>
+      </a>
+
+    </main>
+
+  </div>
+
+
+
+</body></html>

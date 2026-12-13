@@ -67,6 +67,19 @@ export interface RecitationEvent {
   marks_source?: string;
   voice_provider?: 'sarvam' | 'browser';
   stt_provider?: 'sarvam' | 'deepgram' | 'browser';
+  /** Spaced-review ready/question framing (SR2), absent on chapter frames. */
+  kind?: string;
+  review_scope?: string | null;
+  review_scope_id?: string | null;
+  minutes?: number | null;
+  chapters?: Array<{ id: string; title: string }>;
+  chapter?: { id: string; title: string } | null;
+  chapter_id?: string | null;
+  chapter_title?: string | null;
+  subject_id?: string | null;
+  subject_name?: string | null;
+  /** L3 continuation, present only on spoken frames that carry new words. */
+  continuation?: unknown;
   language?: string;
   error?: string;
   mode?: 'show' | 'say';
@@ -187,6 +200,74 @@ export function logInvalidMarksOnce(keys: Set<string>, key: string): void {
   console.warn(
     'Answer word marks did not match the answer; falling back to PCM-derived or estimated word timing.',
   );
+}
+
+/** L3 continuation as it arrives on a spoken `assistant` frame. */
+export interface ContinuationWire {
+  tokens: string[];
+  heard_up_to: number;
+  span_start: number;
+  span_end: number;
+}
+
+/** Validated continuation the L3 strip renders. Indices address `tokens`. */
+export interface ContinuationView {
+  tokens: string[];
+  heardUpTo: number;
+  spanStart: number;
+  spanEnd: number;
+}
+
+/**
+ * Parse the optional `continuation` field into a strip-ready view.
+ *
+ * Defensive by design: absent or malformed input yields `null` (no strip)
+ * and never throws. The backend guarantees
+ * `0 <= span_start <= heard_up_to <= span_end <= tokens.length` with a
+ * non-empty spoken span; anything else is rejected rather than clamped, so
+ * a corrupt frame can never fabricate heard or next-word zones. No coverage
+ * number is derived here.
+ */
+export function parseContinuation(raw: unknown): ContinuationView | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const wire = raw as Partial<ContinuationWire>;
+  const { tokens, heard_up_to, span_start, span_end } = wire;
+  if (!Array.isArray(tokens) || tokens.length === 0) return null;
+  if (!tokens.every((token) => typeof token === 'string' && token.trim().length > 0)) {
+    return null;
+  }
+  if (![heard_up_to, span_start, span_end].every((value) => Number.isInteger(value))) {
+    return null;
+  }
+  const heardUpTo = heard_up_to as number;
+  const spanStart = span_start as number;
+  const spanEnd = span_end as number;
+  const inOrder =
+    spanStart >= 0 &&
+    spanStart <= heardUpTo &&
+    heardUpTo <= spanEnd &&
+    spanEnd <= tokens.length &&
+    spanEnd > spanStart;
+  if (!inOrder) return null;
+  return { tokens: [...tokens], heardUpTo, spanStart, spanEnd };
+}
+
+export interface ContinuationParts {
+  heard: string[];
+  justSpoken: string[];
+  remainder: string[];
+  spokenLine: string[];
+}
+
+/** Slice a validated continuation into the strip's word zones. */
+export function continuationParts(view: ContinuationView): ContinuationParts {
+  const { tokens, heardUpTo, spanStart, spanEnd } = view;
+  return {
+    heard: tokens.slice(0, heardUpTo),
+    justSpoken: tokens.slice(heardUpTo, spanEnd),
+    remainder: tokens.slice(spanEnd),
+    spokenLine: tokens.slice(spanStart, spanEnd),
+  };
 }
 
 export function displayPrompt(

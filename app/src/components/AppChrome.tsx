@@ -1,19 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import {
-  ChevronDown,
-  Flame,
-  GraduationCap,
-  Home,
-  LogOut,
-  Star,
-  Sprout,
-  UserPlus,
-} from 'lucide-react';
+import { ChevronDown, Flame, GraduationCap, LogOut, UserPlus } from 'lucide-react';
 import { Link, useLocation } from '../lib/router';
 import { useAuth } from '../lib/auth';
 import { PRIMARY_LANGUAGE_OPTIONS } from '../lib/languages';
 import { plural } from '../lib/plural';
 import type { PrimaryLanguage } from '../lib/api';
+import { BrandMark } from './BrandMark';
 import { InstallApp } from './InstallApp';
 
 export function AppHeader() {
@@ -58,19 +50,23 @@ export function AppHeader() {
   return (
     <header className="site-header">
       <div className="header-inner">
-        <Link to="/" className="brand" aria-label="MySenpai home">
+        <Link
+          to={user?.role === 'teacher' ? '/teacher' : '/home'}
+          className="brand"
+          aria-label="MySenpai home"
+        >
           <span className="brand-mark" aria-hidden="true">
-            <Sprout size={22} />
+            <BrandMark size={36} />
           </span>
-          <span className="brand-copy">
+          <span className="brand-copy" aria-hidden="true">
             <span className="brand-name">MySenpai</span>
             <span className="brand-sub">Learn by saying it out loud</span>
           </span>
         </Link>
 
         <div className="header-right">
-          <nav className="main-nav" aria-label="Main navigation">
-            {user?.role === 'teacher' ? (
+          {user?.role === 'teacher' && (
+            <nav className="main-nav" aria-label="Main navigation">
               <Link
                 to="/teacher"
                 className={`nav-link ${isTeacher ? 'is-active' : ''}`}
@@ -78,16 +74,8 @@ export function AppHeader() {
                 <GraduationCap size={17} aria-hidden="true" />
                 <span>Studio</span>
               </Link>
-            ) : (
-              <Link
-                to="/"
-                className={`nav-link ${!isTeacher ? 'is-active' : ''}`}
-              >
-                <Home size={17} aria-hidden="true" />
-                <span>Home</span>
-              </Link>
-            )}
-          </nav>
+            </nav>
+          )}
 
           <div className="account-menu" ref={accountRef}>
             <button
@@ -121,18 +109,11 @@ export function AppHeader() {
                 </div>
 
                 <div className="account-popover-meta">
-                  {user?.role !== 'teacher' && (
-                    <>
-                      <span>
-                        <Star size={14} aria-hidden="true" /> {user?.xp ?? 0} XP
-                      </span>
-                      {(user?.streak_weeks ?? 0) > 0 && (
-                        <span>
-                          <Flame size={14} aria-hidden="true" /> {user?.streak_weeks}{' '}
-                          {plural(user?.streak_weeks ?? 0, 'week')} in a row
-                        </span>
-                      )}
-                    </>
+                  {user?.role !== 'teacher' && (user?.streak_weeks ?? 0) > 0 && (
+                    <span>
+                      <Flame size={14} aria-hidden="true" /> {user?.streak_weeks}{' '}
+                      {plural(user?.streak_weeks ?? 0, 'week')} in a row
+                    </span>
                   )}
                   {user?.class_level && (
                     <span className="account-class">{user.class_level}</span>
@@ -145,7 +126,8 @@ export function AppHeader() {
                 {user?.role !== 'teacher' && (
                   <label className="account-language">
                     <span>App language</span>
-                    <select
+                    <span className="ink-select-wrap">
+                      <select className="ink-select"
                       value={user?.primary_language ?? ''}
                       disabled={languageBusy}
                       onChange={(event) => {
@@ -165,6 +147,8 @@ export function AppHeader() {
                         </option>
                       ))}
                     </select>
+                      <ChevronDown size={16} aria-hidden="true" className="ink-select-chevron" />
+                    </span>
                   </label>
                 )}
 

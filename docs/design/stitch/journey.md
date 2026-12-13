@@ -1,6 +1,6 @@
 # Journey playbook
 
-The exact click-through order for the 38 Stitch frames. Use it to review a flow
+The exact click-through order for the 95 Stitch frames (48 unique screens). Use it to review a flow
 screen by screen, or to connect the frames in Stitch's prototype mode.
 
 Project: `https://stitch.google.com/projects/7293747258423088128`
@@ -38,6 +38,18 @@ Branches from Listening:
 `Join a class` → Join Your Class. A wrong code stays on Join Your Class; an
 expired code goes to Join Your Class — Expired Invite → `Try this code`.
 
+## Student: upload a chapter
+
+| Step | Frame | Tap | Goes to |
+|---|---|---|---|
+| 1 | Upload Question Answers | `Take a photo` | Upload Question Answers — Reading the Page |
+| 2 | Upload Question Answers — Reading the Page | (automatic) | Upload Question Answers — Check Your Answers |
+| 3 | Upload Question Answers — Check Your Answers | mic or `Edit` on any card, fix the line | stays on the card |
+| 4 | Upload Question Answers — Check Your Answers | `Practise these questions` | The Answers — Nutrition in Plants |
+
+`Cancel` on Reading returns to Upload Question Answers. A photo that cannot be read returns to the
+U1 error state with `Take another photo`.
+
 ## Student: read first
 
 | Step | Frame | Tap | Goes to |
@@ -57,6 +69,17 @@ expired code goes to Join Your Class — Expired Invite → `Try this code`.
 | 4 | My Doubts | a row | Doubt Detail — Answered by Senpai |
 | 5 | Doubt Detail | `Ask another question` | Ask Senpai — Bottom Sheet |
 | 6 | Class leaderboard (if enabled by the teacher) | `Back` | Student Home |
+
+## Student: spaced review
+
+| Step | Frame | Tap | Goes to |
+|---|---|---|---|
+| 1 | Student Home | `Spaced review` | Spaced review — Due for review |
+| 2 | Spaced review — Due for review | `Start review: 5 questions` | Spaced review — Question 2 of 5 |
+| 3 | Spaced review — Question 2 of 5 | speak through the set | Spaced review — Complete |
+| 4 | Spaced review — Complete | `See my summary` | Your Recitation — Session Report |
+
+Nothing due stays on Due for review with the nothing-due lines; the mark still goes home.
 
 ## Teacher: first run
 
@@ -83,6 +106,18 @@ expired code goes to Join Your Class — Expired Invite → `Try this code`.
 
 The gate is explicit: the chapter is invisible until the assign step. The
 Chapter Editor shows `Not assigned. No student can see this yet.`
+
+## Teacher: edit by instruction
+
+| Step | Frame | Tap | Goes to |
+|---|---|---|---|
+| 1 | Chapter Editor — Nutrition in Plants | `Edit by instruction` | the instruction sheet over the editor |
+| 2 | the sheet | dictate or type, then `Suggest a change` | Current vs Suggested proposal |
+| 3 | the sheet | tick the wording checkbox if shown, then `Apply change` | Chapter Editor, change saved + audited |
+| 4 | the sheet | `Discard` | Chapter Editor, unchanged |
+
+Manual edits stay one tap away (`Edit questions`); the two paths are never stacked, and the
+instruction sheet will not open over a dirty manual draft.
 
 ## Teacher: class ordering
 

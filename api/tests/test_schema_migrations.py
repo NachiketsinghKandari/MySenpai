@@ -547,3 +547,248 @@ def test_upgrade_clears_stale_batch_tmp_table(tmp_path, monkeypatch):
             )
         }
         assert "_alembic_tmp_learning_sessions" not in tables
+# -- 0012 on a populated database with foreign keys enforced -------------------
+#
+# The roundtrips above build engines with sa.create_engine(...) and no
+# connect listener, so their connections run with SQLite's default
+# PRAGMA foreign_keys=OFF -- and none of them seeds a learning_sessions row
+# with dependents before 0012 runs. Migration 0012 batch-rebuilds
+# learning_sessions (create-copy-drop-rename); with FKs enforced and child
+# rows present, the DROP fails. Production boots with FKs on
+# (app/database.py _enable_sqlite_foreign_keys), so these tests mirror that
+# listener on a single-connection pool: the pool then reuses the migration
+# connection, which also catches a fix that leaves it with FKs switched off.
+
+
+def _fk_engine(path):
+    """An engine whose connections enforce FKs, mirroring app/database.py."""
+    engine = sa.create_engine(
+        f"sqlite:///{path}", pool_size=1, max_overflow=0
+    )
+
+    @sa.event.listens_for(engine, "connect")
+    def _enable_foreign_keys(dbapi_connection, _connection_record):
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.close()
+
+    return engine
+
+
+def _seed_populated(connection, *, at_0011: bool) -> None:
+    """One chapter session with progress, a turn, and (at 0011) a review state."""
+    connection.execute(sa.text(
+        "INSERT INTO users (id, name, email, password_hash, role, avatar_tone, "
+        "streak, xp, created_at) VALUES ('usr-1', 'Kid', 'kid@test', 'hash', "
+        "'student', 'teal', 0, 0, '2026-12-12 00:00:00')"))
+    connection.execute(sa.text(
+        "INSERT INTO subjects (id, name, code, class_level, is_language, "
+        "configurable, sort_order) VALUES ('sub-1', 'Science', 'SCI', '7', 0, 1, 1)"))
+    connection.execute(sa.text(
+        "INSERT INTO chapters (id, subject_id, class_level, title, summary, "
+        "language, emoji, published, visibility, sort_order) VALUES "
+        "('chp-1', 'sub-1', '7', 'T', 'S', 'en', 'x', 1, 'library', 1)"))
+    connection.execute(sa.text(
+        "INSERT INTO questions (id, chapter_id, number, kind, prompt, "
+        "expected_answer, recall_chunks, key_points, traps, origin, "
+        "content_version) VALUES ('q-1', 'chp-1', 1, 'recall', 'What?', "
+        "'An answer.', '[]', '[]', '[]', 'seed', 1)"))
+    session_columns = (
+        "id, student_id, chapter_id, status, language, current_question_index, "
+        "xp_earned, started_at"
+    )
+    session_values = "'ses-1', 'usr-1', 'chp-1', 'active', 'en', 0, 0, '2026-12-12 00:00:00'"
+    if at_0011:
+        session_columns += ", kind"
+        session_values += ", 'chapter'"
+    connection.execute(sa.text(
+        f"INSERT INTO learning_sessions ({session_columns}) VALUES ({session_values})"))
+    progress_columns = (
+        "id, session_id, question_id, stage, attempts, landed_labels, "
+        "missing_labels, chunk_states, correction_tries, complete, updated_at"
+    )
+    progress_values = (
+        "'prg-1', 'ses-1', 'q-1', 'ask', 0, '[]', '[]', '{}', '{}', 0, "
+        "'2026-12-12 00:00:00'"
+    )
+    if at_0011:
+        progress_columns += ", position"
+        progress_values += ", 0"
+    connection.execute(sa.text(
+        f"INSERT INTO question_progress ({progress_columns}) "
+        f"VALUES ({progress_values})"))
+    connection.execute(sa.text(
+        "INSERT INTO turns (id, session_id, question_id, speaker, kind, text, "
+        "created_at) VALUES ('trn-1', 'ses-1', 'q-1', 'student', 'final', "
+        "'my words', '2026-12-12 00:00:00')"))
+    if at_0011:
+        connection.execute(sa.text(
+            "INSERT INTO question_review_states (id, student_id, question_id, "
+            "next_due_at, interval_days, repetitions, lapses, last_practised_at, "
+            "last_clean_at, last_outcome, last_session_id, created_at, updated_at) "
+            "VALUES ('rev-1', 'usr-1', 'q-1', '2026-12-20 00:00:00', 1, 1, 0, "
+            "'2026-12-12 00:00:00', NULL, 'clean', 'ses-1', "
+            "'2026-12-12 00:00:00', '2026-12-12 00:00:00')"))
+
+
+def _seed_review_session(connection) -> None:
+    """A NULL-chapter review session (only possible at head) with dependents."""
+    connection.execute(sa.text(
+        "INSERT INTO questions (id, chapter_id, number, kind, prompt, "
+        "expected_answer, recall_chunks, key_points, traps, origin, "
+        "content_version) VALUES ('q-2', 'chp-1', 2, 'recall', 'Why?', "
+        "'A reason.', '[]', '[]', '[]', 'seed', 1)"))
+    connection.execute(sa.text(
+        "INSERT INTO learning_sessions (id, student_id, chapter_id, status, "
+        "language, current_question_index, xp_earned, started_at, kind, "
+        "review_scope) VALUES ('ses-rev', 'usr-1', NULL, 'active', 'en', 0, 0, "
+        "'2026-12-12 00:00:00', 'review', 'mix')"))
+    connection.execute(sa.text(
+        "INSERT INTO question_progress (id, session_id, question_id, stage, "
+        "attempts, landed_labels, missing_labels, chunk_states, "
+        "correction_tries, complete, updated_at, position) VALUES ('prg-rev', "
+        "'ses-rev', 'q-2', 'ask', 0, '[]', '[]', '{}', '{}', 0, "
+        "'2026-12-12 00:00:00', 0)"))
+    connection.execute(sa.text(
+        "INSERT INTO question_review_states (id, student_id, question_id, "
+        "next_due_at, interval_days, repetitions, lapses, last_practised_at, "
+        "last_clean_at, last_outcome, last_session_id, created_at, updated_at) "
+        "VALUES ('rev-2', 'usr-1', 'q-2', '2026-12-20 00:00:00', 1, 1, 0, "
+        "'2026-12-12 00:00:00', NULL, 'clean', 'ses-rev', "
+        "'2026-12-12 00:00:00', '2026-12-12 00:00:00')"))
+
+
+def _chapter_id_notnull(connection) -> int:
+    for row in connection.execute(sa.text("PRAGMA table_info('learning_sessions')")):
+        if row[1] == "chapter_id":
+            return row[3]
+    raise AssertionError("learning_sessions.chapter_id missing")
+
+
+def _assert_chapter_session_intact(connection, *, with_review_state: bool) -> None:
+    assert connection.execute(sa.text(
+        "SELECT chapter_id FROM learning_sessions WHERE id = 'ses-1'"
+    )).scalar_one() == "chp-1"
+    for table in ("question_progress", "turns"):
+        assert connection.execute(sa.text(
+            f"SELECT COUNT(*) FROM {table} WHERE session_id = 'ses-1'"
+        )).scalar_one() == 1
+    if with_review_state:
+        assert connection.execute(sa.text(
+            "SELECT COUNT(*) FROM question_review_states "
+            "WHERE last_session_id = 'ses-1'"
+        )).scalar_one() == 1
+
+
+def _assert_fk_clean_and_enforced(engine) -> None:
+    with engine.connect() as connection:
+        assert connection.execute(
+            sa.text("PRAGMA foreign_key_check")
+        ).fetchall() == []
+        # The migration connection goes back to this one-connection pool; it
+        # must not come back with enforcement switched off.
+        assert connection.execute(sa.text("PRAGMA foreign_keys")).scalar() == 1
+
+
+def test_0012_upgrade_populated_0011_database_with_foreign_keys_on(tmp_path, monkeypatch):
+    engine = _fk_engine(tmp_path / "populated-0011.db")
+    monkeypatch.setattr(db_module, "engine", engine)
+    config = db_module._alembic_config()
+
+    command.upgrade(config, "0011_spaced_review")
+    with engine.begin() as connection:
+        assert connection.execute(sa.text("PRAGMA foreign_keys")).scalar() == 1
+        _seed_populated(connection, at_0011=True)
+
+    command.upgrade(config, "head")
+
+    with engine.connect() as connection:
+        assert connection.execute(
+            sa.text("SELECT version_num FROM alembic_version")
+        ).scalar_one() == "0014_activity_days"
+        assert _chapter_id_notnull(connection) == 0
+        _assert_chapter_session_intact(connection, with_review_state=True)
+    _assert_fk_clean_and_enforced(engine)
+
+
+def test_0012_upgrade_populated_0008_database_in_one_run_with_foreign_keys_on(
+    tmp_path, monkeypatch
+):
+    """0011 and 0012 in a single alembic transaction: 0011's backfill UPDATEs
+    run before 0012, so a pragma toggled inside 0012's upgrade() would already
+    be inside a begun transaction."""
+    engine = _fk_engine(tmp_path / "populated-0008.db")
+    monkeypatch.setattr(db_module, "engine", engine)
+    config = db_module._alembic_config()
+
+    command.upgrade(config, "0008_upload_jobs")
+    with engine.begin() as connection:
+        _seed_populated(connection, at_0011=False)
+
+    command.upgrade(config, "head")
+
+    with engine.connect() as connection:
+        assert connection.execute(
+            sa.text("SELECT version_num FROM alembic_version")
+        ).scalar_one() == "0014_activity_days"
+        assert _chapter_id_notnull(connection) == 0
+        _assert_chapter_session_intact(connection, with_review_state=False)
+        assert connection.execute(sa.text(
+            "SELECT position FROM question_progress WHERE id = 'prg-1'"
+        )).scalar_one() == 0
+    _assert_fk_clean_and_enforced(engine)
+
+
+def test_0012_downgrade_populated_head_with_foreign_keys_on(tmp_path, monkeypatch):
+    path = tmp_path / "populated-head.db"
+    # Build the populated head database on a plain FK-off engine so this test
+    # isolates the downgrade itself, then reopen it the way production does.
+    plain = sa.create_engine(f"sqlite:///{path}")
+    monkeypatch.setattr(db_module, "engine", plain)
+    command.upgrade(db_module._alembic_config(), "head")
+    with plain.begin() as connection:
+        _seed_populated(connection, at_0011=True)
+        _seed_review_session(connection)
+    plain.dispose()
+
+    engine = _fk_engine(path)
+    monkeypatch.setattr(db_module, "engine", engine)
+    config = db_module._alembic_config()
+
+    command.downgrade(config, "0011_spaced_review")
+
+    with engine.connect() as connection:
+        assert connection.execute(
+            sa.text("SELECT version_num FROM alembic_version")
+        ).scalar_one() == "0011_spaced_review"
+        assert _chapter_id_notnull(connection) == 1
+        _assert_chapter_session_intact(connection, with_review_state=True)
+        # The downgrade removes review sessions and their dependents only.
+        assert connection.execute(sa.text(
+            "SELECT COUNT(*) FROM learning_sessions WHERE id = 'ses-rev'"
+        )).scalar_one() == 0
+        assert connection.execute(sa.text(
+            "SELECT COUNT(*) FROM question_progress WHERE session_id = 'ses-rev'"
+        )).scalar_one() == 0
+        assert connection.execute(sa.text(
+            "SELECT COUNT(*) FROM question_review_states "
+            "WHERE last_session_id = 'ses-rev'"
+        )).scalar_one() == 0
+    _assert_fk_clean_and_enforced(engine)
+
+    # 0011's downgrade on the same populated database (FKs on): it drops
+    # columns and batch-rebuilds only question_review_states, which no table
+    # references, so it must survive too.
+    command.downgrade(config, "0008_upload_jobs")
+    with engine.connect() as connection:
+        assert connection.execute(
+            sa.text("SELECT version_num FROM alembic_version")
+        ).scalar_one() == "0008_upload_jobs"
+        assert "question_review_states" not in {
+            row[0]
+            for row in connection.execute(
+                sa.text("SELECT name FROM sqlite_master WHERE type = 'table'")
+            )
+        }
+        _assert_chapter_session_intact(connection, with_review_state=False)
+    _assert_fk_clean_and_enforced(engine)

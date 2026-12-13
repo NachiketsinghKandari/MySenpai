@@ -17,7 +17,15 @@ from __future__ import annotations
 from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session
 
-from ..database_models import Assignment, Chapter, Classroom, Enrollment, LearningSession, User
+from ..database_models import (
+    Assignment,
+    Chapter,
+    Classroom,
+    Enrollment,
+    LearningSession,
+    Question,
+    User,
+)
 
 
 def teacher_class(db: Session, user: User, class_id: str) -> Classroom | None:
@@ -183,22 +191,56 @@ def assignment_for_student(
     return assignment if enrolled else None
 
 
+def enrolled_with_teacher(db: Session, teacher_id: str, student_id: str) -> bool:
+    """The student is actively enrolled in one of this teacher's classes."""
+    return (
+        db.scalar(
+            select(Enrollment.id)
+            .join(Classroom, Classroom.id == Enrollment.classroom_id)
+            .where(
+                Classroom.teacher_id == teacher_id,
+                Enrollment.student_id == student_id,
+                Enrollment.status == "active",
+            )
+            .limit(1)
+        )
+        is not None
+    )
+
+
+def teacher_review_questions(
+    db: Session, teacher_id: str, session: LearningSession
+) -> list[Question]:
+    """Snapshot questions of a review session from this teacher's chapters.
+
+    The filter is chapter ownership only (``Chapter.teacher_id``), never a
+    subject: a teacher may teach several subjects, and a review set may mix
+    them. Imported lazily because the snapshot helper is session plumbing.
+    """
+    from ..session_questions import ordered_session_questions
+
+    own: list[Question] = []
+    for question in ordered_session_questions(db, session):
+        chapter = db.get(Chapter, question.chapter_id)
+        if chapter is not None and chapter.teacher_id == teacher_id:
+            own.append(question)
+    return own
+
+
 def teacher_can_read_session(
     db: Session, user: User, session: LearningSession
 ) -> bool:
     if user.role != "teacher":
         return False
-    chapter = db.get(Chapter, session.chapter_id)
+    if (getattr(session, "kind", None) or "chapter") == "review":
+        # Filtered visibility: enrolled with her AND at least one snapshot
+        # question is hers. Every read of the session then filters to her
+        # questions (see routers/teacher.py); other teachers' rows stay
+        # invisible. No own question means no read at all (404 upstream).
+        return enrolled_with_teacher(db, user.id, session.student_id) and bool(
+            teacher_review_questions(db, user.id, session)
+        )
+    chapter = db.get(Chapter, session.chapter_id) if session.chapter_id else None
     if not chapter or chapter.teacher_id != user.id:
         return False
-    enrolled = db.scalar(
-        select(Enrollment.id)
-        .join(Classroom, Classroom.id == Enrollment.classroom_id)
-        .where(
-            Classroom.teacher_id == user.id,
-            Enrollment.student_id == session.student_id,
-            Enrollment.status == "active",
-        )
-        .limit(1)
-    )
-    return enrolled is not None
+    return enrolled_with_teacher(db, user.id, session.student_id)

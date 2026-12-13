@@ -8,6 +8,7 @@ import { recordRouteCommit } from './lib/perf';
 import { primeVoices } from './lib/speech';
 import { appHeightFromViewport, shouldUpdateAppHeight } from './lib/viewport';
 import { readPendingJoin } from './lib/join';
+import { parseReviewRouteParams } from './lib/reviewSession';
 import { Home, Sprout } from 'lucide-react';
 
 const LoginPage = lazy(() =>
@@ -33,6 +34,11 @@ const RecitePage = lazy(() =>
 const SessionReportPage = lazy(() =>
   import('./pages/SessionReportPage').then((module) => ({
     default: module.SessionReportPage,
+  })),
+);
+const ReviewPage = lazy(() =>
+  import('./pages/ReviewPage').then((module) => ({
+    default: module.ReviewPage,
   })),
 );
 const TeacherClassPage = lazy(() =>
@@ -84,7 +90,7 @@ function NotFound() {
         <Sprout size={38} />
       </span>
       <h1>This path is not on our map</h1>
-      <p className="muted">Tara is walking you back home.</p>
+      <p className="muted">Taking you back home.</p>
       <Link to="/" className="button button-primary">
         <Home size={18} /> Go home
       </Link>
@@ -100,7 +106,7 @@ function RedirectTo({ to }: { to: string }) {
 }
 
 function AppRoutes() {
-  const { pathname } = useLocation();
+  const { pathname, query } = useLocation();
   const { user, loading } = useAuth();
 
   useEffect(() => {
@@ -130,12 +136,12 @@ function AppRoutes() {
     return <LoginPage />;
   }
 
-  if (pathname === '/' && readPendingJoin()) {
+  if ((pathname === '/' || pathname === '/home') && readPendingJoin()) {
     return <RedirectTo to="/join" />;
   }
 
   if (user.role === 'teacher') {
-    if (pathname === '/' || pathname === '') {
+    if (pathname === '/' || pathname === '' || pathname === '/home') {
       return <RedirectTo to="/teacher" />;
     }
 
@@ -182,15 +188,24 @@ function AppRoutes() {
     );
   }
 
+  const reviewMatch = pathname === '/recite/review';
   const reciteMatch = pathname.match(/^\/recite\/([^/]+)$/);
   const learnMatch = pathname.match(/^\/learn\/([^/]+)$/);
   const summaryMatch = pathname.match(/^\/report\/session\/([^/]+)$/);
 
-  let page = <NotFound />;
   if (pathname === '/') {
+    return <RedirectTo to="/home" />;
+  }
+
+  let page = <NotFound />;
+  if (pathname === '/home') {
     page = <StudentHomePage />;
   } else if (pathname === '/upload') {
     page = <UploadPage />;
+  } else if (reviewMatch) {
+    const review = parseReviewRouteParams(query);
+    const key = `review-${review.sessionId ?? `${review.scope}-${review.scopeId}-${review.minutes}`}`;
+    page = <RecitePage key={key} mode="review" review={review} />;
   } else if (reciteMatch) {
     const chapterId = decodeURIComponent(reciteMatch[1]);
     page = <RecitePage key={chapterId} chapterId={chapterId} />;
@@ -200,9 +215,11 @@ function AppRoutes() {
   } else if (summaryMatch) {
     const sessionId = decodeURIComponent(summaryMatch[1]);
     page = <SessionReportPage key={sessionId} sessionId={sessionId} />;
+  } else if (pathname === '/review') {
+    page = <ReviewPage />;
   }
 
-  const immersive = Boolean(reciteMatch || learnMatch);
+  const immersive = Boolean(reviewMatch || reciteMatch || learnMatch);
 
   return (
     <div className={`app-shell ${immersive ? 'recite-shell' : ''}`}>

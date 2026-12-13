@@ -65,6 +65,7 @@ def _tutor() -> TutorProcessor:
         reveal: bool = False,
         reveal_id: str | None = None,
         record: bool = True,
+        continuation: dict | None = None,
     ) -> None:
         tutor.spoken.append((text, echo_reference))
         if reveal:

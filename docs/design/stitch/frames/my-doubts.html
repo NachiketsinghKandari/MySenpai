@@ -1,0 +1,192 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Doubts — MySenpai</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'paper': '#F6EFDF',
+        'paper-deep': '#EFE5D2',
+        'surface': '#FFFDF7',
+        'ink': '#1C1B18',
+        'ink-soft': '#3E3A33',
+        'muted': '#5E5A50',
+        'action': '#F2B134',
+        'action-hover': '#E6A52A',
+        'action-pressed': '#D99A1F',
+        'action-disabled': '#EFD9A6',
+        'action-ink': '#1C1B18',
+        'action-text': '#7A4E00',
+        'progress': '#2F6B4F',
+        'partial': '#C98A00',
+        'error': '#B3402E',
+        'line': '#1C1B1824',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'button': '13px',
+        'card': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'gutter': '20px',
+        'xl': '24px',
+        '2xl': '32px',
+        '3xl': '48px',
+      },
+      fontFamily: {
+        'headline': ['"Crimson Pro"', 'sans-serif'],
+        'numeral': ['"Crimson Pro"', 'sans-serif'],
+        'body': ['"Nunito"', 'sans-serif'],
+        'label': ['"Nunito"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['26px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'numeral': ['18px', { lineHeight: '24px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', fontWeight: '600' }],
+        'body-md': ['15px', { lineHeight: '22px', fontWeight: '500' }],
+        'body-sm': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'label-md': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-sm': ['13px', { lineHeight: '18px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'press': '100ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'press': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'press': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@500;600;700&amp;family=Nunito:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+<style id="paper-ruling">
+  body.bg-paper{
+    background-color:#F6EFDF;
+    background-image:repeating-linear-gradient(to bottom, rgba(28,27,24,.055) 0 1px, transparent 1px 28px);
+    background-position:0 18px;
+    background-attachment:fixed;
+  }
+</style></head>
+<body class="bg-paper text-ink font-body min-h-[884px]" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+  <header class="sticky top-0 z-40 bg-surface border-b border-line">
+    <div class="mx-auto w-full max-w-[640px] px-gutter h-14 flex items-center justify-between">
+      <a href="#home" aria-label="MySenpai home" class="inline-flex items-center min-h-[44px] -ml-sm pl-sm rounded-sm hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface"><svg viewBox="0 0 64 64" class="w-7 h-7 shrink-0" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="14" fill="#17251f"></rect><path d="M32 52V33" stroke="#F6EFDF" stroke-width="4" stroke-linecap="round"></path><path d="M32 41C23.5 41 18 35 18 25.5 27.5 25.5 32 31.5 32 41Z" fill="#F6EFDF"></path><path d="M32 34C32 24.5 37.5 18 47 18 47 27.5 41.5 34 32 34Z" fill="#F2B134"></path></svg></a>
+      <a href="#account" aria-label="Your account" class="w-[44px] h-[44px] -mr-xs inline-flex items-center justify-center rounded-full hover:opacity-90 transition-opacity duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface shrink-0">
+          <span class="w-9 h-9 rounded-full bg-paper-deep border-[1.5px] border-ink text-ink font-headline text-numeral inline-flex items-center justify-center" aria-hidden="true">A</span>
+        </a>
+    </div>
+  </header>
+
+
+
+  <div class="max-w-[640px] mx-auto w-full min-h-[884px] px-gutter py-lg flex flex-col gap-xl" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top Back Link + Header -->
+    <header class="flex flex-col items-start gap-md">
+      <div class="w-full flex items-center justify-between gap-md">
+        <a href="#home" class="min-h-[44px] px-sm -ml-sm text-ink font-body text-label-md inline-flex items-center gap-xs rounded-sm hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-paper">
+          <i data-lucide="arrow-left" class="w-5 h-5" aria-hidden="true"></i>
+          <span data-design-text-token="label-md">Home</span>
+        </a>
+
+        
+      </div>
+
+      <div class="flex flex-col gap-xs">
+        <h1 class="font-headline text-headline-lg text-ink text-balance" data-design-text-token="headline-lg">My doubts</h1>
+        <p class="font-body text-body-lg text-muted text-pretty" data-design-text-token="body-lg">
+          Only you and your teacher can see these.
+        </p>
+      </div>
+    </header>
+
+    <main class="flex flex-col gap-lg">
+
+      <!-- Filter Chips -->
+      <div class="flex flex-wrap items-center gap-sm" role="tablist" aria-label="Filter doubts by chapter">
+        <button type="button" role="tab" aria-selected="true" class="min-h-[44px] px-md rounded-button bg-ink text-paper font-body text-label-sm inline-flex items-center justify-center transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-paper">
+          <span data-design-text-token="label-sm">All</span>
+        </button>
+
+        <button type="button" role="tab" aria-selected="false" class="min-h-[44px] px-md rounded-button bg-surface border border-line text-ink font-body text-label-sm inline-flex items-center justify-center hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-paper">
+          <span data-design-text-token="label-sm">Nutrition in plants</span>
+        </button>
+
+        <button type="button" role="tab" aria-selected="false" class="min-h-[44px] px-md rounded-button bg-surface border border-line text-ink font-body text-label-sm inline-flex items-center justify-center hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-paper">
+          <span data-design-text-token="label-sm">The Road Not Taken</span>
+        </button>
+      </div>
+
+      <!-- Surface Card with Three 64px Rows + Hairline Dividers -->
+      <!-- COMPONENT: card-elevated -->
+      <section data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface border border-line rounded-card shadow-[0_2px_8px_rgba(28,27,24,0.05)] overflow-hidden divide-y divide-line">
+        <!-- Row 1 -->
+        <a href="#doubt-1" class="min-h-[64px] px-gutter py-md flex items-center justify-between gap-md hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ink">
+          <div class="flex flex-col gap-xs min-w-0">
+            <p class="font-body text-body-md text-ink text-pretty" data-design-text-token="body-md">What does pigment mean?</p>
+            <p class="font-body text-label-sm text-muted tabular-nums" data-design-text-token="label-sm">Nutrition in plants - 2 days ago</p>
+          </div>
+          <div class="flex items-center gap-sm shrink-0">
+            <span class="font-body text-label-sm text-progress" data-design-text-token="label-sm">Answered</span>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-muted" aria-hidden="true"></i>
+          </div>
+        </a>
+
+        <!-- Row 2 -->
+        <a href="#doubt-2" class="min-h-[64px] px-gutter py-md flex items-center justify-between gap-md hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ink">
+          <div class="flex flex-col gap-xs min-w-0">
+            <p class="font-body text-body-md text-ink text-pretty" data-design-text-token="body-md">Why is the plant called a food factory?</p>
+            <p class="font-body text-label-sm text-muted tabular-nums" data-design-text-token="label-sm">Nutrition in plants - 1 day ago</p>
+          </div>
+          <div class="flex items-center gap-sm shrink-0">
+            <span class="font-body text-label-sm text-muted" data-design-text-token="label-sm">Waiting</span>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-muted" aria-hidden="true"></i>
+          </div>
+        </a>
+
+        <!-- Section Label + Row 3 -->
+        <div class="flex flex-col">
+          <div class="px-gutter pt-md pb-xs">
+            <p class="font-body text-label-sm text-muted" data-design-text-token="label-sm">The Road Not Taken</p>
+          </div>
+          <a href="#doubt-3" class="min-h-[64px] px-gutter py-md flex items-center justify-between gap-md hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ink">
+            <div class="flex flex-col gap-xs min-w-0">
+              <p class="font-body text-body-md text-ink text-pretty" data-design-text-token="body-md">What does ages and ages hence mean?</p>
+              <p class="font-body text-label-sm text-muted tabular-nums" data-design-text-token="label-sm">The Road Not Taken - 4 days ago</p>
+            </div>
+            <div class="flex items-center gap-sm shrink-0">
+              <span class="font-body text-label-sm text-progress" data-design-text-token="label-sm">Answered</span>
+              <i data-lucide="chevron-right" class="w-4 h-4 text-muted" aria-hidden="true"></i>
+            </div>
+          </a>
+        </div>
+      </section>
+
+    </main>
+
+  </div>
+
+
+
+</body></html>

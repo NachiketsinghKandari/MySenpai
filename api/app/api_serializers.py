@@ -30,9 +30,17 @@ from .database_models import (
     LearningSession,
     Question,
     QuestionProgress,
+    QuestionReviewState,
     SessionAudio,
     Subject,
     User,
+)
+from .session_questions import (
+    ordered_progress_rows,
+    ordered_session_questions,
+    question_sources,
+    review_state_map,
+    snapshot_chapters,
 )
 from .time_utils import local_now, to_local
 from .tutor.pedagogy.question_content import display_point, display_points
@@ -80,8 +88,22 @@ def user_out(db: Session, user: User) -> UserOut:
     )
 
 
-def question_out(question: Question) -> QuestionOut:
-    return QuestionOut.model_validate(question)
+def question_out(
+    question: Question,
+    db: Session | None = None,
+    *,
+    source: dict | None = None,
+) -> QuestionOut:
+    """Question payload; session callers pass `source` (chapter/subject)."""
+    out = QuestionOut.model_validate(question)
+    if source is None and db is not None:
+        source = question_sources(db, [question]).get(question.id)
+    if source:
+        out = out.model_copy(update={**source, "chapter_id": source.get("chapter_id")})
+    elif db is None:
+        # Outside a session the provenance titles are not read from the DB.
+        out = out.model_copy(update={"chapter_id": None})
+    return out
 
 
 def study_question_out(question: Question) -> StudyQuestionOut:
@@ -142,7 +164,10 @@ def assignment_out(assignment: Assignment) -> AssignmentOut:
 
 
 def progress_out(
-    progress: QuestionProgress, question: Question | None = None
+    progress: QuestionProgress,
+    question: Question | None = None,
+    *,
+    review_state: QuestionReviewState | None = None,
 ) -> ProgressOut:
     landed = list(progress.landed_labels or [])
     states = dict(progress.chunk_states or {})
@@ -173,6 +198,12 @@ def progress_out(
         missing=list(progress.missing_labels or []),
         chunks=chunks,
         complete=progress.complete,
+        review_last_practised_at=(
+            to_local(review_state.last_practised_at) if review_state else None
+        ),
+        review_repetitions=(
+            int(review_state.repetitions or 0) if review_state else None
+        ),
     )
 
 
@@ -247,30 +278,75 @@ def stored_audio(db: Session, session_id: str) -> list[SessionAudio]:
 
 
 def progress_rows(db: Session, session_id: str) -> list[QuestionProgress]:
-    """One session's question progress, in question order."""
-    return list(
-        db.scalars(
-            select(QuestionProgress)
-            .join(Question, Question.id == QuestionProgress.question_id)
-            .where(QuestionProgress.session_id == session_id)
-            .order_by(Question.number)
-        ).all()
-    )
+    """One session's question progress, in session order."""
+    return ordered_progress_rows(db, session_id)
+
+
+def session_chapter_payloads(
+    db: Session, session: LearningSession, questions: list[Question]
+) -> tuple[ChapterSummary | None, list[ChapterSummary]]:
+    """(chapter, chapters) for one session snapshot.
+
+    A chapter session always names its chapter. A review session names a
+    chapter only when the snapshot spans exactly one; `chapters` lists the
+    distinct snapshot chapters in first-appearance order either way.
+    """
+    payloads = [
+        chapter_summary(db, chapter)
+        for chapter in snapshot_chapters(db, questions)
+    ]
+    if getattr(session, "chapter_id", None):
+        chapter = db.get(Chapter, session.chapter_id)
+        chapter_payload = chapter_summary(db, chapter) if chapter else None
+        if not payloads and chapter_payload is not None:
+            payloads = [chapter_payload]
+        return chapter_payload, payloads
+    return (payloads[0] if len(payloads) == 1 else None), payloads
+
+
+def ready_event(
+    db: Session,
+    session: LearningSession,
+    questions: list[Question],
+    voice_provider: str,
+    stt_provider: str,
+) -> dict:
+    """The WS `ready` frame: chapter null on a multi-chapter review set."""
+    chapter_payload, chapters_payload = session_chapter_payloads(db, session, questions)
+
+    def dump(payload: ChapterSummary | None) -> dict | None:
+        return payload.model_dump(mode="json") if payload else None
+
+    return {
+        "type": "ready",
+        "session_id": session.id,
+        "chapter": dump(chapter_payload),
+        "chapters": [dump(payload) for payload in chapters_payload],
+        "kind": getattr(session, "kind", None) or "chapter",
+        "review_scope": getattr(session, "review_scope", None),
+        "review_scope_id": getattr(session, "review_scope_id", None),
+        "minutes": getattr(session, "review_minutes", None),
+        "language": session.language,
+        "voice_provider": voice_provider,
+        "stt_provider": stt_provider,
+        "total": len(questions),
+    }
 
 
 def session_state(db: Session, session: LearningSession) -> SessionState:
-    chapter = db.get(Chapter, session.chapter_id)
-    if not chapter:
+    if getattr(session, "chapter_id", None) and not db.get(
+        Chapter, session.chapter_id
+    ):
         raise ValueError("Session chapter is missing.")
+    questions = ordered_session_questions(db, session)
+    chapter_payload, chapters_payload = session_chapter_payloads(db, session, questions)
     rows = progress_rows(db, session.id)
     audio_rows = stored_audio(db, session.id)
     audio_row = preferred_audio(audio_rows)
-    question_by_id = {
-        question.id: question
-        for question in db.scalars(
-            select(Question).where(Question.chapter_id == session.chapter_id)
-        ).all()
-    }
+    question_by_id = {question.id: question for question in questions}
+    states = review_state_map(
+        db, session.student_id, [row.question_id for row in rows]
+    )
     # Mixes first, in question order; then the continuous session tracks.
     segments = sorted(
         audio_rows,
@@ -283,11 +359,21 @@ def session_state(db: Session, session: LearningSession) -> SessionState:
     return SessionState(
         session_id=session.id,
         status=session.status,
-        chapter=chapter_summary(db, chapter),
+        chapter=chapter_payload,
+        chapters=chapters_payload,
+        kind=getattr(session, "kind", None) or "chapter",
+        review_scope=getattr(session, "review_scope", None),
+        review_scope_id=getattr(session, "review_scope_id", None),
+        minutes=getattr(session, "review_minutes", None),
+        total_questions=len(questions),
         language=session.language,
         current_question_index=session.current_question_index,
         progress=[
-            progress_out(row, question_by_id.get(row.question_id))
+            progress_out(
+                row,
+                question_by_id.get(row.question_id),
+                review_state=states.get(row.question_id),
+            )
             for row in rows
         ],
         summary=session.summary,
@@ -358,39 +444,88 @@ def home_recent_sessions(
     """
     if not sessions:
         return []
-    chapter_ids = {session.chapter_id for session in sessions}
-    chapters = {
-        chapter.id: chapter
-        for chapter in db.scalars(
-            select(Chapter).where(Chapter.id.in_(chapter_ids))
-        ).all()
-    }
-    counts = dict(
-        db.execute(
-            select(Question.chapter_id, func.count(Question.id))
-            .where(Question.chapter_id.in_(chapter_ids))
-            .group_by(Question.chapter_id)
-        ).all()
+    # Review sessions have no chapter to join: the card renders from the
+    # stored summary's subject_names, so they cost no extra query here.
+    chapter_ids = {s.chapter_id for s in sessions if s.chapter_id}
+    chapters = (
+        {
+            chapter.id: chapter
+            for chapter in db.scalars(
+                select(Chapter).where(Chapter.id.in_(chapter_ids))
+            ).all()
+        }
+        if chapter_ids
+        else {}
+    )
+    counts = (
+        dict(
+            db.execute(
+                select(Question.chapter_id, func.count(Question.id))
+                .where(Question.chapter_id.in_(chapter_ids))
+                .group_by(Question.chapter_id)
+            ).all()
+        )
+        if chapter_ids
+        else {}
     )
     recent: list[HomeRecentSession] = []
     for session in sessions:
-        chapter = chapters.get(session.chapter_id)
-        if chapter is None:
-            continue
-        recent.append(
-            HomeRecentSession(
-                session_id=session.id,
-                status=session.status,
-                chapter=chapter_summary(
-                    db, chapter, question_count=counts.get(chapter.id, 0)
-                ),
-                summary=session.summary,
-                xp_earned=session.xp_earned,
-                started_at=to_local(session.started_at) or session.started_at,
-                completed_at=to_local(session.completed_at),
-            )
-        )
+        row = _home_recent_row(db, session, chapters, counts)
+        if row is not None:
+            recent.append(row)
     return recent
+
+
+def _home_recent_row(
+    db: Session,
+    session: LearningSession,
+    chapters: dict[str, Chapter],
+    counts: dict[str, int],
+) -> HomeRecentSession | None:
+    chapter = chapters.get(session.chapter_id) if session.chapter_id else None
+    if session.chapter_id and chapter is None:
+        return None
+    summary = session.summary if isinstance(session.summary, dict) else {}
+    return HomeRecentSession(
+        session_id=session.id,
+        status=session.status,
+        chapter=(
+            chapter_summary(db, chapter, question_count=counts.get(chapter.id, 0))
+            if chapter
+            else None
+        ),
+        kind=getattr(session, "kind", None) or "chapter",
+        subject_names=[str(name) for name in (summary.get("subject_names") or [])],
+        current_question_index=session.current_question_index or 0,
+        summary=session.summary,
+        xp_earned=session.xp_earned,
+        started_at=to_local(session.started_at) or session.started_at,
+        completed_at=to_local(session.completed_at),
+    )
+
+
+def _active_by_chapter(db: Session, user: User) -> dict[str, tuple[str, int]]:
+    """Newest active session per chapter, with its question position.
+
+    Review sessions are skipped: they have no chapter, so they can never
+    resume a chapter card. The position rides along because
+    ``recent_sessions`` holds completed sessions only — home cannot derive
+    an open session's place from them.
+    """
+    by_chapter: dict[str, tuple[str, int]] = {}
+    for active in db.scalars(
+        select(LearningSession)
+        .where(
+            LearningSession.student_id == user.id,
+            LearningSession.status == "active",
+        )
+        .order_by(LearningSession.started_at.desc())
+    ).all():
+        if (getattr(active, "kind", None) or "chapter") != "review" and active.chapter_id:
+            by_chapter.setdefault(
+                active.chapter_id, (active.id, int(active.current_question_index or 0))
+            )
+    return by_chapter
 
 
 def _visible_chapter_filters(db: Session, user: User) -> list:
@@ -456,6 +591,9 @@ def home_out(db: Session, user: User) -> HomeOut:
                 else None
             ),
             active_session_id=active_session.id if active_session else None,
+            active_question_index=(
+                int(active_session.current_question_index or 0) if active_session else None
+            ),
         )
 
     recent = db.scalars(
@@ -468,16 +606,7 @@ def home_out(db: Session, user: User) -> HomeOut:
         .limit(3)
     ).all()
 
-    active_by_chapter: dict[str, str] = {}
-    for active in db.scalars(
-        select(LearningSession)
-        .where(
-            LearningSession.student_id == user.id,
-            LearningSession.status == "active",
-        )
-        .order_by(LearningSession.started_at.desc())
-    ).all():
-        active_by_chapter.setdefault(active.chapter_id, active.id)
+    active_by_chapter = _active_by_chapter(db, user)
 
     chapter_rows = list(
         db.scalars(
@@ -528,7 +657,12 @@ def home_out(db: Session, user: User) -> HomeOut:
                     if chapter.id in assignment_by_chapter
                     else None
                 ),
-                active_session_id=active_by_chapter.get(chapter.id),
+                active_session_id=(
+                    active_by_chapter.get(chapter.id, (None, None))[0]
+                ),
+                active_question_index=(
+                    active_by_chapter.get(chapter.id, (None, None))[1]
+                ),
             )
         )
 

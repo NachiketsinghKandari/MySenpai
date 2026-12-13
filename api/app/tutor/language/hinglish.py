@@ -12,6 +12,7 @@ COPY = {
     "try_again": "Chalo phir se koshish karein.",
     "next_question": "Agla sawaal.",
     "not_right_answer": "Yeh sahi jawab nahi hai.",
+    "still_there": "Kya tum abhi bhi wahan ho?",
 }
 
 PROFILE = LanguageProfile(

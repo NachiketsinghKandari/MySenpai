@@ -1,17 +1,19 @@
 import { messageOf } from '../lib/errors';
 import { useEffect, useState } from 'react';
-import { ArrowRight, Loader2, Sprout } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { joinClassRequest } from '../lib/api';
+import { BrandMark } from '../components/BrandMark';
 import { Link, navigate } from '../lib/router';
-import { AuthBrand } from '../components/AuthBrand';
-import { FormError } from '../components/FormError';
 import {
   clearPendingJoin,
   readPendingJoin,
   rememberJoinToken,
 } from '../lib/join';
 
+// A2 (student-screens.md): back arrow, serif title, one surface card holding
+// the code field, one gold join. The field never disappears — a token link
+// pre-fills the attempt but the code stays visible and editable.
 export function JoinPage({ token }: { token?: string }) {
   const { user } = useAuth();
   const [code, setCode] = useState('');
@@ -39,100 +41,99 @@ export function JoinPage({ token }: { token?: string }) {
   }
 
   return (
-    <div className="auth-page auth-page-single">
-      <section className="auth-panel">
-        <div className="auth-card">
-          <AuthBrand size={20} />
+    <div className="ink-auth-page">
+      <Link to="/login" className="ink-link ink-join-back" aria-label="Back to sign in">
+        <ArrowLeft size={20} aria-hidden="true" />
+      </Link>
+      <BrandMark size={28} />
+      <h1 className="ink-auth-title ink-join-title">Join your class</h1>
+      <p className="ink-auth-sub">Your teacher gives you this code.</p>
 
-          <h2>Join your class</h2>
-
-          {!user ? (
-            <>
-              <p className="muted">
-                {pendingToken
-                  ? 'Your teacher gave you this link. Sign in or make an account to join the class.'
-                  : 'Sign in or make an account, then enter the class code your teacher gave you.'}
-              </p>
-              <div className="join-actions">
-                <Link
-                  to="/signup"
-                  className="button button-primary button-full button-large"
-                >
-                  Create an account
-                  <ArrowRight size={18} aria-hidden="true" />
-                </Link>
-                <p className="auth-foot">
-                  <Link to="/login">I already have an account</Link>
-                </p>
-              </div>
-            </>
-          ) : (
+      {!user ? (
+        <>
+          <section className="ink-card ink-auth-card">
+            <p className="ink-auth-sub ink-join-note">
+              {pendingToken
+                ? 'Your teacher gave you this link. Sign in or make an account to join the class.'
+                : 'Sign in or make an account, then enter the class code your teacher gave you.'}
+            </p>
+            <Link to="/signup" className="ink-primary ink-auth-submit">
+              Create an account
+            </Link>
+          </section>
+          <Link to="/login" className="ink-link">
+            I already have an account
+          </Link>
+        </>
+      ) : (
+        <>
+          <section className="ink-card ink-auth-card">
             <form
               onSubmit={(event) => {
                 event.preventDefault();
+                const typed = code.trim();
                 void join(
-                  pendingToken
-                    ? { token: pendingToken }
-                    : { code: code.trim() },
+                  typed
+                    ? { code: typed }
+                    : pendingToken
+                      ? { token: pendingToken }
+                      : { code: typed },
                 );
               }}
             >
-              <p className="muted">
+              <p className="ink-auth-sub ink-join-note">
                 {pendingToken
                   ? 'This link adds you to your teacher’s class.'
                   : 'Type the class code your teacher gave you.'}
               </p>
 
-              {!pendingToken && (
-                <label className="field">
-                  <span>Class code</span>
-                  <input
-                    type="text"
-                    value={code}
-                    onChange={(event) => setCode(event.target.value)}
-                    placeholder="K7M-2QX"
-                    autoComplete="off"
-                    autoCapitalize="characters"
-                    autoCorrect="off"
-                    enterKeyHint="go"
-                    spellCheck={false}
-                    maxLength={20}
-                    required
-                  />
-                </label>
+              {pendingToken && (
+                <p className="ink-join-chip">Code from your teacher</p>
               )}
 
-              <FormError>{error}</FormError>
+              <label className="field">
+                <span>Class code</span>
+                <input
+                  className="ink-join-code"
+                  type="text"
+                  value={code}
+                  onChange={(event) => setCode(event.target.value)}
+                  placeholder="7B-SCI-42"
+                  autoComplete="off"
+                  autoCapitalize="characters"
+                  autoCorrect="off"
+                  enterKeyHint="go"
+                  spellCheck={false}
+                  maxLength={20}
+                  disabled={busy}
+                  autoFocus
+                />
+                <small className="field-hint">Six to eight letters and numbers.</small>
+              </label>
 
-              <button
-                type="submit"
-                className="button button-primary button-full button-large"
-                disabled={busy}
-              >
-                {busy ? (
-                  <Loader2 size={19} className="spin" />
-                ) : (
-                  <Sprout size={19} aria-hidden="true" />
-                )}
+              {error && (
+                <p className="form-error ink-join-error" role="alert">
+                  {error}
+                </p>
+              )}
+
+              <button type="submit" className="ink-primary ink-auth-submit" disabled={busy}>
                 {busy ? 'Joining…' : 'Join this class'}
               </button>
-
-              <p className="auth-foot">
-                <button
-                  type="button"
-                  className="link-button"
-                  onClick={() => {
-                    clearPendingJoin();
-                    navigate('/', { replace: true });
-                  }}
-                >
-                  Not now
-                </button>
-              </p>
             </form>
-          )}
-        </div>
-      </section>
+          </section>
+          <button
+            type="button"
+            className="ink-quiet ink-join-quiet"
+            onClick={() => {
+              clearPendingJoin();
+              navigate('/', { replace: true });
+            }}
+          >
+            Not now
+          </button>
+        </>
+      )}
     </div>
   );
 }

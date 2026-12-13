@@ -13,13 +13,26 @@ from app.tutor.text_utils import normalize
 from app.voice.word_marks import ALIGNMENT_VERSION
 
 from ..pedagogy.coaching import ContinuationSpan
+from ..pedagogy.continuation import continuation_wire
 from ..pedagogy.question_content import model_answer
 
 logger = logging.getLogger(__name__)
 
 
+def _assistant_payload(
+    tutor: Any, question: Any, span: ContinuationSpan, line: str, heard: str
+) -> dict:
+    """The text event for a sliced continuation, with its strip data."""
+    payload: dict = {"type": "assistant", "text": line, "streaming": True}
+    language = getattr(getattr(tutor, "session", None), "language", "en") or "en"
+    wire = continuation_wire(question, heard, language=language, span=span)
+    if wire is not None:
+        payload["continuation"] = wire
+    return payload
+
+
 async def play_continuation_span(
-    tutor: Any, question: Any, span: ContinuationSpan, line: str
+    tutor: Any, question: Any, span: ContinuationSpan, line: str, heard: str = ""
 ) -> bool:
     """Play the slice when it addresses the answer exactly, else return False.
 
@@ -70,7 +83,7 @@ async def play_continuation_span(
         logger.debug("Continuation slice playback failed", exc_info=True)
         return False
     if played:
-        await tutor.send({"type": "assistant", "text": line, "streaming": True})
+        await tutor.send(_assistant_payload(tutor, question, span, line, heard))
         tutor._said_lines.add(normalize(line))
         tutor._last_coach_line = line
     return played

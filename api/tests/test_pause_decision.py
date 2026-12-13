@@ -17,6 +17,7 @@ from factories import seeded_question
 
 from app.providers.deepgram.word_alignment import ALIGNMENT_VERSION, ENVELOPE_VERSION
 from app.tutor.engine import assistance, slot_turn
+from app.tutor.engine.input_state import set_input_state
 from app.tutor.engine.graded_line import speak_graded_line
 from app.tutor.engine.tutor_processor import TutorProcessor
 from app.tutor.pedagogy.continuation import ContinuationSpan, advances_answer
@@ -353,7 +354,19 @@ def test_an_aligned_answer_clip_is_sliced_instead_of_synthesized(monkeypatch):
     assert text == LIT_AFTER_PROCESS
     # The slice bypasses the TTS sink, so the tutor text must be sent here or
     # the child hears the line with nothing on screen.
-    assert tutor.sent == [{"type": "assistant", "text": LIT_AFTER_PROCESS, "streaming": True}]
+    assert tutor.sent == [
+        {
+            "type": "assistant",
+            "text": LIT_AFTER_PROCESS,
+            "streaming": True,
+            "continuation": {
+                "tokens": ANSWER.split(),
+                "heard_up_to": 4,
+                "span_start": 2,
+                "span_end": 8,
+            },
+        }
+    ]
     # A delayed final may grade the same continuation; the duplicate guard
     # must know the slice already spoke it.
     assert normalize(text) in tutor._said_lines
@@ -963,3 +976,106 @@ def test_f6_graded_comparison_speaks_decision_line_not_continuation(monkeypatch)
     assert played is True
     assert tutor.spoken == ["What is photosynthesis?"]
     assert LIT_AFTER_PROCESS not in tutor.spoken
+
+
+# --- Held (paused) input state: nothing grades, no timer fires -------------
+
+
+def test_paused_input_state_clears_pending_and_cancels_timers():
+    tutor = _tutor(_question(), text="Photosynthesis is the process")
+    tutor._input_state = "ready"
+    tutor._last_interim = "Photosynthesis is the process"
+    cancelled: list[str] = []
+    tutor._cancel_idle = lambda: cancelled.append("idle")
+    tutor._cancel_pause_nudge = lambda: cancelled.append("nudge")
+    tutor._cancel_pending_timer = lambda: cancelled.append("pending")
+
+    set_input_state(tutor, "paused")
+
+    assert tutor._input_state == "paused"
+    assert tutor._pending_stt == ""
+    assert tutor._last_interim == ""
+    assert cancelled == ["idle", "nudge", "pending"]
+
+
+def test_leaving_paused_mid_readback_rearms_the_cap():
+    tutor = _tutor(_question())
+    tutor._input_state = "paused"
+    tutor._readback_mode = True
+    armed: list[bool] = []
+    tutor._arm_readback_cap = lambda *args, **kwargs: armed.append(True)
+
+    set_input_state(tutor, "ready")
+
+    assert armed == [True]
+
+
+def test_readback_cap_does_not_fire_while_paused():
+    tutor = _tutor(_question())
+    tutor._input_state = "paused"
+    tutor._readback_mode = True
+
+    asyncio.run(tutor._readback_cap_after(0))
+
+    assert tutor._readback_mode is True
+    assert tutor.spoken == []
+
+
+def test_readback_cap_does_not_fire_after_finalize():
+    tutor = _tutor(_question())
+    tutor.finished = True
+    tutor._readback_mode = True
+
+    asyncio.run(tutor._readback_cap_after(0))
+
+    assert tutor.spoken == []
+
+
+def test_transcription_while_paused_is_dropped_not_graded():
+    from pipecat.frames.frames import TranscriptionFrame
+    from pipecat.processors.frame_processor import FrameDirection
+
+    tutor = _tutor(_question(), text="")
+    # The bare harness has no pipeline setup; stub the observer off so the
+    # base-class frame hook is a no-op and only the tutor guard is exercised.
+    tutor._setup = SimpleNamespace(observer=None)
+    tutor._input_state = "paused"
+
+    asyncio.run(
+        tutor.process_frame(
+            TranscriptionFrame(
+                text="Photosynthesis is the process in which green plants",
+                user_id="sarvam",
+                timestamp=0.0,
+            ),
+            FrameDirection.DOWNSTREAM,
+        )
+    )
+
+    assert tutor._pending_stt == ""
+    assert tutor.graded == []
+    assert tutor.spoken == []
+
+
+def test_already_said_span_falls_through_to_missing_point_cue(monkeypatch):
+    # Regression (13 Dec audit): when the continuation span was already
+    # spoken (pause nudge), the graded turn must speak decide()'s
+    # missing-point cue instead of stranding the child in silence.
+    _patch_settings(monkeypatch)
+    question = _question()
+    heard = "Photosynthesis is the process in which green plants use sunlight"
+    tutor = _tutor(question, text=heard)
+    tutor._said_lines = {normalize(LIT_AFTER_SUNLIGHT)}
+
+    played = asyncio.run(
+        speak_graded_line(
+            tutor,
+            question,
+            _graded_result("Make their own food."),
+            heard,
+            repeat_attempt=False,
+        )
+    )
+
+    assert played is True
+    assert tutor.spoken == ["Make their own food."]

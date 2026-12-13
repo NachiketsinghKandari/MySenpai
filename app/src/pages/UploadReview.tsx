@@ -1,18 +1,26 @@
+import { Check, ChevronDown } from 'lucide-react';
 import {
   extractJobStatusRequest,
   type ApiChapterGroup,
   type ApiExtractedQuestion,
+  type ApiComparison,
+  type ApiComparisonSide,
   type ApiGlossaryPair,
   type ApiMaterialExtraction,
   type ApiPageSegregation,
   type ApiRecitationUnit,
 } from '../lib/api';
+import { cleanPoints, MAX_KEY_POINTS } from '../lib/keyPoints';
+
+export const READ_CANCELLED = '__read_cancelled__';
 
 export async function waitForJobResult(
   jobId: string,
   onStage: (stage: string) => void,
+  shouldContinue: () => boolean = () => true,
 ): Promise<ApiMaterialExtraction> {
   for (let attempt = 0; attempt < 1080; attempt += 1) {
+    if (!shouldContinue()) throw new Error(READ_CANCELLED);
     const status = await extractJobStatusRequest(jobId);
     onStage(status.stage);
     if (status.status === 'done' && status.result) return status.result;
@@ -187,11 +195,14 @@ export function SectionModes({
       {Object.entries(modes).map(([name, mode]) => (
         <label className="field" key={name}>
           <span>{name}</span>
-          <select value={mode} onChange={(event) => onChange(name, event.target.value)}>
+          <span className="ink-select-wrap">
+            <select className="ink-select" value={mode} onChange={(event) => onChange(name, event.target.value)}>
             <option value="append">Add new</option>
             <option value="replace">Replace section</option>
             <option value="keep">Keep existing</option>
           </select>
+            <ChevronDown size={16} aria-hidden="true" className="ink-select-chevron" />
+          </span>
         </label>
       ))}
     </section>
@@ -258,5 +269,191 @@ export function CorrectionBlock({
         Use notes wording
       </button>
     </div>
+  );
+}
+
+const READING_STEPS = ['Photo received', 'Reading questions and answers', 'Checking the lines'];
+
+/**
+ * U2 reading state: the next screen already shaped — step card at final
+ * size, three skeleton rows, no spinner, quiet Cancel back to U1 (the
+ * chosen photo/text is kept; only the wait is abandoned).
+ */
+export function ReadingState({
+  stage,
+  onCancel,
+}: {
+  stage: string;
+  onCancel: () => void;
+}) {
+  const current = stage === 'reading' ? 1 : 0;
+  return (
+    <section className="notes-editor-card reading-card" aria-busy="true">
+      <h2 className="reading-title">Reading your page</h2>
+      <p>We are reading the photo. Your questions appear here when they are ready.</p>
+      <ol className="reading-steps">
+        {READING_STEPS.map((label, index) => (
+          <li
+            key={label}
+            className={
+              index < current
+                ? 'is-done'
+                : index === current
+                  ? 'is-current'
+                  : 'is-muted'
+            }
+            aria-current={index === current ? 'step' : undefined}
+          >
+            <span className="reading-step-mark" aria-hidden="true">
+              {index < current ? <Check size={14} /> : ''}
+            </span>
+            <span>{label}</span>
+          </li>
+        ))}
+      </ol>
+      <div aria-hidden="true">
+        <div className="skeleton reading-skeleton" />
+        <div className="skeleton reading-skeleton" />
+        <div className="skeleton reading-skeleton" />
+      </div>
+      <p className="reading-status" role="status">
+        {stage === 'reading' ? 'Reading the page…' : 'Sending your pages…'}
+      </p>
+      <button type="button" className="button button-ghost reading-cancel" onClick={onCancel}>
+        Cancel
+      </button>
+    </section>
+  );
+}
+
+/** Comparison sides when the extraction has them, else the key-points list. */
+export function ComparisonOrKeyPoints({
+  comparison,
+  keyPoints,
+  index,
+  onComparison,
+  onKeyPoints,
+}: {
+  comparison: ApiComparison | null;
+  keyPoints: string[];
+  index: number;
+  onComparison: (side: 'left' | 'right', patch: Partial<ApiComparisonSide>) => void;
+  onKeyPoints: (value: string) => void;
+}) {
+  if (comparison) {
+    return (
+      <div className="review-compare">
+        {(['left', 'right'] as const).map((side) => {
+          const data = comparison[side];
+          const sideName = side === 'left' ? 'Left' : 'Right';
+          return (
+            <div className="review-compare-side" key={side}>
+              <p className="review-side-tag">{sideName}</p>
+              <label className="field review-field">
+                <span>Label</span>
+                <input
+                  value={data.label}
+                  onChange={(event) =>
+                    onComparison(side, { label: event.target.value })
+                  }
+                  placeholder={`${sideName} side`}
+                  aria-label={`${sideName} side label for question ${index + 1}`}
+                />
+              </label>
+              <label className="field review-field">
+                <span>Points</span>
+                <textarea
+                  defaultValue={data.points.join('\n')}
+                  onChange={(event) =>
+                    onComparison(side, { points: event.target.value.split('\n') })
+                  }
+                  rows={3}
+                  placeholder="One point per line"
+                  aria-label={`${sideName} side points for question ${index + 1}`}
+                />
+              </label>
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
+  if (keyPoints.length === 0) return null;
+  return (
+    <label className="field review-field">
+      <span>Key points</span>
+      <textarea
+        defaultValue={keyPoints.slice(0, MAX_KEY_POINTS).join('\n')}
+        onChange={(event) => onKeyPoints(event.target.value)}
+        rows={3}
+        placeholder="One point per line"
+        aria-label={`Key points for question ${index + 1}`}
+      />
+    </label>
+  );
+}
+
+export type ReviewQuestion = ApiExtractedQuestion & { reviewKey: string };
+
+let reviewKeySeed = 0;
+
+export function createReviewQuestion(item: ApiExtractedQuestion): ReviewQuestion {
+  reviewKeySeed += 1;
+  return { ...item, reviewKey: `review-${reviewKeySeed}` };
+}
+
+export function normalizeExtractedQuestion(item: ApiExtractedQuestion): ApiExtractedQuestion {
+  return {
+    ...item,
+    question: item.question ?? '',
+    answer: item.answer ?? '',
+    key_points: Array.isArray(item.key_points) ? item.key_points : [],
+    required_words: Array.isArray(item.required_words) ? item.required_words : [],
+    comparison: item.comparison
+      ? {
+          left: {
+            label: item.comparison.left?.label ?? '',
+            points: item.comparison.left?.points ?? [],
+          },
+          right: {
+            label: item.comparison.right?.label ?? '',
+            points: item.comparison.right?.points ?? [],
+          },
+        }
+      : null,
+  };
+}
+
+export function cleanExtractedQuestion(item: ReviewQuestion): ApiExtractedQuestion {
+  const { reviewKey: _reviewKey, ...base } = item;
+  return {
+    ...base,
+    question: base.question.trim(),
+    answer: base.answer.trim(),
+    key_points: cleanPoints(base.key_points),
+    required_words: Array.isArray(base.required_words) ? base.required_words : [],
+    comparison: base.comparison
+      ? {
+          left: {
+            label: base.comparison.left.label.trim(),
+            points: cleanPoints(base.comparison.left.points),
+          },
+          right: {
+            label: base.comparison.right.label.trim(),
+            points: cleanPoints(base.comparison.right.points),
+          },
+        }
+      : base.comparison ?? null,
+  };
+}
+
+export function hasIncompleteComparison(item: ApiExtractedQuestion): boolean {
+  const comparison = item.comparison;
+  if (!comparison) return false;
+  return (
+    !comparison.left.label.trim() ||
+    !comparison.right.label.trim() ||
+    !comparison.left.points.some((point) => point.trim()) ||
+    !comparison.right.points.some((point) => point.trim())
   );
 }

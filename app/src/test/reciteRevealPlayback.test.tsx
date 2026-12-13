@@ -214,12 +214,28 @@ vi.mock('../lib/speech', () => ({
       onend: null as (() => void) | null,
       onerror: null as ((event: { error: string }) => void) | null,
       onresult: null as ((event: unknown) => void) | null,
+      stopCalls: 0,
+      abortCalls: 0,
+      interimText: '',
       start() {
         if (h.deferRecognizerStart) return;
         this.onstart?.();
       },
-      stop() {},
-      abort() {},
+      stop() {
+        this.stopCalls += 1;
+        // A real recognizer flushes its interim words as a final on stop().
+        if (this.interimText && this.onresult) {
+          const text = this.interimText;
+          this.onresult({
+            resultIndex: 0,
+            results: [Object.assign([{ transcript: text }], { isFinal: true })],
+          });
+        }
+        this.onend?.();
+      },
+      abort() {
+        this.abortCalls += 1;
+      },
     };
     h.recognizers.push(recognizer);
     return recognizer;
@@ -300,8 +316,10 @@ type FakeSocketHandle = (typeof h.sockets)[number];
 async function startLiveSession(): Promise<FakeSocketHandle> {
   mountReact(<RecitePage chapterId="ch-1" />);
   await flushAsync();
+  // The Marigold & Ink setup (L1) names the next thing instead of the old
+  // generic "Start practice" step, which the spec retired.
   const startButton = [...document.querySelectorAll('button')].find((button) =>
-    button.textContent?.includes('Start practice'),
+    button.textContent?.includes('Start: Question'),
   );
   expect(startButton, 'start practice button').toBeTruthy();
   act(() => startButton?.click());
@@ -581,6 +599,40 @@ describe('RecitePage reveal playback authority', () => {
     const recognizer = h.recognizers.at(-1) as { onstart: (() => void) | null };
     act(() => recognizer.onstart?.());
     expect(inputs().at(-1)).toEqual({ type: 'input', state: 'ready' });
+  });
+
+  it('12. tapping the mic while listening stops and checks what was heard', async () => {
+    const socket = await startLiveSession();
+    emit(socket, { type: 'ready', voice_provider: 'browser', stt_provider: 'browser' });
+    act(() => (document.querySelector('.mic-orb') as HTMLButtonElement | null)?.click());
+    await flushAsync();
+    expect(document.querySelector('.mic-orb')?.getAttribute('data-state')).toBe('listening');
+
+    const recognizer = h.recognizers.at(-1) as {
+      onresult: ((event: unknown) => void) | null;
+      stopCalls: number;
+      abortCalls: number;
+      interimText: string;
+    };
+    recognizer.interimText = 'plants make food';
+    act(() => {
+      recognizer.onresult?.({
+        resultIndex: 0,
+        results: [Object.assign([{ transcript: 'plants make food' }], { isFinal: false })],
+      });
+    });
+    expect(document.querySelector('.live-transcript')?.textContent).toContain('plants make food');
+
+    act(() => (document.querySelector('.mic-orb') as HTMLButtonElement | null)?.click());
+
+    expect(recognizer.stopCalls).toBe(1);
+    expect(recognizer.abortCalls).toBe(0);
+    expect(h.sent.filter((message) => message.type === 'transcript')).toEqual([
+      { type: 'transcript', text: 'plants make food', final: true, source: 'browser' },
+    ]);
+    const dock = document.querySelector('.mic-orb');
+    expect(dock?.getAttribute('data-state')).toBe('checking');
+    expect(dock?.className).not.toContain('is-listening');
   });
 
   it('11. show reveal exits only on ack, never on generic end or speech events', async () => {    const socket = await startLiveSession();

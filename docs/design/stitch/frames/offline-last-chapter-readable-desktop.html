@@ -1,0 +1,143 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>You are offline (Desktop) — MySenpai</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'paper': '#F6EFDF',
+        'paper-deep': '#EFE5D2',
+        'surface': '#FFFDF7',
+        'ink': '#1C1B18',
+        'ink-soft': '#3E3A33',
+        'muted': '#5E5A50',
+        'action': '#F2B134',
+        'action-hover': '#E6A52A',
+        'action-pressed': '#D99A1F',
+        'action-disabled': '#EFD9A6',
+        'action-ink': '#1C1B18',
+        'action-text': '#7A4E00',
+        'progress': '#2F6B4F',
+        'partial': '#C98A00',
+        'error': '#B3402E',
+        'line': '#1C1B1824',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'button': '13px',
+        'card': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'gutter': '20px',
+        'xl': '24px',
+        '2xl': '32px',
+        '3xl': '48px',
+      },
+      fontFamily: {
+        'headline': ['"Crimson Pro"', 'sans-serif'],
+        'numeral': ['"Crimson Pro"', 'sans-serif'],
+        'body': ['"Nunito"', 'sans-serif'],
+        'label': ['"Nunito"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['26px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'numeral': ['18px', { lineHeight: '24px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', fontWeight: '600' }],
+        'body-md': ['15px', { lineHeight: '22px', fontWeight: '500' }],
+        'body-sm': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'label-md': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-sm': ['13px', { lineHeight: '18px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'press': '100ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'press': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'press': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@500;600;700&amp;family=Nunito:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style id="paper-ruling">
+  body.bg-paper{
+    background-color:#F6EFDF;
+    background-image:repeating-linear-gradient(to bottom, rgba(28,27,24,.055) 0 1px, transparent 1px 28px);
+    background-position:0 18px;
+    background-attachment:fixed;
+  }
+</style></head>
+<body class="bg-paper text-ink font-body min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- Full-Width Paper-Deep Offline Band at Top -->
+  <div role="status" class="w-full bg-paper-deep border-b border-line">
+    <div class="max-w-[680px] mx-auto w-full px-gutter py-lg flex flex-col items-start gap-xs">
+      <p class="font-body text-body-md text-ink" data-design-text-token="body-md">You are offline.</p>
+      <p class="font-body text-label-sm text-muted text-pretty" data-design-text-token="label-sm">
+        Your last chapter is still readable. Reciting needs a connection.
+      </p>
+    </div>
+  </div>
+
+  <!-- Main Content: 640px Centred Column -->
+  <main class="max-w-[680px] mx-auto w-full px-gutter py-xl flex flex-col gap-xl">
+
+    <!-- Last Chapter Card (fully readable) -->
+    <!-- COMPONENT: card-action -->
+    <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-surface border border-line rounded-card p-gutter shadow-[0_2px_8px_rgba(28,27,24,0.05)] flex flex-col items-start gap-lg">
+      <header class="flex flex-col items-start gap-xs">
+        <p class="font-body text-label-sm text-muted" data-design-text-token="label-sm">Class 7 Science - Due Mon</p>
+        <h1 class="font-headline text-headline-lg text-ink text-balance" data-design-text-token="headline-lg">Nutrition in plants</h1>
+        <p class="font-body text-body-sm text-muted" data-design-text-token="body-sm">6 questions - about 6 minutes</p>
+      </header>
+
+      <!-- Numbered Rail with 2 of 6 Answered -->
+      <div class="flex flex-col items-start gap-sm">
+        <div class="flex items-center gap-sm max-w-full" role="img" aria-label="Question 1 complete, question 2 partial, question 3 current, 3 unasked">
+          <span class="w-6 h-6 rounded-full bg-progress text-surface font-body text-label-sm tabular-nums inline-flex items-center justify-center shrink-0">1</span>
+          <span class="w-6 h-6 rounded-full bg-partial text-ink font-body text-label-sm tabular-nums inline-flex items-center justify-center shrink-0">2</span>
+          <span class="w-6 h-6 rounded-full bg-surface border-2 border-progress text-ink font-body text-label-sm tabular-nums inline-flex items-center justify-center shrink-0">3</span>
+          <span class="w-6 h-6 rounded-full bg-surface border border-line text-ink font-body text-label-sm tabular-nums inline-flex items-center justify-center shrink-0">4</span>
+          <span class="w-6 h-6 rounded-full bg-surface border border-line text-ink font-body text-label-sm tabular-nums inline-flex items-center justify-center shrink-0">5</span>
+          <span class="w-6 h-6 rounded-full bg-surface border border-line text-ink font-body text-label-sm tabular-nums inline-flex items-center justify-center shrink-0">6</span>
+        </div>
+        <p class="font-body text-label-sm text-muted tabular-nums" data-design-text-token="label-sm">2 of 6 answered</p>
+      </div>
+
+      <div class="w-full flex flex-col items-start gap-md">
+        <!-- Full-Width Marigold Button -->
+        <!-- COMPONENT: button-primary -->
+        <a data-component-id="button-primary" data-component-type="button" data-component-variant="primary" href="#read-last-chapter" class="w-full min-h-[48px] px-xl bg-action text-action-ink rounded-button border border-action-text border-b-[3px] font-body text-body-lg inline-flex items-center justify-center hover:bg-action-hover active:bg-action-pressed active:translate-y-[2px] active:border-b transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface">
+          <span data-design-text-token="body-lg">Read the last chapter</span>
+        </a>
+
+        <!-- Text Link -->
+        <a href="#try-again" class="min-h-[44px] inline-flex items-center font-body text-label-md text-ink underline decoration-line underline-offset-4 hover:text-action-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface rounded-sm">
+          <span data-design-text-token="label-md">Try again</span>
+        </a>
+      </div>
+    </article>
+
+  </main>
+
+
+
+</body></html>

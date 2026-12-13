@@ -344,10 +344,13 @@ async def pipecat_voice_session(
                 processors.append(assistant_recorder)
         processors.append(sink)
         pipeline = Pipeline(processors)
+        # 30 idle minutes, not Pipecat's 10: a paused child may step away,
+        # and the DB session (create-or-reuse, committed progress) resumes
+        # on reconnect even after the worker is gone.
         worker = PipelineWorker(
             pipeline,
             params=PipelineParams(enable_metrics=True),
-            idle_timeout_secs=600,
+            idle_timeout_secs=1800,
             processor_unusable_policy=ProcessorUnusablePolicy.END,
         )
         runner = WorkerRunner(handle_sigint=False)

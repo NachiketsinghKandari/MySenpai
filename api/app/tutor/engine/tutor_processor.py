@@ -25,14 +25,14 @@ from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api_serializers import chapter_summary, progress_out, session_state
+from app.api_serializers import ready_event, session_state
 from app.database_models import (
-    Chapter,
     LearningSession,
     Question,
     QuestionProgress,
     User,
 )
+from app.session_questions import load_session_context
 from app.settings import get_settings
 from app.tutor.text_utils import (
     count_words,
@@ -54,7 +54,11 @@ from ..pedagogy.coaching import (
 )
 from ..pedagogy.comparison import check_comparison_mistake
 from ..pedagogy.completion import finalize_lesson
-from ..pedagogy.continuation import advances_answer, answer_position
+from ..pedagogy.continuation import (
+    advances_answer,
+    answer_position,
+    continuation_wire,
+)
 from ..pedagogy.grading import (
     chunk_labels,
     find_trap,
@@ -74,6 +78,7 @@ from ..session.control_frames import (
     TutorReadbackFrame,
     TutorReadyFrame,
     TutorRepeatFrame,
+    TutorStillThereFrame,
 )
 from ..session.session_writer import SessionWriter
 from . import assistance, input_state, reveal_playback, slot_turn
@@ -176,7 +181,12 @@ def mark_practiced(progress: QuestionProgress, settlement: Any) -> None:
 
 
 def _assistant_payload(
-    text: str, *, reveal: bool, reveal_id: str | None, streaming: bool
+    text: str,
+    *,
+    reveal: bool,
+    reveal_id: str | None,
+    streaming: bool,
+    continuation: dict | None = None,
 ) -> dict:
     """The wire event for one spoken line.
 
@@ -193,6 +203,8 @@ def _assistant_payload(
         payload["reveal"] = True
         if reveal_id:
             payload["reveal_id"] = reveal_id
+    if continuation:
+        payload["continuation"] = continuation
     return payload
 
 
@@ -311,16 +323,13 @@ class TutorProcessor(SessionWriter, FrameProcessor):
         # The same cached clips carry the canonical word marks for the reveal.
         self.clip_for: Callable[[str], Awaitable[Any]] | None = None
         self._prefetch_task: asyncio.Task | None = None
-        self.chapter = db.get(Chapter, session.chapter_id)
-        if not self.chapter:
-            raise RuntimeError("Chapter missing")
-        self.questions = list(
-            db.scalars(
-                select(Question)
-                .where(Question.chapter_id == self.chapter.id)
-                .order_by(Question.number)
-            ).all()
-        )
+        # Snapshot order covers chapter sessions and mixed review sets alike.
+        (
+            self.chapter,
+            self.questions,
+            self._question_sources,
+            self.review_states,
+        ) = load_session_context(db, session)
         self.progress: dict[str, QuestionProgress] = {
             row.question_id: row
             for row in db.scalars(
@@ -463,6 +472,17 @@ class TutorProcessor(SessionWriter, FrameProcessor):
             }
         )
 
+    def _recorder_number(self, question: Question) -> int:
+        """Number stamped on this question's recording segment.
+
+        Chapter questions keep their chapter number. A review set spans
+        chapters whose numbers collide (q01 everywhere), so it stamps the
+        1-based position instead.
+        """
+        if (getattr(self.session, "kind", None) or "chapter") == "review":
+            return self.index + 1
+        return question.number
+
     def _current(self) -> tuple[Question, QuestionProgress] | None:
         while self.index < len(self.questions):
             question = self.questions[self.index]
@@ -484,6 +504,7 @@ class TutorProcessor(SessionWriter, FrameProcessor):
         reveal: bool = False,
         reveal_id: str | None = None,
         record: bool = True,
+        continuation: dict | None = None,
     ) -> bool:
         text = (text or "").strip()
         if not text:
@@ -507,13 +528,25 @@ class TutorProcessor(SessionWriter, FrameProcessor):
             # the whole line once so the client can speak it, and keep the
             # tutor's playback clock moving without a TTS service.
             await self.send(
-                _assistant_payload(text, reveal=reveal, reveal_id=reveal_id, streaming=False)
+                _assistant_payload(
+                    text,
+                    reveal=reveal,
+                    reveal_id=reveal_id,
+                    streaming=False,
+                    continuation=continuation,
+                )
             )
             self.on_assistant_started()
             self.on_assistant_finished(max(1.0, len(text.split()) / 2.5), 0.0)
         else:
             await self.send(
-                _assistant_payload(text, reveal=reveal, reveal_id=reveal_id, streaming=True)
+                _assistant_payload(
+                    text,
+                    reveal=reveal,
+                    reveal_id=reveal_id,
+                    streaming=True,
+                    continuation=continuation,
+                )
             )
             if not await self._queue_speech(text, parts, pause_s):
                 return True
@@ -574,7 +607,7 @@ class TutorProcessor(SessionWriter, FrameProcessor):
                     question, progress, complete=result.complete
                 )
             )
-            closed_payload = progress_out(progress, question).model_dump(mode="json")
+            closed_payload = self._progress_payload(progress, question)
             await self._send_progress(closed_payload, closed_index)
             return True
         # Practice: the question stays current until the correlated playback
@@ -586,20 +619,16 @@ class TutorProcessor(SessionWriter, FrameProcessor):
         return True
 
     async def send_ready(self) -> None:
-        chapter_payload = await self._run_db(
-            lambda: chapter_summary(self.db, self.chapter).model_dump(mode="json")
+        payload = await self._run_db(
+            lambda: ready_event(
+                self.db,
+                self.session,
+                self.questions,
+                self.voice_provider,
+                self.stt_provider,
+            )
         )
-        await self.send(
-            {
-                "type": "ready",
-                "session_id": self.session.id,
-                "chapter": chapter_payload,
-                "language": self.session.language,
-                "voice_provider": self.voice_provider,
-                "stt_provider": self.stt_provider,
-                "total": len(self.questions),
-            }
-        )
+        await self.send(payload)
 
     async def start_conversation(self) -> None:
         if self.started:
@@ -632,7 +661,7 @@ class TutorProcessor(SessionWriter, FrameProcessor):
             return
         question, _progress = current
         if self.on_question_start:
-            self.on_question_start(question.id, question.number)
+            self.on_question_start(question.id, self._recorder_number(question))
         await self.speak_question_prompt(question)
 
     async def speak_question_prompt(self, question: Question) -> None:
@@ -766,7 +795,7 @@ class TutorProcessor(SessionWriter, FrameProcessor):
         if self.on_question_start:
             # A new question gets its own recording segment. The callback is
             # synchronous: it seals the previous segment and starts a new one.
-            self.on_question_start(question.id, question.number)
+            self.on_question_start(question.id, self._recorder_number(question))
         if intro:
             # A greeting or a "let's move on" beat needs air before the
             # question. Keep one assistant bubble, but separate speech frames.
@@ -1135,10 +1164,22 @@ class TutorProcessor(SessionWriter, FrameProcessor):
 
         async def play() -> bool:
             if span is not None and await self._play_continuation_span(
-                question, span, line
+                question, span, line, heard
             ):
                 return True
-            played = await self.speak(line, echo_reference=False, pause_s=0.3)
+            wire = (
+                continuation_wire(
+                    question, heard, language=self.session.language, span=span
+                )
+                if span is not None
+                else None
+            )
+            played = await self.speak(
+                line,
+                echo_reference=False,
+                pause_s=0.3,
+                **({"continuation": wire} if wire is not None else {}),
+            )
             return played is not False
 
         return await assistance.emit_assistance(
@@ -1162,10 +1203,10 @@ class TutorProcessor(SessionWriter, FrameProcessor):
         return await slot_turn.maybe_fire_slot_correction(self, heard, source=source)
 
     async def _play_continuation_span(
-        self, question: Question, span: ContinuationSpan, line: str
+        self, question: Question, span: ContinuationSpan, line: str, heard: str = ""
     ) -> bool:
         """Play the preloaded answer slice for a continuation, if it is safe."""
-        return await play_continuation_span(self, question, span, line)
+        return await play_continuation_span(self, question, span, line, heard)
 
     async def _stop_and_finalize(self, text: str, source: str) -> None:
         await self.send({"type": "transcript.final", "text": text, "source": source})
@@ -1595,6 +1636,11 @@ class TutorProcessor(SessionWriter, FrameProcessor):
         self._readback_cap_task = None
         if not self._readback_mode:
             return
+        if getattr(self, "_input_state", "ready") == "paused":
+            # The cap stands down while held; leaving paused re-arms it.
+            return
+        if self.finished:
+            return
         async with self.lock:
             current = self._current()
             if not current:
@@ -1673,7 +1719,7 @@ class TutorProcessor(SessionWriter, FrameProcessor):
             self._turn("student", text, kind="readback")
             for label in getattr(settlement, "newly_landed", []) or []:
                 self._observe(question, "landed", label)
-            progress_payload = progress_out(progress, question).model_dump(mode="json")
+            progress_payload = self._progress_payload(progress, question)
             closed_index = self.index
             if not settlement.complete:
                 # Speak before the close files the turn under this question,
@@ -2006,6 +2052,7 @@ class TutorProcessor(SessionWriter, FrameProcessor):
         self._cancel_pause_nudge()
         self._cancel_slot_correction()
         self._cancel_idle()
+        self._cancel_readback_cap()
         self._cancel_playback_end()
         reveal_playback.discard_pending(self)
         self._cancel_reveal_advance()
@@ -2022,6 +2069,8 @@ class TutorProcessor(SessionWriter, FrameProcessor):
         await super().process_frame(frame, direction)
 
         if isinstance(frame, TranscriptionFrame):
+            if getattr(self, "_input_state", "ready") == "paused":
+                return
             self._cancel_idle()
             text = frame.text.strip()
             if not text:
@@ -2090,6 +2139,8 @@ class TutorProcessor(SessionWriter, FrameProcessor):
             return
 
         if isinstance(frame, InterimTranscriptionFrame):
+            if getattr(self, "_input_state", "ready") == "paused":
+                return
             self._cancel_idle()
             live = frame.text.strip()
             if not live:
@@ -2194,6 +2245,15 @@ class TutorProcessor(SessionWriter, FrameProcessor):
             await self.handle_playback_done(
                 frame.question_id, frame.reveal_id, frame.reason
             )
+        elif isinstance(frame, TutorStillThereFrame):
+            # The child paused the session and stayed away a few seconds.
+            # One spoken check-in per pause (the client arms it once); never
+            # an echo reference and never a transcript turn.
+            line = copy_for(self.session.language).get("still_there", "")
+            if line:
+                await self.speak(
+                    line, echo_reference=False, record=False, repeatable=True
+                )
         elif isinstance(frame, TutorRepeatFrame):
             # User-requested replay is uncounted; never over practice, and
             # never talks over the tutor's own line.

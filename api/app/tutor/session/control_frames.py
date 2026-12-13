@@ -41,6 +41,11 @@ class TutorRepeatFrame(Frame):
 
 
 @dataclass
+class TutorStillThereFrame(Frame):
+    """The session was paused a while ago; Senpai checks the child is back."""
+
+
+@dataclass
 class TutorPlaybackDoneFrame(Frame):
     """The browser finished playing one correlated reveal clip."""
 

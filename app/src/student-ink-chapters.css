@@ -1,0 +1,518 @@
+/* Student ink: chapter lists, shared header overrides, pinned start bar.
+   Split from student-ink.css (file-size rule); import order is load-bearing. */
+.ink-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ink-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.ink-section-head h2 {
+  margin: 0;
+  font-family: var(--mg-display);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.ink-chapter-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ink-chapter-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 20px;
+  border: 1px solid var(--mg-line);
+  border-radius: 16px;
+  background: var(--mg-surface);
+}
+
+.ink-chapter-row h3 {
+  margin: 2px 0 0;
+  font-family: var(--mg-display);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.ink-chapter-row p {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--mg-muted);
+}
+
+.ink-chapter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.ink-chapter-actions .ink-quiet {
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+
+.ink-mic-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.ink-mic {
+  position: relative;
+  display: inline-flex;
+  width: 88px;
+  height: 88px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--mg-line);
+  border-radius: 20px;
+  background: var(--mg-surface);
+  color: var(--mg-ink);
+  box-shadow: 0 3px 0 rgba(28, 27, 24, 0.1);
+  cursor: pointer;
+  transition: background 160ms ease, box-shadow 120ms ease, transform 120ms ease;
+}
+
+.ink-mic:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 rgba(28, 27, 24, 0.1);
+}
+
+.ink-mic:focus-visible {
+  outline: 2px solid var(--mg-ink);
+  outline-offset: 4px;
+}
+
+.ink-mic.is-listening {
+  border-color: var(--mg-error);
+  background: var(--mg-error);
+  color: var(--mg-surface);
+  box-shadow: 0 3px 0 var(--mg-error-deep);
+}
+
+.ink-mic.is-checking,
+.ink-mic.is-off {
+  border-color: var(--mg-line);
+  background: var(--mg-paper-deep);
+}
+
+.ink-mic.is-off {
+  color: var(--mg-muted);
+}
+
+.ink-mic.is-error {
+  box-shadow: 0 0 0 2px var(--mg-error);
+}
+
+.ink-mic.is-disabled,
+.ink-mic:disabled {
+  opacity: 0.45;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.ink-mic-icon {
+  width: 34px;
+  height: 34px;
+  stroke-width: 2;
+}
+
+.ink-mic-stop {
+  width: 20px;
+  height: 20px;
+  border-radius: 2px;
+  background: var(--mg-surface);
+}
+
+.ink-mic-dots {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.ink-mic-dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--mg-ink);
+}
+
+.ink-mic-slash {
+  position: absolute;
+  width: 44px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--mg-error);
+  transform: rotate(-45deg);
+}
+
+.ink-mic-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--mg-ink-soft);
+}
+
+.ink-report-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 22px;
+}
+
+.ink-report-summary {
+  margin: 0 0 20px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--mg-ink-soft);
+}
+
+.ink-report-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+}
+
+.ink-report-row {
+  overflow: hidden;
+  border: 1px solid var(--mg-line);
+  border-radius: 16px;
+  background: var(--mg-surface);
+}
+
+.ink-report-row summary {
+  display: flex;
+  min-height: 64px;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 20px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.ink-report-row summary::-webkit-details-marker {
+  display: none;
+}
+
+.ink-report-row summary .ink-node {
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+
+.ink-report-row-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ink-report-row-copy h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.ink-report-status {
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.ink-report-status.is-complete {
+  color: var(--mg-progress);
+}
+
+.ink-report-status.is-partial {
+  color: var(--mg-action-text);
+}
+
+.ink-report-count {
+  flex: 0 0 auto;
+  font-size: 12px;
+  color: var(--mg-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ink-report-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0 20px 18px 56px;
+  border-top: 1px solid var(--mg-line);
+}
+
+.ink-report-detail h4 {
+  margin: 14px 0 6px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--mg-muted);
+}
+
+.ink-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ink-chip {
+  display: inline-flex;
+  min-height: 28px;
+  align-items: center;
+  padding: 4px 10px;
+  border: 1px solid var(--mg-line);
+  border-radius: 999px;
+  color: var(--mg-ink-soft);
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.ink-chip.is-landed {
+  border-color: var(--mg-progress);
+  color: var(--mg-progress);
+}
+
+.ink-followup {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--mg-ink-soft);
+}
+
+.ink-report-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.ink-report-note {
+  margin: 14px 0 0;
+  font-size: 12px;
+  color: var(--mg-muted);
+}
+
+.ink-listen {
+  margin-top: 20px;
+  border-top: 1px solid var(--mg-line);
+  padding-top: 14px;
+}
+
+.ink-listen summary {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.ink-listen-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ink-listen-row {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 1px solid var(--mg-line);
+  font-size: 13px;
+}
+
+.ink-listen-row button {
+  display: inline-flex;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--mg-line);
+  border-radius: 8px;
+  background: var(--mg-surface);
+  color: var(--mg-ink);
+}
+
+.ink-answer-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ink-answer-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px 20px;
+  border: 1px solid var(--mg-line);
+  border-radius: 18px;
+  background: var(--mg-surface);
+}
+
+.ink-answer-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ink-answer-number {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--mg-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ink-answer-card h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.ink-answer-text {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--mg-ink-soft);
+}
+
+@media (min-width: 900px) {
+  .ink-home-grid {
+    grid-template-columns: minmax(0, 640px) 300px;
+    align-items: start;
+  }
+
+  .ink-mic {
+    width: 72px;
+    height: 72px;
+    border-radius: 16px;
+  }
+
+  .ink-mic-icon {
+    width: 28px;
+    height: 28px;
+  }
+
+  .ink-report-actions {
+    flex-direction: row;
+  }
+
+  .ink-report-actions .ink-primary {
+    min-width: 320px;
+  }
+}
+
+@media (max-width: 720px) {
+  .ink-page {
+    padding: 24px 20px 56px;
+  }
+
+  .ink-home-head h1,
+  .ink-page-title {
+    font-size: 24px;
+  }
+
+  .ink-focus-card {
+    padding: 20px;
+  }
+
+  .ink-focus-card h2 {
+    font-size: 24px;
+  }
+
+  .ink-chapter-row {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .ink-chapter-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .ink-report-row summary {
+    padding: 14px 16px;
+  }
+
+  .ink-report-detail {
+    padding: 0 16px 16px;
+  }
+
+  .ink-report-count {
+    display: none;
+  }
+}
+
+/* The shared header follows the paper direction: no glass, no old cream. */
+.site-header{border-bottom:1px solid var(--mg-line);background:var(--mg-paper);backdrop-filter:none}
+.site-header .brand-mark{border:0;border-radius:0;background:none;color:var(--mg-ink)}
+.site-header .brand-name{font-family:var(--mg-display)}
+
+/* R1: the start action is pinned. On a long chapter the six answers scroll,
+   the one gold does not. Mirrors the Stitch frame's bottom bar. */
+.ink-page-has-start {
+  padding-bottom: 140px;
+}
+
+.ink-start-bar {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 20;
+  border-top: 1px solid var(--mg-line);
+  background: var(--mg-paper);
+}
+
+.ink-start-bar-inner {
+  width: min(1040px, 100%);
+  margin: 0 auto;
+  padding: 12px 28px calc(12px + env(safe-area-inset-bottom));
+  /* Centred like the setup Start (owner 13 Dec 2026); mobile keeps the
+     full-width button from the ≤720px rule below. */
+  display: flex;
+  justify-content: center;
+}
+
+@media (max-width: 720px) {
+  .ink-start-bar-inner {
+    padding: 10px 20px calc(10px + env(safe-area-inset-bottom));
+  }
+
+  .ink-start-bar .ink-primary {
+    justify-content: center;
+    width: 100%;
+  }
+}
+

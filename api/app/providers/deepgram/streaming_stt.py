@@ -7,9 +7,9 @@ from pipecat.frames.frames import Frame, VADUserStoppedSpeakingFrame
 from pipecat.processors.frame_processor import FrameDirection
 from pipecat.services.deepgram.stt import DeepgramSTTService
 from pipecat.services.stt_service import STTService
-from sqlalchemy import select
 
-from ...database_models import Chapter, Question
+from ...database_models import Chapter
+from ...session_questions import ordered_session_questions
 from ...tutor.language import profile_for
 from ..contracts import SttRequest
 
@@ -115,13 +115,16 @@ def _keyterms(request: SttRequest) -> list[str]:
         return []
     if request.db is None or request.session is None:
         return []
-    chapter = request.db.get(Chapter, request.session.chapter_id)
+    # The session snapshot (not the session's chapter): a review set spans
+    # chapters, so its keyterms come from exactly the questions it asks.
+    questions = ordered_session_questions(request.db, request.session)
+    chapter = (
+        request.db.get(Chapter, questions[0].chapter_id)
+        if questions
+        else request.db.get(Chapter, getattr(request.session, "chapter_id", None))
+    )
     points = [
-        point
-        for question in request.db.scalars(
-            select(Question).where(Question.chapter_id == request.session.chapter_id)
-        )
-        for point in (question.key_points or [])
+        point for question in questions for point in (question.key_points or [])
     ]
     return build_keyterms(
         chapter.title if chapter else None,

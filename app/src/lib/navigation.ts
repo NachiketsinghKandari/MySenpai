@@ -12,9 +12,11 @@ export interface UiCopy {
 }
 
 /**
- * The same six words the child meets on Home, Read, and Practice. Chapter
- * content and the tutor's voice stay in the chapter's language; only this
- * frame follows the app-language preference.
+ * The same words the child meets on Home, Read, and Practice. The
+ * translations below are retained as reference, but control labels never
+ * change with the app language (see uiCopyFor): the same buttons read
+ * identically wherever the child meets them. Chapter content and the
+ * tutor's voice stay in the chapter's language.
  */
 export const UI_COPY: Record<PrimaryLanguage, UiCopy> = {
   en: {
@@ -55,10 +57,12 @@ export const UI_COPY: Record<PrimaryLanguage, UiCopy> = {
   },
 };
 
-/** English covers an unset preference and any unknown value. */
-export function uiCopyFor(language: string | null | undefined): UiCopy {
-  if (language && Object.hasOwn(UI_COPY, language)) {
-    return UI_COPY[language as PrimaryLanguage];
-  }
+/**
+ * Controls stay in English whatever the app-language preference: Start,
+ * Continue, Read answers and friends are the same words in the same spots
+ * every time, so the child's button vocabulary never shifts. (Explanatory
+ * sentences elsewhere still follow the preference.)
+ */
+export function uiCopyFor(_language: string | null | undefined): UiCopy {
   return UI_COPY.en;
 }

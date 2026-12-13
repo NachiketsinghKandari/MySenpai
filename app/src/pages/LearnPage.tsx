@@ -1,16 +1,9 @@
 import { messageOf } from '../lib/errors';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  ArrowLeft,
-  ArrowRight,
-  BookOpen,
-  Mic,
-  Volume2,
-  VolumeX,
-} from 'lucide-react';
-import { ChapterModes } from '../components/ChapterModes';
+import { ArrowLeft, ArrowRight, Mic, Volume2, VolumeX } from 'lucide-react';
 import { Link, useLocation } from '../lib/router';
 import { prefersReducedMotion } from '../lib/motion';
+import { useAuth } from '../lib/auth';
 import {
   narrationRequest,
   readCached,
@@ -28,6 +21,7 @@ import { asAnswerLanguage, type AnswerLanguage } from '../lib/languages';
 import { usePerfReady } from '../lib/usePerfReady';
 import { useUiCopy } from '../lib/useUiCopy';
 import { startTtsTiming } from '../lib/perf';
+import { ChapterModes } from '../components/ChapterModes';
 
 // A compiled clip should start in milliseconds. If the provider is having a
 // bad day, say so and let the browser voice read the answer instead of
@@ -58,12 +52,11 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
   const [voiceError, setVoiceError] = useState('');
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const requestRef = useRef(0);
-  // The report's weak-spot chips arrive as /learn/<chapter>?q=<question>.
   const { query } = useLocation();
   const targetQuestionId = query.get('q');
-  // The server voice is primary; the browser voice is only a fallback.
   const canSpeak = isTtsSupported();
-  const copy = recitationCopy(detail?.chapter.language ?? 'en');
+  const { user } = useAuth();
+  const copy = recitationCopy(user?.primary_language ?? 'en');
   const uiCopy = useUiCopy();
 
   useEffect(() => {
@@ -116,8 +109,6 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
   }, []);
   usePerfReady('learn', Boolean(detail || loadError));
 
-  // A Hindi-medium chapter's answer must be read in Hindi; the one-shot voice
-  // and the browser fallback both follow the chapter, not the UI language.
   function readbackLanguage(): AnswerLanguage {
     return asAnswerLanguage(detail?.chapter.language);
   }
@@ -210,22 +201,21 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
 
   if (loadError) {
     return (
-      <section className="page narrow-page centered-empty">
-        <span className="empty-illustration" aria-hidden="true">
-          <BookOpen size={38} />
-        </span>
-        <h1>{copy.notices.chapterNotReady}</h1>
-        <p className="muted">{loadError}</p>
-        <Link to="/" className="button button-secondary">
-          {uiCopy.backHome}
-        </Link>
-      </section>
+      <div className="ink-page">
+        <article className="ink-card ink-focus-card">
+          <h1 className="ink-page-title">{copy.notices.chapterNotReady}</h1>
+          <p className="ink-meta">{loadError}</p>
+          <Link to="/home" className="ink-quiet">
+            {uiCopy.backHome}
+          </Link>
+        </article>
+      </div>
     );
   }
 
   if (!detail) {
     return (
-      <div className="page learn-page learn-loading" aria-busy="true">
+      <div className="ink-page" aria-busy="true">
         <div className="skeleton skeleton-title" />
         <div className="skeleton skeleton-line" />
         <div className="skeleton skeleton-card" />
@@ -235,14 +225,6 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
   }
 
   const { chapter, subject, questions } = detail;
-  const answerLanguageName =
-    chapter.language === 'hi'
-      ? copy.answerHindi
-      : chapter.language === 'mr'
-        ? copy.answerMarathi
-        : chapter.language === 'hinglish'
-          ? copy.answerHinglish
-          : copy.answerEnglish;
 
   async function toggleListen() {
     if (listeningRef.current) {
@@ -298,19 +280,22 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
   }
 
   return (
-    <div className="page learn-page">
-      <div className="learn-top">
-        <Link to="/" className="back-link">
-          <ArrowLeft size={17} /> {uiCopy.backHome}
+    <div className="ink-page ink-page-has-start">
+      <div className="chapter-mode-row">
+        <Link to="/home" className="ink-link">
+          <ArrowLeft size={15} aria-hidden="true" /> {uiCopy.backHome}
         </Link>
         <ChapterModes chapterId={chapter.id} active="learn" />
       </div>
 
-      <header className="learn-head">
-        <p className="learn-kicker">
-          {chapter.class_level} {subject.name}
+      <header className="ink-report-head">
+        <p className="ink-kicker">
+          {chapter.class_level} {subject.name} · {chapter.title}
         </p>
-        <h1>{chapter.title}</h1>
+        <h1 className="ink-page-title">The answers</h1>
+        <p className="ink-meta">
+          {questions.length} question{questions.length === 1 ? '' : 's'} · Read once, then say it out loud.
+        </p>
         <p className="learn-summary">{chapter.summary}</p>
         {detail.assignment && (
           <p className="learn-assignment">{copy.learnAssigned(detail.assignment.title)}</p>
@@ -338,102 +323,97 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
         )}
       </header>
 
-      <div className="learn-body">
-        <div className="learn-main">
-          {voiceError && (
-            <p className="learn-voice-error" role="alert">
-              {voiceError}
-            </p>
-          )}
-          {questions.length === 0 ? (
-            <section className="learn-empty">
-              <h2>{copy.learnEmptyTitle}</h2>
-              <p className="muted">{copy.learnEmptyBody}</p>
-            </section>
-          ) : (
-            <ol className="learn-list">
-              {questions.map((question) => {
-                const isSpeaking = speakingId === question.id;
-                const isPreparing = preparingId === question.id;
-                const prompt =
-                  chapter.language === 'mr' && question.prompt_mr
-                    ? question.prompt_mr
-                    : chapter.language === 'hi' && question.prompt_hi
-                      ? question.prompt_hi
-                      : chapter.language === 'hinglish' && question.prompt_hinglish
-                        ? question.prompt_hinglish
-                        : question.prompt;
-                return (
-                <li
-                  className={`learn-sheet${targetQuestionId === question.id ? ' is-target' : ''}`}
-                  id={`learn-${question.id}`}
-                  key={question.id}
-                  tabIndex={-1}
-                >
-                  <div className="learn-sheet-top">
-                    <span className="learn-number">{copy.learnQuestionNumber(question.number)}</span>
-                    {question.answer ? (
-                      <button
-                        type="button"
-                        className="learn-hear"
-                        onClick={() => hearAnswer(question)}
-                        aria-label={
-                          isPreparing
-                            ? copy.preparingAria(question.number)
-                            : isSpeaking
-                              ? copy.stopReadingAria(question.number)
-                              : copy.hearAnswerAria(question.number)
-                        }
-                      >
-                        {isSpeaking || isPreparing ? (
-                          <VolumeX size={16} aria-hidden="true" />
-                        ) : (
-                          <Volume2 size={16} aria-hidden="true" />
-                        )}
-                        {isPreparing
-                          ? copy.preparing
-                          : isSpeaking
-                            ? copy.stopReading
-                            : copy.hearAnswer}
-                      </button>
-                    ) : null}
-                  </div>
-                  <h2>{prompt}</h2>
-                  <p className="learn-answer">
-                    {question.answer || copy.learnNoAnswer}
-                  </p>
-                  {question.points.length > 0 && (
-                    <ul className="learn-points" aria-label={copy.keyPoints}>
-                      {question.points.map((point) => (
-                        <li key={point}>{point}</li>
-                      ))}
-                    </ul>
-                  )}
-                </li>
-                );
-              })}
-            </ol>
-          )}
+      {voiceError && (
+        <p className="ink-meta" role="alert">
+          {voiceError}
+        </p>
+      )}
 
-          <div className="learn-finish">
-            <div>
-              <strong>{copy.learnReadyTitle}</strong>
-              <p>{copy.learnReadyBody}</p>
-            </div>
-            <Link to={`/recite/${chapter.id}`} className="button button-primary">
-              <Mic size={18} /> {copy.learnPracticeCta} <ArrowRight size={17} />
+      {questions.length === 0 ? (
+        <article className="ink-card ink-focus-card">
+          <h2>{copy.learnEmptyTitle}</h2>
+          <p className="ink-meta">{copy.learnEmptyBody}</p>
+          <Link to="/home" className="ink-quiet">
+            {uiCopy.backHome}
+          </Link>
+        </article>
+      ) : (
+        <div className="ink-answer-list">
+          {questions.map((question) => {
+            const isSpeaking = speakingId === question.id;
+            const isPreparing = preparingId === question.id;
+            const prompt =
+              chapter.language === 'mr' && question.prompt_mr
+                ? question.prompt_mr
+                : chapter.language === 'hi' && question.prompt_hi
+                  ? question.prompt_hi
+                  : chapter.language === 'hinglish' && question.prompt_hinglish
+                    ? question.prompt_hinglish
+                    : question.prompt;
+            return (
+              <article
+                className="ink-answer-card"
+                id={`learn-${question.id}`}
+                key={question.id}
+                tabIndex={-1}
+              >
+                <div className="ink-answer-top">
+                  <span className="ink-answer-number">
+                    {String(question.number).padStart(2, '0')}
+                  </span>
+                  {question.answer ? (
+                    <button
+                      type="button"
+                      className="ink-quiet"
+                      onClick={() => hearAnswer(question)}
+                      aria-label={
+                        isPreparing
+                          ? copy.preparingAria(question.number)
+                          : isSpeaking
+                            ? copy.stopReadingAria(question.number)
+                            : copy.hearAnswerAria(question.number)
+                      }
+                    >
+                      {isSpeaking || isPreparing ? (
+                        <VolumeX size={16} aria-hidden="true" />
+                      ) : (
+                        <Volume2 size={16} aria-hidden="true" />
+                      )}
+                      {isPreparing
+                        ? copy.preparing
+                        : isSpeaking
+                          ? copy.stopReading
+                          : copy.hearAnswer}
+                    </button>
+                  ) : null}
+                </div>
+                <h2>{prompt}</h2>
+                <p className="ink-answer-text">{question.answer || copy.learnNoAnswer}</p>
+                {question.points.length > 0 && (
+                  <ul className="ink-chip-row" aria-label={copy.keyPoints}>
+                    {question.points.map((point) => (
+                      <li key={point} className="ink-chip">
+                        {point}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      )}
+
+      {questions.length > 0 && (
+        <div className="ink-start-bar">
+          <div className="ink-start-bar-inner">
+            <Link to={`/recite/${chapter.id}`} className="ink-primary">
+              <Mic size={17} aria-hidden="true" /> {copy.startQuestion(questions.length)}
+              <ArrowRight size={17} aria-hidden="true" />
             </Link>
           </div>
         </div>
-
-        <aside className="learn-aside">
-          <h2>{copy.learnAsideTitle}</h2>
-          <p>{copy.learnAsideBody(TUTOR_NAME)}</p>
-          <p className="learn-aside-note">
-            {copy.learnAsideLanguage(answerLanguageName)}
-          </p>
-        </aside>
-      </div>
+      )}
     </div>
   );
 }

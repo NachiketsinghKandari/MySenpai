@@ -2,11 +2,13 @@
  * Learner-facing chrome for the recitation (practice) and reading screens.
  *
  * The question and answer text never live here: those come from the chapter
- * API already written in the chapter's language. Only the frame around them is
- * translated, so a Hindi or Marathi chapter does not sit inside English
- * buttons and hints. Unknown languages fall back to English.
+ * API already written in the chapter's language. Explanatory sentences in
+ * this frame are translated, but visible control labels (Start practice,
+ * Listening, End session, Next question…) stay in English in every
+ * language — the same buttons read identically whatever was picked.
+ * Unknown languages fall back to English.
  *
- * Tara is the tutor and reads as female: Hindi uses feminine verb forms and
+ * Senpai is the tutor and reads as female: Hindi uses feminine verb forms and
  * Marathi uses the natural feminine forms (बोलते आहे, ऐकते आहे).
  */
 
@@ -41,6 +43,10 @@ export interface RecitationCopy {
   speakingTalkOver: string;
   tapToAnswer: string;
   pauseWhenDone: string;
+  pauseSession: string;
+  resumeSession: string;
+  sessionPausedTitle: string;
+  sessionPausedBody: string;
   typeBelowHint: string;
   thinkingWithYou: string;
   typeInsteadLabel: string;
@@ -93,6 +99,21 @@ export interface RecitationCopy {
   saving: string;
   finish: string;
   nextQuestion: string;
+  muteSound: string;
+  unmuteSound: string;
+
+  // Held completion card (D13/D22)
+  completeKicker: string;
+  completeAllLine: string;
+  completePartialLine: (complete: number, total: number) => string;
+  completeStatComplete: string;
+  completeStatRemaining: string;
+  completeSeeSummary: string;
+  completeBackHome: string;
+  completePartialKicker: string;
+  statusChecking: string;
+  hearAgain: string;
+  startQuestion: (count: number) => string;
 
   // Reading (Learn) page
   learnQuestionNumber: (number: number) => string;
@@ -127,6 +148,7 @@ export interface RecitationCopy {
   notices: {
     chapterNotFound: string;
     chapterNotReady: string;
+    backHome: string;
     topbarTagline: string;
     trySoundAgain: string;
     dismissVoice: string;
@@ -190,6 +212,10 @@ const en: RecitationCopy = {
   speakingTalkOver: 'Speaking — talk over me any time',
   tapToAnswer: 'Tap to answer',
   pauseWhenDone: 'Pause when you finish. The question stays open until you do.',
+  pauseSession: 'Pause session',
+  resumeSession: 'Resume session',
+  sessionPausedTitle: 'Paused',
+  sessionPausedBody: 'The session is held. Nothing is graded while you are away.',
   typeBelowHint: 'You can also type below if the mic is not available.',
   thinkingWithYou: 'Let me think with you…',
   typeInsteadLabel: 'Type your answer instead',
@@ -219,7 +245,7 @@ const en: RecitationCopy = {
   noExamVoiceBody:
     'You can stop, pause, or say “I don’t know” without losing the session.',
 
-  revealAria: 'The answer Tara read',
+  revealAria: 'The answer Senpai read',
   keyPoints: 'Key points',
   pointsSaid: (landed, total) => `${landed} of ${total} points said exactly`,
   pointStateCorrect: 'exact',
@@ -245,6 +271,20 @@ const en: RecitationCopy = {
   saving: 'Saving…',
   finish: 'Finish',
   nextQuestion: 'Next question',
+  muteSound: 'Mute the chime',
+  unmuteSound: 'Turn the chime back on',
+  completeKicker: 'Chapter complete',
+  completeAllLine: 'Every answer came out in order.',
+  completePartialLine: (complete, total) =>
+    `${complete} of ${total} answers came out in order.`,
+  completeStatComplete: 'Complete',
+  completeStatRemaining: 'Need another pass',
+  completeSeeSummary: 'See my summary',
+  completeBackHome: 'Back to home',
+  completePartialKicker: 'Your summary',
+  statusChecking: 'Checking your answer',
+  hearAgain: 'Hear it again',
+  startQuestion: (count) => `Start: Question 1 of ${count}`,
 
   learnQuestionNumber: (number) => `Question ${number}`,
   hearAnswer: 'Hear the answer',
@@ -279,6 +319,7 @@ const en: RecitationCopy = {
   notices: {
     chapterNotFound: 'Chapter not found.',
     chapterNotReady: 'That chapter is not ready',
+    backHome: 'Back home',
     topbarTagline: 'practice with you',
     trySoundAgain: 'Try sound again',
     dismissVoice: 'Dismiss voice message',
@@ -287,13 +328,13 @@ const en: RecitationCopy = {
     voiceCouldNotOpen:
       'Your browser could not open the audio player. Reload the page, or type your answer.',
     voiceDidNotStart:
-      "Tara's voice did not start. Her words are on screen — you can type your answer, or tap the mic to speak.",
+      "Senpai's voice did not start. Her words are on screen — you can type your answer, or tap the mic to speak.",
     voiceCouldNotPlay:
-      "Tara's voice could not play. You can still read the question and type your answer.",
+      "Senpai's voice could not play. You can still read the question and type your answer.",
     voiceBlocked:
-      "Your browser blocked Tara's voice. Tap the page to allow sound, or type your answer.",
+      "Your browser blocked Senpai's voice. Tap the page to allow sound, or type your answer.",
     browserCannotPlay:
-      "This browser cannot play Tara's voice. You can still read the question and type every answer.",
+      "This browser cannot play Senpai's voice. You can still read the question and type every answer.",
     voiceUnavailable: (tutor) =>
       `${tutor}'s voice is unavailable, so your browser voice is reading the question.`,
     micSecure:
@@ -316,7 +357,7 @@ const en: RecitationCopy = {
     voiceConnectionTrouble:
       'The voice connection had trouble. You can still type your answers.',
     voiceConnectionClosed:
-      'The voice connection closed. Reload to start a new voice session.',
+      'The voice connection closed. Try sound again to reconnect.',
     sessionCouldNotStart: 'Could not start the session.',
     endPracticeTitle: 'End this practice?',
     endPracticeBody:
@@ -357,6 +398,10 @@ const hi: RecitationCopy = {
   speakingTalkOver: 'बोल रही हूँ — बीच में बोल सकते हो',
   tapToAnswer: 'जवाब देने के लिए दबाओ',
   pauseWhenDone: 'पूरा होने पर रुक जाओ। जब तक तुम नहीं रुकते, सवाल खुला रहता है।',
+  pauseSession: 'सत्र रोकें',
+  resumeSession: 'सत्र फिर शुरू करें',
+  sessionPausedTitle: 'रुका हुआ',
+  sessionPausedBody: 'सत्र रुका है। आपके दूर रहने पर कुछ भी जाँचा नहीं जाएगा।',
   typeBelowHint: 'अगर माइक नहीं चल रहा, तो नीचे टाइप भी कर सकते हो।',
   thinkingWithYou: 'ज़रा साथ में सोचूँ…',
   typeInsteadLabel: 'अपना जवाब टाइप करो',
@@ -413,6 +458,20 @@ const hi: RecitationCopy = {
   saving: 'सेव हो रहा है…',
   finish: 'खत्म करो',
   nextQuestion: 'अगला सवाल',
+  muteSound: 'ध्वनि बंद करें',
+  unmuteSound: 'ध्वनि चालू करें',
+  completeKicker: 'अध्याय पूरा',
+  completeAllLine: 'हर जवाब सही क्रम में आया।',
+  completePartialLine: (complete, total) =>
+    `${total} में से ${complete} जवाब सही क्रम में आए।`,
+  completeStatComplete: 'पूरे',
+  completeStatRemaining: 'एक और बार',
+  completeSeeSummary: 'मेरा सारांश देखें',
+  completeBackHome: 'घर वापस',
+  completePartialKicker: 'आपका सारांश',
+  statusChecking: 'आपके जवाब की जाँच हो रही है',
+  hearAgain: 'फिर से सुनो',
+  startQuestion: (count) => `शुरू करो: सवाल 1 / ${count}`,
 
   learnQuestionNumber: (number) => `सवाल ${number}`,
   hearAnswer: 'जवाब सुनो',
@@ -447,6 +506,7 @@ const hi: RecitationCopy = {
   notices: {
     chapterNotFound: 'अध्याय नहीं मिला।',
     chapterNotReady: 'यह अध्याय तैयार नहीं है',
+    backHome: 'घर वापस',
     topbarTagline: 'तुम्हारे साथ अभ्यास',
     trySoundAgain: 'आवाज़ फिर आज़माओ',
     dismissVoice: 'आवाज़ संदेश हटाओ',
@@ -482,7 +542,7 @@ const hi: RecitationCopy = {
     voiceConnectionTrouble:
       'आवाज़ के कनेक्शन में दिक्कत आई। तुम अभी भी जवाब टाइप कर सकते हो।',
     voiceConnectionClosed:
-      'आवाज़ का कनेक्शन बंद हो गया। नया आवाज़ सत्र शुरू करने के लिए रीलोड करो।',
+      'आवाज़ का कनेक्शन बंद हो गया। फिर से जोड़ने के लिए आवाज़ फिर से चलाओ।',
     sessionCouldNotStart: 'सत्र शुरू नहीं हो सका।',
     endPracticeTitle: 'यह अभ्यास खत्म करें?',
     endPracticeBody:
@@ -523,6 +583,10 @@ const mr: RecitationCopy = {
   speakingTalkOver: 'बोलते आहे — मधे बोलू शकता',
   tapToAnswer: 'उत्तर द्यायला टॅप करा',
   pauseWhenDone: 'झाले की थांबा. तुम्ही थांबेपर्यंत प्रश्न खुला राहतो.',
+  pauseSession: 'सत्र थांबवा',
+  resumeSession: 'सत्र पुन्हा सुरू करा',
+  sessionPausedTitle: 'थांबवले',
+  sessionPausedBody: 'सत्र थांबवले आहे. तुम्ही दूर असताना काहीही तपासले जाणार नाही.',
   typeBelowHint: 'माइक नसेल तर खाली टाइपही करू शकता.',
   thinkingWithYou: 'थोडं सोबत विचार करते…',
   typeInsteadLabel: 'तुमचं उत्तर टाइप करा',
@@ -579,6 +643,20 @@ const mr: RecitationCopy = {
   saving: 'सेव्ह होत आहे…',
   finish: 'संपवा',
   nextQuestion: 'पुढचा प्रश्न',
+  muteSound: 'आवाज बंद करा',
+  unmuteSound: 'आवाज सुरू करा',
+  completeKicker: 'प्रकरण पूर्ण',
+  completeAllLine: 'प्रत्येक उत्तर क्रमाने आले.',
+  completePartialLine: (complete, total) =>
+    `${total} पैकी ${complete} उत्तरे क्रमाने आली.`,
+  completeStatComplete: 'पूर्ण',
+  completeStatRemaining: 'अजून एक फेरी',
+  completeSeeSummary: 'माझा सारांश पहा',
+  completeBackHome: 'मुख्यपृष्ठ',
+  completePartialKicker: 'तुमचा सारांश',
+  statusChecking: 'तुमच्या उत्तराची तपासणी होत आहे',
+  hearAgain: 'पुन्हा ऐका',
+  startQuestion: (count) => `सुरू करा: प्रश्न 1 / ${count}`,
 
   learnQuestionNumber: (number) => `प्रश्न ${number}`,
   hearAnswer: 'उत्तर ऐका',
@@ -613,6 +691,7 @@ const mr: RecitationCopy = {
   notices: {
     chapterNotFound: 'धडा सापडला नाही.',
     chapterNotReady: 'हा धडा तयार नाही',
+    backHome: 'मुख्यपृष्ठावर',
     topbarTagline: 'तुमच्यासोबत सराव',
     trySoundAgain: 'आवाज पुन्हा वापरून पहा',
     dismissVoice: 'आवाज संदेश बंद करा',
@@ -648,7 +727,7 @@ const mr: RecitationCopy = {
     voiceConnectionTrouble:
       'आवाजाच्या कनेक्शनमध्ये अडचण आली. तुम्ही तरीही उत्तरे टाइप करू शकता.',
     voiceConnectionClosed:
-      'आवाजाचे कनेक्शन बंद झाले. नवीन आवाज सत्र सुरू करण्यासाठी रीलोड करा.',
+      'आवाजाचे कनेक्शन बंद झाले. पुन्हा जोडण्यासाठी आवाज पुन्हा चालू करा.',
     sessionCouldNotStart: 'सत्र सुरू झाले नाही.',
     endPracticeTitle: 'हा सराव संपवायचा?',
     endPracticeBody:
@@ -661,9 +740,60 @@ const mr: RecitationCopy = {
 
 const copies: Record<'en' | 'hi' | 'mr', RecitationCopy> = { en, hi, mr };
 
-/** Copy for one chapter's answer language. Anything unmapped reads in English. */
+/**
+ * Copy for one chapter's answer language. Anything unmapped reads in
+ * English. Visible control labels are pinned to the English wording in
+ * every language (see header): switching language changes the sentences,
+ * never the buttons.
+ */
 export function recitationCopy(language: string): RecitationCopy {
-  if (language === 'hi') return copies.hi;
-  if (language === 'mr') return copies.mr;
-  return copies.en;
+  const base = language === 'hi' ? copies.hi : language === 'mr' ? copies.mr : copies.en;
+  if (base === copies.en) return base;
+  const en = copies.en;
+  return {
+    ...base,
+    startPractice: en.startPractice,
+    endSession: en.endSession,
+    statusSpeaking: en.statusSpeaking,
+    statusListening: en.statusListening,
+    statusThinking: en.statusThinking,
+    statusReady: en.statusReady,
+    statusChecking: en.statusChecking,
+    openingMic: en.openingMic,
+    thinkingWithYou: en.thinkingWithYou,
+    tapToAnswer: en.tapToAnswer,
+    pauseSession: en.pauseSession,
+    resumeSession: en.resumeSession,
+    sessionPausedTitle: en.sessionPausedTitle,
+    sendAnswer: en.sendAnswer,
+    typeInsteadLabel: en.typeInsteadLabel,
+    typeInstead: en.typeInstead,
+    hideTyping: en.hideTyping,
+    saving: en.saving,
+    finish: en.finish,
+    nextQuestion: en.nextQuestion,
+    readbackSayAgain: en.readbackSayAgain,
+    readbackStartOver: en.readbackStartOver,
+    readbackUseVoice: en.readbackUseVoice,
+    readbackTypeInstead: en.readbackTypeInstead,
+    hearAgain: en.hearAgain,
+    startQuestion: en.startQuestion,
+    completeStatComplete: en.completeStatComplete,
+    completeStatRemaining: en.completeStatRemaining,
+    completeSeeSummary: en.completeSeeSummary,
+    completeBackHome: en.completeBackHome,
+    hearAnswer: en.hearAnswer,
+    preparing: en.preparing,
+    stopReading: en.stopReading,
+    listenChapter: en.listenChapter,
+    stopListening: en.stopListening,
+    learnPracticeCta: en.learnPracticeCta,
+    notices: {
+      ...base.notices,
+      backHome: en.notices.backHome,
+      trySoundAgain: en.notices.trySoundAgain,
+      keepGoing: en.notices.keepGoing,
+      endAndSummary: en.notices.endAndSummary,
+    },
+  };
 }

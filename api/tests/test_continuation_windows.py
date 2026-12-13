@@ -107,14 +107,56 @@ def test_continuation_windows(heard: str, start: int, end: int, text: str) -> No
     assert expected_continuation(_question(), heard) == text
 
 
-def test_frontier_after_glucose_has_no_continuation() -> None:
+def test_frontier_after_glucose_gets_the_terminal_window() -> None:
     heard = (
         "Photosynthesis is the process in which green plants use sunlight, "
         "carbon dioxide and water to make their own food, which is glucose,"
     )
 
-    assert continuation_span(_question(), heard) is None
-    assert expected_continuation(_question(), heard) == ""
+    span = continuation_span(_question(), heard)
+
+    assert span is not None
+    assert (span.start, span.end, span.text) == (20, 25, "is glucose, and release oxygen.")
+    assert expected_continuation(_question(), heard) == span.text
+
+
+def test_frontier_at_the_last_clause_continues_despite_a_wrong_tail() -> None:
+    heard = (
+        "Photosynthesis is the process in which green plants use sunlight, "
+        "carbon dioxide and water to make their own food. "
+        "You send, like, carbon dioxide and water."
+    )
+
+    span = continuation_span(_question(), heard)
+
+    assert span is not None
+    assert span.text == "own food, which is glucose, and release oxygen."
+
+
+def test_comma_terminated_glue_can_end_a_window() -> None:
+    # Regression (13 Dec audit): the window used to reject a comma-ended
+    # glue token ("in,") as dangling, so this on-track prefix fell back to
+    # the full prompt despite two landed points.
+    question = SimpleNamespace(
+        id="q-stomata",
+        expected_answer=(
+            "Stomata are tiny pores on the leaves of plants. "
+            "They allow gas exchange: carbon dioxide in, and oxygen out."
+        ),
+    )
+    heard = (
+        "Stomata are tiny pores on the leaves of plants. "
+        "They allow gas exchange: carbon"
+    )
+
+    span = continuation_span(question, heard)
+
+    assert span is not None
+    assert (span.start, span.end, span.text) == (
+        12,
+        19,
+        "exchange: carbon dioxide in, and oxygen out.",
+    )
 
 
 def test_unrelated_text_has_no_continuation() -> None:

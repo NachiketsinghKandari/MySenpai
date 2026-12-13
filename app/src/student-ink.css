@@ -1,0 +1,619 @@
+/* Marigold & Ink student surfaces. The palette lives in learn.css. */
+
+.ink-page {
+  width: min(1040px, 100%);
+  margin: 0 auto;
+  padding: 34px 28px 76px;
+  color: var(--mg-ink);
+}
+
+/* A1 sign-in: 380px column on mobile (student-screens.md). Desktop split for
+   /login and /signup is scoped under .ink-auth-split below; this base column
+   still serves JoinPage unchanged. */
+.ink-auth-page {
+  width: min(380px, 100%);
+  margin: 0 auto;
+  padding: 20px 20px 64px;
+  color: var(--mg-ink);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.ink-auth-title {
+  margin: 48px 0 0;
+  font-family: var(--mg-display);
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.ink-auth-sub {
+  margin: 8px 0 24px;
+  font-size: 16px;
+  color: var(--mg-ink-soft);
+}
+
+.ink-auth-card {
+  padding: 20px;
+}
+
+.ink-auth-card form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ink-auth-card .field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ink-auth-card .field > span {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--mg-ink-soft);
+}
+
+.ink-auth-card .field input,
+.ink-auth-card .field select {
+  min-height: 48px;
+  padding: 0 12px;
+  border: 1px solid var(--mg-line);
+  border-radius: 13px;
+  background: var(--mg-surface);
+  color: var(--mg-ink);
+  font-size: 16px;
+}
+
+.ink-auth-card .field input:focus-visible,
+.ink-auth-card .field select:focus-visible {
+  outline: 2px solid var(--mg-ink);
+  outline-offset: 2px;
+}
+
+/* Native selects app-wide: real <select> semantics are kept (keyboard,
+   mobile picker, screen readers); the OS arrow is replaced by a Lucide
+   chevron positioned by .ink-select-wrap at each site. Geometry mirrors
+   .ink-auth-card .field input above. `select.ink-select` (not just the
+   class) so the rule outranks the legacy element/.field rules in
+   styles.css; the auth-card rule above gets its own override below. */
+.ink-select-wrap {
+  position: relative;
+  display: block;
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 400;
+  color: var(--mg-ink);
+}
+
+/* .field > span styles the label text; keep them off the wrap. */
+.field > .ink-select-wrap {
+  margin-bottom: 0;
+  font-size: 16px;
+  font-weight: 400;
+}
+
+.ink-auth-card .field > .ink-select-wrap {
+  font-weight: 400;
+}
+
+select.ink-select {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 40px 0 14px;
+  border: 1px solid var(--mg-line);
+  border-radius: 13px;
+  background: var(--mg-surface);
+  color: var(--mg-ink);
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.ink-auth-card .field select.ink-select {
+  padding: 0 40px 0 14px;
+}
+
+select.ink-select:focus-visible {
+  outline: 2px solid var(--mg-ink);
+  outline-offset: 2px;
+  border-color: var(--mg-line);
+  box-shadow: none;
+}
+
+select.ink-select:disabled {
+  background: var(--mg-paper-deep);
+  color: var(--mg-muted);
+  cursor: not-allowed;
+}
+
+select.ink-select option {
+  background-color: var(--mg-surface);
+  color: var(--mg-ink);
+}
+
+.ink-select-chevron {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  display: block;
+  transform: translateY(-50%);
+  color: var(--mg-muted);
+  pointer-events: none;
+}
+
+.ink-auth-submit {
+  width: 100%;
+  margin-top: 4px;
+}
+
+.ink-auth-new {
+  margin: 0;
+  font-size: 14px;
+  color: var(--mg-muted);
+}
+
+.ink-auth-inline-link {
+  min-height: 0;
+  vertical-align: baseline;
+}
+
+.ink-auth-footnote {
+  margin: 20px 0 0;
+  font-size: 12px;
+  color: var(--mg-muted);
+}
+
+/* Desktop split for /login and /signup only (13 Dec owner ruling, D24
+   amendment). Scoped under .ink-auth-split so JoinPage is untouched. Below
+   1024px the panel is hidden and the form column is display:contents, so
+   mobile is exactly the single 380px column above. */
+.ink-auth-story {
+  display: none;
+}
+
+.ink-auth-form-column {
+  display: contents;
+}
+
+@media (min-width: 1024px) {
+  .ink-auth-split {
+    width: min(1120px, 100%);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 380px;
+    align-items: center;
+    gap: 64px;
+    padding: 48px 32px 64px;
+  }
+
+  .ink-auth-split .ink-auth-story {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+    min-width: 0;
+    max-width: 520px;
+    color: var(--mg-ink);
+  }
+
+  .ink-auth-story-title {
+    margin: 8px 0 0;
+    font-family: var(--mg-display);
+    font-size: 36px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    color: var(--mg-ink);
+  }
+
+  .ink-auth-story-body {
+    margin: 0;
+    max-width: 46ch;
+    font-size: 17px;
+    line-height: 1.55;
+    color: var(--mg-ink-soft);
+  }
+
+  .ink-auth-split .ink-auth-form-column {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    min-width: 0;
+  }
+
+  /* One mark per screen: the panel's stands in for the column's at desktop. */
+  .ink-auth-split .ink-auth-form-mark {
+    display: none;
+  }
+
+  .ink-auth-split .ink-auth-title {
+    margin-top: 0;
+  }
+}
+
+/* A2 join: back arrow, 28px serif title, tracked code field, brick-edge notice. */
+.ink-join-back {
+  align-self: flex-start;
+  min-width: 44px;
+  justify-content: center;
+  margin-bottom: 8px;
+}
+
+.ink-join-title {
+  margin-top: 24px;
+  font-size: 28px;
+}
+
+.ink-join-note {
+  margin: 0 0 14px;
+  font-size: 15px;
+}
+
+.ink-join-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 10px;
+  margin: 0 0 12px;
+  border: 1px solid var(--mg-line);
+  border-radius: 999px;
+  background: var(--mg-paper-deep);
+  color: var(--mg-ink-soft);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.ink-auth-card .field .ink-join-code {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ink-join-error {
+  border-left: 2px solid var(--mg-error);
+  padding-left: 10px;
+  background: var(--mg-paper-deep);
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+.ink-join-quiet {
+  margin-top: 14px;
+  align-self: flex-start;
+}
+
+.ink-home-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.ink-home-head h1,
+.ink-page-title {
+  margin: 0;
+  font-family: var(--mg-display);
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  color: var(--mg-ink);
+}
+
+.ink-date,
+.ink-meta {
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--mg-muted);
+}
+
+.ink-home-grid {
+  display: grid;
+  gap: 20px;
+}
+
+.ink-main-column,
+.ink-side-column {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.ink-card {
+  background: var(--mg-surface);
+  border: 1px solid var(--mg-line);
+  border-radius: 20px;
+}
+
+.ink-focus-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 24px;
+}
+
+.ink-focus-card h2 {
+  margin: 0;
+  font-family: var(--mg-display);
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.ink-kicker {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--mg-muted);
+}
+
+.ink-focus-card .ink-meta {
+  margin: 0;
+  font-size: 13px;
+}
+
+.ink-progress-line {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--mg-ink-soft);
+}
+
+.ink-primary,
+.ink-quiet {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 18px;
+  border-radius: 13px;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.ink-primary {
+  border: 1px solid var(--mg-action-text);
+  border-bottom-width: 3px;
+  background: var(--mg-action);
+  color: var(--mg-ink);
+}
+
+.ink-primary:active {
+  transform: translateY(2px);
+  border-bottom-width: 1px;
+}
+
+.ink-primary:focus-visible,
+.ink-quiet:focus-visible,
+.ink-link:focus-visible,
+.ink-row:focus-visible,
+.ink-report-row summary:focus-visible {
+  outline: 2px solid var(--mg-ink);
+  outline-offset: 2px;
+}
+
+.ink-primary:disabled {
+  border: 1px solid var(--mg-line);
+  background: var(--mg-paper-deep);
+  color: var(--mg-muted);
+  cursor: not-allowed;
+}
+
+.ink-quiet {
+  border: 1px solid var(--mg-line);
+  background: var(--mg-surface);
+  color: var(--mg-ink);
+}
+
+.ink-quiet:hover {
+  background: var(--mg-paper-deep);
+}
+
+.ink-link {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  padding: 0; border: 0; background: none;
+  color: var(--mg-ink);
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-color: var(--mg-action-text);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+.ink-link:hover {
+  text-decoration-color: var(--mg-action-text);
+}
+
+.ink-week-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px;
+}
+
+.ink-week-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ink-xp-line {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--mg-line);
+}
+
+.ink-xp-line svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: var(--mg-action-text);
+}
+
+.ink-xp-line .ink-meta {
+  display: block;
+}
+
+.ink-week {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  margin: 0 0 4px;
+  padding: 0;
+  list-style: none;
+}
+
+.ink-day {
+  display: inline-flex;
+  width: 28px;
+  height: 28px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--mg-line);
+  border-radius: 999px;
+  color: var(--mg-muted);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.ink-day.is-lit {
+  border-color: var(--mg-progress);
+  background: var(--mg-progress);
+  color: var(--mg-surface);
+}
+
+.ink-day.is-weekend {
+  border-style: dashed;
+}
+
+.ink-day.is-today {
+  position: relative;
+}
+
+.ink-day.is-today::after {
+  position: absolute;
+  right: 4px;
+  bottom: -5px;
+  left: 4px;
+  height: 1.5px;
+  background: var(--mg-ink);
+  content: '';
+}
+
+.ink-week-line {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--mg-ink-soft);
+}
+
+.ink-week-line strong {
+  color: var(--mg-ink);
+}
+
+.ink-week-streak {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--mg-ink);
+}
+
+.ink-rail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ink-node {
+  display: inline-flex;
+  width: 24px;
+  height: 24px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--mg-line);
+  border-radius: 999px;
+  color: var(--mg-muted);
+  font-size: 11px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.ink-node.is-complete {
+  border-color: var(--mg-progress);
+  background: var(--mg-progress);
+  color: var(--mg-surface);
+}
+
+.ink-node.is-partial {
+  border-color: var(--mg-partial);
+  background: var(--mg-partial);
+  color: var(--mg-ink);
+}
+
+.ink-node.is-current {
+  border: 2px solid var(--mg-progress);
+  background: var(--mg-surface);
+  color: var(--mg-ink);
+}
+
+.ink-row {
+  display: flex;
+  min-height: 56px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 20px;
+  border: 1px solid var(--mg-line);
+  border-radius: 16px;
+  background: var(--mg-surface);
+  color: var(--mg-ink);
+  text-decoration: none;
+}
+
+.ink-row:hover {
+  background: var(--mg-paper-deep);
+}
+
+.ink-row-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ink-row-copy strong {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ink-row-copy span {
+  font-size: 12px;
+  color: var(--mg-muted);
+}
+

@@ -205,7 +205,7 @@ Nothing added to fill the width: no feature grid, no sample screenshot, no illus
 Style: the SHARED STYLE BLOCK.
 
 Screen: Teacher Studio, first run with zero classes. Mobile 390×844.
-Top bar 56px: serif wordmark "MySenpai" left, muted "Sunita Rao" right, hairline under.
+Top bar 56px: 28px sprout app mark left (no text wordmark), muted "Sunita Rao" right, hairline under.
 One column, 20px gutters, content starts 40px below the bar.
 Eyebrow 11px tracked: "TEACHER STUDIO".
 Serif headline 30/34: "Start with one class."
@@ -273,7 +273,7 @@ assigned` tag, `ActionBar`.
 Style: the SHARED STYLE BLOCK.
 
 Screen: Teacher Studio, working. Mobile 390×844.
-Top bar: serif "MySenpai" left, muted "Sunita Rao" right.
+Top bar: 28px sprout app mark left (no text wordmark), muted "Sunita Rao" right.
 Eyebrow "TEACHER STUDIO", serif headline "What the class said.", fact line 13px: "3 classes · 71 students · 12 recitations this week".
 Follow-up block: label 11px tracked "FOLLOW-UP · 4 STUDENTS". Four rows, 64px, hairline between. Row 1 on paper-deep: "Meera" bold, "Class 7B · stuck on question 4: stomata" 13px, "2 days ago" 12px muted. Row 2 "Aryan · Class 7B · not started". Row 3 "Ishan · Class 6C · ended at question 2". Row 4 "Fatima · Class 7B · 6 of 6 complete" with the reason in jade.
 Section "Classes": three cards, name 18px serif, fact "28 students · 84 of 168 questions this week · 3 open doubts", code chip "7B-K4M2", quiet "Open".
@@ -379,6 +379,9 @@ Never render two of these. The label is the visible answer to "what now".
 - Primary (open assignment): `Review 3 pending`
 - Needs: `Meera · stuck on question 4` / `Aryan · not started` / `Ishan · ended at question 2`
 - Assignment: `Nutrition in plants` / `22 of 28 submitted · due Friday` / `Open`
+- Assignment edit (author only): quiet `Edit` on the assignment card — title, due date, and
+  close (`Closed` tag replaces `Open`). The endpoint exists today; the UI is pending. Closing
+  never deletes submitted work.
 - Roster header: `Roster · 28` / `Ordered by need`
 - Row: `Meera` / `4 of 6 questions` / `2 days ago` / `Stuck on question 4`
 - Empty roster: `No one has joined yet. Share the code 7B-K4M2 or the link.`
@@ -500,14 +503,14 @@ headline 28 `Check what we read.` Name field. Class and subject row. `Check agai
 horizontal strip of page thumbnails 72px, tap to open full screen, with a 13px note under it when a
 page fell back to an image. `Summary` editable paragraph. `Notes` chips with `Add a note`. Six question
 cards separated by hairlines, each with `Question 1` label, serif prompt 20, answer 15 ink-soft,
-`4 key points` expandable, quiet `Edit` on the right. Card 3 carries a brick note when the answer looks
-short. Voice cue row. Sticky `Save and continue`.
+`4 key points` expandable, quiet `Edit` and a 44px mic button on the right. Card 3 carries a brick note when the answer looks
+short. Muted voice hint under the cards. Sticky `Save and continue`.
 
 **Desktop** Two columns: 420px left sticky holds page thumbnails and the summary; 620px right holds
-the question cards. The voice cue sits under the summary. The single save action sits top right in the
+the question cards. The voice hint sits under the summary; every question card carries its mic beside `Edit`. The single save action sits top right in the
 header; there is no second docked action on desktop.
 
-**Components** `QuestionRow` (editable), thumbnail strip, `SubjectPicker`, chips, voice cue row,
+**Components** `QuestionRow` (editable, per-question mic), thumbnail strip, `SubjectPicker`, chips,
 `ActionBar`.
 
 **Copy**
@@ -520,25 +523,27 @@ header; there is no second docked action on desktop.
 - Notes: `chlorophyll` · `stomata` · `guard cells` · `Add a note`
 - Question 1: `What is photosynthesis?` / answer / `4 key points`
 - Question 3 note: `The answer is short. Check the page.`
-- Voice cue: `Or say the change: "Make question 3 about stomata."` · disabled mic · `Voice edits come
-  after the pilot.`
+- Voice: a 44px mic on every question card (`Say the change for question N`); hint
+  `Tap a mic and say the change, or tap Edit to type it.` (Replaces the pilot's disabled voice row,
+  12 Dec 2026.)
 - Primary: `Save and continue`
 - Blocker: `Write the question and answer for every item before saving.`
 
 **States**
-- Loading — six 120px skeletons and a 72px thumbnail strip, `Reading the pages`.
+- Loading — six 120px skeletons and a 72px thumbnail strip, `Reading the pages`. Framed mobile +
+  desktop as Review Extraction — Reading the Pages, the screen this loading state sits on.
 - Empty — extraction found nothing: `We could not find questions on these pages.` + `Paste the text
   instead` (switches to the paste tab with the pages kept).
 - Error — per item: the short-answer note is a warning, not an error. Save failure: `The chapter was
   not saved. Your edits are still here.` + `Try again`.
 - Disabled — `Save and continue` is paper-deep while any question has an empty prompt or answer, with
-  the blocker line above it. The mic is disabled with its reason always visible.
+  the blocker line above it. While saving, the per-question mics disable with the fields.
 - Focus — editing a question moves focus to its prompt and back to `Edit` on save.
 - 320px — the page strip becomes two thumbnails plus `+2 pages`, question cards lose the side `Edit`
   and gain a full-width quiet `Edit` at the bottom.
 - Reduced motion — no accordion easing; `4 key points` opens instantly.
-- 200% text — answer and key points reflow, the 72px thumbnails stay 72px, the voice cue becomes three
-  lines and the disabled mic moves under its text.
+- 200% text — answer and key points reflow, the 72px thumbnails stay 72px, the per-question mic row
+  wraps under the prompt.
 
 **Stitch prompt**
 ```text
@@ -551,7 +556,7 @@ Block "Check against the page": a horizontal strip of three 72px page thumbnails
 Block "Summary": an editable two-line paragraph "Green plants make food using sunlight, water and carbon dioxide."
 Block "Notes": three chips "chlorophyll", "stomata", "guard cells", plus a quiet "Add a note".
 Six question cards, hairline separated: label "Question 1", serif prompt 20px "What is photosynthesis?", answer 15px ink-soft, "4 key points" expandable, quiet "Edit" right. Question 3 shows a brick note "The answer is short. Check the page."
-Voice row: mic glyph, "Or say the change: \"Make question 3 about stomata.\"", a disabled 44px mic button, muted "Voice edits come after the pilot."
+Each card header also carries a 44px mic button beside Edit (aria-label "Say the change for question N"); muted hint under the cards: "Tap a mic and say the change, or tap Edit to type it."
 Sticky bottom: marigold "Save and continue".
 1440: 420px sticky left column with pages and summary, 620px right with the question cards.
 No illustration, no confetti, no second filled button.
@@ -607,6 +612,56 @@ row. The gate strip spans the full column width and sits in line with the eyebro
 - Reduced motion — cards render in place; no stagger.
 - 200% text — the gate strip becomes four lines, question rows six, the sticky bar keeps 44px and
   covers one row less of content.
+
+#### Edit by instruction (S7 state) — added 13 Dec 2026
+
+The app shipped this before the design knew: a teacher says or types what should change, Senpai
+proposes the edit, the teacher checks the diff and applies it. Spec caught up to the app; frames
+follow (Batch 10 in `REVIEW.md`).
+
+**Route** `/teacher/chapters/:id` (state of S7) · **Entered from** quiet `Edit by instruction`
+beside `Edit questions`, author only — hidden for shared-library non-authors, same rule as manual
+edit. **Exits to** S7 with the change applied, or discarded unchanged.
+
+**Mobile** A sheet over the editor (sticky `Assign to class` hidden while open — one gold at a
+time). Instruction field 15px, min 3 rows, with a 44px mic at its right edge (D7 inline voice):
+tap the mic and dictate, or type — one correction path, never two copies. Below: quiet `Discard`
+and gold `Suggest a change`. While suggesting, one status line: `Reading your instruction…`.
+On proposal, the sheet lists each changed field as `Current` (muted, struck only where the words
+actually change) against `Suggested`, for the one question the instruction names. Two warnings
+can appear above the gold button:
+- Traps cleared by the proposal: `This clears the trap on question 3.` in brick, 13px.
+- New wording not in the chapter source: checkbox `Use this wording even though it is not from
+  the page.` — gold `Apply change` stays disabled until it is ticked.
+Gold `Apply change` applies through the same save path as manual edits and writes an audit record
+(instruction, author, time, override used) that never reaches a child screen. If the question
+changed since the suggestion was made: `This question changed since you asked. Ask again.` —
+instruction kept, proposal dropped. While a manual draft is dirty anywhere on S7, the sheet opens
+with `Finish or discard your edits above first.` and the field disabled. `Discard` keeps the typed
+instruction in the field if the sheet is reopened in the same visit.
+
+**Desktop** Same sheet, 560px centred; Current/Suggested as two columns on surface cards.
+
+**States** Proposing (status line, field locked) · Proposal (above) · Stale (above) · Error —
+`Senpai could not use that instruction.` + server reason in 13px brick; instruction and field
+kept · Unsupported STT — mic hidden, typing only (same rule as S6) · Reduced motion — sheet
+renders in place.
+
+**Stitch prompt**
+```text
+Style: the SHARED STYLE BLOCK.
+
+Screen: Edit by instruction, a sheet over the chapter editor. Mobile 390x844.
+Sheet headed "Edit by instruction", serif 20px. One field, 3 rows, placeholder "Say what should
+change, for example: make the answer shorter." A 44px rounded-square ink mic button at the
+field's right edge. Below the field, two rows: label "Current" muted with the old answer text;
+label "Suggested" with the new answer text, changed words in jade. A brick 13px line: "This
+clears the trap on question 3." An unchecked checkbox row: "Use this wording even though it is
+not from the page." Bottom: quiet "Discard" left, one marigold button "Apply change" right,
+disabled-looking at 45% opacity. Behind the sheet, the editor is dimmed; no sticky bar visible.
+1440: sheet 560px centred, Current and Suggested side by side in two cards.
+No chat bubbles, no avatar, no second gold button.
+```
 
 **Stitch prompt**
 ```text
@@ -782,7 +837,7 @@ with question groups. Speed chips right-aligned in the player head.
 - One more pass: `stomata`, `transpiration`
 - Score: `Words 34 of 48 · Key points 9 of 14 · 71%`
 - Next step: `Ask Meera when stomata close, in one sentence.`
-- Player: `Play the recording` · `1×` `1.25×` `1.5×` · `Questions 1-2 · 2:10` /
+- Player: `Play the recording` · `1×` `1.5×` `2×` · `Questions 1-2 · 2:10` /
   `Questions 3-4 · 2:40` / `Questions 5-6 · 1:50`
 - Turn: `MEERA · 11:42 · 1.5 s pause` — `Stomata woh pore hain, sir, leaf ke neeche.` — `in order`
 - Turn: `TUTOR · 11:48` — `Good. Now say what closes them.`
@@ -811,7 +866,7 @@ Style: the SHARED STYLE BLOCK.
 Screen: Session detail. Mobile 390×844.
 Back link "Meera". Eyebrow "Recitation · Mon 7 Dec, 4:12 pm". Serif headline "Nutrition in plants". Facts 13px: "Meera, Class 7B · 4 of 6 questions · 6 min 40 s".
 Block "Summary": label "COMPLETE" with jade outline chips "chlorophyll", "guard cells"; label "ONE MORE PASS" with mustard outline chips "stomata", "transpiration"; a 13px line "Words 34 of 48 - Key points 9 of 14 - 71%"; one 15px line "Next step: ask Meera when stomata close, in one sentence."
-Player card: one marigold button "Play the recording", speed chips "1×", "1.25×", "1.5×" right aligned, then part chips "Questions 1-2 · 2:10", "Questions 3-4 · 2:40", "Questions 5-6 · 1:50".
+Player card: one marigold button "Play the recording", speed chips "1×", "1.5×", "2×" right aligned, then part chips "Questions 1-2 · 2:10", "Questions 3-4 · 2:40", "Questions 5-6 · 1:50".
 Transcript: one question group open. Turn: 11px caps "MEERA", "11:42", tag "1.5 s pause", text 15/23 "Stomata woh pore hain, sir, leaf ke neeche." with a jade "in order" tag. Next turn: "TUTOR", "11:48", "Good. Now say what closes them."
 Below, folded rows: "Question 3 · nothing landed yet" and "Question by question · 6".
 1440: left 520px summary and player sticky, right 480px transcript.
@@ -930,7 +985,7 @@ read-only banner sits under the title.
 Style: the SHARED STYLE BLOCK.
 
 Screen: Admin shared content. Desktop-first 1440×900, mobile secondary. Mark it as later work.
-Operator bar 56px: serif "MySenpai" left, "Operator" and a muted "Pilot" right.
+Operator bar 56px: 28px sprout app mark left (no text wordmark), "Operator" and a muted "Pilot" right.
 Serif headline "Shared content". Facts 13px: "412 chapters · 38 schools · 9 subjects". A banner line 13px in brick: "Read-only in the pilot. Edits run from the operator script."
 Filter row: search "Search title", select "All grades", select "All boards", scope chips "Global" selected, "School", "Class".
 Table, hairline rows, 13px cells: Chapter / Grade / Subject / Scope / Owner / Classes / Updated. Rows: "Nutrition in plants · 7 · Science · Global · S. Rao · 4 · 2 days ago"; "Photosynthesis · 7 · Science · School · KV Pune · R. Iyer · 2 · 5 days ago"; "The Road Not Taken · 9 · English · Global · S. Rao · 12 · 3 weeks ago". Scope as outline tags: global jade, school ink, class muted. Quiet "Open" at the row end.

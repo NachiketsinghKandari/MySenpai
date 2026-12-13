@@ -1,0 +1,173 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Your account — MySenpai</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'paper': '#F6EFDF',
+        'paper-deep': '#EFE5D2',
+        'surface': '#FFFDF7',
+        'ink': '#1C1B18',
+        'ink-soft': '#3E3A33',
+        'muted': '#5E5A50',
+        'action': '#F2B134',
+        'action-hover': '#E6A52A',
+        'action-pressed': '#D99A1F',
+        'action-disabled': '#EFD9A6',
+        'action-ink': '#1C1B18',
+        'action-text': '#7A4E00',
+        'progress': '#2F6B4F',
+        'partial': '#C98A00',
+        'error': '#B3402E',
+        'line': '#1C1B1824',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'button': '13px',
+        'card': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'gutter': '20px',
+        'xl': '24px',
+        '2xl': '32px',
+        '3xl': '48px',
+      },
+      fontFamily: {
+        'headline': ['"Crimson Pro"', 'sans-serif'],
+        'numeral': ['"Crimson Pro"', 'sans-serif'],
+        'body': ['"Nunito"', 'sans-serif'],
+        'label': ['"Nunito"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['26px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'numeral': ['18px', { lineHeight: '24px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', fontWeight: '600' }],
+        'body-md': ['15px', { lineHeight: '22px', fontWeight: '500' }],
+        'body-sm': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'label-md': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-sm': ['13px', { lineHeight: '18px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'press': '100ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'press': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'press': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@500;600;700&amp;family=Nunito:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+<style id="paper-ruling">
+  body.bg-paper{
+    background-color:#F6EFDF;
+    background-image:repeating-linear-gradient(to bottom, rgba(28,27,24,.055) 0 1px, transparent 1px 28px);
+    background-position:0 18px;
+    background-attachment:fixed;
+  }
+</style></head>
+<body class="bg-paper text-ink font-body min-h-[884px]" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+  <header class="sticky top-0 z-40 bg-surface border-b border-line">
+    <div class="mx-auto w-full max-w-[640px] px-gutter h-14 flex items-center justify-between">
+      <a href="#home" aria-label="MySenpai home" class="inline-flex items-center min-h-[44px] -ml-sm pl-sm rounded-sm hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface"><svg viewBox="0 0 64 64" class="w-7 h-7 shrink-0" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="14" fill="#17251f"></rect><path d="M32 52V33" stroke="#F6EFDF" stroke-width="4" stroke-linecap="round"></path><path d="M32 41C23.5 41 18 35 18 25.5 27.5 25.5 32 31.5 32 41Z" fill="#F6EFDF"></path><path d="M32 34C32 24.5 37.5 18 47 18 47 27.5 41.5 34 32 34Z" fill="#F2B134"></path></svg></a>
+      <span aria-hidden="true"></span>
+    </div>
+  </header>
+
+
+
+  <div class="max-w-[640px] mx-auto w-full min-h-[884px] px-gutter py-2xl flex flex-col gap-xl" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Header -->
+    <header class="flex flex-col items-start">
+      <h1 class="font-headline text-headline-lg text-ink" data-design-text-token="headline-lg">Your account</h1>
+    </header>
+
+    <main class="flex flex-col gap-xl flex-1">
+
+      <!-- Account Details Card (20px padding, two-column definition list) -->
+      <!-- COMPONENT: card-elevated -->
+      <section data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface border border-line rounded-card p-gutter shadow-[0_2px_8px_rgba(28,27,24,0.05)]">
+        <dl class="grid grid-cols-[88px_1fr] gap-y-md gap-x-lg items-baseline">
+          <dt class="font-body text-label-sm text-muted" data-design-text-token="label-sm">Name</dt>
+          <dd class="font-body text-body-md text-ink" data-design-text-token="body-md">Aryan Mehta</dd>
+
+          <dt class="font-body text-label-sm text-muted" data-design-text-token="label-sm">Role</dt>
+          <dd class="font-body text-body-md text-ink" data-design-text-token="body-md">Student</dd>
+
+          <dt class="font-body text-label-sm text-muted" data-design-text-token="label-sm">Class</dt>
+          <dd class="font-body text-body-md text-ink" data-design-text-token="body-md">Class 7B</dd>
+
+          <dt class="font-body text-label-sm text-muted" data-design-text-token="label-sm">Email</dt>
+          <dd class="font-body text-body-md text-ink break-all" data-design-text-token="body-md">aryan@example.com</dd>
+        </dl>
+      </section>
+
+      <!-- Two Hairlined State Rows -->
+      <section class="border-t border-b border-line divide-y divide-line">
+        <!-- Row 1: Microphone -->
+        <div class="py-lg flex flex-col gap-xs">
+          <div class="flex items-center justify-between gap-md">
+            <span class="inline-flex items-center gap-sm font-body text-label-md text-ink" data-design-text-token="label-md"><i data-lucide="mic" class="w-5 h-5 text-muted" aria-hidden="true"></i>Microphone</span>
+            <span class="font-body text-label-sm text-progress" data-design-text-token="label-sm">Allowed</span>
+          </div>
+          <p class="font-body text-label-sm text-muted text-pretty" data-design-text-token="label-sm">
+            Change it in your browser settings.
+          </p>
+        </div>
+
+        <!-- Row 2: Install app -->
+        <a href="#install-app" class="min-h-[64px] py-lg flex items-center justify-between gap-md hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-paper rounded-sm">
+          <div class="flex flex-col gap-xs min-w-0">
+            <span class="font-body text-label-md text-ink" data-design-text-token="label-md">Install app</span>
+            <span class="font-body text-label-sm text-muted text-pretty" data-design-text-token="label-sm">
+              Add MySenpai to your home screen.
+            </span>
+          </div>
+          <i data-lucide="chevron-right" class="w-5 h-5 text-muted shrink-0" aria-hidden="true"></i>
+        </a>
+      </section>
+
+      <!-- Bottom Actions -->
+      <div class="flex flex-col items-start gap-md pt-sm">
+        <!-- Quiet Outlined Button -->
+        <!-- COMPONENT: button-secondary -->
+        <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="w-full min-h-[44px] px-lg bg-surface text-ink rounded-button border border-line font-body text-label-md inline-flex items-center justify-center transition-colors duration-press ease-press hover:bg-paper-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-paper">
+          <span data-design-text-token="label-md">Sign out</span>
+        </button>
+
+        <!-- Brick Text Link -->
+        <a href="#delete-account" class="min-h-[44px] inline-flex items-center font-body text-label-md text-error underline decoration-line underline-offset-4 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-paper rounded-sm">
+          <span data-design-text-token="label-md">Delete my account</span>
+        </a>
+      </div>
+
+    </main>
+
+  </div>
+
+
+
+</body></html>

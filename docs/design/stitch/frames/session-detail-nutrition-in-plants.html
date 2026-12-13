@@ -1,0 +1,252 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Session Detail — Nutrition in Plants — MySenpai</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'paper': '#F6EFDF',
+        'paper-deep': '#EFE5D2',
+        'surface': '#FFFDF7',
+        'ink': '#1C1B18',
+        'ink-soft': '#3E3A33',
+        'muted': '#5E5A50',
+        'action': '#F2B134',
+        'action-hover': '#E6A52A',
+        'action-pressed': '#D99A1F',
+        'action-disabled': '#EFD9A6',
+        'action-ink': '#1C1B18',
+        'action-text': '#7A4E00',
+        'progress': '#2F6B4F',
+        'partial': '#C98A00',
+        'error': '#B3402E',
+        'line': '#1C1B1824',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'button': '13px',
+        'card': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'gutter': '20px',
+        'xl': '24px',
+        '2xl': '32px',
+        '3xl': '48px',
+      },
+      fontFamily: {
+        'headline': ['"Crimson Pro"', 'sans-serif'],
+        'numeral': ['"Crimson Pro"', 'sans-serif'],
+        'body': ['"Nunito"', 'sans-serif'],
+        'label': ['"Nunito"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['26px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'numeral': ['18px', { lineHeight: '24px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', fontWeight: '600' }],
+        'body-md': ['15px', { lineHeight: '22px', fontWeight: '500' }],
+        'body-sm': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'label-md': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-sm': ['13px', { lineHeight: '18px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'press': '100ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'press': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'press': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@500;600;700&amp;family=Nunito:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+<style id="paper-ruling">
+  body.bg-paper{
+    background-color:#F6EFDF;
+    background-image:repeating-linear-gradient(to bottom, rgba(28,27,24,.055) 0 1px, transparent 1px 28px);
+    background-position:0 18px;
+    background-attachment:fixed;
+  }
+</style></head>
+<body class="bg-paper text-ink font-body min-h-[884px]" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+  <div class="max-w-[640px] mx-auto w-full min-h-[884px] px-gutter py-lg flex flex-col gap-xl" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top Back Link + Session Header -->
+    <header class="flex flex-col items-start gap-md">
+      <a href="#meera" class="min-h-[44px] px-sm -ml-sm text-ink font-body text-label-md inline-flex items-center gap-xs rounded-sm hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-paper">
+        <i data-lucide="arrow-left" class="w-5 h-5" aria-hidden="true"></i>
+        <span data-design-text-token="label-md">Meera</span>
+      </a>
+
+      <div class="flex flex-col items-start gap-xs">
+        <p class="font-body text-label-sm text-muted tabular-nums" data-design-text-token="label-sm">Recitation - Mon 7 Dec, 4:12 pm</p>
+        <h1 class="font-headline text-headline-lg text-ink" data-design-text-token="headline-lg">Nutrition in plants</h1>
+        <p class="font-body text-label-sm text-muted tabular-nums text-pretty" data-design-text-token="label-sm">
+          Meera, Class 7B - 4 of 6 questions - 6 min 40 s
+        </p>
+      </div>
+    </header>
+
+    <main class="flex flex-col gap-xl">
+
+      <!-- Day-wise Sessions -->
+      <section class="flex flex-col gap-sm" aria-label="Day-wise sessions">
+        <h2 class="font-headline text-headline-md text-ink" data-design-text-token="headline-md">Sessions by day</h2>
+        <div class="flex flex-wrap items-center gap-sm" role="tablist" aria-label="Select session day">
+          <button type="button" role="tab" aria-selected="true" class="min-h-[44px] px-md bg-paper-deep border border-ink rounded-button font-body text-label-sm text-ink tabular-nums">
+            Mon 7 Dec - 4 of 6
+          </button>
+          <button type="button" role="tab" aria-selected="false" class="min-h-[44px] px-md bg-surface border border-line rounded-button font-body text-label-sm text-ink-soft tabular-nums hover:bg-paper-deep">
+            Fri 4 Dec - 6 of 6
+          </button>
+          <button type="button" role="tab" aria-selected="false" class="min-h-[44px] px-md bg-surface border border-line rounded-button font-body text-label-sm text-ink-soft tabular-nums hover:bg-paper-deep">
+            Wed 2 Dec - 3 of 6
+          </button>
+        </div>
+      </section>
+
+      <!-- Block: Summary (Per-session overview) -->
+      <section class="flex flex-col gap-md">
+        <h2 class="font-headline text-headline-md text-ink" data-design-text-token="headline-md">Session overview</h2>
+
+        <!-- COMPONENT: card-elevated -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface border border-line rounded-card p-gutter shadow-[0_2px_8px_rgba(28,27,24,0.05)] flex flex-col gap-md">
+          <div class="flex flex-col gap-sm">
+            <p class="font-body text-label-sm tracking-widest uppercase text-muted" data-design-text-token="label-sm">COMPLETE</p>
+            <div class="flex flex-wrap items-center gap-sm">
+              <span class="px-sm py-xs rounded-sm border border-progress bg-surface font-body text-label-sm text-progress" data-design-text-token="label-sm">chlorophyll</span>
+              <span class="px-sm py-xs rounded-sm border border-progress bg-surface font-body text-label-sm text-progress" data-design-text-token="label-sm">guard cells</span>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-sm">
+            <p class="font-body text-label-sm tracking-widest uppercase text-muted" data-design-text-token="label-sm">ONE MORE PASS</p>
+            <div class="flex flex-wrap items-center gap-sm">
+              <span class="px-sm py-xs rounded-sm border border-partial bg-surface font-body text-label-sm text-action-text" data-design-text-token="label-sm">stomata</span>
+              <span class="px-sm py-xs rounded-sm border border-partial bg-surface font-body text-label-sm text-action-text" data-design-text-token="label-sm">transpiration</span>
+            </div>
+          </div>
+
+          <p class="font-body text-label-sm text-muted tabular-nums" data-design-text-token="label-sm">
+            Words 34 of 48 - Key points 9 of 14 - 71%
+          </p>
+
+          <p class="font-body text-body-md text-ink text-pretty" data-design-text-token="body-md">
+            Next step: ask Meera when stomata close, in one sentence.
+          </p>
+        </article>
+      </section>
+
+      <!-- Player Card -->
+      <section data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface border border-line rounded-card p-gutter shadow-[0_2px_8px_rgba(28,27,24,0.05)] flex flex-col gap-md" aria-label="Recording player">
+        <!-- Single Marigold Primary Button -->
+        <!-- COMPONENT: button-primary -->
+        <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full min-h-[48px] px-xl bg-action text-action-ink rounded-button border border-action-text border-b-[3px] font-body text-body-lg inline-flex items-center justify-center gap-sm hover:bg-action-hover active:bg-action-pressed active:translate-y-[2px] active:border-b transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-paper">
+          <i data-lucide="play" class="w-5 h-5" aria-hidden="true"></i>
+          <span data-design-text-token="body-lg">Play the recording</span>
+        </button>
+
+        <!-- Speed Slider -->
+        <div class="flex items-center justify-between gap-md pt-xs">
+          <label for="playback-speed" class="font-body text-label-sm text-ink-soft shrink-0" data-design-text-token="label-sm">Speed</label>
+          <input id="playback-speed" type="range" min="0.75" max="1.75" step="0.25" value="1" oninput="document.getElementById(&#39;speed-val&#39;).textContent = this.value + &#39;x&#39;" class="w-full accent-ink cursor-pointer">
+          <span id="speed-val" class="font-body text-label-sm text-ink tabular-nums w-10 text-right shrink-0" data-design-text-token="label-sm">1x</span>
+        </div>
+
+        <!-- Question-wise Recordings -->
+        <div class="flex flex-col gap-xs pt-xs border-t border-line">
+          <span class="font-body text-label-sm text-muted" data-design-text-token="label-sm">Question-wise recordings</span>
+          <div class="flex flex-wrap items-center gap-sm" role="group" aria-label="Question-wise recordings">
+            <button type="button" class="min-h-[36px] px-sm rounded-sm bg-paper border border-line font-body text-label-sm text-ink tabular-nums hover:bg-paper-deep">
+              <span data-design-text-token="label-sm">Q1 - 1:05</span>
+            </button>
+            <button type="button" class="min-h-[36px] px-sm rounded-sm bg-paper border border-line font-body text-label-sm text-ink tabular-nums hover:bg-paper-deep">
+              <span data-design-text-token="label-sm">Q2 - 1:05</span>
+            </button>
+            <button type="button" class="min-h-[36px] px-sm rounded-sm bg-paper border border-line font-body text-label-sm text-ink tabular-nums hover:bg-paper-deep">
+              <span data-design-text-token="label-sm">Q3 - 1:15</span>
+            </button>
+            <button type="button" class="min-h-[36px] px-sm rounded-sm bg-paper-deep border border-ink font-body text-label-sm text-ink tabular-nums">
+              <span data-design-text-token="label-sm">Q4 - 1:25</span>
+            </button>
+            <button type="button" class="min-h-[36px] px-sm rounded-sm bg-paper border border-line font-body text-label-sm text-ink tabular-nums hover:bg-paper-deep">
+              <span data-design-text-token="label-sm">Q5 - 0:55</span>
+            </button>
+            <button type="button" class="min-h-[36px] px-sm rounded-sm bg-paper border border-line font-body text-label-sm text-ink tabular-nums hover:bg-paper-deep">
+              <span data-design-text-token="label-sm">Q6 - 0:55</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Transcript (One Question Group Open) -->
+      <section class="flex flex-col gap-md">
+        <h2 class="font-headline text-headline-md text-ink" data-design-text-token="headline-md">Transcript</h2>
+
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface border border-line rounded-card p-gutter shadow-[0_2px_8px_rgba(28,27,24,0.05)] flex flex-col gap-lg">
+          <!-- Turn 1: Meera -->
+          <div class="flex flex-col items-start gap-xs">
+            <div class="flex flex-wrap items-center gap-sm">
+              <span class="font-body text-label-sm tracking-widest uppercase text-ink" data-design-text-token="label-sm">MEERA</span>
+              <span class="font-body text-label-sm text-muted tabular-nums" data-design-text-token="label-sm">11:42</span>
+              <span class="px-sm py-xs rounded-sm bg-paper-deep border border-line font-body text-label-sm text-muted tabular-nums" data-design-text-token="label-sm">1.5 s pause</span>
+            </div>
+            <p class="font-body text-body-md text-ink text-pretty" data-design-text-token="body-md">
+              Stomata woh pore hain, sir, leaf ke neeche.
+            </p>
+            <span class="px-sm py-xs rounded-sm border border-progress bg-surface font-body text-label-sm text-progress" data-design-text-token="label-sm">in order</span>
+          </div>
+
+          <!-- Turn 2: Tutor -->
+          <div class="flex flex-col items-start gap-xs pt-md border-t border-line">
+            <div class="flex items-center gap-sm">
+              <span class="font-body text-label-sm tracking-widest uppercase text-muted" data-design-text-token="label-sm">TUTOR</span>
+              <span class="font-body text-label-sm text-muted tabular-nums" data-design-text-token="label-sm">11:48</span>
+            </div>
+            <p class="font-body text-body-md text-ink-soft text-pretty" data-design-text-token="body-md">
+              Good. Now say what closes them.
+            </p>
+          </div>
+        </article>
+      </section>
+
+      <!-- Folded Rows -->
+      <section data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface border border-line rounded-card shadow-[0_2px_8px_rgba(28,27,24,0.05)] overflow-hidden divide-y divide-line" aria-label="Additional session details">
+        <button type="button" aria-expanded="false" class="w-full min-h-[56px] px-gutter py-md flex items-center justify-between gap-md text-left hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ink">
+          <span class="font-body text-body-md text-ink" data-design-text-token="body-md">Question 3 - nothing landed yet</span>
+          <i data-lucide="chevron-down" class="w-4 h-4 text-muted shrink-0" aria-hidden="true"></i>
+        </button>
+
+        <button type="button" aria-expanded="false" class="w-full min-h-[56px] px-gutter py-md flex items-center justify-between gap-md text-left hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ink">
+          <span class="font-body text-body-md text-ink tabular-nums" data-design-text-token="body-md">Question by question - 6</span>
+          <i data-lucide="chevron-down" class="w-4 h-4 text-muted shrink-0" aria-hidden="true"></i>
+        </button>
+      </section>
+
+    </main>
+
+  </div>
+
+
+
+</body></html>

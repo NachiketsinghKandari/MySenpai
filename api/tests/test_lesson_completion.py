@@ -5,7 +5,7 @@ from __future__ import annotations
 from sqlalchemy import select
 
 from app.database import SessionLocal
-from app.database_models import LearningSession, Question, QuestionProgress, User
+from app.database_models import ActivityDay, LearningSession, Question, QuestionProgress, User
 from app.tutor.pedagogy.grading import chunk_labels
 from app.tutor.pedagogy.completion import finalize_lesson
 
@@ -22,6 +22,12 @@ def _create_session(client, headers) -> str:
 
 def _xp(db, user_id: str) -> int:
     return int(db.scalar(select(User.xp).where(User.id == user_id)) or 0)
+
+
+def _streak(db, user_id: str) -> int:
+    # Weekly streak (PR #26): the day is recorded in activity_days.
+    return len(db.scalars(select(ActivityDay).where(ActivityDay.user_id == user_id)).all())
+
 
 
 def _cover_first_question(session_id: str) -> str:
@@ -69,6 +75,10 @@ def test_finalize_lesson_awards_xp_once_even_when_called_twice(client, headers):
     assert after_first == before + 10
     assert after_second == after_first
     assert first.summary["total_questions"] == 6
+    # The activity day is written by the same exactly-once close: one
+    # practised day, and the losing second call cannot count it again.
+    with SessionLocal() as db:
+        assert _streak(db, user_id) == 1
 
 
 def test_socket_completion_then_http_end_does_not_award_twice(client, auth, headers):

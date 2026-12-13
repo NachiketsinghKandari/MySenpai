@@ -3,7 +3,7 @@
   --cream: #f6efdf;
   --cream-deep: #efe5d2;
   --paper: #fffdf7;
-  --paper-warm: #fffaef;
+  --paper-warm: #fffdf7;
   --ink: #1c1b18;
   --ink-soft: #3e3a33;
   --muted: #5e5a50;
@@ -17,23 +17,23 @@
   --amber-press: #e0a01f;
   --coral: #b3402e;
   --coral-soft: #f6e3de;
-  --sage: #7c9a83;
-  --sage-soft: #e9f0e7;
+  --sage: #2f6b4f;
+  --sage-soft: #e4efe7;
   --line: rgba(28, 27, 24, 0.12);
   --line-strong: rgba(28, 27, 24, 0.2);
-  --shadow-sm: 0 5px 18px rgba(45, 56, 44, 0.07);
-  --shadow-md: 0 18px 44px rgba(50, 55, 40, 0.1);
-  --shadow-lg: 0 28px 70px rgba(43, 52, 37, 0.14);
-  --radius-sm: 14px;
+  --shadow-sm: 0 5px 18px rgba(28, 27, 24, 0.07);
+  --shadow-md: 0 18px 44px rgba(28, 27, 24, 0.1);
+  --shadow-lg: 0 28px 70px rgba(28, 27, 24, 0.14);
+  --radius-sm: 13px;
   --radius: 22px;
-  --radius-lg: 30px;
+  --radius-lg: 22px;
   --radius-control: 13px;
   --radius-pill: 999px;
   --radius-round: 50%;
   --focus-ring: rgba(201, 103, 79, 0.7);
   --focus-ring-strong: rgba(182, 74, 53, 0.62);
-  --display: "Avenir Next", "Segoe UI", "Trebuchet MS", sans-serif;
-  --body: "Segoe UI", "Avenir Next", -apple-system, BlinkMacSystemFont, sans-serif;
+  --display: "Crimson Pro", "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+  --body: "Nunito", "Segoe UI", "Avenir Next", -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
 * {
@@ -122,7 +122,7 @@ p {
 }
 
 :focus-visible {
-  outline: 3px solid var(--focus-ring);
+  outline: 2px solid var(--ink);
   outline-offset: 3px;
   border-radius: 7px;
 }
@@ -188,7 +188,7 @@ p {
 }
 
 .page {
-  width: min(1180px, 100%);
+  width: min(1440px, 100%);
   margin: 0 auto;
   padding: 34px 28px 76px;
 }
@@ -247,17 +247,9 @@ p {
   z-index: 0;
 }
 
+/* Marigold & Ink retired the marker underline; the words carry themselves. */
 .highlighter::after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  left: -2px;
-  right: -2px;
-  bottom: 4px;
-  height: 29%;
-  border-radius: 5px;
-  background: rgba(240, 180, 76, 0.55);
-  transform: rotate(-0.6deg);
+  display: none;
 }
 
 .soft-note {
@@ -294,7 +286,7 @@ p {
   font-size: 0.88rem;
   font-weight: 750;
   text-decoration: underline;
-  text-decoration-color: var(--amber);
+  text-decoration-color: var(--amber-deep);
   text-underline-offset: 3px;
 }
 
@@ -477,18 +469,22 @@ p {
 }
 
 /* ---------- Header + footer ---------- */
+/* D21 brand bar: 56px, solid surface, one hairline under. No blur, no tint. */
 .site-header {
   position: sticky;
   top: 0;
   z-index: 50;
-  padding: 13px 22px;
-  background: rgba(251, 245, 233, 0.86);
-  backdrop-filter: blur(18px);
-  border-bottom: 1px solid rgba(25, 50, 46, 0.07);
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  padding: 8px 20px;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
 }
 
 .header-inner {
-  max-width: 1180px;
+  width: 100%;
+  max-width: 1440px;
   margin: 0 auto;
   display: flex;
   align-items: center;
@@ -499,6 +495,9 @@ p {
 .brand {
   display: flex;
   align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
   gap: 10px;
   color: var(--ink);
   flex: 0 0 auto;
@@ -506,16 +505,9 @@ p {
 
 .brand-mark {
   position: relative;
-  width: 42px;
-  height: 42px;
-  border-radius: 14px;
   display: grid;
   place-items: center;
-  font-size: 1.4rem;
-  background: var(--paper);
-  border: 1px solid var(--line-strong);
-  color: var(--teal);
-  box-shadow: 0 4px 10px rgba(45, 56, 44, 0.07);
+  flex: 0 0 auto;
 }
 
 .brand-copy {
@@ -1374,7 +1366,7 @@ p {
 }
 
 .exam-progress-shell {
-  max-width: 1180px;
+  max-width: 1440px;
   margin: 0 auto;
   padding: 14px 24px 0;
 }
@@ -1501,12 +1493,12 @@ p {
   flex: 0 0 auto;
   border: 0;
   border-radius: var(--radius-round);
-  background: var(--lamp-jade);
+  background: var(--mg-progress);
   color: #fffdf7;
   display: grid;
   place-items: center;
   cursor: pointer;
-  box-shadow: var(--lamp-shadow-card);
+  box-shadow: var(--mg-shadow-card);
   transition:
     width 340ms cubic-bezier(0.22, 1, 0.36, 1),
     height 340ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -1524,13 +1516,13 @@ p {
 }
 
 .mic-orb.is-listening {
-  background: var(--lamp-stamp);
+  background: var(--mg-error);
 }
 
 .mic-ring {
   position: absolute;
   inset: -9px;
-  border: 1.5px solid color-mix(in srgb, var(--lamp-jade) 32%, transparent);
+  border: 1.5px solid color-mix(in srgb, var(--mg-progress) 32%, transparent);
   border-radius: var(--radius-round);
   pointer-events: none;
   transition: opacity 160ms ease;
@@ -1538,11 +1530,11 @@ p {
 
 .mic-ring.ring-two {
   inset: -21px;
-  border-color: color-mix(in srgb, var(--lamp-jade) 16%, transparent);
+  border-color: color-mix(in srgb, var(--mg-progress) 16%, transparent);
 }
 
 .is-listening .mic-ring {
-  border-color: color-mix(in srgb, var(--lamp-stamp) 45%, transparent);
+  border-color: color-mix(in srgb, var(--mg-error) 45%, transparent);
   animation: mic-pulse 1.9s ease-out infinite;
 }
 
@@ -1789,6 +1781,7 @@ textarea {
 
 .drop-zone {
   display: flex;
+  width: 100%;
   align-items: center;
   gap: 13px;
   padding: 18px;
@@ -1836,6 +1829,44 @@ textarea {
 
 .photo-zone .drop-icon {
   color: var(--amber-deep);
+}
+
+/* U1 desktop: single 720px column, 240px centred drop area. */
+@media (min-width: 1024px) {
+  .page.upload-page {
+    max-width: 720px;
+  }
+
+  .upload-page .drop-zone {
+    min-height: 240px;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    border: 1.5px dashed var(--mg-line);
+    background: var(--mg-paper-deep);
+    border-radius: 18px;
+  }
+
+  .upload-page .drop-zone > div {
+    flex: 0 0 auto;
+  }
+}
+
+/* Disabled primary: quiet, never faded gold (D14 / U1). */
+.upload-page .upload-primary-bar .button-primary:disabled {
+  background: var(--mg-paper-deep);
+  border: 1px solid var(--mg-line);
+  box-shadow: none;
+  color: var(--mg-muted);
+  opacity: 1;
+}
+
+.upload-disabled-reason {
+  margin: 8px 0 0;
+  color: var(--mg-muted);
+  font-size: 0.78rem;
+  line-height: 1.45;
 }
 
 .photo-list {
@@ -2048,7 +2079,7 @@ textarea {
 .review-field input:focus-visible,
 .review-field textarea:focus-visible,
 .upload-review-title input:focus-visible {
-  outline: 3px solid var(--focus-ring);
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
 
@@ -2067,6 +2098,119 @@ textarea {
   width: 44px;
   height: 44px;
   margin-left: auto;
+}
+
+/* Per-question dictation mic (U3/S6, D7 inline voice): 44px beside the
+   answer field; hidden when browser recognition is unsupported. */
+.review-answer-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.review-answer-row textarea {
+  flex: 1;
+  min-width: 0;
+}
+
+.review-mic {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 13px;
+  border: 1px solid var(--mg-line, rgba(28, 27, 24, 0.14));
+  background: var(--mg-surface, #fffdf7);
+  color: var(--mg-ink, #1c1b18);
+  cursor: pointer;
+}
+
+.review-mic.is-listening {
+  background: var(--mg-error, #b3402e);
+  color: #fffdf7;
+  border-color: var(--mg-error-deep, #8c2f21);
+}
+
+.review-mic:focus-visible {
+  outline: 2px solid var(--mg-ink, #1c1b18);
+  outline-offset: 2px;
+}
+
+/* U2 reading state: steps at final size, skeleton rows, no spinner. */
+.reading-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.reading-title {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 26px;
+}
+
+.reading-card p {
+  margin: 0;
+}
+
+.reading-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.reading-steps li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 28px;
+  font-size: 15px;
+}
+
+.reading-steps .is-muted {
+  color: var(--muted);
+}
+
+.reading-step-mark {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  border-radius: 999px;
+  border: 2px solid var(--line-strong);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.reading-steps .is-current .reading-step-mark {
+  border-color: var(--teal);
+}
+
+.reading-steps .is-done .reading-step-mark {
+  border-color: var(--teal);
+  background: var(--teal);
+  color: var(--paper);
+}
+
+.reading-skeleton {
+  height: 72px;
+  margin-bottom: 10px;
+}
+
+.reading-status {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.reading-cancel {
+  align-self: center;
+  min-height: 44px;
 }
 
 .review-item-number {
@@ -2339,10 +2483,8 @@ textarea {
   }
 
   .brand-mark {
-    width: 36px;
-    height: 36px;
-    border-radius: 11px;
-    font-size: 1.2rem;
+    width: auto;
+    height: auto;
   }
 
   .brand-name {
@@ -2364,7 +2506,7 @@ textarea {
 
   .profile-button {
     min-height: 39px;
-    padding: 3px 6px 3px 3px;
+    padding: 3px;
     border-radius: var(--radius-pill);
   }
 
@@ -2643,8 +2785,9 @@ textarea {
 
   .drop-zone {
     flex-direction: column;
-    align-items: flex-start;
+    align-items: center;
     padding: 14px;
+    text-align: center;
   }
 
   .drop-zone .button {
@@ -3141,7 +3284,7 @@ textarea {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
   gap: 1.2rem;
-  max-width: 1180px;
+  max-width: 1440px;
   margin: 0 auto;
   padding: 1.2rem clamp(0.8rem, 2vw, 1.6rem) 3rem;
 }
@@ -3579,7 +3722,7 @@ textarea {
 }
 
 .summary-chip.is-link:focus-visible {
-  outline: 3px solid var(--focus-ring);
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
 
@@ -4025,7 +4168,7 @@ textarea {
 --------------------------------------------------------------------------- */
 
 .studio-page {
-  max-width: 1080px;
+  max-width: 1440px;
   padding-top: 40px;
   padding-bottom: 72px;
 }
@@ -4845,7 +4988,7 @@ textarea {
 
 .studio-fold-body:focus-visible,
 .studio-history-scroll:focus-visible {
-  outline: 3px solid var(--focus-ring);
+  outline: 2px solid var(--ink);
   outline-offset: -3px;
 }
 
@@ -4862,7 +5005,7 @@ textarea {
 }
 
 .studio-transcript-scroll:focus-visible {
-  outline: 3px solid var(--focus-ring);
+  outline: 2px solid var(--ink);
   outline-offset: -3px;
 }
 
@@ -5193,7 +5336,7 @@ textarea {
 }
 
 .link-button:focus-visible {
-  outline: 3px solid var(--focus-ring);
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
   border-radius: 6px;
 }

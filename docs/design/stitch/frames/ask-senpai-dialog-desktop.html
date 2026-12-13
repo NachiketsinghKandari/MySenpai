@@ -1,0 +1,219 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ask Senpai — Dialog (Desktop) — MySenpai</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'paper': '#F6EFDF',
+        'paper-deep': '#EFE5D2',
+        'surface': '#FFFDF7',
+        'ink': '#1C1B18',
+        'ink-soft': '#3E3A33',
+        'muted': '#5E5A50',
+        'action': '#F2B134',
+        'action-hover': '#E6A52A',
+        'action-pressed': '#D99A1F',
+        'action-disabled': '#EFD9A6',
+        'action-ink': '#1C1B18',
+        'action-text': '#7A4E00',
+        'progress': '#2F6B4F',
+        'partial': '#C98A00',
+        'error': '#B3402E',
+        'line': '#1C1B1824',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'button': '13px',
+        'card': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'gutter': '20px',
+        'xl': '24px',
+        '2xl': '32px',
+        '3xl': '48px',
+      },
+      fontFamily: {
+        'headline': ['"Crimson Pro"', 'sans-serif'],
+        'numeral': ['"Crimson Pro"', 'sans-serif'],
+        'body': ['"Nunito"', 'sans-serif'],
+        'label': ['"Nunito"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['26px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'numeral': ['18px', { lineHeight: '24px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', fontWeight: '600' }],
+        'body-md': ['15px', { lineHeight: '22px', fontWeight: '500' }],
+        'body-sm': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'label-md': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-sm': ['13px', { lineHeight: '18px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'press': '100ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'press': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'press': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@500;600;700&amp;family=Nunito:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+<style id="mic-control">
+.mic-control{position:relative;border:1px solid rgba(28,27,24,.14);background:#FFFDF7;color:#1C1B18;box-shadow:0 3px 0 rgba(28,27,24,.10);transition:transform 120ms ease,background 160ms ease,box-shadow 120ms ease}
+.mic-control:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(28,27,24,.10)}
+.mic-control:focus-visible{outline:2px solid #1C1B18;outline-offset:4px}
+.mic-control[data-mic-state="listening"]{background:#B3402E;border-color:#B3402E;color:#FFFDF7;box-shadow:0 3px 0 #8C2F21}
+.mic-control[data-mic-state="listening"]:active{box-shadow:0 1px 0 #8C2F21}
+.mic-control[data-mic-state="checking"]{background:#EFE5D2;box-shadow:0 3px 0 rgba(28,27,24,.08)}
+.mic-control[data-mic-state="off"]{background:#EFE5D2;color:#5E5A50;box-shadow:0 3px 0 rgba(28,27,24,.08)}
+.mic-control[data-mic-state="error"]{border:2px solid #B3402E;box-shadow:0 3px 0 rgba(28,27,24,.08)}
+.mic-control[data-mic-state="disabled"]{opacity:.45;box-shadow:none;cursor:not-allowed}
+.mic-control[data-mic-state="disabled"]:active{transform:none}
+.mic-control .mic-stop{width:20px;height:20px;border-radius:3px;background:#FFFDF7;display:block}
+.mic-control .mic-dots{display:flex;gap:6px}
+.mic-control .mic-dots i{width:7px;height:7px;border-radius:50%;background:#1C1B18;opacity:.35;animation:mic-dot 1.2s infinite}
+.mic-control .mic-dots i:nth-child(2){animation-delay:.15s}
+.mic-control .mic-dots i:nth-child(3){animation-delay:.3s}
+.mic-control .mic-slash{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+@keyframes mic-dot{0%,80%,100%{opacity:.25}40%{opacity:.9}}
+@media (prefers-reduced-motion:reduce){.mic-control .mic-dots i{animation:none;opacity:.6}.mic-control{transition:none}}
+</style>
+<style id="paper-ruling">
+  body.bg-paper{
+    background-color:#F6EFDF;
+    background-image:repeating-linear-gradient(to bottom, rgba(28,27,24,.055) 0 1px, transparent 1px 28px);
+    background-position:0 18px;
+    background-attachment:fixed;
+  }
+</style></head>
+<body class="bg-paper text-ink font-body min-h-[1024px] relative" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- Underlying Recitation Card (visible behind 40% ink scrim, no blur) -->
+  <div class="max-w-[720px] mx-auto w-full min-h-[1024px] px-gutter py-xl flex flex-col gap-xl" aria-hidden="true" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="flex items-center justify-between gap-md">
+      <span class="min-w-[44px] min-h-[44px] -ml-sm text-ink inline-flex items-center justify-center">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </span>
+      <span class="font-body text-label-sm text-ink-soft tabular-nums">3 of 6</span>
+      <span class="min-w-[44px] min-h-[44px] -mr-sm text-ink inline-flex items-center justify-center">
+        <i data-lucide="volume-2" class="w-5 h-5"></i>
+      </span>
+    </header>
+
+    <div class="flex flex-col gap-xs">
+      <div class="flex items-center gap-sm">
+        <span class="w-6 h-6 rounded-full bg-progress text-surface font-body text-label-sm tabular-nums inline-flex items-center justify-center">1</span>
+        <span class="w-6 h-6 rounded-full bg-progress text-surface font-body text-label-sm tabular-nums inline-flex items-center justify-center">2</span>
+        <span class="w-6 h-6 rounded-full bg-partial text-ink ring-2 ring-progress ring-offset-1 ring-offset-paper font-body text-label-sm tabular-nums inline-flex items-center justify-center">3</span>
+        <span class="w-6 h-6 rounded-full bg-surface border border-line text-ink font-body text-label-sm tabular-nums inline-flex items-center justify-center">4</span>
+        <span class="w-6 h-6 rounded-full bg-surface border border-line text-ink font-body text-label-sm tabular-nums inline-flex items-center justify-center">5</span>
+        <span class="w-6 h-6 rounded-full bg-surface border border-line text-ink font-body text-label-sm tabular-nums inline-flex items-center justify-center">6</span>
+      </div>
+      <span class="font-body text-label-sm text-muted tabular-nums">Question 3 of 6 - 69%</span>
+    </div>
+
+    <article class="bg-surface border border-line rounded-card p-gutter shadow-[0_2px_8px_rgba(28,27,24,0.05)] flex flex-col gap-sm">
+      <p class="font-body text-label-sm text-muted">Question 3</p>
+      <h2 class="font-headline text-headline-lg text-ink">What is chlorophyll?</h2>
+      <p class="font-body text-body-md text-ink-soft">Answer in one or two sentences.</p>
+    </article>
+  </div>
+
+  <!-- 40% Ink Scrim (no blur) -->
+  <div class="fixed inset-0 bg-ink/40 z-10" aria-hidden="true"></div>
+
+  <!-- Centred 480px Dialog -->
+  <div class="fixed inset-0 z-20 px-gutter py-xl flex items-center justify-center">
+    <section role="dialog" aria-modal="true" aria-labelledby="dialog-title" class="w-full max-w-[480px] bg-surface border border-line rounded-card p-gutter shadow-[0_2px_8px_rgba(28,27,24,0.05)] flex flex-col items-start gap-lg">
+      <div class="w-full flex flex-col items-start gap-md">
+        <div class="w-full flex items-center justify-between gap-md">
+          <h1 id="dialog-title" class="font-headline text-headline-md text-ink text-balance" data-design-text-token="headline-md">
+            Ask about this question
+          </h1>
+          <button type="button" aria-label="Close" class="min-w-[44px] min-h-[44px] -mr-sm text-ink rounded-sm inline-flex items-center justify-center hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface">
+            <i data-lucide="x" class="w-5 h-5" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <!-- Quoted block -->
+        <div class="w-full bg-paper-deep border border-line rounded-sm px-lg py-md">
+          <p class="font-body text-body-sm text-ink-soft text-pretty" data-design-text-token="body-sm">
+            Q3 - What is chlorophyll?
+          </p>
+        </div>
+      </div>
+
+      <!-- Prompt Input (120px tall) + 44px Senpai/Mic Control -->
+      <div class="w-full flex flex-col items-start gap-sm">
+        <label for="doubt-input" class="font-body text-label-sm text-ink" data-design-text-token="label-sm">
+          What do you want to know?
+        </label>
+
+        <div class="w-full min-h-[120px] bg-surface border border-line rounded-button p-md flex flex-col justify-between gap-xs focus-within:ring-2 focus-within:ring-ink focus-within:ring-offset-2 focus-within:ring-offset-surface">
+          <textarea id="doubt-input" name="doubt" rows="2" placeholder="What does pigment mean?" class="w-full border-0 p-0 bg-transparent font-body text-body-lg text-ink placeholder:text-muted focus:ring-0 resize-none"></textarea>
+
+          <div class="w-full flex justify-end">
+            <button type="button" data-component-id="voice-input" data-component-type="mic" data-component-variant="inline" aria-label="Speak to Senpai" class="mic-control w-[44px] h-[44px] rounded-[13px] inline-flex items-center justify-center">
+  <i data-lucide="mic" class="w-[20px] h-[20px]" aria-hidden="true"></i>
+</button>
+          </div>
+        </div>
+
+        <!-- Two suggestion chips aligned to the same left edge -->
+        <div class="w-full flex flex-wrap items-center gap-sm pt-xs">
+          <button type="button" onclick="setPrompt(&#39;What does this word mean?&#39;)" class="min-h-[44px] px-md rounded-button border border-line bg-surface text-ink font-body text-label-sm inline-flex items-center justify-center hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface">
+            <span data-design-text-token="label-sm">What does this word mean?</span>
+          </button>
+
+          <button type="button" onclick="setPrompt(&#39;Why is this the answer?&#39;)" class="min-h-[44px] px-md rounded-button border border-line bg-surface text-ink font-body text-label-sm inline-flex items-center justify-center hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface">
+            <span data-design-text-token="label-sm">Why is this the answer?</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Full-width marigold Ask Senpai + 12px Footer -->
+      <div class="w-full flex flex-col items-start gap-sm">
+        <!-- COMPONENT: button-primary -->
+        <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full min-h-[48px] px-xl bg-action text-action-ink rounded-button border border-action-text border-b-[3px] font-body text-body-lg inline-flex items-center justify-center hover:bg-action-hover active:bg-action-pressed active:translate-y-[2px] active:border-b transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface">
+          <span data-design-text-token="body-lg">Ask Senpai</span>
+        </button>
+
+        <p class="font-body text-xs text-muted text-pretty">
+          Senpai answers from this chapter. Saved doubts are visible to your teacher.
+        </p>
+      </div>
+
+    </section>
+  </div>
+
+  <script>
+    function setPrompt(text) {
+      const input = document.getElementById('doubt-input');
+      input.value = text;
+      input.focus();
+    }
+  </script>
+
+
+</body></html>

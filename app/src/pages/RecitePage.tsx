@@ -1,43 +1,46 @@
 import { messageOf } from '../lib/errors';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import {
-  AlertTriangle,
-  ArrowLeft,
-  ArrowRight,
-  Check,
-  CheckCircle2,
-  CircleHelp,
-  Headphones,
-  Loader2,
-  Mic,
-  PencilLine,
-  Send,
-  ShieldCheck,
-  Sprout,
-  Square,
-  Volume2,
-  X,
-} from 'lucide-react';
+import { CheckCircle2, Volume2 } from 'lucide-react';
 import { AnswerReveal } from '../components/AnswerReveal';
 import { Readback } from '../components/Readback';
-import { ChapterModes } from '../components/ChapterModes';
-import { ConversationTurns, type ConversationTurn } from '../components/ConversationTurns';
+import { ReciteComplete } from '../components/ReciteComplete';
+import { ReciteTopbar } from '../components/ReciteTopbar';
+import { ReciteSetup } from '../components/ReciteSetup';
+import { ReviewSetup } from '../components/ReviewSetup';
+import { ReciteProgressRail } from '../components/ReciteProgressRail';
+import { ReciteSideCards } from '../components/ReciteSideCards';
+import { ReviewDueLine, ReviewEyebrow } from '../components/ReviewLiveMeta';
+import { type ConversationTurn } from '../components/ConversationTurns';
+import {
+  ChapterNotReady,
+  ReciteConversationLog,
+  ReciteLoading,
+  TypedAnswerControls,
+  VoiceNotice,
+} from '../components/ReciteSections';
+import { MicDock } from '../components/MicDock';
+import { RecitePausedPanel } from '../components/RecitePausedPanel';
 import { Modal } from '../components/Modal';
-import { TaraAvatar } from '../components/TaraAvatar';
-import { Link, navigate, useLocation } from '../lib/router';
+import { navigate } from '../lib/router';
+import { isNothingDueError, reviewHeaderLabel, type ReviewRouteParams } from '../lib/reviewSession';
 import { useAuth } from '../lib/auth';
 import { prefersReducedMotion } from '../lib/motion';
 import { useUiCopy } from '../lib/useUiCopy';
+import { createPausedAudioGate } from '../lib/pausedAudioGate';
 import { useInputState } from '../lib/useInputState';
 import { TUTOR_NAME } from '../lib/tutor';
 import { waitForPlayable } from '../lib/liveOpening';
+import { unlockFeedbackAudio } from '../lib/feedbackAudio';
+import { useFeedbackCues } from '../lib/useFeedbackCues';
 import {
   chapterRequest,
+  createReviewSessionRequest,
   createSessionRequest,
   dropCached,
   endSessionRequest,
   HOME_CACHE_KEY,
   recitationSocketUrl,
+  sessionRequest,
   type ApiChapterDetail,
   type ApiProgress,
   type ApiQuestion,
@@ -61,44 +64,48 @@ import { asAnswerLanguage, type AnswerLanguage } from '../lib/languages';
 import { activeWordAt, estimateWordStarts, fallbackDurationMs, resolveWordStarts } from '../lib/wordTiming';
 import {
   buildRevealState,
-  chunkDisplayState,
   displayPrompt,
   isCurrentRevealId,
   logInvalidMarksOnce,
+  parseContinuation,
   playbackDoneMessage,
-  progressChunkView,
   revealRefForAssistantEvent,
   type AnswerRevealState,
+  type ContinuationView,
   type PlaybackDoneReason,
   type QueuedPcmAudio,
   type RecitationEvent,
 } from '../lib/recitationWire';
 import { mergeHeard } from '../lib/readback';
-import { shouldShowSaidPoints } from '../lib/recitePresentation';
 import {
-  base64ToPcm16,
-  CAPTURE_SAMPLE_RATE,
-  floatToPcm16,
-  mergePcm,
-  openCaptureContext,
-  openPlaybackContext,
-  pcmToBase64,
-  PLAYBACK_SAMPLE_RATE,
-  StreamResampler,
+  base64ToPcm16, CAPTURE_SAMPLE_RATE, floatToPcm16, mergePcm, openCaptureContext,
+  openPlaybackContext, pcmToBase64, PLAYBACK_SAMPLE_RATE, StreamResampler,
 } from '../lib/recitationAudio';
 import { recitationCopy } from '../lib/recitationCopy';
 
 type ReciteStage = 'setup' | 'live' | 'ended';
 type VoiceStatus = 'connecting' | 'ready' | 'speaking' | 'listening' | 'thinking' | 'error';
 
-export function RecitePage({ chapterId }: { chapterId: string }) {
+type RecitePageProps =
+  | { mode?: 'chapter'; chapterId: string }
+  | { mode: 'review'; review: ReviewRouteParams };
+
+export function RecitePage(props: RecitePageProps) {
+  const isReview = props.mode === 'review';
+  const chapterId = props.mode === 'review' ? '' : props.chapterId;
+  const reviewParams = props.mode === 'review' ? props.review : null;
   const { user, refresh } = useAuth();
-  const { query } = useLocation();
   const [detail, setDetail] = useState<ApiChapterDetail | null>(null);
   const [loadError, setLoadError] = useState('');
+  const [reviewNothingDue, setReviewNothingDue] = useState(false);
+  const [reviewStartFailed, setReviewStartFailed] = useState(false);
   const [stage, setStage] = useState<ReciteStage>('setup');
-  const [language, setLanguage] = useState<AnswerLanguage>('en');
-  const copy = recitationCopy(language);
+  const [language, setLanguage] = useState<AnswerLanguage>(() =>
+    asAnswerLanguage(user?.primary_language ?? undefined),
+  );
+  // Chrome sentences follow the app-language selector (English default);
+  // the tutor's spoken language stays the chapter/session language above.
+  const copy = recitationCopy(user?.primary_language ?? language);
   const uiCopy = useUiCopy();
   const [session, setSession] = useState<ApiSessionCreated | null>(null);
   const [question, setQuestion] = useState<ApiQuestion | null>(null);
@@ -106,11 +113,18 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   const [index, setIndex] = useState(0);
   const [total, setTotal] = useState(0);
   const [status, setStatus] = useState<VoiceStatus>('ready');
+  const [paused, setPaused] = useState(false);
+  const pausedRef = useRef(false);
+  const nudgeTimerRef = useRef<number | null>(null);
+  const nudgeStopRef = useRef<number | null>(null);
+  const pausedGateRef = useRef(createPausedAudioGate());
+  const questionAtPauseRef = useRef<string | null>(null);
   const [notice, setNotice] = useState('');
   const [voiceNotice, setVoiceNotice] = useState('');
   const [liveTranscript, setLiveTranscript] = useState('');
   const [conversation, setConversation] = useState<ConversationTurn[]>([]);
   const [tutorLine, setTutorLine] = useState('');
+  const [partial, setPartial] = useState<ContinuationView | null>(null);
   const transcriptRef = useRef<HTMLDivElement | null>(null);
   const [typedOpen, setTypedOpen] = useState(false);
   const [draft, setDraft] = useState('');
@@ -122,7 +136,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   const [summary, setSummary] = useState<RecitationSummary | null>(null);
   const [voiceProvider, setVoiceProvider] = useState<VoiceProvider>('browser');
   const [sttProvider, setSttProvider] = useState<SttProvider>('browser');
-  const [transcriptOpen, setTranscriptOpen] = useState(false);
+  const { muted, toggleMuted, cueCorrect, cueComplete } = useFeedbackCues();
   // The socket handlers and startListening are bound on the first live render,
   // before setSttProvider has re-rendered. Reading the provider from state
   // there always saw "browser", so a Deepgram/Sarvam session silently ran
@@ -176,9 +190,11 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   );
   const endOpenRef = useRef(false);
   const browserMicWantedRef = useRef(false);
+  const heardThisAttemptRef = useRef(false);
   const recognitionRestartRef = useRef<number | null>(null);
   const recognitionFailuresRef = useRef(0);
   const revealRef = useRef<AnswerRevealState | null>(null);
+  const progressRef = useRef<ApiProgress | null>(null);
   const revealIntervalRef = useRef<number | null>(null);
   const revealStartedRef = useRef(false);
   const revealExitTimerRef = useRef<number | null>(null);
@@ -209,6 +225,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   }, [stage, typedOpen, endOpen]);
 
   useEffect(() => {
+    if (isReview) return;
     let cancelled = false;
     chapterRequest(chapterId)
       .then((result) => {
@@ -281,7 +298,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     revealFocusRef.current = false;
     revealClipRef.current = false;
     revealClipIdRef.current = undefined;
-    setReveal(null);
+    setReveal(null); setPartial(null);
     setReadbackTyped(false);
     if (restoreFocus) micRef.current?.focus({ preventScroll: true });
   }
@@ -378,6 +395,12 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         return;
       }
       setVoiceNotice('');
+      // A dead socket cannot be repeated into: reconnect to the same
+      // session (server re-prompts from committed progress on open).
+      if (socketRef.current?.readyState !== WebSocket.OPEN && session) {
+        connect(session.session_id);
+        return;
+      }
       send({ type: 'repeat' });
     } catch {
       reportVoiceIssue(copy.notices.voiceHolding);
@@ -536,6 +559,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   }
 
   function submitReadback(text: string) {
+    if (pausedRef.current) return;
     if (revealRef.current?.phase !== 'say') return;
     const heard = (text || revealRef.current?.heard || '').trim();
     if (!heard) return;
@@ -662,6 +686,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   }
 
   function queueAssistantAudio(encoded: string, sampleRate = PLAYBACK_SAMPLE_RATE) {
+    if (!pausedAudioAllowed()) return;
     if (!encoded) return;
     try {
       const samples = base64ToPcm16(encoded);
@@ -913,9 +938,8 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   }
 
   function releaseVoiceCapture() {
-    // The session is over: stop the graph, release the device, and close the
-    // capture context. Leaving the tracks live kept the browser's mic
-    // indicator on after the socket had already died.
+    // Session over: stop the graph, release the device, close the context.
+    // Leaving tracks live kept the browser mic indicator on after socket death.
     try {
       sourceRef.current?.disconnect();
     } catch {
@@ -939,6 +963,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   function finishListening() {
     // Browser recognition always ends after one utterance. Reopening it is
     // what keeps the mic on; nothing here may stop the capture stream.
+    heardThisAttemptRef.current = false;
     setLiveTranscript('');
     setStatus('thinking');
   }
@@ -950,6 +975,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   }
 
   function submitTyped() {
+    if (pausedRef.current) return;
     // Typed input is not accepted while the model answer is still playing.
     if (revealRef.current?.phase === 'read') return;
     const text = draft.trim();
@@ -961,6 +987,12 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     stopCapture();
     setStatus('thinking');
     send({ type: 'transcript', text, final: true, source: 'typed' });
+  }
+
+  function hideTyping() {
+    typedOpenRef.current = false;
+    setTypedOpen(false);
+    resumeAfterGate();
   }
 
   function openTypedFallback(
@@ -1244,6 +1276,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
           // A run that produces words is working; only an error-heavy streak
           // without any result should reach the give-up notice.
           recognitionFailuresRef.current = 0;
+          heardThisAttemptRef.current = true;
           updateReadbackHeard(spoken, readbackBaselineRef.current);
           if (lastFinal) scheduleReadbackFinish(600);
         }
@@ -1280,6 +1313,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
           }
         }
       }
+      if (interim.trim()) heardThisAttemptRef.current = true;
       setLiveTranscript(interim);
     };
     recognition.onerror = (event) => {
@@ -1326,6 +1360,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   }
 
   async function startListening(force = false) {
+    if (pausedRef.current) return;
     if (stageRef.current !== 'live' || summary) return;
     if (revealRef.current && revealRef.current.phase !== 'say') return;
     if (force) {
@@ -1400,7 +1435,122 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     void startListening(true);
   }
 
+  // Owner ruling (13 Dec; D6/L2): tapping the square while listening is stop & check.
+  // Browser stop() flushes a final via onresult (abort discards); wanted=false keeps
+  // onend from reopening mid-check. Pipecat: capture-off strands the turn, so silence first.
+  function stopAttempt() {
+    const heard = liveTranscript.trim() !== '' || heardThisAttemptRef.current;
+    heardThisAttemptRef.current = false;
+    const recognition = recognitionRef.current;
+    if (recognition) {
+      browserMicWantedRef.current = false;
+      if (heard) {
+        try { recognition.stop(); } catch { stopRecognition(); }
+        setStatus('thinking');
+      } else {
+        stopRecognition();
+        setMicStatus('idle');
+        setStatus('ready');
+      }
+      setLiveTranscript('');
+      return;
+    }
+    if (captureActiveRef.current) {
+      const silence = pcmToBase64(new Int16Array(1600));
+      for (let index = 0; index < 8; index += 1) send({ type: 'audio', data: silence });
+      stopCapture();
+      setStatus(heard ? 'thinking' : 'ready');
+      setLiveTranscript('');
+    }
+  }
+
+  // Pause/play for the whole session (D26): pausing stops tutor audio and
+  // capture without grading; the socket and question stay put. Audio while
+  // paused is dropped at the guards, auto-listen is gated on pausedRef, and
+  // only the still-there reply may sound (pausedAudioGate). Resume reopens
+  // the mic for the current question (or the read-back, when mounted).
+  function pausedAudioAllowed(): boolean {
+    return !pausedRef.current || pausedGateRef.current.admitTurn();
+  }
+
+  function togglePause() {
+    if (pausedRef.current) {
+      pausedRef.current = false;
+      setPaused(false);
+      if (nudgeTimerRef.current) {
+        window.clearTimeout(nudgeTimerRef.current);
+        nudgeTimerRef.current = null;
+      }
+      if (nudgeStopRef.current) {
+        window.clearTimeout(nudgeStopRef.current);
+        nudgeStopRef.current = null;
+      }
+      pausedGateRef.current.reset();
+      // The socket may have died while away (idle timeout): reconnect to
+      // the same session instead of listening into a dead socket. The
+      // server re-prompts from committed progress on ready.
+      if (socketRef.current?.readyState !== WebSocket.OPEN && session) {
+        connect(session.session_id);
+        return;
+      }
+      send({ type: 'input', state: 'ready' });
+      // The server stands every timer down while paused, so the question
+      // cannot have moved; if it somehow did, re-speak it instead of
+      // listening to a prompt the child never heard.
+      if (questionAtPauseRef.current && question?.id !== questionAtPauseRef.current) {
+        send({ type: 'repeat' });
+        return;
+      }
+      if (!revealRef.current && stageRef.current === 'live') void startListening(true);
+      else if (revealRef.current?.phase === 'say') void startListening(true);
+      else if (revealRef.current?.phase === 'read') {
+        // Pausing discarded the reveal clip; resume completes it as an
+        // explicit skip (the mic-tap path during 'read') so read-back opens.
+        completeRevealPlayback(revealRef.current.revealId, 'skipped');
+      }
+      return;
+    }
+    pausedRef.current = true;
+    setPaused(true);
+    stopAllAudio();
+    heardThisAttemptRef.current = false;
+    setLiveTranscript('');
+    if (recognitionRef.current) {
+      browserMicWantedRef.current = false;
+      stopRecognition();
+    } else if (captureActiveRef.current) {
+      stopCapture();
+    }
+    setMicStatus('idle');
+    setStatus('ready');
+    // Tell the server the session is held: its idle coach and read-back cap
+    // stand down, nothing is graded until resume, and the partial answer above is discarded.
+    pausedGateRef.current.reset();
+    questionAtPauseRef.current = question?.id ?? null;
+    send({ type: 'input', state: 'paused' });
+    // One spoken check-in if the pause lasts (10s in; only her reply turn may
+    // sound via pausedAudioGate, hard-stopped 15s after it starts).
+    if (nudgeTimerRef.current) window.clearTimeout(nudgeTimerRef.current);
+    if (nudgeStopRef.current) window.clearTimeout(nudgeStopRef.current);
+    nudgeTimerRef.current = window.setTimeout(() => {
+      nudgeTimerRef.current = null;
+      if (!pausedRef.current) return;
+      pausedGateRef.current.armNextTurn();
+      send({ type: 'still_there' });
+      nudgeStopRef.current = window.setTimeout(() => {
+        nudgeStopRef.current = null;
+        if (!pausedRef.current) return;
+        pausedGateRef.current.endTurn();
+        stopAllAudio();
+      }, 15000);
+    }, 10000);
+  }
+
   function bargeIn() {
+    if (pausedRef.current) {
+      togglePause();
+      return;
+    }
     const currentReveal = revealRef.current;
     if (currentReveal && currentReveal.phase === 'read') {
       // Explicit skip: the answer is on screen and the child taps the mic
@@ -1419,9 +1569,9 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       void startListening(true);
       return;
     }
-    // The mic is already open. Tapping again must never stop the recording;
-    // it only retries permission when the mic never started.
-    if (micStatus !== 'listening') void startListening(true);
+    // Stop & check while listening (see stopAttempt); retry otherwise.
+    if (micStatus === 'listening') { stopAttempt(); return; }
+    void startListening(true);
   }
 
   function playServerAudio(
@@ -1431,6 +1581,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     isReveal = false,
     revealId?: string,
   ) {
+    if (!pausedAudioAllowed()) return;
     // The mic stays open: barge-in is handled by stopping playback, not by
     // closing the capture stream.
     if (!base64) {
@@ -1502,6 +1653,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   }
 
   function speakFallback(text: string, isReveal = false, revealId?: string) {
+    if (!pausedAudioAllowed()) return;
     if (!isTtsSupported()) {
       reportVoiceIssue(
         copy.notices.browserCannotPlay,
@@ -1556,15 +1708,25 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         voiceProviderRef.current = event.voice_provider ?? 'browser';
         setVoiceProvider(voiceProviderRef.current);
         setSttProvider(event.stt_provider ?? 'browser');
+        if (typeof event.total === 'number') setTotal(event.total);
         setStatus('ready');
         return;
       case 'question':
         clearReveal();
-        if (event.question) setQuestion(event.question);
+        if (event.question) {
+          const incoming = event.question;
+          setQuestion({
+            ...incoming,
+            chapter_id: incoming.chapter_id ?? event.chapter_id ?? null,
+            chapter_title: incoming.chapter_title ?? event.chapter_title ?? null,
+            subject_id: incoming.subject_id ?? event.subject_id ?? null,
+            subject_name: incoming.subject_name ?? event.subject_name ?? null,
+          });
+        }
         if (event.progress) setProgress(event.progress);
         if (typeof event.index === 'number') setIndex(event.index);
         if (typeof event.total === 'number') setTotal(event.total);
-        setLiveTranscript(''); setTutorLine('');
+        setLiveTranscript(''); heardThisAttemptRef.current = false; setTutorLine('');
         // A question change must not throw away an answer being typed.
         if (!(typedOpenRef.current && document.activeElement?.id === 'recite-typed')) {
           typedOpenRef.current = false;
@@ -1574,7 +1736,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         return;
       case 'assistant': {
         const text = event.text ?? '';
-        setTutorLine(text);
+        setTutorLine(text); setPartial(parseContinuation(event.continuation));
         const { isReveal, revealId } = revealRefForAssistantEvent(event, revealRef.current);
         addConversation('assistant', text);
         if (event.streaming) {
@@ -1617,6 +1779,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       case 'assistant.end':
         // Generation/buffering finished only. This never completes a
         // reveal: the queued PCM source's own onended does that.
+        pausedGateRef.current.endTurn();
         finishAssistantAudio();
         return;
       case 'answer.reveal.end': {
@@ -1649,7 +1812,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         revealRef.current = next;
         setReveal(next);
         setReadbackTyped(false);
-        setLiveTranscript('');
+        setLiveTranscript(''); heardThisAttemptRef.current = false; setPartial(null);
         setStatus('speaking');
         return;
       }
@@ -1681,6 +1844,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         return;
       }
       case 'transcript.partial':
+        if (event.text?.trim()) heardThisAttemptRef.current = true;
         if (revealRef.current?.mode === 'say') {
           // Before completion the child may be heard, but nothing is
           // accepted as read-back yet.
@@ -1691,14 +1855,25 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         return;
       case 'transcript.final':
         if (event.text) addConversation('student', event.text);
-        setLiveTranscript('');
+        setLiveTranscript(''); heardThisAttemptRef.current = false;
         setStatus('thinking');
         return;
-      case 'progress':
-        if (event.progress) setProgress(event.progress);
+      case 'progress': {
+        const next = event.progress;
+        if (next) {
+          const previous = progressRef.current;
+          progressRef.current = next;
+          setProgress(next);
+          // A turn that lands every word goes straight on, with no reveal
+          // sheet, so the chime is the only sign it landed. Once per question.
+          if (next.complete && !(previous?.question_id === next.question_id && previous.complete) && !revealRef.current) {
+            cueCorrect();
+          }
+        }
         if (typeof event.index === 'number') setIndex(event.index);
         if (typeof event.total === 'number') setTotal(event.total);
         return;
+      }
       case 'thinking':
         setStatus('thinking');
         return;
@@ -1741,9 +1916,10 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         stopRecognition();
         stopCapture();
         stopAllAudio();
-        if (event.session_id) {
-          window.setTimeout(() => navigate(`/report/session/${event.session_id}`, { replace: true }), 700);
-        }
+        // The card holds mounted: release the mic tracks, not just flags.
+        releaseVoiceCapture();
+        // D13: the completion cue is the accepted fanfare; the card holds.
+        cueComplete();
         return;
       case 'provider.error':
         setNotice(event.message ?? copy.notices.speechProviderTrouble);
@@ -1839,19 +2015,18 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   }
 
   async function startSession() {
-    if (!detail) return;
+    if (!isReview && !detail) return;
     // A new run starts from a clean STT slate: no leftover browser
     // recognizer and no leftover capture from an earlier attempt.
     stopRecognition();
     stopCapture();
-    // Everything that needs a user activation happens here, synchronously,
-    // before the first await: unlock playback, unlock the 16 kHz capture
-    // context, and ask for the mic while the click is still live. Without
-    // this, Brave can leave the capture context suspended and the permission
-    // prompt unattached until the child presses the mic orb.
+    // Everything needing user activation happens here, synchronously, before
+    // the first await: unlock playback and the 16 kHz capture context, and ask
+    // for the mic while the click is live (else Brave leaves both suspended).
     primePlayback();
     primeCaptureGraph();
     primeSpeechSynthesis();
+    unlockFeedbackAudio();
     void ensureMicrophone();
     // Keep the ref in step: socket.onopen runs before the passive stage effect.
     stageRef.current = 'live';
@@ -1861,21 +2036,57 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     setVoiceNotice('');
     clearVoiceWatchdog();
     setSummary(null);
+    setReviewNothingDue(false);
+    setReviewStartFailed(false);
     try {
-      const created = await createSessionRequest(
-        detail.chapter.id,
-        language,
-        detail.assignment?.id ?? null,
-      );
+      let created: ApiSessionCreated;
+      if (isReview && reviewParams) {
+        let scope = reviewParams.scope;
+        let scopeId = reviewParams.scopeId;
+        let minutes = reviewParams.minutes;
+        if (reviewParams.sessionId) {
+          try {
+            const existing = await sessionRequest(reviewParams.sessionId);
+            if (existing.kind === 'review') {
+              if (
+                existing.review_scope === 'subject' ||
+                existing.review_scope === 'chapter' ||
+                existing.review_scope === 'mix'
+              ) {
+                scope = existing.review_scope;
+              }
+              scopeId = existing.review_scope_id ?? scopeId;
+              if (existing.minutes === 5 || existing.minutes === 10) {
+                minutes = existing.minutes;
+              }
+            }
+          } catch {
+            // Unknown or chapter session: fall through to the route params.
+          }
+        }
+        created = await createReviewSessionRequest({ scope, scopeId, minutes, language });
+      } else {
+        created = await createSessionRequest(
+          detail!.chapter.id,
+          language,
+          detail!.assignment?.id ?? null,
+        );
+      }
       setSession(created);
       setQuestion(created.question);
       setProgress(created.progress);
-      setTotal(created.chapter.question_count || detail.questions.length);
+      setTotal(
+        isReview
+          ? created.total_questions ?? 0
+          : created.chapter?.question_count || detail?.questions.length || 0,
+      );
       setIndex(
-        Math.max(
-          0,
-          detail.questions.findIndex((candidate) => candidate.id === created.question.id),
-        ),
+        isReview || !detail
+          ? 0
+          : Math.max(
+              0,
+              detail.questions.findIndex((candidate) => candidate.id === created.question.id),
+            ),
       );
       setVoiceProvider(created.voice_provider);
       setSttProvider(created.stt_provider);
@@ -1886,11 +2097,25 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       connect(created.session_id);
     } catch (err) {
       setStage('setup');
-      setLoadError(messageOf(err, copy.notices.sessionCouldNotStart));
+      if (isReview) {
+        if (isNothingDueError(err)) setReviewNothingDue(true);
+        else setReviewStartFailed(true);
+      } else {
+        setLoadError(messageOf(err, copy.notices.sessionCouldNotStart));
+      }
     }
   }
 
   function requestEnd() {
+    if (nudgeTimerRef.current) {
+      window.clearTimeout(nudgeTimerRef.current);
+      nudgeTimerRef.current = null;
+    }
+    if (nudgeStopRef.current) {
+      window.clearTimeout(nudgeStopRef.current);
+      nudgeStopRef.current = null;
+    }
+    pausedGateRef.current.reset();
     stopAllAudio();
     stopRecognition();
     stopCapture();
@@ -1905,195 +2130,109 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     }
   }
 
-  if (loadError) {
+  if (!isReview && loadError) {
     return (
-      <section className="page narrow-page centered-empty">
-        <span className="empty-illustration" aria-hidden="true">
-          <Sprout size={38} />
-        </span>
-        <h1>{copy.notices.chapterNotReady}</h1>
-        <p className="muted">{loadError}</p>
-        <Link to="/" className="button button-primary">
-          {uiCopy.backHome}
-        </Link>
-      </section>
+      <ChapterNotReady
+        title={copy.notices.chapterNotReady}
+        message={loadError}
+        backHomeLabel={uiCopy.backHome}
+      />
     );
   }
 
-  if (!detail) {
-    return (
-      <div className="page recite-loading">
-        <div className="skeleton skeleton-title" />
-        <div className="skeleton skeleton-line" />
-        <div className="skeleton skeleton-card" />
-      </div>
-    );
+  if (!isReview && !detail) {
+    return <ReciteLoading />;
   }
 
   if (stage === 'setup') {
+    if (isReview && reviewParams) {
+      return (
+        <ReviewSetup
+          minutes={reviewParams.minutes}
+          nothingDue={reviewNothingDue}
+          startFailed={reviewStartFailed}
+          onStart={() => void startSession()}
+        />
+      );
+    }
     return (
-      <div className="page recite-setup-page">
-        <div className="chapter-mode-row">
-          <Link to="/" className="back-link">
-            <ArrowLeft size={17} /> {uiCopy.backHome}
-          </Link>
-          <ChapterModes chapterId={detail.chapter.id} active="practice" />
-        </div>
-        <section className="recite-setup-hero">
-          <div>
-            <p className="eyebrow">
-              {detail.assignment ? copy.assignedBy(copy.teacherName) : copy.practiceChapter}
-            </p>
-            <h1>
-              {copy.letsPractiseBefore}
-              <span className="highlighter">
-                {detail.chapter.title}
-                {copy.letsPractiseAfter}
-              </span>
-            </h1>
-            <p className="page-lead">{detail.chapter.summary}</p>
-            <div className="meta-row">
-              <span>
-                <Headphones size={15} /> {copy.questionsCount(detail.chapter.question_count)}
-              </span>
-              <span>
-                <Mic size={15} /> {copy.voiceFirst}
-              </span>
-              <span>
-                <ShieldCheck size={15} /> {copy.noTimer}
-              </span>
-            </div>
-          </div>
-        </section>
-
-        <section className="recite-start-card">
-          <div>
-            <h2>{copy.startCardTitle(detail.chapter.question_count)}</h2>
-            <p className="muted">{copy.startCardBody(TUTOR_NAME)}</p>
-          </div>
-          <button type="button" className="button button-primary button-large" onClick={() => void startSession()}>
-            <Mic size={20} /> {copy.startPractice} <ArrowRight size={18} />
-          </button>
-          <p className="tiny-print">
-            {session ? copy.continuingSession : copy.micPermission}
-          </p>
-        </section>
-
-        {detail.assignment && (
-          <section className="recite-assignment-note">
-            <CheckCircle2 size={18} />
-            <div>
-              <strong>{detail.assignment.title}</strong>
-              <p>{detail.assignment.instructions}</p>
-            </div>
-          </section>
-        )}
-      </div>
+      <ReciteSetup
+        detail={detail!}
+        copy={copy}
+        backHome={uiCopy.backHome}
+        continuing={Boolean(session)}
+        onStart={() => void startSession()}
+      />
     );
   }
 
-  const currentNumber = Math.min(index + 1, total || detail.chapter.question_count);
-  const progressPercent = total ? Math.round(((index + (progress?.complete ? 1 : 0)) / total) * 100) : 0;
-  const prompt = displayPrompt(question, progress, language, detail.questions[0]);
-  const { visibleChunks, correctCount, total: saidTotal } = progressChunkView(progress);
-  const showPointsSaid = shouldShowSaidPoints({
-    stage, reveal: Boolean(reveal), summary: Boolean(summary),
-    progress, questionId: question?.id ?? null, visibleCount: visibleChunks.length,
-  });
+  const effectiveTotal = total || detail?.chapter.question_count || 0;
+  const currentNumber = Math.min(index + 1, effectiveTotal);
+  const progressPercent = effectiveTotal
+    ? Math.round(((index + (progress?.complete ? 1 : 0)) / effectiveTotal) * 100)
+    : 0;
+  const prompt = displayPrompt(question, progress, language, detail?.questions[0]);
+
+  if (summary) {
+    if (isReview) {
+      return (
+        <ReciteComplete
+          summary={summary}
+          variant="review"
+          sessionId={session?.session_id}
+          copy={copy}
+        />
+      );
+    }
+    const chapterMeta = `${detail?.chapter.class_level ?? ''} ${detail?.subject.name ?? ''}`;
+    return <ReciteComplete summary={summary} chapterTitle={detail?.chapter.title ?? ''} chapterMeta={chapterMeta} sessionId={session?.session_id} copy={copy} />;
+  }
 
   return (
     <div className="recite-live-page">
-      <header className="exam-topbar recite-topbar">
-        <Link to="/" className="exam-brand" aria-label="MySenpai home">
-          <span className="mini-brand-mark" aria-hidden="true">
-            <Sprout size={18} />
-          </span>
-          <span>
-            <strong>MySenpai</strong>
-            <small>{copy.notices.topbarTagline}</small>
-          </span>
-        </Link>
-        <div className="exam-title">
-          <span>{detail.chapter.class_level} · {detail.subject.name}</span>
-          <strong>{detail.chapter.title}</strong>
-        </div>
-        <div className="exam-top-actions">
-          <span className="soft-note">
-            <Headphones size={14} /> {languageLabel(language)}
-          </span>
-          <button
-            type="button"
-            className="button button-quiet button-small recite-transcript-trigger"
-            onClick={() => setTranscriptOpen(true)}
-          >
-            {copy.conversationLabel}
-          </button>
-          <button type="button" className="button button-quiet button-small" onClick={() => setEndOpen(true)}>
-            <Square size={15} /> {copy.endSession}
-          </button>
-        </div>
-      </header>
+      <ReciteTopbar
+        chapterTitle={isReview ? reviewHeaderLabel(currentNumber, effectiveTotal) : (detail?.chapter.title ?? '')}
+        chapterMeta={isReview ? 'Spaced review' : `${detail?.chapter.class_level ?? ''} · ${detail?.subject.name ?? ''}`}
+        language={languageLabel(language)}
+        muted={muted}
+        copy={copy}
+        onToggleSound={toggleMuted}
+        onEnd={() => setEndOpen(true)}
+      />
 
       {voiceNotice && (
-        <div className="voice-notice" role="alert">
-          <AlertTriangle size={17} aria-hidden="true" />
-          <span>{voiceNotice}</span>
-          <button
-            type="button"
-            className="voice-notice-action"
-            onClick={() => void retryVoice()}
-          >
-            {copy.notices.trySoundAgain}
-          </button>
-          <button
-            type="button"
-            className="voice-notice-close"
-            onClick={() => setVoiceNotice('')}
-            aria-label={copy.notices.dismissVoice}
-          >
-            <X size={15} />
-          </button>
-        </div>
+        <VoiceNotice
+          copy={copy}
+          notice={voiceNotice}
+          onRetry={() => void retryVoice()}
+          onDismiss={() => setVoiceNotice('')}
+        />
       )}
 
-      <div className="exam-progress-shell">
-        <div
-          className="exam-progress-bar"
-          role="progressbar"
-          aria-valuemin={0}
-          aria-valuemax={total || detail.chapter.question_count}
-          aria-valuenow={currentNumber}
-          aria-label={copy.questionOf(currentNumber, total || detail.chapter.question_count)}
-        >
-          <span style={{ width: `${progressPercent}%` }} />
-        </div>
-        <div className="exam-progress-meta">
-          <strong>{copy.questionOf(currentNumber, total || detail.chapter.question_count)}</strong>
-          <div className="progress-dots" aria-hidden="true">
-            {Array.from({ length: total || detail.chapter.question_count }, (_, dot) => (
-              <span key={dot} className={`progress-dot ${dot < index ? 'is-done' : ''} ${dot === index ? 'is-current' : ''}`}>
-                {dot < index ? <Check size={11} /> : dot + 1}
-              </span>
-            ))}
-          </div>
-        </div>
-      </div>
+      <ReciteProgressRail
+        currentNumber={currentNumber}
+        total={effectiveTotal}
+        index={index}
+        progressPercent={progressPercent}
+        label={copy.questionOf(currentNumber, effectiveTotal)}
+      />
 
       <div className="recite-layout">
         <div className="recite-main">
-          <article className={`exam-question-card recite-question-card ${isSpeaking ? 'tara-is-speaking' : ''} ${reveal ? 'is-revealing' : ''}`}>
+          <article className={`exam-question-card recite-question-card ${isSpeaking && !paused ? 'tara-is-speaking' : ''} ${reveal ? 'is-revealing' : ''}`}>
             <div className="question-speaker">
-              <TaraAvatar size="medium" speaking={isSpeaking} />
               <div>
                 <span className="speaker-name">{TUTOR_NAME}</span>
                 <span className="speaker-status">
-                  {status === 'speaking'
-                    ? copy.statusSpeaking
-                    : status === 'listening'
-                      ? copy.statusListening
-                      : status === 'thinking'
-                        ? copy.statusThinking
-                        : copy.statusReady}
+                  {paused
+                    ? copy.sessionPausedTitle
+                    : status === 'speaking'
+                      ? copy.statusSpeaking
+                      : status === 'listening'
+                        ? copy.statusListening
+                        : status === 'thinking'
+                          ? copy.statusThinking
+                          : copy.statusReady}
                 </span>
               </div>
               <span className="soft-note">
@@ -2107,11 +2246,11 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
                   answer={reveal.answer}
                   heard={reveal.heard}
                   done={reveal.done}
-                  busy={status === 'thinking'}
+                  busy={status === 'thinking' || paused}
                   typedOpen={readbackTyped}
                   micUnsupported={micStatus === 'unsupported' || micStatus === 'denied'}
                   nextLabel={
-                    currentNumber >= (total || detail.chapter.question_count)
+                    currentNumber >= effectiveTotal
                       ? copy.finish
                       : copy.nextQuestion
                   }
@@ -2122,6 +2261,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
                   onSubmit={submitReadback}
                   onRetry={retryReadback}
                   onToggleTyping={() => setReadbackTyped((open) => !open)}
+                  onLanded={cueCorrect}
                 />
               ) : (
                 <AnswerReveal
@@ -2137,203 +2277,58 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
               )
             ) : (
               <div className="question-copy">
+                {isReview && <ReviewEyebrow question={question} />}
                 <h1 className="exam-question-text">{prompt}</h1>
+                {isReview && <ReviewDueLine progress={progress} />}
                 {tutorLine && tutorLine.trim() !== prompt.trim() && (
-                  <p className="recite-tutor-line" aria-live="polite">{tutorLine}</p>
+                  <p className="sr-only" aria-live="polite">{tutorLine}</p>
                 )}
-                {showPointsSaid && (
-                  <div className="recite-points-said">
-                    <p className="recite-points-count">
-                      {copy.pointsSaid(correctCount, saidTotal)}
-                    </p>
-                    <div className="recite-chips">
-                      {visibleChunks.slice(0, 8).map((chunk, pointIndex) => {
-                        const displayState = chunkDisplayState(chunk.state);
-                        const stateLabel =
-                          displayState === 'near'
-                            ? copy.pointStateNear
-                            : displayState === 'wrong'
-                              ? copy.pointStateWrong
-                              : copy.pointStateCorrect;
-                        return (
-                          <span
-                            className={`recite-chip is-${displayState}`}
-                            key={`${chunk.label}-${pointIndex}`}
-                          >
-                            {chunk.state === 'correct' ? (
-                              <Check size={12} aria-hidden="true" />
-                            ) : displayState === 'near' ? (
-                              <PencilLine size={12} aria-hidden="true" />
-                            ) : (
-                              <X size={12} aria-hidden="true" />
-                            )}
-                            {chunk.text}
-                            <span className="sr-only">, {stateLabel}</span>
-                          </span>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-                {isSpeaking && <p className="speaking-hint">{copy.speakingHint}</p>}
+                {isSpeaking && !paused && <p className="speaking-hint">{copy.speakingHint}</p>}
               </div>
             )}
 
-            <div className="recite-voice-zone">
-              <button
-                ref={micRef}
-                type="button"
-                className={`mic-orb ${micStatus === 'listening' ? 'is-listening' : ''}`}
-                onClick={bargeIn}
-                tabIndex={reveal ? -1 : 0}
-                aria-label={
-                  isSpeaking
-                    ? copy.interruptAndSpeakAria
-                    : micStatus === 'listening'
-                      ? copy.statusListening
-                      : copy.startSpeakingAria
-                }
-              >
-                <span className="mic-ring ring-one" aria-hidden="true" />
-                <span className="mic-ring ring-two" aria-hidden="true" />
-                <Mic size={34} />
-              </button>
-              {!reveal && (
-                <div className="voice-copy">
-                  <strong>
-                    {micStatus === 'requesting'
-                      ? copy.openingMic
-                      : micStatus === 'listening'
-                        ? copy.listeningSpeakNaturally
-                        : isSpeaking
-                          ? copy.speakingTalkOver
-                          : copy.tapToAnswer}
-                  </strong>
-                  <p>
-                    {micStatus === 'listening'
-                      ? copy.pauseWhenDone
-                      : copy.typeBelowHint}
-                  </p>
-                  {liveTranscript && (
-                    <div className="live-transcript" aria-live="polite">
-                      <span className="live-dot" />
-                      {liveTranscript}
-                    </div>
-                  )}
-                  {status === 'thinking' && (
-                    <span className="recite-thinking">
-                      <Loader2 size={15} className="spin" /> {copy.thinkingWithYou}
-                    </span>
-                  )}
-                </div>
-              )}
-            </div>
+            {paused ? (
+              <RecitePausedPanel copy={copy} onResume={togglePause} onEnd={() => setEndOpen(true)} />
+            ) : (
+              <MicDock
+                copy={copy}
+                micStatus={micStatus}
+                voiceStatus={status}
+                isSpeaking={isSpeaking}
+                liveTranscript={liveTranscript}
+                revealActive={Boolean(reveal)}
+                paused={paused}
+                buttonRef={micRef}
+                onPress={bargeIn}
+                onTogglePause={togglePause}
+              />
+            )}
 
-            {!reveal && (
-              <>
-                {notice && (
-                  <div className="inline-notice" role="status">
-                    <CircleHelp size={17} />
-                    <span>{notice}</span>
-                  </div>
-                )}
-
-                {typedOpen && (
-                  <div className="typing-fallback">
-                    <label htmlFor="recite-typed">{copy.typeInsteadLabel}</label>
-                    <textarea
-                      id="recite-typed"
-                      value={draft}
-                      onChange={(event) => setDraft(event.target.value)}
-                      placeholder={copy.answerPlaceholder}
-                      rows={4}
-                    />
-                    <div className="typing-actions">
-                      <span className="soft-note">
-                        <ShieldCheck size={14} /> {copy.answerMattersNote}
-                      </span>
-                      <button type="button" className="button button-primary" onClick={submitTyped}>
-                        <Send size={16} /> {copy.sendAnswer}
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                <div className="exam-controls recite-controls">
-                  {!typedOpen ? (
-                    <button type="button" className="button button-secondary" onClick={() => setTypedOpen(true)}>
-                      <Mic size={17} /> {copy.typeInstead}
-                    </button>
-                  ) : (
-                    <button type="button" className="button button-ghost" onClick={() => { typedOpenRef.current = false; setTypedOpen(false); resumeAfterGate(); }}>{copy.hideTyping}</button>
-                  )}
-                </div>
-                <p className="auto-listen-note">
-                  <ShieldCheck size={14} />
-                  {micStatus === 'unsupported'
-                    ? copy.micUnsupportedNote
-                    : copy.autoListenNote(TUTOR_NAME)}
-                </p>
-              </>
+            {!reveal && !paused && (
+              <TypedAnswerControls
+                copy={copy}
+                notice={notice}
+                typedOpen={typedOpen}
+                draft={draft}
+                micUnsupported={micStatus === 'unsupported'}
+                onDraftChange={setDraft}
+                onSubmit={submitTyped}
+                onRetryVoice={() => void retryVoice()}
+                onOpenTyping={() => setTypedOpen(true)}
+                onHideTyping={hideTyping}
+              />
             )}
           </article>
 
-          <section className="recite-conversation" aria-label={copy.conversationLabel}>
-            <div className="recite-conversation-head">
-              <span className="soft-note">
-                {conversation.length ? copy.savedToSession : copy.firstQuestionWaiting}
-              </span>
-            </div>
-            <div
-              className="recite-conversation-body"
-              ref={transcriptRef}
-              role="log"
-              aria-live="polite"
-              aria-relevant="additions text"
-              aria-label={copy.conversationSoFar}
-              tabIndex={0}
-            >
-              <ConversationTurns
-                turns={conversation}
-                studentName={user?.name ?? 'You'}
-                tutorName={TUTOR_NAME}
-                emptyText={copy.conversationEmpty(TUTOR_NAME)}
-              />
-            </div>
-          </section>
+          <ReciteConversationLog
+            copy={copy}
+            turns={conversation}
+            studentName={user?.name ?? 'You'}
+            bodyRef={transcriptRef}
+          />
         </div>
 
-        <aside className="recite-side">
-          <section className="recite-side-card personal-card">
-            <p className="eyebrow">{copy.yourTutor}</p>
-            <div className="recite-tutor-row">
-              <TaraAvatar size="small" speaking={isSpeaking} />
-              <div>
-                <strong>{TUTOR_NAME}</strong>
-                <p className="muted">{copy.tutorBlurb}</p>
-              </div>
-            </div>
-            <p className="muted">
-              {sttProvider === 'deepgram'
-                ? copy.providerDeepgram
-                : sttProvider === 'sarvam'
-                  ? copy.providerSarvamBoth
-                  : voiceProvider === 'sarvam'
-                    ? copy.providerSarvamVoice
-                    : copy.providerBrowser}
-            </p>
-          </section>
-
-          <section className="safe-card">
-            <span className="safe-icon">
-              <ShieldCheck size={21} />
-            </span>
-            <div>
-              <h3>{copy.noExamVoice}</h3>
-              <p>{copy.noExamVoiceBody}</p>
-            </div>
-          </section>
-        </aside>
+        <ReciteSideCards copy={copy} sttProvider={sttProvider} voiceProvider={voiceProvider} />
       </div>
 
       <Modal
@@ -2349,22 +2344,6 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
           <button type="button" className="button button-primary" onClick={requestEnd}>
             {copy.notices.endAndSummary}
           </button>
-        </div>
-      </Modal>
-
-      <Modal
-        open={transcriptOpen}
-        onClose={() => setTranscriptOpen(false)}
-        title={copy.conversationLabel}
-      >
-        <div className="recite-transcript-sheet" role="log" aria-label={copy.conversationSoFar}>
-          <ConversationTurns
-            turns={conversation}
-            studentName={user?.name ?? 'You'}
-            tutorName={TUTOR_NAME}
-            emptyText={copy.conversationEmpty(TUTOR_NAME)}
-            keyPrefix="sheet-"
-          />
         </div>
       </Modal>
 

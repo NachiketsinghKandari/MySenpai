@@ -9,7 +9,7 @@ export function StudioLoading({ label }: { label: string }) {
       <div className="skeleton skeleton-title" />
       <div className="skeleton skeleton-line" />
       <div className="skeleton skeleton-card" />
-      <p className="sr-only">{label}</p>
+      <p className="studio-loading-label">{label}</p>
     </div>
   );
 }
@@ -19,11 +19,13 @@ export function StudioError({
   message,
   backTo,
   backLabel,
+  onRetry,
 }: {
   title: string;
   message: string;
   backTo: string;
   backLabel: string;
+  onRetry?: () => void;
 }) {
   return (
     <section className="page narrow-page centered-empty">
@@ -32,9 +34,20 @@ export function StudioError({
       </span>
       <h1>{title}</h1>
       <p className="muted">{message}</p>
-      <Link to={backTo} className="button button-primary">
-        {backLabel}
-      </Link>
+      <div className="studio-error-actions">
+        {onRetry && (
+          <button
+            type="button"
+            className="button button-secondary"
+            onClick={onRetry}
+          >
+            Try again
+          </button>
+        )}
+        <Link to={backTo} className={onRetry ? 'studio-text-link' : 'button button-primary'}>
+          {backLabel}
+        </Link>
+      </div>
     </section>
   );
 }
@@ -78,14 +91,26 @@ export function SessionList({
           )}
           <span className="studio-session-copy">
             <strong>
-              {showStudent ? session.student_name : session.chapter_title}
+              {showStudent
+                ? session.student_name
+                : (session.chapter_title ??
+                  (session.kind === 'review' ? 'Spaced review' : ''))}
             </strong>
             <span>
-              {showStudent ? `${session.chapter_title}, ` : ''}
+              {showStudent
+                ? session.chapter_title
+                  ? `${session.chapter_title}, `
+                  : session.kind === 'review'
+                    ? 'Spaced review, '
+                    : ''
+                : ''}
               {formatRelativeIST(session.started_at)}
             </span>
           </span>
           <span className="studio-session-tags">
+            {session.kind === 'review' && (
+              <span className="studio-review-tag">Senpai recommended</span>
+            )}
             {session.status === 'active' ? (
               <span className="studio-tag is-open">In progress</span>
             ) : (

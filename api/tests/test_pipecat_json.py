@@ -13,6 +13,7 @@ from app.tutor.session.control_frames import (
     TutorReadbackFrame,
     TutorReadyFrame,
     TutorRepeatFrame,
+    TutorStillThereFrame,
 )
 from app.tutor.session.wire_serializer import MySenpaiFrameSerializer
 
@@ -57,12 +58,21 @@ def test_control_frames():
     assert deserialize({"type": "hint"}) is None
     assert isinstance(deserialize({"type": "end"}), TutorEndFrame)
     assert isinstance(deserialize({"type": "repeat"}), TutorRepeatFrame)
+    assert isinstance(deserialize({"type": "still_there"}), TutorStillThereFrame)
     assert isinstance(deserialize({"type": "ready"}), TutorReadyFrame)
     input_frame = deserialize({"type": "input", "state": "typing"})
     assert isinstance(input_frame, TutorInputStateFrame)
     assert input_frame.state == "typing"
     assert deserialize({"type": "input", "state": "opening"}).state == "opening"
+    assert deserialize({"type": "input", "state": "paused"}).state == "paused"
     assert deserialize({"type": "input", "state": "not-a-state"}) is None
+
+
+def test_still_there_copy_exists_for_every_language():
+    from app.tutor.language.registry import LANGUAGES, copy_for
+
+    for code in LANGUAGES:
+        assert copy_for(code)["still_there"].strip(), code
 
 
 def test_readback_frame_carries_the_transcript():

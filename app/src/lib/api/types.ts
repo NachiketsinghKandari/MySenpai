@@ -123,6 +123,11 @@ export interface ApiQuestion {
   prompt_hinglish: string | null;
   prompt_mr: string | null;
   follow_up: string | null;
+  /** Source chapter/subject, carried on spaced-review questions (SR2). */
+  chapter_id?: string | null;
+  chapter_title?: string | null;
+  subject_id?: string | null;
+  subject_name?: string | null;
 }
 
 export interface ApiChapter {
@@ -163,6 +168,9 @@ export interface ApiProgress {
   missing: string[];
   chunks?: ApiProgressChunk[];
   complete: boolean;
+  /** Spaced-review due facts (SR2), present on review progress frames. */
+  review_last_practised_at?: string | null;
+  review_repetitions?: number | null;
 }
 
 export interface ApiAudioSegment {
@@ -181,7 +189,8 @@ export interface ApiAudioSegment {
 export interface ApiSession {
   session_id: string;
   status: SessionStatus;
-  chapter: ApiChapter;
+  /** Null for a spaced-review session, which spans chapters. */
+  chapter: ApiChapter | null;
   language: string;
   current_question_index: number;
   progress: ApiProgress[];
@@ -191,6 +200,11 @@ export interface ApiSession {
   audio_segments: ApiAudioSegment[];
   started_at: string;
   completed_at: string | null;
+  kind?: string | null;
+  review_scope?: string | null;
+  review_scope_id?: string | null;
+  minutes?: number | null;
+  subject_names?: string[];
 }
 
 export interface RecitationSummary {
@@ -208,7 +222,15 @@ export interface RecitationSummary {
     chunks?: ApiProgressChunk[];
     complete: boolean;
     follow_up: string | null;
+    chapter_id?: string | null;
+    chapter_title?: string | null;
+    subject_name?: string | null;
   }>;
+  kind?: string | null;
+  review_scope?: string | null;
+  subject_names?: string[];
+  /** Words said across the set; shown on the SR3 held card. */
+  words_said?: number | null;
 }
 
 export interface TeacherSessionSummary {
@@ -218,8 +240,8 @@ export interface TeacherSessionSummary {
   student_avatar_tone: string;
   classroom_id: string | null;
   classroom_name: string | null;
-  chapter_id: string;
-  chapter_title: string;
+  chapter_id: string | null;
+  chapter_title: string | null;
   status: SessionStatus;
   started_at: string;
   completed_at: string | null;
@@ -231,6 +253,9 @@ export interface TeacherSessionSummary {
   audio_segments: number;
   has_audio: boolean;
   duration_ms: number;
+  kind?: string | null;
+  review_scope?: string | null;
+  subject_names?: string[];
 }
 
 export interface TeacherClassCard {
@@ -381,11 +406,14 @@ export interface TeacherOverview {
 export interface ApiHomeRecentSession {
   session_id: string;
   status: SessionStatus;
-  chapter: ApiChapter;
+  chapter: ApiChapter | null;
+  current_question_index: number;
   summary: RecitationSummary | null;
   xp_earned: number;
   started_at: string;
   completed_at: string | null;
+  kind?: string | null;
+  subject_names?: string[];
 }
 
 export interface ApiHome {
@@ -403,6 +431,7 @@ export interface ApiHomeChapter {
   subject: ApiSubject;
   assignment: ApiAssignment | null;
   active_session_id: string | null;
+  active_question_index: number | null;
 }
 
 export interface ApiComparisonSide {
@@ -586,12 +615,48 @@ export interface ApiChapterStudy {
 
 export interface ApiSessionCreated {
   session_id: string;
-  chapter: ApiChapter;
+  // Null for a spaced-review session spanning chapters; named for a
+  // single-chapter review set (P2 contract).
+  chapter: ApiChapter | null;
   question: ApiQuestion;
   progress: ApiProgress;
   language: string;
   voice_provider: VoiceProvider;
   stt_provider: SttProvider;
+  kind?: string | null;
+  review_scope?: string | null;
+  review_scope_id?: string | null;
+  minutes?: number | null;
+  total_questions?: number | null;
+  chapters?: ApiChapter[] | null;
+}
+
+export type ReviewScope = 'mix' | 'subject' | 'chapter';
+export type ReviewMinutes = 5 | 10;
+
+export interface ReviewDueSubject {
+  subject_id: string;
+  name: string;
+  due_count: number;
+  selectable_count: number;
+}
+
+export interface ReviewDueChapter {
+  chapter_id: string;
+  title: string;
+  subject_id: string;
+  subject_name: string;
+  language: string;
+  due_count: number;
+}
+
+export interface ReviewDue {
+  total_due: number;
+  selectable_count: number;
+  question_caps: Record<string, number>;
+  mix_subject_names: string[];
+  subjects: ReviewDueSubject[];
+  chapters: ReviewDueChapter[];
 }
 
 export interface RegisterInput {

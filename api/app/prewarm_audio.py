@@ -30,7 +30,8 @@ from sqlalchemy import select
 from .settings import get_settings
 from .database import SessionLocal, init_db
 from .database_models import Chapter
-from .voice.speech_assets import prewarm_chapter, prune_assets
+from .tutor.language.registry import LANGUAGES
+from .voice.speech_assets import ensure_asset, lookup_clip, prewarm_chapter, prune_assets
 
 logger = logging.getLogger("mysenpai.prewarm")
 
@@ -59,7 +60,49 @@ async def run(chapter_ids: list[str] | None, *, dry_run: bool) -> list[dict]:
         report = await prewarm_chapter(chapter_id, settings, dry_run=dry_run)
         reports.append(report)
         print(json.dumps(report, ensure_ascii=False))
+    tutor_report = await prewarm_tutor_lines(settings, dry_run=dry_run)
+    reports.append(tutor_report)
+    print(json.dumps(tutor_report, ensure_ascii=False))
     return reports
+
+
+async def prewarm_tutor_lines(settings, *, dry_run: bool = False) -> dict:
+    """Compile the tutor's own fixed lines (the paused-session nudge).
+
+    Chapter prewarm covers question-bank speech; tutor copy lines are
+    spoken live and only cached when a stored clip exists, so the nudge
+    line is compiled here once per language voice.
+    """
+    from .platform.object_storage import get_object_storage
+
+    storage = get_object_storage()
+    compiled = 0
+    missing: list[str] = []
+    failed: list[str] = []
+    chars = 0
+    for code, profile in sorted(LANGUAGES.items()):
+        text = (profile.copy.get("still_there") or "").strip()
+        if not text:
+            continue
+        if await lookup_clip(text, code, settings, storage) is not None:
+            continue
+        missing.append(text)
+        chars += len(text)
+        if dry_run:
+            continue
+        try:
+            await ensure_asset(text, code, settings, storage)
+            compiled += 1
+        except Exception:  # noqa: BLE001 - one language must not stop the rest
+            logger.warning("Could not compile tutor line %r (%s)", text[:60], code, exc_info=True)
+            failed.append(text)
+    return {
+        "scope": "tutor_lines",
+        "compiled": compiled,
+        "missing": len(missing),
+        "failed": failed,
+        "chars": chars,
+    }
 
 
 def main() -> int:

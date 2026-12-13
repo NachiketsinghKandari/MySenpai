@@ -112,6 +112,8 @@ def test_home_recent_session_is_the_card_shape(client, headers):
     assert "progress" not in recent
     assert "audio_segments" not in recent
     assert "cost" not in recent
+    # Exact resume position rides along as one int (Home labels it).
+    assert recent["current_question_index"] == 0
 
 
 def test_session_creation_rejects_an_unknown_language(client, headers):

@@ -19,6 +19,7 @@ from .control_frames import (
     TutorReadbackFrame,
     TutorReadyFrame,
     TutorRepeatFrame,
+    TutorStillThereFrame,
 )
 
 # The browser already sends 16 kHz mono PCM. Keep the wire format explicit so
@@ -30,7 +31,7 @@ OUTPUT_SAMPLE_RATE = 24000
 MAX_INPUT_AUDIO_BYTES = INPUT_SAMPLE_RATE * 2
 MAX_PLAYBACK_ID_CHARS = 128
 PLAYBACK_REASONS = frozenset({"ended", "skipped"})
-_INPUT_STATES = frozenset({"opening", "ready", "typing"})
+_INPUT_STATES = frozenset({"opening", "ready", "typing", "paused"})
 
 
 class MySenpaiFrameSerializer(FrameSerializer):
@@ -41,7 +42,7 @@ class MySenpaiFrameSerializer(FrameSerializer):
       {"type":"transcript","text":"...","final":true,"source":"typed"}
       {"type":"readback","text":"..."}
       {"type":"playback.done","question_id":"...","reveal_id":"...","reason":"ended"}
-      {"type":"input","state":"opening|ready|typing"}
+      {"type":"input","state":"opening|ready|typing|paused"}
       {"type":"repeat"}
       {"type":"interrupt"}
       {"type":"end"}
@@ -133,6 +134,9 @@ class MySenpaiFrameSerializer(FrameSerializer):
 
         if kind == "repeat":
             return TutorRepeatFrame()
+
+        if kind == "still_there":
+            return TutorStillThereFrame()
 
         if kind == "interrupt":
             return InterruptionFrame()

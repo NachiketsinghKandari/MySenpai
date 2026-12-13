@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.tutor.pedagogy.grading import question_text
 
+from ..core.authorization import visible_chapter
 from ..database import get_db
 from ..database_models import Question
 from ..dependencies import AudioUser
@@ -170,7 +171,10 @@ async def speak_word(
     ``index`` counts words in the spoken prompt, across its pause split.
     """
     question = db.get(Question, question_id)
-    if question is None:
+    # Same visibility rule as the chapter reads: a signed-in user must not be
+    # able to pull word audio (and prompt timing) from an unpublished or
+    # another teacher's class chapter by guessing ids.
+    if question is None or visible_chapter(db, user, question.chapter_id) is None:
         raise HTTPException(status_code=404, detail="Question not found.")
     settings = get_settings()
     text = question_text(question, language)

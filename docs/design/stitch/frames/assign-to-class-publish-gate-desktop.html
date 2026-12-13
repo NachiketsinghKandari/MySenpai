@@ -1,0 +1,192 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Assign to a Class — MySenpai</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'paper': '#F6EFDF',
+        'paper-deep': '#EFE5D2',
+        'surface': '#FFFDF7',
+        'ink': '#1C1B18',
+        'ink-soft': '#3E3A33',
+        'muted': '#5E5A50',
+        'action': '#F2B134',
+        'action-hover': '#E6A52A',
+        'action-pressed': '#D99A1F',
+        'action-disabled': '#EFD9A6',
+        'action-ink': '#1C1B18',
+        'action-text': '#7A4E00',
+        'progress': '#2F6B4F',
+        'partial': '#C98A00',
+        'error': '#B3402E',
+        'line': '#1C1B1824',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'button': '13px',
+        'card': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'gutter': '20px',
+        'xl': '24px',
+        '2xl': '32px',
+        '3xl': '48px',
+      },
+      fontFamily: {
+        'headline': ['"Crimson Pro"', 'sans-serif'],
+        'numeral': ['"Crimson Pro"', 'sans-serif'],
+        'body': ['"Nunito"', 'sans-serif'],
+        'label': ['"Nunito"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['26px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'numeral': ['18px', { lineHeight: '24px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', fontWeight: '600' }],
+        'body-md': ['15px', { lineHeight: '22px', fontWeight: '500' }],
+        'body-sm': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'label-md': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-sm': ['13px', { lineHeight: '18px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'press': '100ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'press': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'press': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@500;600;700&amp;family=Nunito:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+<style id="paper-ruling">
+  body.bg-paper{
+    background-color:#F6EFDF;
+    background-image:repeating-linear-gradient(to bottom, rgba(28,27,24,.055) 0 1px, transparent 1px 28px);
+    background-position:0 18px;
+    background-attachment:fixed;
+  }
+</style></head>
+<body class="bg-paper text-ink font-body min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <main class="max-w-[600px] mx-auto w-full px-gutter py-2xl flex flex-col gap-xl">
+
+    <!-- Top Back Link + Headline -->
+    <div class="flex flex-col items-start gap-md">
+      <a href="#chapter-editor" class="min-h-[44px] px-sm -ml-sm text-ink font-body text-label-md inline-flex items-center gap-xs rounded-sm hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-paper">
+        <i data-lucide="arrow-left" class="w-5 h-5" aria-hidden="true"></i>
+        <span data-design-text-token="label-md">Nutrition in plants</span>
+      </a>
+
+      <h1 class="font-headline text-headline-lg text-ink" data-design-text-token="headline-lg">Assign to a class.</h1>
+    </div>
+
+    <!-- Card: The chapter -->
+    <section class="flex flex-col gap-sm">
+      <h2 class="font-body text-label-sm text-ink" data-design-text-token="label-sm">The chapter</h2>
+
+      <!-- COMPONENT: card-elevated -->
+      <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface border border-line rounded-card p-gutter shadow-[0_2px_8px_rgba(28,27,24,0.05)] flex items-center gap-md">
+        <div class="w-12 h-12 bg-paper border border-line rounded-sm p-xs flex flex-col justify-between items-start shrink-0" aria-hidden="true">
+          <span class="font-body text-label-sm text-muted tabular-nums">1</span>
+          <span class="w-full h-1 bg-paper-deep rounded-full"></span>
+        </div>
+        <div class="flex flex-col gap-xs min-w-0">
+          <h3 class="font-headline text-headline-md text-ink" data-design-text-token="headline-md">Nutrition in plants</h3>
+          <p class="font-body text-label-sm text-muted tabular-nums" data-design-text-token="label-sm">6 questions - Class 7 - Science</p>
+        </div>
+      </article>
+    </section>
+
+    <!-- Field: Class (3 64px checkbox rows with counts right-aligned) -->
+    <fieldset class="flex flex-col gap-sm">
+      <legend class="font-body text-label-sm text-ink mb-sm" data-design-text-token="label-sm">Class</legend>
+
+      <div data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface border border-line rounded-card shadow-[0_2px_8px_rgba(28,27,24,0.05)] overflow-hidden divide-y divide-line">
+        <label class="min-h-[64px] px-gutter py-md bg-surface flex items-center justify-between gap-md cursor-pointer hover:bg-paper-deep transition-colors duration-press ease-press">
+          <span class="font-body text-body-md font-semibold text-ink" data-design-text-token="body-md">Class 7B</span>
+          <span class="flex items-center gap-md shrink-0">
+            <span class="font-body text-label-sm text-muted tabular-nums" data-design-text-token="label-sm">28 students</span>
+            <input type="checkbox" checked class="w-5 h-5 rounded border-ink text-ink focus:ring-2 focus:ring-ink focus:ring-offset-2 focus:ring-offset-surface shrink-0">
+          </span>
+        </label>
+
+        <label class="min-h-[64px] px-gutter py-md flex items-center justify-between gap-md cursor-pointer hover:bg-paper-deep transition-colors duration-press ease-press">
+          <span class="font-body text-body-md text-ink" data-design-text-token="body-md">Class 8A</span>
+          <span class="flex items-center gap-md shrink-0">
+            <span class="font-body text-label-sm text-muted tabular-nums" data-design-text-token="label-sm">24 students</span>
+            <input type="checkbox" class="w-5 h-5 rounded border-line text-ink focus:ring-2 focus:ring-ink focus:ring-offset-2 focus:ring-offset-surface shrink-0">
+          </span>
+        </label>
+
+        <label class="min-h-[64px] px-gutter py-md flex items-center justify-between gap-md cursor-pointer hover:bg-paper-deep transition-colors duration-press ease-press">
+          <span class="font-body text-body-md text-ink" data-design-text-token="body-md">Class 6C</span>
+          <span class="flex items-center gap-md shrink-0">
+            <span class="font-body text-label-sm text-muted tabular-nums" data-design-text-token="label-sm">19 students</span>
+            <input type="checkbox" class="w-5 h-5 rounded border-line text-ink focus:ring-2 focus:ring-ink focus:ring-offset-2 focus:ring-offset-surface shrink-0">
+          </span>
+        </label>
+      </div>
+    </fieldset>
+
+    <!-- Field: Assignment title -->
+    <div class="flex flex-col gap-sm">
+      <label for="assignment-title" class="font-body text-label-sm text-ink" data-design-text-token="label-sm">Assignment title</label>
+      <input id="assignment-title" type="text" value="Nutrition in plants" class="w-full min-h-[48px] px-lg bg-surface border border-line rounded-button font-body text-body-lg text-ink focus:outline-none focus:ring-2 focus:ring-ink focus:border-ink">
+    </div>
+
+    <!-- Field: Due -->
+    <div class="flex flex-col gap-sm">
+      <div class="flex items-center justify-between gap-md">
+        <label for="assignment-due" class="font-body text-label-sm text-ink" data-design-text-token="label-sm">Due</label>
+        <button type="button" class="min-h-[44px] px-sm -mr-sm inline-flex items-center font-body text-label-md text-muted hover:text-ink rounded-sm hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink">
+          <span data-design-text-token="label-md">Clear</span>
+        </button>
+      </div>
+      <input id="assignment-due" type="text" value="Friday, 12 December" class="w-full min-h-[48px] px-lg bg-surface border border-line rounded-button font-body text-body-lg text-ink tabular-nums focus:outline-none focus:ring-2 focus:ring-ink focus:border-ink">
+    </div>
+
+    <!-- Consequence Block -->
+    <div class="p-gutter bg-paper-deep border border-line border-l-[3px] border-l-error rounded-button">
+      <p class="font-body text-body-sm text-ink text-pretty tabular-nums" data-design-text-token="body-sm">
+        When you assign, 28 students in Class 7B can open this chapter tonight. Until then, no one can.
+      </p>
+    </div>
+
+    <!-- Primary Action (320px left-aligned, Cancel above) -->
+    <div class="flex flex-col items-start gap-sm">
+      <a href="#cancel" class="min-h-[44px] px-sm -ml-sm inline-flex items-center font-body text-label-md text-muted hover:text-ink rounded-sm hover:bg-paper-deep transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink">
+        <span data-design-text-token="label-md">Cancel</span>
+      </a>
+
+      <!-- COMPONENT: button-primary -->
+      <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full max-w-[320px] min-h-[48px] px-xl bg-action text-action-ink rounded-button border border-action-text border-b-[3px] font-body text-body-lg inline-flex items-center justify-center hover:bg-action-hover active:bg-action-pressed active:translate-y-[2px] active:border-b transition-colors duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-paper">
+        <span data-design-text-token="body-lg">Assign to Class 7B</span>
+      </button>
+    </div>
+
+  </main>
+
+
+
+</body></html>

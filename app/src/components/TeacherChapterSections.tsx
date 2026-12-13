@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { ChevronDown } from 'lucide-react';
 import {
   approveSubmissionRequest,
   chapterSubmissionRequest,
@@ -92,13 +93,16 @@ export function AddQuestionForm({
       </label>
       <label className="field review-field">
         <span>Type</span>
-        <select value={kind} onChange={(event) => setKind(event.target.value)}>
+        <span className="ink-select-wrap">
+          <select className="ink-select" value={kind} onChange={(event) => setKind(event.target.value)}>
           <option value="recall">Question and answer</option>
           <option value="cloze">Fill in the blank</option>
           <option value="transform">Transform</option>
           <option value="recite">Recite</option>
           <option value="speech">Speech</option>
         </select>
+          <ChevronDown size={16} aria-hidden="true" className="ink-select-chevron" />
+        </span>
       </label>
       {kind === 'cloze' && (
         <label className="field review-field">

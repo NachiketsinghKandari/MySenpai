@@ -232,9 +232,11 @@ def _window_end(
     last token is unfinished: it ends on dangling glue, or the next token
     closes the clause (comma or sentence end), or the token after the next
     is the language conjunction. It stops at a comma or sentence end. A
-    window that would consume every remaining token dumps the ending as
-    an ordinary continuation, and a window still ending on glue at the
-    cap has no safe small form; both return ``None``.
+    window that would consume a long remaining tail dumps the ending as
+    an ordinary continuation, so a terminal window is only allowed when
+    the tail left to speak is short (at most eight surface tokens); a
+    window still ending on glue at the cap has no safe small form; both
+    return ``None``.
     """
     end = new_start
     counted = 0
@@ -258,9 +260,16 @@ def _window_end(
         if content_words(nxt):
             counted += 1
         end += 1
-    if end >= len(surface) or end <= new_start:
+    if end <= new_start:
         return None
-    if _is_dangling(surface[end - 1], glue):
+    if end >= len(surface) and len(surface) - new_start > 8:
+        return None
+    last = surface[end - 1]
+    if (
+        _is_dangling(last, glue)
+        and not _ends_comma(last)
+        and not _is_terminal(last)
+    ):
         return None
     return end
 
@@ -375,11 +384,48 @@ def expected_continuation(
     return span.text if span else ""
 
 
+def continuation_wire(
+    question: Any,
+    heard: str,
+    *,
+    language: str = "en",
+    span: ContinuationSpan | None = None,
+) -> dict[str, Any] | None:
+    """Wire shape for the L3 sentence strip, or ``None`` when there is none.
+
+    ``tokens`` are the model answer's authored surface tokens. ``heard_up_to``
+    is an exclusive count: ``tokens[:heard_up_to]`` is what the child has
+    reached, ``tokens[heard_up_to:span_end]`` is the new words the tutor is
+    about to say, and the rest is the remainder. ``span_start``/``span_end``
+    address the spoken span itself (overlap echo plus new words), so
+    ``tokens[span_start:span_end]`` is exactly the continuation line. No
+    coverage number is derived here.
+    """
+    if span is None:
+        span = continuation_span(question, heard, language=language)
+    if span is None:
+        return None
+    frontier = answer_position(question, heard, language=language)
+    _answer, surface, _expected = _tokens(question)
+    heard_up_to = frontier + 1
+    if frontier < 0 or not (
+        0 <= span.start <= heard_up_to <= span.end <= len(surface)
+    ):
+        return None
+    return {
+        "tokens": surface,
+        "heard_up_to": heard_up_to,
+        "span_start": span.start,
+        "span_end": span.end,
+    }
+
+
 __all__ = [
     "CONTINUATION_MAX_WORDS",
     "ContinuationSpan",
     "advances_answer",
     "answer_position",
     "continuation_span",
+    "continuation_wire",
     "expected_continuation",
 ]

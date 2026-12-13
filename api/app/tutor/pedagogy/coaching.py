@@ -552,6 +552,25 @@ def decide(
         line = expected_continuation(question, heard, language=language)
         if line:
             return CoachDecision(text=line, step=step + 1, reason=reason)
+    if landed and missing and not comparison and heard:
+        # On-track but unspanned: points landed in the child's own words
+        # while the strict continuation frontier failed (scattered list
+        # answers, repeated landed prefixes). Cue the first missing point
+        # instead of restarting from the prompt with credit already earned.
+        # Wholly off-track or silent turns (no answer words this turn)
+        # keep the stall ladder below.
+        answer_words = {word for token in model_answer(question).split() for word in content_words(token)}
+        if answer_words & set(content_words(heard)):
+            line = recast_chunk_message(question, missing[0], heard, language=language)
+        else:
+            line = ""
+        if line:
+            return CoachDecision(
+                text=line,
+                step=step + 1,
+                reason="repeated" if repeated is not None else reason,
+                chunk=missing[0],
+            )
     text = _stall_line(question, language, step)
     return CoachDecision(
         text=text,
