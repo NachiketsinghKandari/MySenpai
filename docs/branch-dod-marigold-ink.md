@@ -68,6 +68,9 @@ App today: 13 routes, all lazy in `app/src/App.tsx` — `/login`, `/signup`,
 `/report/session/:id`, `/upload`, `/teacher`, `/teacher/upload`,
 `/teacher/chapters/:id`, `/teacher/classes/:id`, `/teacher/students/:id`,
 `/teacher/sessions/:id`. Canvas: 95 Stitch frames (47M/48D) — **framed ≠ built**.
+Screenshot-verified 13 Dec against an isolated seeded API (demo accounts):
+Home, Report empty state, Studio, Chapter, Session at 390px, spot-checked at
+1440px. Populated report rows and the live Recite loop remain unverified.
 
 ### Built to spec on this branch
 
@@ -77,6 +80,11 @@ App today: 13 routes, all lazy in `app/src/App.tsx` — `/login`, `/signup`,
 | A1 Create account | `/signup` | `POST /api/auth/register` | Same A1 shell; role/class/language fields unchanged |
 | A2 Join class | `/join[/:token]` | `POST /api/classes/join` | Back arrow, serif title, tracked code field always visible, token chip, brick-edge error |
 | U1/U2/U3 Upload + check answers | `/upload`, `/teacher/upload` | materials limits → extract-job → poll → import | U2 reading state (steps card, 72px skeletons, quiet Cancel) + U3 per-question 44px dictation mic into the same answer field; Phase 5 done (`.opencode/todo.md:12`) |
+| E1 Session report | `/report/session/:id` | `GET /api/sessions/:id` | Full anatomy 13 Dec: pending-first rows, separate Landed/To practise blocks, skeleton/error/empty states. Gaps: transcript/model-prose blocks + coverage % pending backend fields (not fabricated) |
+| S1/S2 Studio | `/teacher` | teacher overview/chapters | Built 13 Dec: first-run state, follow-up queue from honest overview fields, one gold slot. Gaps: queue wording limited to overview data, no doubts count on wire |
+| S7 Chapter editor + S8 Assign sheet | `/teacher/chapters/:id` | chapter/question endpoints, assignments | Gate strip + assign sheet built 13 Dec on existing endpoints. Gap: edit-by-instruction sheet anatomy (panel skin done) |
+| S10 Session detail | `/teacher/sessions/:id` | teacher session + audio | Summary-first anatomy built 13 Dec, speed chips kept. Gap: native audio player retained |
+| Square mic six states | inside `/recite/:id` | WS session | `MicDock` extracted 13 Dec (checking/off/error glyphs); RecitePage shrank. Pending ruling: `Try again`/`Mic off` copy keys |
 
 Fixed/restored on this branch — correct behaviour, **not** full frame parity:
 Home exact `Continue: Question N of M` (`current_question_index` on
@@ -94,13 +102,9 @@ aliases), sprout brand mark, legacy display/radius/focus remap.
 |---|---|---|---|
 | H1/H2 Home | `/` | `GET /api/home` | Week-strip lit days still derived from the streak count (`app/src/components/InkWeekStrip.tsx`), not real activity days |
 | R1 The answers | `/learn/:id` | study + voice TTS | Function complete; anatomy polish only |
-| L2/L4/L4a/L4b/L5/L6/L7 Recite core | `/recite/:id` | sessions + `WS /ws/pipecat/sessions/:id` | Core loop, cues, held completion card shipped; L1 primer, L3 strip, and mic six states missing (below) |
-| E1 Session report | `/report/session/:id` | `GET /api/sessions/:id` | Full report anatomy vs frame (learn links already restored) |
-| S1/S2 Studio, S3 Create class | `/teacher` | teacher overview/chapters | Legacy skin; global token remap only — page anatomy pending |
-| S7 Chapter editor (+ edit-by-instruction) | `/teacher/chapters/:id` | chapter/question PATCH/PUT, propose/apply | App ahead of design (framed 13 Dec); publish-gate strip restyle pending |
-| S4 Class / S8 Assign | `/teacher/classes/:id` | roster/invite/assignments | Assignment edit built; page anatomy pending |
+| L2/L4/L4a/L4b/L5/L6/L7 Recite core | `/recite/:id` | sessions + `WS /ws/pipecat/sessions/:id` | Core loop, cues, held completion shipped; L3 wire field landed 13 Dec — strip UI + L1 primer still pending (below) |
+| S4 Class detail | `/teacher/classes/:id` | roster/invite/assignments | Assignment edit built; page anatomy pending |
 | S9 Student detail | `/teacher/students/:id` | `GET /api/teacher/students/:id` | Wired; anatomy restyle pending |
-| S10 Session detail | `/teacher/sessions/:id` | teacher session + audio | Wired, speed chips 1×/1.5×/2× present; anatomy restyle pending |
 | X-06 NotFound, X-08 Loading, X-10 Install | fragments in `app/src/App.tsx` | PWA shipped | Exist but legacy-styled, not frame parity |
 | Cross-cutting tokens | all sheets | — | Per-sheet `--lamp-*` → `--mg-*` migration remains (aliases in place, Phase 2 remainder) |
 
@@ -109,7 +113,7 @@ aliases), sprout brand mark, legacy display/radius/focus remap.
 | Screen | Route | Blocker |
 |---|---|---|
 | L1 First-run primer | inside Recite first card | Phase 3 app work (primer inside first card, per D22) |
-| L3 Partial-feedback sentence strip + coverage % | inside Recite | Needs an additive WS field: model-answer tokens + heard prefix from `continuation_span` (currently server-internal). Coverage % has no backend number (chunk grading only; `coverage.py` dormant; D9 60/40 unverified) — backend first, then strip UI |
+| L3 Partial-feedback sentence strip + coverage % | inside Recite | Wire field **built** 13 Dec: spoken `assistant` frames carry optional `continuation {tokens, heard_up_to, span_start, span_end}` (8 wire tests; full API suite 986 pass). Strip UI is next. Coverage % still has no backend number (chunk grading only; `coverage.py` dormant; D9 60/40 unverified) — stays hidden |
 | Mic checking / off / error states | Recite dock | Phase 3 (checking 3-dot, off slash, error ring; square mic six states, D6) |
 | SR1–SR3 Spaced review | `/review` — does not exist | **No backend**: no due queue, no session-kind tag, session is single-chapter vs mixed-chapter SR. Backend design first (Phase 4), then SR1 picker / SR2 shell / SR3 hold + "Senpai recommended" tag. SR1 nothing-due frame also pending (Phase 1b, Stitch composer) |
 | D1–D3 Doubts + S11 doubts board | `/doubts` — does not exist | No backend; blocked on Appendix D rulings (8 questions) |

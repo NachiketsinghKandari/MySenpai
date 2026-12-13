@@ -18,8 +18,8 @@ built first, in that order).
 | 3 | Join class `/join[/:token]` | `POST /api/classes/join` | **Built** — A2 shell (back arrow, serif title, tracked code field always visible, `Code from your teacher` chip on token links, brick-edge error notice) |
 | 4 | Home `/` | `GET /api/home` | **Fixed** — `current_question_index` restored to `HomeRecentSession` (schema+serializer+type), so `Continue: Question N of M` is exact; streak now written by `finalize_lesson` (IST days, weekends rest) instead of rendering a never-incremented 0 |
 | 5 | The answers `/learn/:id` | `GET /api/chapters/:id/study`, `GET /api/voice/tts` | **Fixed** — Hinglish `prompt_hinglish` branch restored (was lost in the PR #15 rebase) |
-| 6 | Recite `/recite/:id` | `POST /api/sessions` (create-or-reuse) → `WS /ws/pipecat/sessions/:id` → `POST /api/sessions/:id/end` | Wired (server-side reuse makes `?session=` links resume); Tara avatar removed (D12); L3 sentence strip needs a wire field for continuation indices — **not faked** (see §Recite notes) |
-| 7 | Report `/report/session/:id` | `GET /api/sessions/:id` | **Fixed** — `/learn/:chapter?q=:question` deep links restored per pending question; listen-back gained the D7 visible `Play`/`Pause` label beside the icon |
+| 6 | Recite `/recite/:id` | `POST /api/sessions` (create-or-reuse) → `WS /ws/pipecat/sessions/:id` → `POST /api/sessions/:id/end` | Wired; Tara removed (D12); **L3 wire field built 13 Dec** — spoken `assistant` frames carry optional `continuation {tokens, heard_up_to, span_start, span_end}`, strip UI next (see §Recite notes). Mic six states extracted to `MicDock` (`Try again`/`Mic off` copy keys pending ruling) |
+| 7 | Report `/report/session/:id` | `GET /api/sessions/:id` | **Built** — full E1 anatomy 13 Dec (pending-first rows, Landed/To practise blocks, skeleton/error/empty states; screenshot-verified 390/1440, empty state). Transcript/model-prose blocks + coverage % await backend fields — not fabricated |
 | 8 | Spaced review `/review` (SR1–SR3) | **none** — no due queue, no session kind tag, session is single-chapter | **Blocked**: needs backend design (mixed-chapter session) before any UI; D23 locked |
 | 9 | Upload `/upload` | `GET /api/materials/limits` → `POST /extract-job` → poll → `POST /import` | **Built** — per-question 44px dictation mic; U2 reading state (step card + 72px skeletons, no spinner, quiet Cancel that abandons the wait token-safely and keeps the chosen material) |
 | 10 | Doubts `/doubts` | **none** | **Blocked** on Appendix D rulings + backend (G2) |
@@ -28,12 +28,12 @@ built first, in that order).
 
 | # | Screen (route) | Backend call | Status |
 |---|---|---|---|
-| 11 | Studio `/teacher` | `GET /api/teacher/overview`, `GET /api/teacher/chapters` | Wired; Marigold token remap applied globally (serif display, paper ruling, ink focus rings, flat highlighter) — page-level restyle to S1/S2 anatomy still pending |
+| 11 | Studio `/teacher` | `GET /api/teacher/overview`, `GET /api/teacher/chapters` | **Built** — S1 first-run + S2 working studio 13 Dec (follow-up queue from overview fields only; screenshot-verified seeded API) |
 | 12 | Upload `/teacher/upload` | same materials pipeline as #9 | Same as #9 (shared `UploadPage`) |
-| 13 | Chapter editor `/teacher/chapters/:id` | `GET/PATCH …/chapters/:id`, `PUT …/questions/:qid`, edit-by-instruction propose/apply | Wired, app-ahead of design (framed 13 Dec) |
+| 13 | Chapter editor `/teacher/chapters/:id` | `GET/PATCH …/chapters/:id`, `PUT …/questions/:qid`, edit-by-instruction propose/apply | **Built** — S7 gate strip + summary card + S8 assign sheet 13 Dec on existing endpoints (edit-by-instruction sheet anatomy remains; panel skin done) |
 | 14 | Class `/teacher/classes/:id` | roster/invite/assignments endpoints | **Built** — assignment edit UI (title/due/open-close) now calls the shipped `PATCH /api/teacher/assignments/:id`, which previously had no caller |
 | 15 | Student `/teacher/students/:id` | `GET /api/teacher/students/:id` | Wired |
-| 16 | Session review `/teacher/sessions/:id` | `GET /api/teacher/sessions/:id` + audio | Wired; speed chips already 1×/1.5×/2× |
+| 16 | Session review `/teacher/sessions/:id` | `GET /api/teacher/sessions/:id` + audio | **Built** — S10 summary-first anatomy 13 Dec; speed chips 1×/1.5×/2× kept; native audio player retained |
 
 ## Cross-cutting
 
@@ -51,15 +51,14 @@ built first, in that order).
 ## Recite notes (why L3 is not in this pass)
 
 L3's sentence strip needs, per word of the model answer: heard-so-far,
-next-2–4-words, remainder. The client today receives progress *chunks*
-(point labels + states) and the full answer only at reveal. The continuation
-span (`tutor/pedagogy/continuation.py`) computes token indices server-side
-but they never reach the wire. Honest L3 = one additive WS field (model
-answer tokens + heard prefix) on the existing coach/progress frame, then
-the strip UI. Coverage % likewise has no backend number (grading is
+next-2–4-words, remainder. **Wire field built 13 Dec:** the spoken
+`assistant` frame now carries optional `continuation {tokens, heard_up_to,
+span_start, span_end}` (`tutor/pedagogy/continuation.py:continuation_wire`),
+absent when nothing is spoken; slot-correction turns carry no field. Strip
+UI is the next frontend step (extracted component; `RecitePage.tsx` is
+shrink-only). Coverage % still has no backend number (grading is
 chunk-land/miss; the semantic `coverage.py` grader is dormant) — showing
-`69%` today would be inventing D9's 60/40 formula. Both are Phase 3 work
-behind that wire field, not UI-only changes.
+`69%` would invent D9's 60/40 formula, so it stays hidden pending ruling.
 
 ## Verification (this pass)
 
