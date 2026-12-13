@@ -39,6 +39,9 @@ export function TeacherClassPage({ classId }: { classId: string }) {
   const [inviting, setInviting] = useState(false);
   const [inviteBusy, setInviteBusy] = useState(false);
   const [inviteError, setInviteError] = useState('');
+  const [confirmInvite, setConfirmInvite] = useState<
+    'link' | 'code' | 'revoke' | null
+  >(null);
   const [studentEmail, setStudentEmail] = useState('');
 
   const [assigning, setAssigning] = useState(false);
@@ -151,6 +154,14 @@ export function TeacherClassPage({ classId }: { classId: string }) {
     } finally {
       setInviteBusy(false);
     }
+  }
+
+  function runConfirmedInvite() {
+    const action = confirmInvite;
+    setConfirmInvite(null);
+    if (action === 'link') void newInvite();
+    else if (action === 'code') void rotateCode();
+    else if (action === 'revoke') void revokeInvite();
   }
 
   async function addStudent(event: FormEvent) {
@@ -550,32 +561,69 @@ export function TeacherClassPage({ classId }: { classId: string }) {
               : 'This link does not expire. Revoke it if it spreads.'}
           </p>
 
+          {confirmInvite && (
+            <p className="muted small-note">
+              {confirmInvite === 'code'
+                ? 'The old class code stops working immediately.'
+                : 'The current invite link stops working immediately.'}
+            </p>
+          )}
+
           <div className="modal-actions-row">
-            <button
-              type="button"
-              className="button button-ghost button-small"
-              onClick={() => void newInvite()}
-              disabled={inviteBusy}
-            >
-              New link
-            </button>
-            <button
-              type="button"
-              className="button button-ghost button-small"
-              onClick={() => void rotateCode()}
-              disabled={inviteBusy}
-            >
-              New code
-            </button>
-            {classroom.invite_path && (
-              <button
-                type="button"
-                className="button button-danger button-small"
-                onClick={() => void revokeInvite()}
-                disabled={inviteBusy}
-              >
-                Revoke link
-              </button>
+            {confirmInvite ? (
+              <>
+                <button
+                  type="button"
+                  className={`button button-small ${
+                    confirmInvite === 'revoke' ? 'button-danger' : 'button-secondary'
+                  }`}
+                  onClick={runConfirmedInvite}
+                  disabled={inviteBusy}
+                >
+                  {confirmInvite === 'code'
+                    ? 'Make new code'
+                    : confirmInvite === 'link'
+                      ? 'Make new link'
+                      : 'Revoke link'}
+                </button>
+                <button
+                  type="button"
+                  className="button button-ghost button-small"
+                  onClick={() => setConfirmInvite(null)}
+                  disabled={inviteBusy}
+                >
+                  Keep current
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className="button button-ghost button-small"
+                  onClick={() => setConfirmInvite('link')}
+                  disabled={inviteBusy}
+                >
+                  New link
+                </button>
+                <button
+                  type="button"
+                  className="button button-ghost button-small"
+                  onClick={() => setConfirmInvite('code')}
+                  disabled={inviteBusy}
+                >
+                  New code
+                </button>
+                {classroom.invite_path && (
+                  <button
+                    type="button"
+                    className="button button-danger button-small"
+                    onClick={() => setConfirmInvite('revoke')}
+                    disabled={inviteBusy}
+                  >
+                    Revoke link
+                  </button>
+                )}
+              </>
             )}
           </div>
 
