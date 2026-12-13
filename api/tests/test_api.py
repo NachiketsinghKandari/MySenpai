@@ -75,12 +75,12 @@ def test_home_and_chapter(client, headers):
     assert body["user"]["name"] == "Aryan"
     assert body["classroom"]["name"] == "Meera ma'am's class"
     assert body["focus"]["chapter"]["id"] == "chp-nutrition"
-    assert body["focus"]["chapter"]["question_count"] == 6
+    assert body["focus"]["chapter"]["question_count"] == 7
 
     chapter = client.get("/api/chapters/chp-nutrition", headers=headers)
     assert chapter.status_code == 200
     detail = chapter.json()
-    assert len(detail["questions"]) == 6
+    assert len(detail["questions"]) == 7
     # Expected answers and trap internals stay on the server.
     assert "expected_answer" not in detail["questions"][0]
     assert "recall_chunks" not in detail["questions"][0]
@@ -108,7 +108,7 @@ def test_home_recent_session_is_the_card_shape(client, headers):
     recent = body["recent_sessions"][0]
     assert recent["session_id"] == session_id
     assert recent["chapter"]["id"] == "chp-nutrition"
-    assert recent["summary"]["total_questions"] == 6
+    assert recent["summary"]["total_questions"] == 7
     assert "progress" not in recent
     assert "audio_segments" not in recent
     assert "cost" not in recent
@@ -118,7 +118,7 @@ def test_chapter_study_exposes_answers_but_detail_does_not(client, headers):
     study = client.get("/api/chapters/chp-nutrition/study", headers=headers)
     assert study.status_code == 200, study.text
     body = study.json()
-    assert len(body["questions"]) == 6
+    assert len(body["questions"]) == 7
     first = body["questions"][0]
     assert first["answer"].startswith("Photosynthesis")
     assert any("sunlight" in point for point in first["points"])
@@ -163,7 +163,7 @@ def test_create_and_end_session(client, headers):
     assert ended.status_code == 200
     body = ended.json()
     assert body["status"] == "completed"
-    assert body["summary"]["total_questions"] == 6
+    assert body["summary"]["total_questions"] == 7
 
 
 def test_session_language_comes_from_chapter(client, headers):
@@ -266,7 +266,7 @@ def test_websocket_typed_recitation(client, auth):
         while summary["type"] != "summary":
             summary = socket.receive_json()
         assert summary["summary"]["questions"][0]["landed"]
-        assert summary["summary"]["total_questions"] == 6
+        assert summary["summary"]["total_questions"] == 7
 
 
 def test_websocket_short_prefix_continues_the_model_answer(client, auth):

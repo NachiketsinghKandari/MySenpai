@@ -1372,6 +1372,7 @@ def test_every_copy_key_is_reachable():
         "stop",
         "try_again",
         "next_question",
+        "pinned",
         "not_right_answer",
     }
     for language in ("en", "hi", "mr", "hinglish"):

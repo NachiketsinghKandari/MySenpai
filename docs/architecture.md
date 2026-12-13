@@ -112,7 +112,10 @@ import the engine, DB session, or a provider from a pedagogy module.
   answer.
 - **Turn-taking** is `TutorProcessor`: VAD, the one pause deadline, echo
   suppression, barge-in, reveal ordering and the DB hand-off. It owns timers,
-  not wording.
+  not wording. Off-script voice intents (repeat, meaning doubt, go-back,
+  pin-and-revisit) are pure detectors in `pedagogy/intents.py` driven by
+  `engine/off_script.py`; semantic coverage is a fallback-only union there
+  (the model may add a paraphrased point, never overturn the matcher).
 - **Persistence** is `SessionWriter`: buffered turns/observations, one commit
   at a question boundary.
 

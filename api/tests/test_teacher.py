@@ -62,7 +62,7 @@ def test_teacher_reads_a_students_finished_session(
     assert body["session"]["student_name"] == "Aryan"
     assert body["session"]["chapter_title"] == "Nutrition in Plants"
     assert body["transcript_available"] is False
-    assert len(body["progress"]) == 6
+    assert len(body["progress"]) == 7
 
     student_detail = client.get(
         "/api/teacher/students/usr-aryan", headers=teacher

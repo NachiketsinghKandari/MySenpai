@@ -68,7 +68,7 @@ def test_finalize_lesson_awards_xp_once_even_when_called_twice(client, headers):
     assert second.xp_earned == 10
     assert after_first == before + 10
     assert after_second == after_first
-    assert first.summary["total_questions"] == 6
+    assert first.summary["total_questions"] == 7
 
 
 def test_socket_completion_then_http_end_does_not_award_twice(client, auth, headers):

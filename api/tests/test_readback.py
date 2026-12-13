@@ -407,7 +407,10 @@ def _handler_harness(language: str):
 
     tutor.applied: list[dict] = []
 
-    def apply(question_, progress_, text, source, *, force_practice=False):
+    def apply(
+        question_, progress_, text, source, *, force_practice=False,
+        semantic_labels=None, pinned=False,
+    ):
         tutor.applied.append(
             {"text": text, "source": source, "force_practice": force_practice}
         )
@@ -425,6 +428,7 @@ def _handler_harness(language: str):
             chunk_states=dict(progress_.chunk_states or {}),
             correction_tries=dict(progress_.correction_tries or {}),
             force_practice=force_practice,
+            semantic_labels=semantic_labels,
         )
         tutor._last_student_text = text
         progress_.stage = result.stage

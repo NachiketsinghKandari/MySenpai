@@ -76,8 +76,8 @@ def test_a_teacher_reads_her_chapter_with_full_answers(client: TestClient):
     assert body["title"] == "Nutrition in Plants"
     assert body["subject_name"] == "Science"
     assert body["can_edit"] is True
-    assert body["question_count"] == 6
-    assert len(body["questions"]) == 6
+    assert body["question_count"] == 7
+    assert len(body["questions"]) == 7
     assert all(question["answer"].strip() for question in body["questions"])
     assert body["questions"][0]["key_points"]
 

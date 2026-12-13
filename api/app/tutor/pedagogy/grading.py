@@ -938,6 +938,31 @@ def _success_result(
     )
 
 
+def _semantic_upgrade(states: dict, question: Any, labels: list, wanted: set) -> None:
+    """Additive-only semantic union (see coverage.py).
+
+    Upgrades missing/near points the model credited; never removes a
+    deterministic hit and never upgrades a point judged wrong. The trap
+    override in evaluate_answer still wins for its own chunk.
+    """
+    for label in labels:
+        if label in wanted and states.get(label) in {"missing", "near"}:
+            states[label] = "correct"
+    changed = True
+    while changed:
+        changed = False
+        for chunk in getattr(question, "recall_chunks", None) or []:
+            if not isinstance(chunk, dict):
+                continue
+            label = str(chunk.get("label", "") or "").strip()
+            if not label or states.get(label) not in {"missing", "near"}:
+                continue
+            implied = [str(i or "").strip() for i in (chunk.get("implied_by") or []) if str(i or "").strip()]
+            if implied and all(states.get(item) == "correct" for item in implied):
+                states[label] = "correct"
+                changed = True
+
+
 def evaluate_answer(
     question: Question,
     text: str,
@@ -952,6 +977,7 @@ def evaluate_answer(
     chunk_states: dict[str, str] | None = None,
     correction_tries: dict[str, int] | None = None,
     force_practice: bool = False,
+    semantic_labels: Any = None,
 ) -> DialogueResult:
     labels = chunk_labels(question)
     copy = copy_for(language)
@@ -983,6 +1009,8 @@ def evaluate_answer(
     trap = find_trap(question.traps or [], text)
     assessment_text = _strip_trap(text, trap) if trap else text
     states = assess_chunks(question, assessment_text, prior_states)
+    if semantic_labels:
+        _semantic_upgrade(states, question, labels, set(semantic_labels))
     if coach_step > 0:
         # New matches after assistance are covered, not independent mastery.
         states = {

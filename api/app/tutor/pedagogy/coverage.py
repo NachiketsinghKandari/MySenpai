@@ -1,9 +1,11 @@
 """Semantic coverage for one spoken answer.
 
-DORMANT: no production caller. ``check_coverage`` exists only for tests and
-possible future wiring; do not wire it into grading without a live evaluation
-against the deterministic matcher first (the Phase C builder exists since,
-but that does not make this service live).
+FALLBACK-ONLY caller: ``engine.off_script.semantic_fallback`` invokes this
+only when the deterministic matcher left a point missing/near, an LLM is
+configured, and the turn is not explicit help. Results are unioned into the
+deterministic states in ``grading.evaluate_answer`` (missing/near may
+upgrade; correct/wrong never change), so a slow or wrong model can only
+credit a paraphrase the matcher missed, never overturn its judgement.
 
 The deterministic matcher in :func:`dialogue.phrase_present` compares words. A
 child who says "objects which glow and produce light" has explained "objects

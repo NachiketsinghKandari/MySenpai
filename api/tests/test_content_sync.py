@@ -12,7 +12,7 @@ PHOTOSYNTHESIS = QUESTIONS[0]
 def test_question_content_version_needs_a_bump_when_seed_content_changes():
     # Deliberate canary, not behaviour coverage (the tests below cover that):
     # bumping seed content without bumping the version must fail here first.
-    assert QUESTION_CONTENT_VERSION == 6
+    assert QUESTION_CONTENT_VERSION == 8
 
 
 @pytest.fixture(autouse=True)

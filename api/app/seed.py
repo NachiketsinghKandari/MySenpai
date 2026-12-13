@@ -29,7 +29,7 @@ DEMO_PASSWORD = "mysenpai123"
 # Bump this when the authored prompt, answer or points change. The
 # content sync updates seed-owned rows below this revision; teacher edits and
 # uploaded chapters are never touched.
-QUESTION_CONTENT_VERSION = 6
+QUESTION_CONTENT_VERSION = 8
 
 
 def _chunks(*items: tuple) -> list[dict]:
@@ -353,6 +353,50 @@ QUESTIONS: list[dict] = [
             }
         ],
         "follow_up": "What does the fungus give the algae in a lichen?",
+    },
+    {
+        # Formula recitation: the answer is a word equation, and the accepts
+        # carry the spoken forms a child actually says for symbols ("aitch
+        # two o", "six CO2", "C6H12O6") because STT rarely returns raw symbols.
+        "id": "q-photosynthesis-equation",
+        "number": 7,
+        "kind": "recall",
+        "prompt": "Write the word equation of photosynthesis. Which gas is released?",
+        "prompt_hi": "प्रकाश संश्लेषण का शब्द समीकरण लिखिए। कौन-सी गैस निकलती है?",
+        "prompt_hinglish": "Photosynthesis ka word equation batao. Kaunsi gas nikalti hai?",
+        "expected_answer": (
+            "Carbon dioxide and water, using sunlight and chlorophyll, make glucose "
+            "and release oxygen."
+        ),
+        "recall_chunks": _chunks(
+            ("takes in carbon dioxide", ["carbon dioxide", "co2", "co two", "6co2", "six co2", "carbon di oxide", "कार्बन डाइऑक्साइड"], "carbon dioxide"),
+            ("takes in water", ["water", "h2o", "6h2o", "six h2o", "aitch two o", "h two o", "पानी", "जल"], "water"),
+            ("uses sunlight", ["sunlight", "sun light", "dhoop", "suraj ki roshni", "सूरज की रोशनी", "धूप"], "sunlight"),
+            ("needs chlorophyll", ["chlorophyll", "green pigment", "क्लोरोफिल"], "chlorophyll"),
+            ("makes glucose", ["glucose", "food", "sugar", "c6h12o6", "see six aitch twelve o six", "ग्लूकोज"], "glucose"),
+            ("releases oxygen", ["oxygen", "o2", "o two", "6o2", "six o2", "oxygen gas", "ऑक्सीजन"], "oxygen"),
+        ),
+        "key_points": [
+            "carbon dioxide",
+            "water",
+            "sunlight",
+            "chlorophyll",
+            "glucose",
+            "oxygen release",
+        ],
+        "traps": [
+            {
+                "wrong_claim": "Plants release carbon dioxide during photosynthesis.",
+                "accepts": [
+                    "release carbon dioxide",
+                    "plants give out carbon dioxide",
+                ],
+                "correction": (
+                    "Plants take in carbon dioxide. The gas released is oxygen."
+                ),
+            }
+        ],
+        "follow_up": "Which gas does the plant take in?",
     },
 ]
 

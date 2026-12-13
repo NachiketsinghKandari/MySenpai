@@ -64,6 +64,7 @@ from ..pedagogy.grading import (
     matched_labels,
     question_text,
 )
+from ..pedagogy.intents import is_intent
 from ..pedagogy.lesson_policy import plan_completion
 from ..pedagogy.question_content import model_answer
 from ..pedagogy.readback import settle_readback
@@ -76,7 +77,7 @@ from ..session.control_frames import (
     TutorRepeatFrame,
 )
 from ..session.session_writer import SessionWriter
-from . import assistance, reveal_playback, slot_turn
+from . import assistance, off_script, reveal_playback, slot_turn
 from .continuation import play_continuation_span
 from .graded_line import speak_graded_line
 
@@ -731,7 +732,14 @@ class TutorProcessor(SessionWriter, FrameProcessor):
     async def ask_current(self, intro: str = "", *, speak: bool = True) -> None:
         current = self._current()
         if not current:
-            self._question_ready.set()
+            ready = getattr(self, "_question_ready", None)
+            if ready is not None:
+                ready.set()
+            # End of the regular lesson: pinned questions are revisited
+            # here, the single choke point every advance path funnels
+            # through, before the session finalizes.
+            if speak and await off_script.revisit_pinned(self, intro):
+                return
             await self.finalize()
             return
         question, progress = current
@@ -1185,6 +1193,8 @@ class TutorProcessor(SessionWriter, FrameProcessor):
                 reveal_playback.discard_pending(self)
                 self._cancel_readback_cap()
                 await self._stop_and_finalize(text, source)
+            elif is_intent(text) and off_script.intent_fresh(self, text):
+                await off_script.leave_reveal_for_intent(self, text, source)
             elif is_next_request(text):
                 logger.info("Ignored next-question during reveal playback.")
             else:
@@ -1192,28 +1202,15 @@ class TutorProcessor(SessionWriter, FrameProcessor):
             return
         if self._readback_mode:
             if is_stop_request(text):
-                # "Stop" is a session command even while the answer is on
-                # screen. It must not be filed as a failed read-back.
-                self._cancel_readback_cap()
-                self._readback_mode = False
-                self._readback_text = ""
-                self._readback_target = ""
-                self._awaiting_echo = False
-                await self.send(
-                    {"type": "transcript.final", "text": text, "source": source}
-                )
-                await self.speak(
-                    copy_for(self.session.language).get(
-                        "stop", "Okay. Let's stop here."
-                    ),
-                    echo_reference=False,
-                )
-                await self.finalize()
+                await off_script.stop_from_readback(self, text, source)
                 return
             if is_next_request(text):
                 # Practice requires a read-back submission or the bounded
                 # cap; "next question" cannot bypass it. Stop still works.
                 logger.info("Ignored next-question during read-back practice.")
+                return
+            if is_intent(text) and off_script.intent_fresh(self, text):
+                await off_script.leave_readback_for_intent(self, text, source)
                 return
             if self._assistant_speaking:
                 # The child repeats the model answer aloud. While Tara is still
@@ -1246,6 +1243,13 @@ class TutorProcessor(SessionWriter, FrameProcessor):
             # Tara's own stop line cannot end the lesson).
             await self._stop_and_finalize(text, source)
             return
+        # Off-script voice intents (repeat / doubt / go-back / pin) are
+        # navigation, not answers; see engine/off_script.py.
+        if is_intent(text):
+            if not off_script.intent_fresh(self, text):
+                return
+            if await off_script.dispatch(self, text, source) == "handled":
+                return
         force_practice = is_next_request(text)
         if source != "typed":
             peek = self._current()
@@ -1297,6 +1301,11 @@ class TutorProcessor(SessionWriter, FrameProcessor):
                 return
             question, progress = current
             grade_started = time.monotonic()
+            semantic_labels = (
+                None
+                if force_practice
+                else await off_script.semantic_fallback(self, question, progress, text)
+            )
             result, progress_payload = await self._run_db(
                 lambda: self._apply_student_turn(
                     question,
@@ -1304,6 +1313,7 @@ class TutorProcessor(SessionWriter, FrameProcessor):
                     text,
                     source,
                     force_practice=force_practice,
+                    semantic_labels=semantic_labels,
                 )
             )
             logger.info(
@@ -1397,10 +1407,7 @@ class TutorProcessor(SessionWriter, FrameProcessor):
         self._pending_speech_final = False
         if not advanced:
             await self._run_db(self._advance_index)
-        if self.index < len(self.questions):
-            await self.ask_current(intro=intro)
-        else:
-            await self.finalize()
+        await self.ask_current(intro=intro)
 
     def on_assistant_started(self) -> None:
         """Senpai started speaking: the child is listening, not stalling."""

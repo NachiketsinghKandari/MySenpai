@@ -392,6 +392,40 @@ def is_next_request(text: str) -> bool:
     return tuple(words[:4]) in _NEXT_PHRASES or tuple(words[:2]) in _NEXT_PHRASES
 
 
+def doubt_line(
+    question: Any,
+    term: str,
+    *,
+    fallback_label: str = "",
+    language: str = "en",
+) -> str:
+    """One authored sentence answering a doubt, from the model answer only.
+
+    The sentence carrying the asked term wins; then the sentence carrying a
+    chunk the term names; then the pending point's sentence. Never generic
+    world knowledge: corrections cite the chapter, not the model.
+    """
+    answer = model_answer(question)
+    if term:
+        term_words = set(content_words(term))
+        if term_words and answer:
+            best, best_score = "", 0
+            for sentence in split_sentences(answer):
+                score = len(term_words & set(content_words(sentence)))
+                if score > best_score:
+                    best, best_score = sentence, score
+            if best:
+                return best
+        index = chunk_index(question)
+        for label in index:
+            if term_words & set(content_words(spoken_of(index, label))):
+                return model_sentence_for(question, label, language)
+    if fallback_label:
+        return model_sentence_for(question, fallback_label, language)
+    sentences = split_sentences(answer)
+    return sentences[0] if sentences else ""
+
+
 def silence_may_advance(attempts: int) -> bool:
     """Silence alone never closes a question.
 
@@ -567,6 +601,7 @@ FIXED_COPY_KEYS = (
     "stop",
     "try_again",
     "next_question",
+    "pinned",
     "not_right_answer",
 )
 
@@ -678,6 +713,7 @@ __all__ = [
     "expected_continuation",
     "find_repetition",
     "fixed_lines",
+    "doubt_line",
     "is_explicit_help",
     "is_next_request",
     "is_stop_request",

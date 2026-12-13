@@ -219,6 +219,7 @@ class SessionWriter:
         source: str,
         *,
         force_practice: bool = False,
+        semantic_labels: Any = None,
     ) -> tuple[Any, dict]:
         """Grade one turn and persist everything it changed. Runs in a thread."""
         self._turn("student", text)
@@ -236,6 +237,7 @@ class SessionWriter:
             chunk_states=dict(progress.chunk_states or {}),
             correction_tries=dict(progress.correction_tries or {}),
             force_practice=force_practice,
+            semantic_labels=semantic_labels,
         )
         self._last_student_text = text
         previous_landed = set(progress.landed_labels or [])
@@ -288,6 +290,40 @@ class SessionWriter:
             question_out(question).model_dump(mode="json"),
             progress_out(progress, question).model_dump(mode="json"),
         )
+
+    def _reopen_at(self, index: int) -> bool:
+        """Reopen the question at ``index`` (go-back / pinned revisit).
+
+        Landed points stay landed; missing points are recomputed by
+        ``_prepare_question``. The question that was current stays
+        incomplete, so the normal advance flow returns to it afterwards.
+        """
+
+        questions = getattr(self, "questions", None) or []
+        progress_by_id = getattr(self, "progress", None) or {}
+        if not (0 <= index < len(questions)):
+            return False
+        progress = progress_by_id.get(questions[index].id)
+        if progress is None:
+            return False
+        progress.complete = False
+        progress.stage = "collect"
+        # A revisit starts the assistance budget fresh: points landed stay
+        # landed, everything else returns to missing with no correction
+        # tries carried over (the coach-step count is reset by the caller).
+        landed = set(progress.landed_labels or [])
+        progress.chunk_states = {
+            label: ("correct" if label in landed else "missing")
+            for label in chunk_labels(questions[index])
+        }
+        progress.correction_tries = {}
+        progress.missing_labels = [
+            label for label in chunk_labels(questions[index]) if label not in landed
+        ]
+        self.index = index
+        self.session.current_question_index = index
+        self.db.commit()
+        return True
 
     def _advance_index(self, *, commit: bool = True) -> None:
         self.index += 1
