@@ -259,7 +259,7 @@ The week strip is the only place a fake number is tempting. Mark every value.
 |---|---|---|---|
 | Lit day | `activity_days.local_date`, IST | **Real** for Mon–Fri: Monday and Tuesday lit, today Friday unlit | Seven hairline circles, no fill |
 | `This week: 2 days` | Count of lit days this week | **Real** | `This week: —` |
-| `3 weeks in a row` | Consecutive lit ISO weeks | **Placeholder**: the streak query is not shipped, the mock shows 3 | Hide the phrase. Never seed a 3. |
+| `3 weeks in a row` | Consecutive lit ISO weeks (`activity_days.local_date`, IST) | **Real**: the streak query is shipped (migration 0014 on `feat/streak-weeks-xp-tiers`); the mock's 3 is that query's value | Hide the phrase if there is no source. Never seed a 3. |
 | Today's underline | Client date, Asia/Kolkata | **Real** | Use the server date, never the device clock |
 | `2 of 6 complete · 72% of words` | questions at 100% coverage; mean word coverage | **Real** | `Not started` |
 | `Due Mon` | `assignments.due_at` | **Real** | `No due date` |

@@ -33,10 +33,13 @@ def run_migrations_offline() -> None:
         context.run_migrations()
 
 
-def _is_local_sqlite() -> bool:
-    # The Turso HTTP dialect's driver name carries "turso"; its server owns
-    # foreign-key enforcement, so migrations must not toggle pragmas there.
-    return engine.dialect.name == "sqlite" and "turso" not in engine.url.drivername
+def _is_sqlite_dialect() -> bool:
+    # Local SQLite and the Turso HTTP dialect both report name "sqlite"
+    # (driver "sqlite+turso_serverless"). The Turso per-connection pragma
+    # honours the toggle on the migration connection — verified against the
+    # live database 2026-12-13: OFF persists across commit on that
+    # connection, and fresh connections default back to ON.
+    return engine.dialect.name == "sqlite"
 
 
 def run_migrations_online() -> None:
@@ -50,19 +53,20 @@ def run_migrations_online() -> None:
             render_as_batch=True,
             compare_type=True,
         )
-        # Local SQLite runs batch rebuilds (0012 rebuilds learning_sessions)
-        # with FK enforcement off, toggled here outside Alembic's transaction
+        # Batch rebuilds (0012 rebuilds learning_sessions) run with FK
+        # enforcement off, toggled here outside Alembic's transaction
         # because SQLite ignores pragma changes mid-transaction; see
-        # docs/architecture.md. Turso's server owns enforcement.
-        local_sqlite = _is_local_sqlite()
-        if local_sqlite:
+        # docs/architecture.md. Applies to local SQLite and Turso alike:
+        # the pragma is per-connection on both.
+        sqlite_dialect = _is_sqlite_dialect()
+        if sqlite_dialect:
             connection.exec_driver_sql("PRAGMA foreign_keys=OFF")
             connection.commit()
         try:
             with context.begin_transaction():
                 context.run_migrations()
         finally:
-            if local_sqlite:
+            if sqlite_dialect:
                 connection.exec_driver_sql("PRAGMA foreign_keys=ON")
 
 

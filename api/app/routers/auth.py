@@ -15,6 +15,7 @@ from ..api_schemas import (
     UpdateProfileRequest,
     UserOut,
 )
+from ..api_serializers import user_out
 from ..auth_security import create_access_token, hash_password, verify_password
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -73,7 +74,7 @@ def register(
     return TokenResponse(
         access_token=token,
         expires_in=expires_in,
-        user=UserOut.model_validate(user),
+        user=user_out(db, user),
     )
 
 
@@ -95,13 +96,13 @@ def login(payload: LoginRequest, request: Request, db: DbSession) -> TokenRespon
     return TokenResponse(
         access_token=token,
         expires_in=expires_in,
-        user=UserOut.model_validate(user),
+        user=user_out(db, user),
     )
 
 
 @router.get("/me", response_model=UserOut)
-def me(user: CurrentUser) -> UserOut:
-    return UserOut.model_validate(user)
+def me(user: CurrentUser, db: DbSession) -> UserOut:
+    return user_out(db, user)
 
 
 @router.patch("/me", response_model=UserOut)
@@ -114,4 +115,4 @@ def update_me(
     user.primary_language = payload.primary_language
     db.commit()
     db.refresh(user)
-    return UserOut.model_validate(user)
+    return user_out(db, user)

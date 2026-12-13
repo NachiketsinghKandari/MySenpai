@@ -277,9 +277,14 @@ a transaction once one has begun, and pysqlite only begins lazily, so
 toggling from inside a migration is unreliable: it is a no-op after earlier
 DML in the same run, and re-enabling in-transaction leaves the pooled
 connection with FKs off. `api/migrations/env.py` therefore toggles FKs off
-before Alembic's transaction on local SQLite only (the Turso HTTP dialect's
-server owns enforcement), back on afterwards. Migrations that rebuild a
-referenced table verify with `PRAGMA foreign_key_check` before committing.
+before Alembic's transaction and back on afterwards, on local SQLite and
+the Turso HTTP dialect alike (both report dialect name `sqlite`; the Turso
+pragma is per-connection and honours the toggle on the migration
+connection, verified against the live database 2026-12-13). Migrations
+that rebuild a referenced table also drop any stale `_alembic_tmp_<table>`
+leftover from an interrupted attempt first — batch mode cannot create its
+scratch table twice — and verify with `PRAGMA foreign_key_check` before
+committing.
 
 ## What is deliberately not here
 

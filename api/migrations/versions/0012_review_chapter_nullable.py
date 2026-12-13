@@ -23,10 +23,11 @@ transaction, where SQLite honours it; toggling from inside a migration
 is a no-op once a transaction has begun, and re-enabling in-transaction
 would leave the pooled connection unenforced. This migration verifies
 the rebuild with PRAGMA foreign_key_check over learning_sessions and
-its dependents before returning. The env toggle is local-SQLite only:
-on Turso/libsql the server owns enforcement and cannot be toggled
-mid-transaction this way, so a populated Turso rebuild remains the
-limitation migration 0004 already documents for batch drops.
+its dependents before returning. The env toggle covers the Turso HTTP
+dialect too (also name "sqlite"): its per-connection pragma honours
+the toggle outside Alembic's transaction, verified against the live
+database 2026-12-13. Skipping Turso here left a stale batch tmp table
+blocking every retry of this migration in production.
 """
 
 from collections.abc import Sequence
@@ -58,11 +59,11 @@ def _assert_foreign_keys_intact() -> None:
     """Fail the migration if the batch rebuild orphaned any session row.
 
     Runs while enforcement is toggled off by migrations/env.py; the check
-    reports violations regardless of the enforcement setting. Local SQLite
-    only, matching the env toggle -- see the module docstring.
+    reports violations regardless of the enforcement setting, on local
+    SQLite and Turso alike -- see the module docstring.
     """
     bind = op.get_bind()
-    if bind.dialect.name != "sqlite" or "turso" in bind.engine.url.drivername:
+    if bind.dialect.name != "sqlite":
         return
     violations = []
     for table in _FK_CHECKED_TABLES:
@@ -84,7 +85,7 @@ def _drop_stale_batch_tmp() -> None:
     copy is safe: the rebuild is restartable and the copy is never read.
     """
     bind = op.get_bind()
-    if bind.dialect.name != "sqlite" or "turso" in bind.engine.url.drivername:
+    if bind.dialect.name != "sqlite":
         return
     op.execute("DROP TABLE IF EXISTS _alembic_tmp_learning_sessions")
 

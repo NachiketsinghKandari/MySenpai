@@ -654,7 +654,30 @@ def _upsert_questions(db: Session, chapter: Chapter, questions: list[dict]) -> N
         _apply_question_fields(db, question, data, chapter.id, chapter.language)
 
 
-def _subject(session: Session, subject_id: str, name: str, code: str, *, is_language: bool, order: int) -> Subject:
+# (id slug, name, code, is_language, sort order) for every seeded subject.
+# Class 7 keeps the bare codes; other grades suffix the code with the grade
+# number because Subject.code is unique.
+_CORE_SUBJECTS = [
+    ("english", "English", "ENG", True, 1),
+    ("hindi", "Hindi", "HIN", True, 2),
+    ("marathi", "Marathi", "MAR", True, 3),
+    ("maths", "Mathematics", "MAT", False, 4),
+    ("science", "Science", "SCI", False, 5),
+    ("social", "Social Science", "SST", False, 6),
+    ("computer", "Computer / IT", "CIT", False, 7),
+]
+
+
+def _subject(
+    session: Session,
+    subject_id: str,
+    name: str,
+    code: str,
+    *,
+    is_language: bool,
+    order: int,
+    class_level: str = "Class 7",
+) -> Subject:
     subject = session.get(Subject, subject_id)
     if subject:
         return subject
@@ -662,13 +685,29 @@ def _subject(session: Session, subject_id: str, name: str, code: str, *, is_lang
         id=subject_id,
         name=name,
         code=code,
-        class_level="Class 7",
+        class_level=class_level,
         is_language=is_language,
         configurable=True,
         sort_order=order,
     )
     session.add(subject)
     return subject
+
+
+def _seed_subjects(db: Session) -> None:
+    # Subjects exist for every supported grade (Class 2-12); chapters are
+    # only seeded for Class 7 and uploads create the rest.
+    for grade in range(2, 13):
+        for slug, name, code, is_language, order in _CORE_SUBJECTS:
+            _subject(
+                db,
+                f"sub-{slug}-{grade}",
+                name,
+                code if grade == 7 else f"{code}{grade}",
+                is_language=is_language,
+                order=order,
+                class_level=f"Class {grade}",
+            )
 
 
 def seed_demo_data() -> None:
@@ -696,7 +735,6 @@ def seed_demo_data() -> None:
                 role="student",
                 avatar_tone="teal",
                 class_level="Class 7",
-                streak=3,
                 xp=240,
             )
             db.add(student)
@@ -776,15 +814,7 @@ def seed_demo_data() -> None:
                 enrollment.source = "seed"
         db.flush()
 
-        [
-            _subject(db, "sub-english-7", "English", "ENG", is_language=True, order=1),
-            _subject(db, "sub-hindi-7", "Hindi", "HIN", is_language=True, order=2),
-            _subject(db, "sub-marathi-7", "Marathi", "MAR", is_language=True, order=3),
-            _subject(db, "sub-maths-7", "Mathematics", "MAT", is_language=False, order=4),
-            _subject(db, "sub-science-7", "Science", "SCI", is_language=False, order=5),
-            _subject(db, "sub-social-7", "Social Science", "SST", is_language=False, order=6),
-            _subject(db, "sub-computer-7", "Computer / IT", "CIT", is_language=False, order=7),
-        ]
+        _seed_subjects(db)
         db.flush()
 
         # The first seed called this "Third Language — Marathi". Keep existing

@@ -197,12 +197,21 @@ export function StudentHomePage() {
 
       <section className="stats-strip" aria-label="Your progress">
         <div className="stat-card">
-          <span className="stat-icon stat-flame">
-            <Flame size={22} />
-          </span>
+          {data.user.streak_weeks > 0 && (
+            <span className="stat-icon stat-flame">
+              <Flame size={22} />
+            </span>
+          )}
           <div>
-            <strong>{user.streak > 0 ? `${user.streak} day streak` : 'No streak yet'}</strong>
-            <p>Small steps every day</p>
+            <strong>
+              {data.user.streak_weeks > 0
+                ? `${data.user.streak_weeks} ${plural(data.user.streak_weeks, 'week')} in a row`
+                : 'No weeks yet'}
+            </strong>
+            <p>
+              This week: {data.user.this_week_days}{' '}
+              {plural(data.user.this_week_days, 'day')}
+            </p>
           </div>
         </div>
         <div className="stat-card">
@@ -210,11 +219,11 @@ export function StudentHomePage() {
             <Star size={22} />
           </span>
           <div>
-            <strong>{user.xp} XP</strong>
+            <strong>{data.user.xp} XP</strong>
             <p>
               {data.recent_sessions.length
                 ? `${data.recent_sessions.length} finished ${plural(data.recent_sessions.length, 'recitation')}`
-                : user.xp > 0
+                : data.user.xp > 0
                   ? 'Points from earlier practice'
                   : 'Your first recitation earns XP'}
             </p>

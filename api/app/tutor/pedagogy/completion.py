@@ -8,17 +8,24 @@ claim the session with a conditional update, and only the winner adds XP.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
-from sqlalchemy import select, update
+from sqlalchemy import insert, select, update
 from sqlalchemy.orm import Session
 
-from app.database_models import LearningSession, QuestionProgress, User
+from app.database_models import (
+    ActivityDay,
+    LearningSession,
+    QuestionProgress,
+    User,
+)
 from app.review_store import apply_review_schedule
 from app.session_questions import session_questions
-
+from app.time_utils import app_zone
 from .grading import build_summary
+from .streak import to_local_date
 
 
 @dataclass(frozen=True)
@@ -29,6 +36,7 @@ class LessonCompletion:
     finalized: bool
 
 
+<<<<<<< HEAD
 def _session_records(
     db: Session, session: LearningSession, *, duration_seconds: int, points_exact: int
 ) -> dict:
@@ -77,6 +85,76 @@ def _session_records(
         "is_most_exact": previous_most is not None and points_exact > previous_most,
         "previous_most_exact": previous_most,
     }
+=======
+def _previously_completed_question_ids(
+    db: Session, student_id: str, exclude_session_id: str
+) -> set[str]:
+    """Questions this student already covered in an earlier completed session.
+
+    The stored summary is the record; sessions whose summary is missing
+    fall back to their completed ``QuestionProgress`` rows.
+    """
+    prior_sessions = list(
+        db.scalars(
+            select(LearningSession).where(
+                LearningSession.student_id == student_id,
+                LearningSession.status == "completed",
+                LearningSession.id != exclude_session_id,
+            )
+        ).all()
+    )
+    completed: set[str] = set()
+    fallback_session_ids: list[str] = []
+    for prior in prior_sessions:
+        summary = prior.summary if isinstance(prior.summary, dict) else None
+        rows = summary.get("questions") if summary else None
+        if isinstance(rows, list):
+            for row in rows:
+                if isinstance(row, dict) and row.get("complete"):
+                    question_id = row.get("question_id")
+                    if question_id:
+                        completed.add(str(question_id))
+        else:
+            fallback_session_ids.append(prior.id)
+    if fallback_session_ids:
+        for question_id in db.scalars(
+            select(QuestionProgress.question_id).where(
+                QuestionProgress.session_id.in_(fallback_session_ids),
+                QuestionProgress.complete.is_(True),
+            )
+        ).all():
+            completed.add(str(question_id))
+    return completed
+
+
+def _xp_for_summary(summary: dict, previously_completed: set[str]) -> int:
+    """Tiered XP: covered 10 first time / 5 after, partial scaled to chunks."""
+    total = 0
+    for row in summary.get("questions") or []:
+        if not isinstance(row, dict):
+            continue
+        landed = row.get("landed") or []
+        chunks = row.get("chunks") or []
+        if row.get("complete"):
+            total += 5 if str(row.get("question_id")) in previously_completed else 10
+        elif landed and chunks:
+            total += max(1, math.floor(5 * len(landed) / len(chunks) + 0.5))
+    return total
+
+
+def _earned_xp(db: Session, session: LearningSession, summary: dict) -> int:
+    previously = _previously_completed_question_ids(db, session.student_id, session.id)
+    return _xp_for_summary(summary, previously)
+
+
+def _record_activity_day(db: Session, student_id: str, completed_at: datetime) -> None:
+    """One local day per student; OR IGNORE absorbs same-day repeats/races."""
+    db.execute(
+        insert(ActivityDay)
+        .prefix_with("OR IGNORE")
+        .values(user_id=student_id, local_date=to_local_date(completed_at, app_zone()))
+    )
+>>>>>>> origin/main
 
 
 def finalize_lesson(db: Session, session: LearningSession) -> LessonCompletion:
@@ -91,8 +169,16 @@ def finalize_lesson(db: Session, session: LearningSession) -> LessonCompletion:
     db.flush()
 
     questions = session_questions(db, session)
+    # populate_existing: this Session's identity map may hold progress rows
+    # loaded before another connection committed fresher grades for the same
+    # learning session. The flush above writes this session's own changes;
+    # the re-read then yields the committed truth instead of a stale snapshot.
     progress_rows = list(
-        db.scalars(select(QuestionProgress).where(QuestionProgress.session_id == session.id)).all()
+        db.scalars(
+            select(QuestionProgress)
+            .where(QuestionProgress.session_id == session.id)
+            .execution_options(populate_existing=True)
+        ).all()
     )
     progress_map = {
         row.question_id: {
@@ -106,9 +192,9 @@ def finalize_lesson(db: Session, session: LearningSession) -> LessonCompletion:
 
     summary = build_summary(questions, progress_map, language=session.language)
     covered_count = int(summary["completed_questions"])
-    xp_earned = 10 * covered_count
+    xp_earned = _earned_xp(db, session, summary)
+    completed_at = datetime.now(UTC)
 
-    now = datetime.now(UTC)
     # Personal bests ride on the summary JSON - no schema of their own.
     started_at = session.started_at
     if started_at is not None:
@@ -118,7 +204,9 @@ def finalize_lesson(db: Session, session: LearningSession) -> LessonCompletion:
         summary["records"] = _session_records(
             db,
             session,
-            duration_seconds=max(1, int((now - started_at).total_seconds())),
+            duration_seconds=max(
+                1, int((completed_at - started_at).total_seconds())
+            ),
             points_exact=sum(
                 1
                 for row in progress_rows
@@ -136,7 +224,7 @@ def finalize_lesson(db: Session, session: LearningSession) -> LessonCompletion:
         .values(
             summary=summary,
             status="completed",
-            completed_at=now,
+            completed_at=completed_at,
             xp_earned=xp_earned,
         )
         .returning(LearningSession.id)
@@ -144,7 +232,10 @@ def finalize_lesson(db: Session, session: LearningSession) -> LessonCompletion:
     finalized = claim.first() is not None
 
     if finalized:
+        # XP, the activity day, and the review schedule commit together, in
+        # this transaction.
         db.execute(update(User).where(User.id == session.student_id).values(xp=User.xp + xp_earned))
+        _record_activity_day(db, session.student_id, completed_at)
         # The finalize winner owns the schedule write; a lost race skips it.
         apply_review_schedule(db, session)
 

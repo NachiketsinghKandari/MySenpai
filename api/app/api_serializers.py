@@ -23,6 +23,7 @@ from .api_schemas import (
 )
 from .core import authorization as access
 from .database_models import (
+    ActivityDay,
     Assignment,
     Chapter,
     Classroom,
@@ -34,13 +35,14 @@ from .database_models import (
     Subject,
     User,
 )
-from .time_utils import to_local
+from .time_utils import local_now, to_local
 from .review_store import due_counts_by_language, oldest_overdue_days
 from .tutor.pedagogy.question_content import display_point, display_points
 from .tutor.pedagogy.review_state import (
     REVIEW_CHAPTER_ID,
     pick_review_language as review_state_pick,
 )
+from .tutor.pedagogy.streak import StreakInfo, compute_streak
 from .session_questions import session_questions
 
 
@@ -75,6 +77,47 @@ def review_due_out(db: Session, user: User) -> ReviewDueOut:
         due_count=counts[language],
         language=language,
         overdue_days=oldest_overdue_days(db, user.id, language, *filters),
+    )
+
+
+def streaks_by_user(
+    db: Session, user_ids: list[str]
+) -> dict[str, StreakInfo]:
+    """Streaks for many users from one ``activity_days`` scan."""
+    if not user_ids:
+        return {}
+    today = local_now().date()
+    days_by_user: dict[str, list] = {user_id: [] for user_id in user_ids}
+    rows = db.execute(
+        select(ActivityDay.user_id, ActivityDay.local_date).where(
+            ActivityDay.user_id.in_(user_ids)
+        )
+    ).all()
+    for user_id, local_date in rows:
+        if user_id in days_by_user and local_date is not None:
+            days_by_user[user_id].append(local_date)
+    return {
+        user_id: compute_streak(days, today)
+        for user_id, days in days_by_user.items()
+    }
+
+
+def user_out(db: Session, user: User) -> UserOut:
+    """The user shape, with the streak computed from activity days."""
+    streak = streaks_by_user(db, [user.id]).get(
+        user.id, StreakInfo(streak_weeks=0, this_week_days=0)
+    )
+    return UserOut(
+        id=user.id,
+        name=user.name,
+        email=user.email,
+        role=user.role,
+        avatar_tone=user.avatar_tone,
+        class_level=user.class_level,
+        primary_language=user.primary_language,
+        streak_weeks=streak.streak_weeks,
+        this_week_days=streak.this_week_days,
+        xp=user.xp,
     )
 
 
@@ -122,6 +165,7 @@ def chapter_summary(
         subject_id=chapter.subject_id,
         ncert_ref=chapter.ncert_ref,
         question_count=count,
+        teacher_id=chapter.teacher_id,
     )
 
 
@@ -579,7 +623,7 @@ def home_out(db: Session, user: User) -> HomeOut:
         )
 
     return HomeOut(
-        user=UserOut.model_validate(user),
+        user=user_out(db, user),
         classroom=classroom_out(classroom) if classroom else None,
         classrooms=home_classrooms,
         subjects=[subject_out(subject) for subject in subjects],

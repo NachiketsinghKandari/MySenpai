@@ -14,7 +14,8 @@ export interface ApiUser {
   avatar_tone: string;
   class_level: string | null;
   primary_language: PrimaryLanguage | null;
-  streak: number;
+  streak_weeks: number;
+  this_week_days: number;
   xp: number;
 }
 
@@ -99,6 +100,9 @@ export interface ApiTeacherChapterDetail {
   question_count: number;
   can_edit: boolean;
   questions: ApiTeacherChapterQuestion[];
+  textbook_text?: string;
+  content_kind?: string;
+  glossary?: ApiGlossaryPair[];
 }
 
 export interface ApiSubject {
@@ -131,6 +135,8 @@ export interface ApiChapter {
   subject_id: string;
   ncert_ref: string | null;
   question_count: number;
+  /** Null on library chapters nobody owns as teacher. */
+  teacher_id: string | null;
 }
 
 export interface ApiAssignment {
@@ -260,7 +266,7 @@ export interface TeacherStudentCard {
   class_id: string;
   class_name: string;
   class_level: string;
-  streak: number;
+  streak_weeks: number;
   xp: number;
   sessions_total: number;
   last_session_at: string | null;
@@ -277,7 +283,7 @@ export interface TeacherRosterStudent {
   email: string;
   avatar_tone: string;
   class_level: string | null;
-  streak: number;
+  streak_weeks: number;
   xp: number;
   sessions_total: number;
   last_session_at: string | null;
@@ -498,6 +504,7 @@ export interface ApiMaterialExtraction {
   units?: ApiRecitationUnit[];
   pages?: ApiPageSegregation[];
   chapters?: ApiChapterGroup[];
+  curveball?: ApiExtractedQuestion[];
 }
 
 export interface ApiMaterialImport {
@@ -508,12 +515,15 @@ export interface ApiMaterialImport {
   language: string;
   warning: string;
   unit_count?: number;
+  curveball_count?: number;
 }
 
 export interface ApiMaterialImportInput {
   title: string;
   class_level: string;
   subject_id: string;
+  chapter_id?: string;
+  section_modes?: Record<string, string>;
   upload_id?: string;
   questions: ApiExtractedQuestion[];
   textbook_text?: string;
@@ -521,6 +531,38 @@ export interface ApiMaterialImportInput {
   glossary?: ApiGlossaryPair[];
   units?: ApiRecitationUnit[];
   discarded_page_indexes?: number[];
+  curveball?: ApiExtractedQuestion[];
+}
+
+export interface ApiSpeechResult {
+  chapter_id: string;
+  title: string;
+  part_count: number;
+}
+
+export interface ApiNarration {
+  chapter_id: string;
+  title: string;
+  paragraphs: string[];
+}
+
+export interface ApiChapterSubmission {
+  id: string;
+  chapter_id: string;
+  status: string;
+  student_name: string;
+  question_count: number;
+}
+
+/** One submission with its full content, for the teacher's review step. */
+export interface ApiChapterSubmissionDetail extends ApiChapterSubmission {
+  title: string;
+  textbook_text: string;
+  content_kind: string;
+  questions: ApiExtractedQuestion[];
+  curveball: ApiExtractedQuestion[];
+  units: ApiRecitationUnit[];
+  glossary: ApiGlossaryPair[];
 }
 
 export interface ApiExtractJob {

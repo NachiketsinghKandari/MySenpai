@@ -191,6 +191,24 @@ class SessionWriter:
             }
         )
 
+    def _unlink_missing_questions(self, pending: list[dict]) -> None:
+        """Clear question links a teacher removed under this live session.
+
+        The tutor holds its questions in memory, so buffered turns can
+        reference a question deleted mid-lesson; inserting them verbatim
+        would fail the foreign-key check and lose the flush. The text
+        stays, unlinked, matching how removal treats saved history.
+        """
+        ids = {row["question_id"] for row in pending if row.get("question_id")}
+        if not ids:
+            return
+        existing = set(
+            self.db.scalars(select(Question.id).where(Question.id.in_(ids))).all()
+        )
+        for row in pending:
+            if row.get("question_id") not in existing:
+                row["question_id"] = None
+
     def _flush_pending(self, *, commit: bool = True) -> None:
         """Write buffered turns and observations in two statements.
 
@@ -199,6 +217,8 @@ class SessionWriter:
         free of database latency; durability moves to the question boundary
         and to session close.
         """
+        self._unlink_missing_questions(self._pending_turns)
+        self._unlink_missing_questions(self._pending_obs)
         if self._pending_turns:
             self.db.execute(insert(Turn).values(self._pending_turns))
             self._pending_turns = []

@@ -36,10 +36,16 @@ from ..api_schemas import (
     TeacherStudentChapter,
     TeacherStudentDetail,
     TeacherTurnOut,
-    UserOut,
 )
-from ..api_serializers import audio_label, canonical_audio_rows, progress_rows, stored_audio
-from ..content.ingestion import comparison_from_chunks, parse_comparison
+from ..api_serializers import (
+    audio_label,
+    canonical_audio_rows,
+    progress_rows,
+    stored_audio,
+    streaks_by_user,
+    user_out,
+)
+from ..content.ingestion import parse_comparison
 from ..review_store import due_count
 from ..content.question_write import (
     apply_question_content,
@@ -55,7 +61,6 @@ from ..database_models import (
     LearningSession,
     Question,
     SessionAudio,
-    Subject,
     Turn,
     User,
 )
@@ -63,13 +68,17 @@ from ..dependencies import AudioUser, CurrentUser, DbSession
 from ..settings import VOICE_LANGUAGES
 from ..time_utils import to_local
 from ..tutor.language.registry import prompt_text
+from .teacher_common import (
+    _chapter_question_out,
+    _editable_chapter,
+    _require_teacher,
+    _teacher_chapter_detail,
+    _visible_teacher_chapter,
+)
 
 router = APIRouter(prefix="/api/teacher", tags=["teacher"])
 
 
-def _require_teacher(user: User) -> None:
-    if user.role != "teacher":
-        raise HTTPException(status_code=403, detail="Teacher account required.")
 
 
 def _teacher_class(db: Session, user: User, class_id: str) -> Classroom:
@@ -339,6 +348,7 @@ def overview(user: CurrentUser, db: DbSession) -> TeacherOverview:
 
     summaries = _session_summaries(db, sessions)
     by_student = _group_by_student(summaries)
+    streaks = streaks_by_user(db, [student.id for student in students])
 
     student_cards: list[TeacherStudentCard] = []
     for student in students:
@@ -347,6 +357,7 @@ def overview(user: CurrentUser, db: DbSession) -> TeacherOverview:
             continue
         mine = by_student.get(student.id, [])
         latest = mine[0] if mine else None
+        streak_info = streaks.get(student.id)
         student_cards.append(
             TeacherStudentCard(
                 id=student.id,
@@ -355,7 +366,7 @@ def overview(user: CurrentUser, db: DbSession) -> TeacherOverview:
                 class_id=classroom.id,
                 class_name=classroom.name,
                 class_level=classroom.class_level,
-                streak=student.streak,
+                streak_weeks=streak_info.streak_weeks if streak_info else 0,
                 xp=student.xp,
                 sessions_total=len(mine),
                 last_session_at=latest.started_at if latest else None,
@@ -368,7 +379,7 @@ def overview(user: CurrentUser, db: DbSession) -> TeacherOverview:
         )
 
     return TeacherOverview(
-        teacher=UserOut.model_validate(user),
+        teacher=user_out(db, user),
         classes=classes,
         students=student_cards,
         student_count=len(student_ids),
@@ -444,58 +455,6 @@ def chapters(user: CurrentUser, db: DbSession) -> list[TeacherChapterOption]:
     ]
 
 
-def _visible_teacher_chapter(db: Session, user: User, chapter_id: str) -> Chapter:
-    chapter = access.visible_chapter(db, user, chapter_id)
-    if not chapter:
-        raise HTTPException(status_code=404, detail="Chapter not found.")
-    return chapter
-
-
-def _editable_chapter(db: Session, user: User, chapter_id: str) -> Chapter:
-    chapter = _visible_teacher_chapter(db, user, chapter_id)
-    if chapter.teacher_id != user.id:
-        raise HTTPException(
-            status_code=403,
-            detail="Only the teacher who added this chapter can edit it.",
-        )
-    return chapter
-
-
-def _chapter_question_out(question: Question) -> TeacherChapterQuestion:
-    return TeacherChapterQuestion(
-        id=question.id,
-        number=question.number,
-        kind=question.kind,
-        prompt=question.prompt,
-        answer=question.expected_answer or "",
-        key_points=list(question.key_points or []),
-        comparison=comparison_from_chunks(question.recall_chunks or []),
-    )
-
-
-def _teacher_chapter_detail(
-    db: Session, user: User, chapter: Chapter
-) -> TeacherChapterDetail:
-    subject = db.get(Subject, chapter.subject_id)
-    questions = list(
-        db.scalars(
-            select(Question)
-            .where(Question.chapter_id == chapter.id)
-            .order_by(Question.number)
-        ).all()
-    )
-    return TeacherChapterDetail(
-        id=chapter.id,
-        title=chapter.title,
-        summary=chapter.summary,
-        class_level=chapter.class_level,
-        language=chapter.language or "en",
-        subject_id=chapter.subject_id,
-        subject_name=subject.name if subject else "",
-        question_count=len(questions),
-        can_edit=chapter.teacher_id == user.id,
-        questions=[_chapter_question_out(question) for question in questions],
-    )
 
 
 @router.patch("/chapters/{chapter_id}", response_model=TeacherChapterDetail)
@@ -531,6 +490,19 @@ def update_chapter(
         old_language = chapter.language or "en"
         chapter.language = language
         recanonicalize_prompts(chapter.questions, language, old_language)
+    if payload.textbook_text is not None:
+        chapter.textbook_text = payload.textbook_text.strip() or None
+    if payload.content_kind is not None:
+        kind = payload.content_kind.strip().lower()
+        if kind not in {"", "prose", "poem"}:
+            raise HTTPException(status_code=400, detail="Choose prose or poem.")
+        chapter.content_kind = kind or None
+    if payload.glossary is not None:
+        chapter.glossary = [
+            {"word": pair.word.strip(), "meaning": pair.meaning.strip()}
+            for pair in payload.glossary
+            if pair.word.strip() and pair.meaning.strip()
+        ][:600]
     db.commit()
     return _teacher_chapter_detail(db, user, chapter)
 
@@ -569,7 +541,7 @@ def update_chapter_question(
 
     prompt = payload.prompt.strip()
     answer = payload.answer.strip()
-    if len(prompt) < 3 or len(answer) < 3:
+    if len(prompt) < 3 or len(answer) < 1:
         raise HTTPException(status_code=400, detail="Write the question and its answer.")
 
     comparison = parse_comparison(payload.comparison.model_dump()) if payload.comparison is not None else None
@@ -598,6 +570,8 @@ def update_chapter_question(
     return _chapter_question_out(question)
 
 
+
+
 @router.get("/classes/{class_id}", response_model=TeacherClassDetail)
 def class_detail(class_id: str, user: CurrentUser, db: DbSession) -> TeacherClassDetail:
     classroom = _teacher_class(db, user, class_id)
@@ -616,11 +590,13 @@ def class_detail(class_id: str, user: CurrentUser, db: DbSession) -> TeacherClas
     sessions = _sessions_for(db, chapter_ids=chapter_ids, classroom_id=classroom.id)
     summaries = _session_summaries(db, sessions)
     by_student = _group_by_student(summaries)
+    streaks = streaks_by_user(db, [student.id for student in students])
 
     roster: list[TeacherRosterStudent] = []
     for student in students:
         mine = by_student.get(student.id, [])
         latest = mine[0] if mine else None
+        streak_info = streaks.get(student.id)
         roster.append(
             TeacherRosterStudent(
                 id=student.id,
@@ -628,7 +604,7 @@ def class_detail(class_id: str, user: CurrentUser, db: DbSession) -> TeacherClas
                 email=student.email,
                 avatar_tone=student.avatar_tone,
                 class_level=student.class_level,
-                streak=student.streak,
+                streak_weeks=streak_info.streak_weeks if streak_info else 0,
                 xp=student.xp,
                 sessions_total=len(mine),
                 last_session_at=latest.started_at if latest else None,
@@ -776,7 +752,7 @@ def student_detail(
     completed = sum(1 for session in sessions if session.status == "completed")
     latest = summaries[0] if summaries else None
     return TeacherStudentDetail(
-        student=UserOut.model_validate(student),
+        student=user_out(db, student),
         classroom=ClassroomOut.model_validate(classroom),
         sessions_total=len(sessions),
         sessions_completed=completed,

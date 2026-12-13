@@ -6,7 +6,10 @@ admission on the same Pipecat route the realtime providers use.
 
 from __future__ import annotations
 
+import asyncio
 from uuid import uuid4
+
+from app.routers.live_tutor_ws import claim_live_session, release_live_session
 
 
 def _create_session(client, headers) -> str:
@@ -94,3 +97,51 @@ def test_live_tutor_ws_accepts_browser_providers(client, auth):
         assert ready["type"] == "ready"
         assert ready["voice_provider"] == "browser"
         assert ready["stt_provider"] == "browser"
+
+
+class _FakeRunner:
+    def __init__(self) -> None:
+        self.cancelled = False
+
+    async def cancel(self) -> None:
+        self.cancelled = True
+
+
+def test_a_newer_socket_replaces_the_previous_live_one():
+    """Two pipelines for one session race their commits; only one may live.
+
+    The replacement must wait for the previous handler's writes to finish
+    before it returns, and the replaced handler's late cleanup must not
+    evict the replacement from the registry.
+    """
+    session_id = f"ses-{uuid4().hex[:8]}"
+    first, second, third = _FakeRunner(), _FakeRunner(), _FakeRunner()
+
+    async def run() -> None:
+        handle1 = await claim_live_session(session_id)
+        handle1.runner = first
+        claim2 = asyncio.create_task(claim_live_session(session_id))
+        for _ in range(5):
+            await asyncio.sleep(0)
+        # The old runner is cancelled, but the claim waits for its writes.
+        assert first.cancelled
+        assert not claim2.done()
+        release_live_session(session_id, handle1)
+        handle2 = await claim2
+        assert handle1.superseded
+        handle2.runner = second
+
+        # Releasing the replaced handle again must not unregister handle2:
+        # a third claim proves it by cancelling handle2's runner.
+        release_live_session(session_id, handle1)
+        claim3 = asyncio.create_task(claim_live_session(session_id))
+        for _ in range(5):
+            await asyncio.sleep(0)
+        assert second.cancelled
+        assert not claim3.done()
+        release_live_session(session_id, handle2)
+        handle3 = await claim3
+        handle3.runner = third
+        release_live_session(session_id, handle3)
+
+    asyncio.run(run())

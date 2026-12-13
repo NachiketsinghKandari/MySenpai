@@ -12,6 +12,43 @@ import re
 _PAUSE_BREAK = re.compile(r"^(.{1,72}?[.!?।])\s+(.+)$")
 
 
+def live_tts_chunks(text: str, *, max_chars: int = 150, min_chars: int = 30) -> list[str]:
+    """Split one spoken line for the Sarvam WebSocket without a tiny tail.
+
+    The socket config buffers text below ``min_chars`` and synthesizes in
+    chunks up to ``max_chars``; a long line can therefore end in a remainder
+    shorter than the buffer minimum, which depends entirely on the server
+    flushing it at context end. Split at word boundaries instead, and when
+    the last piece would be shorter than ``min_chars``, shift whole words
+    back from the previous piece until it is not. A line that is a single
+    short piece is returned unchanged: the flush already covers it.
+    """
+    words = (text or "").split()
+    if not words:
+        return []
+    pieces: list[str] = []
+    current = ""
+    for word in words:
+        if current and len(current) + 1 + len(word) > max_chars:
+            pieces.append(current)
+            current = word
+        else:
+            current = f"{current} {word}" if current else word
+    if current:
+        pieces.append(current)
+    while len(pieces) > 1 and len(pieces[-1]) < min_chars:
+        previous = pieces[-2].split()
+        if len(previous) <= 1 or len(" ".join(previous[1:])) < 1:
+            pieces[-2:] = [" ".join(previous + pieces[-1].split())]
+            break
+        pieces[-1] = f"{previous[-1]} {pieces[-1]}"
+        pieces[-2] = " ".join(previous[:-1])
+        if len(pieces[-2]) < min_chars:
+            pieces[-2:] = [" ".join(pieces[-2].split() + pieces[-1].split())]
+            break
+    return pieces
+
+
 def pause_parts(text: str) -> list[str]:
     """Split one spoken line at a single natural beat.
 

@@ -114,6 +114,9 @@ export interface RecitationCopy {
   learnAsideBody: (tutor: string) => string;
   learnAsideLanguage: (language: string) => string;
   learnAssigned: (title: string) => string;
+  listenChapter: string;
+  stopListening: string;
+  noTextbookText: string;
   learnVoiceCannotPlay: string;
   learnVoiceCouldNotPlay: string;
   learnVoiceStopped: string;
@@ -264,6 +267,9 @@ const en: RecitationCopy = {
   learnAsideLanguage: (language) =>
     `Answers are in ${language}. Practice asks the same questions in ${language}.`,
   learnAssigned: (title) => `Assigned: ${title}`,
+  listenChapter: 'Listen to the chapter',
+  stopListening: 'Stop listening',
+  noTextbookText: 'This chapter has no textbook text to listen to yet.',
   learnVoiceCannotPlay: 'This browser cannot play audio.',
   learnVoiceCouldNotPlay: 'Could not play the answer. Try again.',
   learnVoiceStopped: 'The answer stopped playing. Try again.',
@@ -429,6 +435,9 @@ const hi: RecitationCopy = {
   learnAsideLanguage: (language) =>
     `जवाब ${language} में हैं। अभ्यास में वही सवाल ${language} में पूछे जाएँगे।`,
   learnAssigned: (title) => `दिया गया: ${title}`,
+  listenChapter: 'पूरा अध्याय सुनें',
+  stopListening: 'सुनना बंद करें',
+  noTextbookText: 'इस अध्याय में सुनने के लिए अभी पाठ का पाठ्य नहीं है।',
   learnVoiceCannotPlay: 'यह ब्राउज़र आवाज़ नहीं चला सकता।',
   learnVoiceCouldNotPlay: 'जवाब नहीं चला। फिर कोशिश करो।',
   learnVoiceStopped: 'जवाब चलना रुक गया। फिर कोशिश करो।',
@@ -592,6 +601,9 @@ const mr: RecitationCopy = {
   learnAsideLanguage: (language) =>
     `उत्तरे ${language} मध्ये आहेत. सरावात तेच प्रश्न ${language} मध्ये विचारले जातील.`,
   learnAssigned: (title) => `दिलेले: ${title}`,
+  listenChapter: 'संपूर्ण धडा ऐका',
+  stopListening: 'ऐकणे थांबवा',
+  noTextbookText: 'या धड्यात ऐकण्यासाठी अद्याप पाठ्यपुस्तकाचा मजकूर नाही.',
   learnVoiceCannotPlay: 'हा ब्राउझर आवाज चालवू शकत नाही.',
   learnVoiceCouldNotPlay: 'उत्तर चालले नाही. पुन्हा प्रयत्न करा.',
   learnVoiceStopped: 'उत्तर चालणे थांबले. पुन्हा प्रयत्न करा.',

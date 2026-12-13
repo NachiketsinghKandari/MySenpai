@@ -1,6 +1,7 @@
 import {
   extractJobStatusRequest,
   type ApiChapterGroup,
+  type ApiExtractedQuestion,
   type ApiGlossaryPair,
   type ApiMaterialExtraction,
   type ApiPageSegregation,
@@ -11,7 +12,7 @@ export async function waitForJobResult(
   jobId: string,
   onStage: (stage: string) => void,
 ): Promise<ApiMaterialExtraction> {
-  for (let attempt = 0; attempt < 240; attempt += 1) {
+  for (let attempt = 0; attempt < 1080; attempt += 1) {
     const status = await extractJobStatusRequest(jobId);
     onStage(status.stage);
     if (status.status === 'done' && status.result) return status.result;
@@ -125,6 +126,104 @@ export function UnitsList({
         </label>
       ))}
     </section>
+  );
+}
+
+export function CurveballList({
+  items,
+  kept,
+  onToggle,
+}: {
+  items: ApiExtractedQuestion[];
+  kept: number[];
+  onToggle: (itemIndex: number, include: boolean) => void;
+}) {
+  if (!items.length) return null;
+  return (
+    <section aria-label="Curveball practice">
+      <h3 className="review-kicker">Curveball practice</h3>
+      <p className="tiny-print">
+        Twist questions made from the textbook, plus anything that fit nowhere else. Tick the
+        ones to keep.
+      </p>
+      {items.map((item, itemIndex) => (
+        <label key={`${item.question}-${itemIndex}`} className="field">
+          <span>
+            {item.kind === 'cloze' ? 'Fill in the blank' : 'Retell'} — {item.question}
+            {item.answer && (
+              <>
+                <br />
+                <span className="tiny-print">
+                  {item.answer}
+                  {item.key_points?.length
+                    ? ` Points: ${item.key_points.join(' · ')}`
+                    : ''}
+                </span>
+              </>
+            )}
+          </span>
+          <input
+            type="checkbox"
+            checked={kept.includes(itemIndex)}
+            onChange={(event) => onToggle(itemIndex, event.target.checked)}
+          />
+          <span>Keep</span>
+        </label>
+      ))}
+    </section>
+  );
+}
+
+export function SectionModes({
+  modes,
+  onChange,
+}: {
+  modes: Record<string, string>;
+  onChange: (name: string, mode: string) => void;
+}) {
+  return (
+    <section aria-label="Section choices">
+      <h3 className="review-kicker">Sections</h3>
+      {Object.entries(modes).map(([name, mode]) => (
+        <label className="field" key={name}>
+          <span>{name}</span>
+          <select value={mode} onChange={(event) => onChange(name, event.target.value)}>
+            <option value="append">Add new</option>
+            <option value="replace">Replace section</option>
+            <option value="keep">Keep existing</option>
+          </select>
+        </label>
+      ))}
+    </section>
+  );
+}
+
+export function SpeechPagesPicker({
+  files,
+  onFiles,
+}: {
+  files: File[];
+  onFiles: (files: FileList | null) => void;
+}) {
+  return (
+    <label className="drop-zone">
+      <input
+        type="file"
+        accept="image/*,application/pdf,.pdf"
+        multiple
+        hidden
+        aria-label="Speech pages"
+        onChange={(event) => onFiles(event.target.files)}
+      />
+      <div>
+        <strong>
+          {files.length
+            ? `${files.length} speech page${files.length === 1 ? '' : 's'} ready`
+            : 'Or photograph the speech pages'}
+        </strong>
+        <p className="muted">Pages are read and turned into points to recite out loud.</p>
+      </div>
+    </label>
   );
 }
 

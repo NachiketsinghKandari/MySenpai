@@ -420,10 +420,14 @@ Used in: `api/app/tutor/engine/reveal_playback.py:234-242`.
 Used in: `api/app/tutor/pedagogy/grading.py:1125-1213`,
 `api/app/api_schemas.py:364,450` (wire fields).
 
-**XP (10 × completed)**
-*Ten points per fully-covered question, awarded exactly once.*
-`finalize_lesson` computes `10 * completed_questions`, claims the session with a conditional UPDATE … RETURNING; only the winner adds to `users.xp` (a second closer awards nothing — Turso `rowcount` is unreliable).
+**XP (recitation points)**
+*Points for landing questions: 10 first time, 5 on a repeat, up to 5 for a partial.*
+Awarded per question: 10 XP on its first completion, 5 XP on a repeat completion, and proportional partial XP up to 5 for an incomplete-but-landed question. Shown on home, the report, and the account. XP carries no rank — no percentile, league, or podium attaches to it (`docs/design/DECISIONS.md` D10).
 Used in: `api/app/tutor/pedagogy/completion.py:30-92`.
+
+**activity_days / weeks in a row (streak)**
+*Days practised, counted by weeks — weekends rest.*
+One row per child per active day, keyed by `activity_days.local_date` in the app timezone (`Asia/Kolkata` default). Weeks in a row = consecutive ISO weeks with activity; the this-week count = lit days this week. Source table for the home week strip (`docs/design/stitch/student-screens.md` S6); shipped in migration 0014 on `feat/streak-weeks-xp-tiers`. The flame counts weeks, not days (D11); no loss framing, freeze, or reset copy.
 
 ## Audio infra: clips, cache, storage
 
