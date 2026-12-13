@@ -29,6 +29,56 @@ class LessonCompletion:
     finalized: bool
 
 
+def _session_records(
+    db: Session, session: LearningSession, *, duration_seconds: int, points_exact: int
+) -> dict:
+    """The student's bests at this kind of session, before this one counts.
+
+    Keyed by (student, kind, chapter), so a chapter's records never mix with
+    the mixed-review deck's and a review races only other reviews.
+    """
+    prior_rows = db.execute(
+        select(
+            LearningSession.id,
+            LearningSession.started_at,
+            LearningSession.completed_at,
+        ).where(
+            LearningSession.student_id == session.student_id,
+            LearningSession.kind == session.kind,
+            LearningSession.chapter_id == session.chapter_id,
+            LearningSession.status == "completed",
+            LearningSession.id != session.id,
+        )
+    ).all()
+    durations = [
+        max(1, int((row.completed_at - row.started_at).total_seconds()))
+        for row in prior_rows
+        if row.started_at and row.completed_at
+    ]
+    previous_fastest = min(durations) if durations else None
+    exact_by_session: dict[str, int] = {}
+    if prior_rows:
+        for row in db.scalars(
+            select(QuestionProgress).where(
+                QuestionProgress.session_id.in_([row.id for row in prior_rows])
+            )
+        ).all():
+            states = (row.chunk_states or {}).values()
+            exact_by_session[row.session_id] = (
+                exact_by_session.get(row.session_id, 0)
+                + sum(1 for state in states if state == "correct")
+            )
+    previous_most = max(exact_by_session.values()) if exact_by_session else None
+    return {
+        "duration_seconds": duration_seconds,
+        "is_fastest": previous_fastest is not None and duration_seconds < previous_fastest,
+        "previous_fastest_seconds": previous_fastest,
+        "points_exact": points_exact,
+        "is_most_exact": previous_most is not None and points_exact > previous_most,
+        "previous_most_exact": previous_most,
+    }
+
+
 def finalize_lesson(db: Session, session: LearningSession) -> LessonCompletion:
     """Close ``session`` once and award its XP atomically.
 
@@ -58,6 +108,25 @@ def finalize_lesson(db: Session, session: LearningSession) -> LessonCompletion:
     covered_count = int(summary["completed_questions"])
     xp_earned = 10 * covered_count
 
+    now = datetime.now(UTC)
+    # Personal bests ride on the summary JSON - no schema of their own.
+    started_at = session.started_at
+    if started_at is not None:
+        # SQLite returns naive datetimes; the ladder needs one clock.
+        if started_at.tzinfo is None:
+            started_at = started_at.replace(tzinfo=UTC)
+        summary["records"] = _session_records(
+            db,
+            session,
+            duration_seconds=max(1, int((now - started_at).total_seconds())),
+            points_exact=sum(
+                1
+                for row in progress_rows
+                for state in (row.chunk_states or {}).values()
+                if state == "correct"
+            ),
+        )
+
     claim = db.execute(
         update(LearningSession)
         .where(
@@ -67,7 +136,7 @@ def finalize_lesson(db: Session, session: LearningSession) -> LessonCompletion:
         .values(
             summary=summary,
             status="completed",
-            completed_at=datetime.now(UTC),
+            completed_at=now,
             xp_earned=xp_earned,
         )
         .returning(LearningSession.id)

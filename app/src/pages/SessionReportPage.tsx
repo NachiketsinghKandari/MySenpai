@@ -14,7 +14,7 @@ import {
   Target,
 } from 'lucide-react';
 import { Link } from '../lib/router';
-import { sessionRequest, withAudioToken, REVIEW_CHAPTER_ID, type ApiAudioSegment, type ApiSession } from '../lib/api';
+import { sessionRequest, withAudioToken, REVIEW_CHAPTER_ID, type ApiAudioSegment, type ApiSession, type RecitationSummary } from '../lib/api';
 import { useUiCopy } from '../lib/useUiCopy';
 import { TUTOR_NAME } from '../lib/tutor';
 import { formatDateTimeIST } from '../lib/time';
@@ -28,6 +28,34 @@ function recordingLength(ms?: number | null): string {
   const seconds = Math.max(0, Math.round((ms ?? 0) / 1000));
   const minutes = Math.floor(seconds / 60);
   return `${minutes}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
+function recordsLength(seconds: number): string {
+  const minutes = Math.floor(seconds / 60);
+  return minutes > 0 ? `${minutes} min ${seconds % 60} s` : `${seconds} s`;
+}
+
+/** The personal-best line: this session against the student's own history. */
+function ReportRecords({ summary, isReview }: { summary: RecitationSummary; isReview: boolean }) {
+  const records = summary.records;
+  if (!records || records.previous_fastest_seconds === null) return null;
+  const scope = isReview ? 'for the mixed review' : 'of this chapter';
+  return (
+    <p className="summary-records" data-testid="report-records">
+      {records.is_fastest ? (
+        <>New personal best {scope} — {recordsLength(records.duration_seconds)} (the old one: {recordsLength(records.previous_fastest_seconds)}).</>
+      ) : (
+        <>Your fastest {scope} is still {recordsLength(records.previous_fastest_seconds)}; this one took {recordsLength(records.duration_seconds)}.</>
+      )}
+      {records.previous_most_exact !== null && (
+        <>
+          {' '}{records.is_most_exact
+            ? `You said ${records.points_exact} points exactly — your most so far.`
+            : `Your most is still ${records.previous_most_exact} points said exactly; this one: ${records.points_exact}.`}
+        </>
+      )}
+    </p>
+  );
 }
 
 export function SessionReportPage({ sessionId }: { sessionId: string }) {
@@ -180,6 +208,7 @@ export function SessionReportPage({ sessionId }: { sessionId: string }) {
             )}
           </h1>
           <p className="page-lead">Here is what landed, and what to try next.</p>
+          <ReportRecords summary={summary} isReview={isReview} />
           <div className="summary-meta">
             <span>
               <CheckCircle2 size={16} /> {summary.completed_questions} of {summary.total_questions} questions answered

@@ -187,6 +187,16 @@ export interface ApiSession {
   completed_at: string | null;
 }
 
+/** Personal bests carried on the session summary; prior values are null on a first run. */
+export interface ApiSessionRecords {
+  duration_seconds: number;
+  is_fastest: boolean;
+  previous_fastest_seconds: number | null;
+  points_exact: number;
+  is_most_exact: boolean;
+  previous_most_exact: number | null;
+}
+
 export interface RecitationSummary {
   headline: string;
   completed_questions: number;
@@ -203,6 +213,7 @@ export interface RecitationSummary {
     complete: boolean;
     follow_up: string | null;
   }>;
+  records?: ApiSessionRecords | null;
 }
 
 export interface TeacherSessionSummary {

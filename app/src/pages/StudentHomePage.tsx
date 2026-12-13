@@ -264,7 +264,7 @@ export function StudentHomePage() {
                 className="button button-secondary button-small"
                 data-testid="start-review-button"
               >
-                Start review
+                Test your memory
                 <ArrowRight size={16} />
               </Link>
             </article>

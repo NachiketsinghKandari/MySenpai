@@ -172,6 +172,23 @@ def test_a_teacher_reads_review_sessions_with_no_chapter(
     )
 
 
+def test_the_report_carries_personal_records(client: TestClient, headers):
+    """The summary's records block: duration and exact points against history."""
+    session_id = _ended_session_with_unfinished_answers(client, headers)
+    state = client.get(f"/api/sessions/{session_id}", headers=headers).json()
+    records = (state.get("summary") or {}).get("records")
+    assert records is not None, state.get("summary")
+    assert records["duration_seconds"] >= 1
+    assert records["previous_fastest_seconds"] is None  # first run of this chapter
+
+    second = _ended_session_with_unfinished_answers(client, headers)
+    state = client.get(f"/api/sessions/{second}", headers=headers).json()
+    records = (state.get("summary") or {}).get("records")
+    assert records is not None
+    assert records["previous_fastest_seconds"] >= 1
+    assert records["points_exact"] >= 0
+
+
 def _open_session(client: TestClient, headers) -> str:
     """One open chapter session, with a progress row per chapter question."""
     created = client.post("/api/sessions", headers=headers, json=NUTRITION)

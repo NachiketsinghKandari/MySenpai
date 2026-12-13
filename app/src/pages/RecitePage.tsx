@@ -91,6 +91,8 @@ import {
 } from '../lib/recitationAudio';
 import { recitationCopy } from '../lib/recitationCopy';
 import { ReciteSetup, reviewDetailFrom } from './ReciteSetup';
+import { ReciteSideCards } from './ReciteSideCards';
+import { ReviewDeck } from './ReviewDeck';
 
 type ReciteStage = 'setup' | 'live' | 'ended';
 type VoiceStatus = 'connecting' | 'ready' | 'speaking' | 'listening' | 'thinking' | 'error';
@@ -2115,6 +2117,19 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
                   sectionRef={revealSectionRef}
                 />
               )
+            ) : isReview ? (
+              <ReviewDeck
+                position={currentNumber}
+                total={total || detail.chapter.question_count}
+                prompt={prompt}
+                tutorLine={tutorLine}
+                missing={progress?.missing ?? []}
+                pointsSaidLabel={
+                  showPointsSaid ? copy.pointsSaid(correctCount, saidTotal) : null
+                }
+                isSpeaking={isSpeaking}
+                speakingHint={copy.speakingHint}
+              />
             ) : (
               <div className="question-copy">
                 <h1 className="exam-question-text">{prompt}</h1>
@@ -2284,35 +2299,12 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         </div>
 
         <aside className="recite-side">
-          <section className="recite-side-card personal-card">
-            <p className="eyebrow">{copy.yourTutor}</p>
-            <div className="recite-tutor-row">
-              <TaraAvatar size="small" speaking={isSpeaking} />
-              <div>
-                <strong>{TUTOR_NAME}</strong>
-                <p className="muted">{copy.tutorBlurb}</p>
-              </div>
-            </div>
-            <p className="muted">
-              {sttProvider === 'deepgram'
-                ? copy.providerDeepgram
-                : sttProvider === 'sarvam'
-                  ? copy.providerSarvamBoth
-                  : voiceProvider === 'sarvam'
-                    ? copy.providerSarvamVoice
-                    : copy.providerBrowser}
-            </p>
-          </section>
-
-          <section className="safe-card">
-            <span className="safe-icon">
-              <ShieldCheck size={21} />
-            </span>
-            <div>
-              <h3>{copy.noExamVoice}</h3>
-              <p>{copy.noExamVoiceBody}</p>
-            </div>
-          </section>
+          <ReciteSideCards
+            copy={copy}
+            isSpeaking={isSpeaking}
+            sttProvider={sttProvider}
+            voiceProvider={voiceProvider}
+          />
         </aside>
       </div>
 

@@ -114,7 +114,7 @@ export function ReciteSetup({
           data-testid="recite-start-button"
           onClick={onStart}
         >
-          <Mic size={20} /> {copy.startPractice} <ArrowRight size={18} />
+          <Mic size={20} /> {isReview ? 'Test your memory' : copy.startPractice} <ArrowRight size={18} />
         </button>
         <p className="tiny-print">
           {resuming ? copy.continuingSession : copy.micPermission}
