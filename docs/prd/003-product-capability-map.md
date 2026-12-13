@@ -4,6 +4,11 @@
 **Addendum 13 Dec 2026:** §6 items "edit-by-instruction" and "PWA install" have since been caught
 up in Stitch — S7-state spec + mobile/desktop frames (95 frames, REVIEW Batch 10), X-10 install
 and X-11 text-only session spec'd in `stitch-global.md`. The audit text below is unchanged.
+**Addendum 2, 13 Dec 2026:** PR #17 (textbook source pipeline) merged after this audit — PDF
+pages, background extract jobs with polling, multi-chapter segregation/grouping, correction
+diffs and cloze exercises in UploadPage, recitation units. §3.3/§5 upload rows predate it:
+Phase 5 is now chrome parity (U2 skeleton states, U3 per-question dictation) on the new
+pipeline, not pipeline construction. Branch rebased onto the new main the same day; gates green.
 **Date:** 2026-12-13  
 **Branch:** `feat/student-marigold-ink` (post-rebase onto `origin/main`, PR #15 merged)  
 **Method:** three independent inventories (frontend `app/`, backend `api/`, design docs `docs/design/`)
