@@ -12,6 +12,34 @@
 
 .recite-setup-page .chapter-mode-row {
   margin-bottom: 16px;
+  /* Align with Learn's mode row at every width: same left edge and width
+     despite this page's different measure (720/1120 vs 1040) and padding
+     (16px, then clamp(18px, 4vw, 44px)) vs Learn's ink-page (20px ≤720,
+     28px above). Cards are centred blocks and do not move. */
+  width: calc(min(1040px, 100vw) - 40px);
+  margin-left: 4px;
+}
+
+@media (min-width: 721px) {
+  .recite-setup-page .chapter-mode-row {
+    width: calc(min(1040px, 100vw) - 56px);
+    margin-left: calc(12px - (100vw - 720px) / 2);
+  }
+}
+
+@media (min-width: 821px) {
+  .recite-setup-page .chapter-mode-row {
+    margin-left: calc(28px - (100vw - 720px) / 2 - clamp(18px, 4vw, 44px));
+  }
+}
+
+@media (min-width: 1024px) {
+  .recite-setup-page .chapter-mode-row {
+    margin-left: calc(
+      (100vw - min(1040px, 100vw)) / 2 - (100vw - min(1120px, 100vw)) / 2 + 28px -
+        clamp(18px, 4vw, 44px)
+    );
+  }
 }
 
 .recite-setup-page .recite-setup-hero,
@@ -99,13 +127,18 @@
     font-size: 36px;
   }
 
+  /* Owner correction (13 Dec 2026, amends D24 R5 placement): the card stacks
+     centred on desktop — primer text centred above, the one gold button
+     centred below it, instead of text-left/button-right (which also dropped
+     the button to the left edge whenever the row wrapped). */
   .recite-setup-page .recite-start-card {
-    flex-wrap: wrap;
+    flex-direction: column;
     align-items: center;
+    text-align: center;
   }
 
   .recite-setup-page .recite-start-card > div:not(.recite-review-nothing) {
-    flex: 1 1 320px;
+    flex: none;
     max-width: 520px;
   }
 
