@@ -544,3 +544,60 @@ def test_editing_a_question_with_a_repeated_key_point_is_rejected(client: TestCl
         assert response.status_code == 400, response.text
     finally:
         _remove_temp_chapter()
+
+
+def test_teacher_edits_textbook_and_glossary_sections(client: TestClient):
+    _temp_chapter("usr-meera")
+    try:
+        headers = _login(client, "meera@mysenpai.app")
+        response = client.patch(
+            "/api/teacher/chapters/chp-teacher-edit-test",
+            headers=headers,
+            json={
+                "textbook_text": "Plants make food in their leaves.",
+                "content_kind": "prose",
+                "glossary": [{"word": "chlorophyll", "meaning": "green pigment"}],
+            },
+        )
+        assert response.status_code == 200, response.text
+        body = response.json()
+        assert body["textbook_text"] == "Plants make food in their leaves."
+        assert body["content_kind"] == "prose"
+        assert body["glossary"] == [{"word": "chlorophyll", "meaning": "green pigment"}]
+    finally:
+        _remove_temp_chapter()
+
+
+def test_teacher_adds_and_deletes_a_question_in_a_section(client: TestClient):
+    _temp_chapter("usr-meera")
+    try:
+        headers = _login(client, "meera@mysenpai.app")
+        created = client.post(
+            "/api/teacher/chapters/chp-teacher-edit-test/questions",
+            headers=headers,
+            json={
+                "prompt": "The plant is dash the sun.",
+                "answer": "in",
+                "key_points": ["in"],
+                "kind": "cloze",
+                "accepts": ["on"],
+            },
+        )
+        assert created.status_code == 200, created.text
+        assert created.json()["kind"] == "cloze"
+        assert created.json()["number"] == 2
+        with SessionLocal() as db:
+            stored = db.get(Question, created.json()["id"])
+            assert stored is not None
+            assert stored.recall_chunks[0]["accepts"] == ["in", "on"]
+        deleted = client.delete(
+            f"/api/teacher/chapters/chp-teacher-edit-test/questions/{created.json()['id']}",
+            headers=headers,
+        )
+        assert deleted.status_code == 200, deleted.text
+        detail = client.get(
+            "/api/teacher/chapters/chp-teacher-edit-test", headers=headers
+        )
+        assert detail.json()["question_count"] == 1
+    finally:
+        _remove_temp_chapter()

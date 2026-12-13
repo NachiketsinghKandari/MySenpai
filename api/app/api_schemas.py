@@ -455,19 +455,34 @@ class TeacherChapterDetail(BaseModel):
     question_count: int = 0
     can_edit: bool = False
     questions: list[TeacherChapterQuestion] = Field(default_factory=list)
+    textbook_text: str = ""
+    content_kind: str = ""
+    glossary: list[GlossaryPairOut] = Field(default_factory=list)
 
 
 class TeacherChapterUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=2, max_length=160)
     summary: str | None = Field(default=None, max_length=400)
     language: str | None = Field(default=None, max_length=20)
+    textbook_text: str | None = Field(default=None, max_length=180000)
+    content_kind: str | None = Field(default=None, max_length=20)
+    glossary: list[GlossaryPairOut] | None = Field(default=None, max_length=600)
 
 
 class TeacherQuestionUpdate(BaseModel):
-    prompt: str = Field(min_length=3, max_length=500)
-    answer: str = Field(min_length=3, max_length=8000)
+    prompt: str = Field(min_length=3, max_length=1500)
+    answer: str = Field(min_length=1, max_length=24000)
     key_points: list[str] = Field(default_factory=list, max_length=8)
     comparison: ComparisonOut | None = None
+
+
+class TeacherQuestionCreate(BaseModel):
+    prompt: str = Field(min_length=3, max_length=1500)
+    answer: str = Field(min_length=1, max_length=24000)
+    key_points: list[str] = Field(default_factory=list, max_length=8)
+    comparison: ComparisonOut | None = None
+    kind: str = Field(default="recall", max_length=20)
+    accepts: list[str] = Field(default_factory=list, max_length=8)
 
 
 class EditByInstructionRequest(BaseModel):
