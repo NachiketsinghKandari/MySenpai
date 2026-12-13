@@ -36,6 +36,7 @@ from ..api_schemas import (
     TeacherStudentChapter,
     TeacherStudentDetail,
     TeacherTurnOut,
+    UserOut,
 )
 from ..api_serializers import (
     audio_label,
@@ -61,10 +62,18 @@ from ..database_models import (
     Question,
     SessionAudio,
     Turn,
+    Subject,
     User,
 )
 from ..dependencies import AudioUser, CurrentUser, DbSession
 from ..settings import VOICE_LANGUAGES
+from ..teacher_review import (
+    build_session_summaries,
+    build_teacher_turns,
+    filter_summary,
+    own_question_ids,
+    sessions_for_teacher,
+)
 from ..time_utils import to_local
 from ..tutor.language.registry import prompt_text
 from .teacher_common import (
@@ -74,6 +83,7 @@ from .teacher_common import (
     _teacher_chapter_detail,
     _visible_teacher_chapter,
 )
+from ..tutor.text_utils import count_words
 
 router = APIRouter(prefix="/api/teacher", tags=["teacher"])
 
@@ -97,89 +107,13 @@ def _access_session(db: Session, user: User, session_id: str) -> LearningSession
     return session
 
 
-def _summary_for(session: LearningSession) -> tuple[int, int, str | None]:
-    summary = session.summary or {}
-    completed = int(summary.get("completed_questions") or 0)
-    total = int(summary.get("total_questions") or 0)
-    headline = summary.get("headline") if isinstance(summary.get("headline"), str) else None
-    return completed, total, headline
-
-
 def _session_summaries(
-    db: Session, sessions: list[LearningSession]
+    db: Session,
+    sessions: list[LearningSession],
+    teacher_id: str | None = None,
 ) -> list[TeacherSessionSummary]:
-    if not sessions:
-        return []
-
-    session_ids = [session.id for session in sessions]
-    student_ids = {session.student_id for session in sessions}
-    chapter_ids = {session.chapter_id for session in sessions}
-    class_ids = {session.classroom_id for session in sessions if session.classroom_id}
-
-    students = {
-        row.id: row
-        for row in db.scalars(select(User).where(User.id.in_(student_ids))).all()
-    }
-    chapters = {
-        row.id: row
-        for row in db.scalars(select(Chapter).where(Chapter.id.in_(chapter_ids))).all()
-    }
-    classrooms = (
-        {
-            row.id: row
-            for row in db.scalars(select(Classroom).where(Classroom.id.in_(class_ids))).all()
-        }
-        if class_ids
-        else {}
-    )
-
-    turn_counts = dict(
-        db.execute(
-            select(Turn.session_id, func.count(Turn.id))
-            .where(Turn.session_id.in_(session_ids))
-            .group_by(Turn.session_id)
-        ).all()
-    )
-    audio_by_session: dict[str, list[SessionAudio]] = {}
-    for row in db.scalars(
-        select(SessionAudio).where(
-            SessionAudio.session_id.in_(session_ids),
-            SessionAudio.status == "stored",
-        )
-    ).all():
-        audio_by_session.setdefault(row.session_id, []).append(row)
-
-    out: list[TeacherSessionSummary] = []
-    for session in sessions:
-        student = students.get(session.student_id)
-        chapter = chapters.get(session.chapter_id)
-        classroom = classrooms.get(session.classroom_id or "")
-        completed, total, headline = _summary_for(session)
-        audio_rows = canonical_audio_rows(audio_by_session.get(session.id, []))
-        out.append(
-            TeacherSessionSummary(
-                session_id=session.id,
-                student_id=session.student_id,
-                student_name=student.name if student else "Student",
-                student_avatar_tone=student.avatar_tone if student else "teal",
-                classroom_id=session.classroom_id,
-                classroom_name=classroom.name if classroom else None,
-                chapter_id=session.chapter_id,
-                chapter_title=chapter.title if chapter else "Chapter",
-                status=session.status,
-                started_at=to_local(session.started_at) or session.started_at,
-                completed_at=to_local(session.completed_at),
-                completed_questions=completed,
-                total_questions=total,
-                headline=headline,
-                xp_earned=session.xp_earned,
-                turn_count=int(turn_counts.get(session.id, 0)),
-                audio_segments=len(audio_rows),
-                has_audio=bool(audio_rows),
-                duration_ms=sum(int(row.duration_ms or 0) for row in audio_rows),
-            )
-        )
-    return out
+    """Bulk summaries; review rows are filtered to this teacher's questions."""
+    return build_session_summaries(db, sessions, teacher_id)
 
 
 def _sessions_for(
@@ -188,24 +122,19 @@ def _sessions_for(
     chapter_ids: list[str],
     student_ids: list[str] | None = None,
     classroom_id: str | None = None,
+    teacher_id: str | None = None,
 ) -> list[LearningSession]:
-    """Teacher-visible sessions, newest first.
+    """Teacher-visible sessions, newest first (see teacher_review).
 
-    ``chapter_ids`` is the authorization boundary: no chapters means no
-    sessions. ``student_ids=None`` skips the student filter (a whole class);
-    an empty list means the roster is empty and yields nothing.
+    ``chapter_ids`` is the chapter-session authorization boundary;
+    ``teacher_id`` additionally admits her filtered review sessions.
     """
-    if not chapter_ids:
-        return []
-    if student_ids is not None and not student_ids:
-        return []
-    query = select(LearningSession).where(LearningSession.chapter_id.in_(chapter_ids))
-    if student_ids is not None:
-        query = query.where(LearningSession.student_id.in_(student_ids))
-    if classroom_id is not None:
-        query = query.where(LearningSession.classroom_id == classroom_id)
-    return list(
-        db.scalars(query.order_by(LearningSession.started_at.desc())).all()
+    return sessions_for_teacher(
+        db,
+        chapter_ids=chapter_ids,
+        teacher_id=teacher_id,
+        student_ids=student_ids,
+        classroom_id=classroom_id,
     )
 
 
@@ -272,7 +201,7 @@ def overview(user: CurrentUser, db: DbSession) -> TeacherOverview:
     student_ids = sorted(set(access.teacher_student_ids_for_classes(db, class_ids)))
     chapter_ids = access.teacher_chapter_ids(db, user)
 
-    sessions = _sessions_for(db, student_ids=student_ids, chapter_ids=chapter_ids)
+    sessions = _sessions_for(db, student_ids=student_ids, chapter_ids=chapter_ids, teacher_id=user.id)
 
     week_ago = datetime.now(UTC) - timedelta(days=7)
     this_week = 0
@@ -329,7 +258,7 @@ def overview(user: CurrentUser, db: DbSession) -> TeacherOverview:
         if classroom:
             student_class.setdefault(enrollment.student_id, classroom)
 
-    summaries = _session_summaries(db, sessions)
+    summaries = _session_summaries(db, sessions, teacher_id=user.id)
     by_student = _group_by_student(summaries)
     streaks = streaks_by_user(db, [student.id for student in students])
 
@@ -570,8 +499,8 @@ def class_detail(class_id: str, user: CurrentUser, db: DbSession) -> TeacherClas
         ).all()
     )
     chapter_ids = access.teacher_chapter_ids(db, user)
-    sessions = _sessions_for(db, chapter_ids=chapter_ids, classroom_id=classroom.id)
-    summaries = _session_summaries(db, sessions)
+    sessions = _sessions_for(db, chapter_ids=chapter_ids, classroom_id=classroom.id, teacher_id=user.id)
+    summaries = _session_summaries(db, sessions, teacher_id=user.id)
     by_student = _group_by_student(summaries)
     streaks = streaks_by_user(db, [student.id for student in students])
 
@@ -696,13 +625,14 @@ def student_detail(
 
     chapter_ids = access.teacher_chapter_ids(db, user)
     sessions = _sessions_for(
-        db, student_ids=[student.id], chapter_ids=chapter_ids
+        db, student_ids=[student.id], chapter_ids=chapter_ids, teacher_id=user.id
     )
-    summaries = _session_summaries(db, sessions)
+    summaries = _session_summaries(db, sessions, teacher_id=user.id)
 
     chapter_latest: dict[str, TeacherSessionSummary] = {}
     for summary in summaries:
-        if summary.status != "completed":
+        # Review sessions span chapters, so they never head a chapter card.
+        if summary.status != "completed" or not summary.chapter_id:
             continue
         chapter_latest.setdefault(summary.chapter_id, summary)
 
@@ -750,12 +680,15 @@ def session_detail(
     session_id: str, user: CurrentUser, db: DbSession
 ) -> TeacherSessionDetail:
     session = _access_session(db, user, session_id)
-    summary = _session_summaries(db, [session])[0]
+    summary = _session_summaries(db, [session], teacher_id=user.id)[0]
+    own_ids = None
+    if (getattr(session, "kind", None) or "chapter") == "review":
+        own_ids = own_question_ids(db, user.id, session)
 
     progress: list[TeacherQuestionState] = []
     for row in progress_rows(db, session.id):
         question = db.get(Question, row.question_id)
-        if not question:
+        if not question or (own_ids is not None and question.id not in own_ids):
             continue
         progress.append(
             TeacherQuestionState(
@@ -770,42 +703,13 @@ def session_detail(
         )
 
     started = to_local(session.started_at) or session.started_at
-    turns: list[TeacherTurnOut] = []
-    previous_at: datetime | None = None
-    for row in db.scalars(
-        select(Turn)
-        .where(Turn.session_id == session.id)
-        .order_by(Turn.created_at, Turn.id)
-    ).all():
-        at = to_local(row.created_at)
-        pause_ms = (
-            max(0, int((at - previous_at).total_seconds() * 1000))
-            if at and previous_at
-            else None
-        )
-        question = db.get(Question, row.question_id) if row.question_id else None
-        turns.append(
-            TeacherTurnOut(
-                id=row.id,
-                speaker=row.speaker,
-                kind=row.kind,
-                text=row.text,
-                question_id=row.question_id,
-                question=prompt_text(question, session.language) if question else None,
-                at=at,
-                elapsed_s=(
-                    max(0, int((at - started).total_seconds()))
-                    if at and started
-                    else None
-                ),
-                pause_before_ms=pause_ms,
-            )
-        )
-        previous_at = at
+    turns = build_teacher_turns(db, session, own_ids, started)
 
     audio_rows = stored_audio(db, session.id)
     audio: list[TeacherAudioOut] = []
     for row in canonical_audio_rows(audio_rows):
+        if own_ids is not None and row.question_id not in own_ids:
+            continue
         track = row.track or "mic"
         label = audio_label(row)
         audio.append(
@@ -822,9 +726,16 @@ def session_detail(
             )
         )
 
+    filtered_words = sum(
+        count_words(turn.text) for turn in turns if turn.speaker == "student"
+    )
     return TeacherSessionDetail(
         session=summary,
-        summary=session.summary,
+        summary=(
+            filter_summary(session.summary, own_ids, summary.subject_names, filtered_words)
+            if own_ids is not None
+            else session.summary
+        ),
         progress=progress,
         turns=turns,
         audio=audio,
@@ -847,6 +758,10 @@ def session_audio(
     session = _access_session(db, user, session_id)
     row = db.get(SessionAudio, audio_id)
     if not row or row.session_id != session.id or row.status != "stored":
+        raise HTTPException(status_code=404, detail="Recording not found.")
+    if (getattr(session, "kind", None) or "chapter") == "review" and (
+        row.question_id not in own_question_ids(db, user.id, session)
+    ):
         raise HTTPException(status_code=404, detail="Recording not found.")
     return audio_response(session.id, row)
 

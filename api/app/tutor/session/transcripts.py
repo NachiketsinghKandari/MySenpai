@@ -28,12 +28,13 @@ from app.database_models import (
     Chapter,
     LearningSession,
     Observation,
-    Question,
     SessionArtifact,
     SessionAudio,
+    Subject,
     Turn,
     User,
 )
+from app.session_questions import ordered_session_questions, snapshot_chapters
 from app.platform.object_storage import ObjectStorage, session_artifact_key
 from app.tutor.language.registry import prompt_text
 from app.time_utils import to_local
@@ -58,6 +59,38 @@ def _duration_s(started: datetime | None, ended: datetime | None) -> float | Non
     return max(0.0, (ended - started).total_seconds())
 
 
+def _session_chapters(db: Any, session: LearningSession, questions: list) -> tuple[dict, list]:
+    """(chapter, chapters) for the transcript payload and its label.
+
+    A chapter session keeps its single chapter entry exactly as before. A
+    review set lists every snapshot chapter in first-appearance order; its
+    display chapter names the sole chapter when there is one, else the set.
+    """
+    chapters: list[dict[str, Any]] = []
+    for chapter in snapshot_chapters(db, questions):
+        subject = db.get(Subject, chapter.subject_id)
+        chapters.append(
+            {
+                "id": chapter.id,
+                "title": chapter.title,
+                "subject_id": chapter.subject_id,
+                "subject_name": subject.name if subject else "",
+            }
+        )
+    if getattr(session, "chapter_id", None):
+        main = db.get(Chapter, session.chapter_id)
+    else:
+        main = None
+    if main is None and len(chapters) == 1:
+        main = db.get(Chapter, chapters[0]["id"])
+    chapter_info = {
+        "id": main.id if main else None,
+        "title": main.title if main else ("Spaced review" if chapters else ""),
+        "subject_id": main.subject_id if main else None,
+    }
+    return chapter_info, chapters
+
+
 def build_transcript(
     db: Any,
     session: LearningSession,
@@ -67,7 +100,8 @@ def build_transcript(
     tts_provider: str | None = None,
 ) -> dict[str, Any]:
     """Assemble the JSON payload. Runs on the session's DB thread."""
-    chapter = db.get(Chapter, session.chapter_id)
+    questions = ordered_session_questions(db, session)
+    chapter_info, chapters_info = _session_chapters(db, session, questions)
     turns = list(
         db.scalars(
             select(Turn)
@@ -88,11 +122,9 @@ def build_transcript(
             .order_by(Observation.created_at)
         ).all()
     )
-    question_text = {}
-    for question in db.scalars(
-        select(Question).where(Question.chapter_id == session.chapter_id)
-    ).all():
-        question_text[question.id] = prompt_text(question, session.language)
+    question_text = {
+        question.id: prompt_text(question, session.language) for question in questions
+    }
 
     ended = session.completed_at
     started_local = to_local(session.started_at)
@@ -131,11 +163,9 @@ def build_transcript(
             "class_level": user.class_level,
             "email": user.email,
         },
-        "chapter": {
-            "id": session.chapter_id,
-            "title": chapter.title if chapter else "",
-            "subject_id": chapter.subject_id if chapter else None,
-        },
+        "chapter": chapter_info,
+        "chapters": chapters_info,
+        "kind": getattr(session, "kind", None) or "chapter",
         "classroom_id": session.classroom_id,
         "language": session.language,
         "timezone": get_settings().app_timezone,

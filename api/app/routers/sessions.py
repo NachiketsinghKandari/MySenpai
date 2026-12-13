@@ -2,91 +2,18 @@ from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException
 from sqlalchemy import select
-from sqlalchemy.orm import Session
 
 from app.tutor.pedagogy.completion import finalize_lesson
-from app.tutor.pedagogy.grading import chunk_labels
 
 from ..api_audio import audio_response
 from ..api_schemas import SessionCreated, SessionCreateRequest, SessionState
-from ..api_serializers import (
-    chapter_summary,
-    preferred_audio,
-    progress_out,
-    question_out,
-    session_state,
-    stored_audio,
-)
+from ..api_serializers import preferred_audio, session_state, stored_audio
 from ..core import authorization as access
-from ..database_models import (
-    Chapter,
-    Classroom,
-    LearningSession,
-    Question,
-    QuestionProgress,
-    SessionAudio,
-    User,
-)
+from ..database_models import LearningSession, SessionAudio, User
 from ..dependencies import AudioUser, CurrentUser, DbSession
+from ..session_creation import chapter_session, created_payload, review_session
 
 router = APIRouter(prefix="/api/sessions", tags=["sessions"])
-
-
-def _progress_for(session: LearningSession, question: Question) -> QuestionProgress:
-    labels = chunk_labels(question)
-    return QuestionProgress(
-        session_id=session.id,
-        question_id=question.id,
-        stage="ask",
-        attempts=0,
-        landed_labels=[],
-        missing_labels=labels,
-        complete=False,
-    )
-
-
-def _first_question(db: Session, session: LearningSession) -> tuple[Question, QuestionProgress]:
-    questions = db.scalars(
-        select(Question).where(Question.chapter_id == session.chapter_id).order_by(Question.number)
-    ).all()
-    if not questions:
-        raise HTTPException(status_code=409, detail="This chapter has no questions yet.")
-    index = min(session.current_question_index, len(questions) - 1)
-    question = questions[index]
-    progress = db.scalar(
-        select(QuestionProgress).where(
-            QuestionProgress.session_id == session.id,
-            QuestionProgress.question_id == question.id,
-        )
-    )
-    if not progress:
-        progress = _progress_for(session, question)
-        db.add(progress)
-        db.commit()
-        db.refresh(progress)
-    return question, progress
-
-
-def _created_payload(
-    db: Session,
-    session: LearningSession,
-    *,
-    voice_provider: str,
-    stt_provider: str,
-) -> SessionCreated:
-    chapter = db.get(Chapter, session.chapter_id)
-    if not chapter:
-        raise HTTPException(status_code=500, detail="Chapter missing.")
-    question, progress = _first_question(db, session)
-    return SessionCreated(
-        session_id=session.id,
-        chapter=chapter_summary(db, chapter),
-        question=question_out(question),
-        progress=progress_out(progress, question),
-        language=session.language,
-        voice_provider=voice_provider,
-        stt_provider=stt_provider,
-    )
 
 
 @router.post("", response_model=SessionCreated)
@@ -95,75 +22,15 @@ def create_session(
     user: CurrentUser,
     db: DbSession,
 ) -> SessionCreated:
-    from ..settings import VOICE_LANGUAGES, get_settings
+    from ..settings import get_settings
 
     settings = get_settings()
-    chapter = access.visible_chapter(db, user, payload.chapter_id)
-    if not chapter:
-        raise HTTPException(status_code=404, detail="Chapter not found.")
-    # The chapter decides the recitation language. The request field stays for
-    # older clients, but it is intentionally ignored: an English chapter is
-    # recited in English, a Hindi chapter in Hindi.
-    chapter_language = (chapter.language or "en").strip().lower()
-    if chapter_language not in VOICE_LANGUAGES:
-        chapter_language = "en"
-
-    assignment = None
-    if payload.assignment_id:
-        assignment = access.assignment_for_student(
-            db, user, payload.assignment_id, chapter.id
-        )
-        if not assignment:
-            raise HTTPException(status_code=404, detail="Assignment not found.")
-
-    existing = db.scalar(
-        select(LearningSession)
-        .where(
-            LearningSession.student_id == user.id,
-            LearningSession.chapter_id == chapter.id,
-            LearningSession.status == "active",
-        )
-        .order_by(LearningSession.started_at.desc())
-    )
-    if existing:
-        session = existing
-        changed = False
-        if session.language != chapter_language:
-            session.language = chapter_language
-            changed = True
-        # Starting the same chapter from a class assignment should move the
-        # open session to that class, not leave it on the first enrollment.
-        if assignment and session.assignment_id != assignment.id:
-            session.assignment_id = assignment.id
-            session.classroom_id = assignment.classroom_id
-            changed = True
-        if changed:
-            db.commit()
+    if payload.kind == "review":
+        session, language = review_session(db, user, payload)
     else:
-        if assignment:
-            classroom = db.get(Classroom, assignment.classroom_id)
-        else:
-            classroom = access.classroom_for_chapter(db, user, chapter.id)
-        session = LearningSession(
-            student_id=user.id,
-            chapter_id=chapter.id,
-            classroom_id=classroom.id if classroom else None,
-            language=chapter_language,
-            assignment_id=assignment.id if assignment else None,
-            current_question_index=0,
-            status="active",
-        )
-        db.add(session)
-        db.flush()
-        questions = db.scalars(
-            select(Question).where(Question.chapter_id == chapter.id).order_by(Question.number)
-        ).all()
-        for question in questions:
-            db.add(_progress_for(session, question))
-        db.commit()
-        db.refresh(session)
-    voice_provider, stt_provider = settings.resolve_voice_providers(chapter_language)
-    return _created_payload(
+        session, language = chapter_session(db, user, payload)
+    voice_provider, stt_provider = settings.resolve_voice_providers(language)
+    return created_payload(
         db,
         session,
         voice_provider=voice_provider,

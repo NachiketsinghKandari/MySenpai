@@ -25,14 +25,14 @@ from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api_serializers import chapter_summary, progress_out, session_state
+from app.api_serializers import ready_event, session_state
 from app.database_models import (
-    Chapter,
     LearningSession,
     Question,
     QuestionProgress,
     User,
 )
+from app.session_questions import load_session_context
 from app.settings import get_settings
 from app.tutor.text_utils import (
     count_words,
@@ -322,16 +322,13 @@ class TutorProcessor(SessionWriter, FrameProcessor):
         # The same cached clips carry the canonical word marks for the reveal.
         self.clip_for: Callable[[str], Awaitable[Any]] | None = None
         self._prefetch_task: asyncio.Task | None = None
-        self.chapter = db.get(Chapter, session.chapter_id)
-        if not self.chapter:
-            raise RuntimeError("Chapter missing")
-        self.questions = list(
-            db.scalars(
-                select(Question)
-                .where(Question.chapter_id == self.chapter.id)
-                .order_by(Question.number)
-            ).all()
-        )
+        # Snapshot order covers chapter sessions and mixed review sets alike.
+        (
+            self.chapter,
+            self.questions,
+            self._question_sources,
+            self.review_states,
+        ) = load_session_context(db, session)
         self.progress: dict[str, QuestionProgress] = {
             row.question_id: row
             for row in db.scalars(
@@ -474,6 +471,17 @@ class TutorProcessor(SessionWriter, FrameProcessor):
             }
         )
 
+    def _recorder_number(self, question: Question) -> int:
+        """Number stamped on this question's recording segment.
+
+        Chapter questions keep their chapter number. A review set spans
+        chapters whose numbers collide (q01 everywhere), so it stamps the
+        1-based position instead.
+        """
+        if (getattr(self.session, "kind", None) or "chapter") == "review":
+            return self.index + 1
+        return question.number
+
     def _current(self) -> tuple[Question, QuestionProgress] | None:
         while self.index < len(self.questions):
             question = self.questions[self.index]
@@ -598,7 +606,7 @@ class TutorProcessor(SessionWriter, FrameProcessor):
                     question, progress, complete=result.complete
                 )
             )
-            closed_payload = progress_out(progress, question).model_dump(mode="json")
+            closed_payload = self._progress_payload(progress, question)
             await self._send_progress(closed_payload, closed_index)
             return True
         # Practice: the question stays current until the correlated playback
@@ -610,20 +618,16 @@ class TutorProcessor(SessionWriter, FrameProcessor):
         return True
 
     async def send_ready(self) -> None:
-        chapter_payload = await self._run_db(
-            lambda: chapter_summary(self.db, self.chapter).model_dump(mode="json")
+        payload = await self._run_db(
+            lambda: ready_event(
+                self.db,
+                self.session,
+                self.questions,
+                self.voice_provider,
+                self.stt_provider,
+            )
         )
-        await self.send(
-            {
-                "type": "ready",
-                "session_id": self.session.id,
-                "chapter": chapter_payload,
-                "language": self.session.language,
-                "voice_provider": self.voice_provider,
-                "stt_provider": self.stt_provider,
-                "total": len(self.questions),
-            }
-        )
+        await self.send(payload)
 
     async def start_conversation(self) -> None:
         if self.started:
@@ -656,7 +660,7 @@ class TutorProcessor(SessionWriter, FrameProcessor):
             return
         question, _progress = current
         if self.on_question_start:
-            self.on_question_start(question.id, question.number)
+            self.on_question_start(question.id, self._recorder_number(question))
         await self.speak_question_prompt(question)
 
     async def speak_question_prompt(self, question: Question) -> None:
@@ -790,7 +794,7 @@ class TutorProcessor(SessionWriter, FrameProcessor):
         if self.on_question_start:
             # A new question gets its own recording segment. The callback is
             # synchronous: it seals the previous segment and starts a new one.
-            self.on_question_start(question.id, question.number)
+            self.on_question_start(question.id, self._recorder_number(question))
         if intro:
             # A greeting or a "let's move on" beat needs air before the
             # question. Keep one assistant bubble, but separate speech frames.
@@ -1709,7 +1713,7 @@ class TutorProcessor(SessionWriter, FrameProcessor):
             self._turn("student", text, kind="readback")
             for label in getattr(settlement, "newly_landed", []) or []:
                 self._observe(question, "landed", label)
-            progress_payload = progress_out(progress, question).model_dump(mode="json")
+            progress_payload = self._progress_payload(progress, question)
             closed_index = self.index
             if not settlement.complete:
                 # Speak before the close files the turn under this question,

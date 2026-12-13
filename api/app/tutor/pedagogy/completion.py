@@ -22,6 +22,7 @@ from app.database_models import (
     QuestionProgress,
     User,
 )
+from app.session_questions import ordered_session_questions
 from app.time_utils import app_zone
 
 from .grading import build_summary
@@ -38,7 +39,8 @@ def _record_winner(
 ) -> None:
     """Winner-only writes: XP/activity-day ledger and spaced-review states."""
     # No XP anywhere in review surfaces (D10/D23); the activity day still
-    # counts the day practised (weekly streak, PR #26).
+    # counts the day practised (weekly streak, PR #26). finalize_lesson
+    # also forces the claimed xp_earned to 0 for a review row.
     if (getattr(session, "kind", None) or "chapter") != "review":
         db.execute(update(User).where(User.id == session.student_id).values(xp=User.xp + xp_earned))
     _record_activity_day(db, session.student_id, finalized_at)
@@ -134,17 +136,12 @@ def finalize_lesson(db: Session, session: LearningSession) -> LessonCompletion:
     """
     db.flush()
 
-    questions = list(
-        db.scalars(
-            select(Question)
-            .where(Question.chapter_id == session.chapter_id)
-            .order_by(Question.number)
-        ).all()
-    )
-    # populate_existing: this Session's identity map may hold progress rows
-    # loaded before another connection committed fresher grades for the same
-    # learning session. The flush above writes this session's own changes;
-    # the re-read then yields the committed truth instead of a stale snapshot.
+    # populate_existing below: this Session identity map may hold
+    # progress rows loaded before another connection committed fresher
+    # grades; the re-read yields the committed truth, not a snapshot.
+    # The snapshot order (position, then number) covers chapter sessions
+    # and mixed-chapter review sets alike.
+    questions = ordered_session_questions(db, session)
     progress_rows = list(
         db.scalars(
             select(QuestionProgress)
@@ -164,11 +161,12 @@ def finalize_lesson(db: Session, session: LearningSession) -> LessonCompletion:
 
     summary = build_summary(questions, progress_map, language=session.language)
     # Additive only (words said, subject names, per-question provenance).
-    # Review sessions will source `questions` via ordered_session_questions
-    # in a later phase; chapter sessions keep the chapter query above.
     enrich_session_summary(db, session, questions, summary)
     covered_count = int(summary["completed_questions"])
-    xp_earned = _earned_xp(db, session, summary)
+    # No XP anywhere in review (D10/D23): the claim value is forced to 0
+    # here and _record_winner never touches users.xp for a review row.
+    is_review = (getattr(session, "kind", None) or "chapter") == "review"
+    xp_earned = 0 if is_review else _earned_xp(db, session, summary)
     finalized_at = datetime.now(UTC)
 
     claim = db.execute(
