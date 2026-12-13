@@ -4,7 +4,7 @@ import { useAuth } from '../lib/auth';
 import { readPendingJoin } from '../lib/join';
 import { Link, navigate } from '../lib/router';
 import { AuthStoryPanel } from '../components/AuthStoryPanel';
-import { BrandMark } from '../components/BrandMark';
+import { BrandLockup } from '../components/BrandLockup';
 
 // A1 (student-screens.md) / X-01 (stitch-global.md): empty fields on first
 // load, one gold Sign in, then the join and create-account links and the
@@ -78,7 +78,7 @@ export function LoginPage() {
     <div className="ink-auth-page ink-auth-split">
       <AuthStoryPanel />
       <div className="ink-auth-form-column">
-        <BrandMark size={28} className="ink-auth-form-mark" />
+        <BrandLockup className="ink-auth-brand ink-auth-form-mark" />
         <h1 className="ink-auth-title">Sign in</h1>
         <p className="ink-auth-sub">Say the chapter out loud.</p>
 

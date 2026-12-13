@@ -242,12 +242,15 @@ describe('SignupPage (X-02)', () => {
 });
 
 describe('AuthStoryPanel (D24/R2)', () => {
-  it('shows the 28px app mark with no wordmark and no action', async () => {
+  // Amended 13 Dec 2026 (owner): the panel carries the brand lockup — the
+  // flame in a rounded tile with the wordmark beside it — not a bare mark.
+  it('shows the brand lockup with the wordmark and no action', async () => {
     mountReact(<AuthStoryPanel />);
     await flushAsync();
 
-    const mark = document.querySelector('svg');
-    expect(mark?.getAttribute('width')).toBe('28');
+    expect(document.querySelector('.brand-lockup-name')?.textContent).toBe('MySenpai');
+    const mark = document.querySelector('.brand-lockup-tile svg');
+    expect(mark?.getAttribute('width')).toBe('44');
     expect(document.querySelector('a, button')).toBeNull();
   });
 });

@@ -7,7 +7,7 @@ import { ChevronDown } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { readPendingJoin } from '../lib/join';
 import { AuthStoryPanel } from '../components/AuthStoryPanel';
-import { BrandMark } from '../components/BrandMark';
+import { BrandLockup } from '../components/BrandLockup';
 import { Link, navigate } from '../lib/router';
 
 // X-02 (stitch-global.md): name, email and password first, then the
@@ -64,7 +64,7 @@ export function SignupPage() {
     <div className="ink-auth-page ink-auth-split">
       <AuthStoryPanel />
       <div className="ink-auth-form-column">
-        <BrandMark size={28} className="ink-auth-form-mark" />
+        <BrandLockup className="ink-auth-brand ink-auth-form-mark" />
         <h1 className="ink-auth-title">Create your account</h1>
         <p className="ink-auth-sub">Your class code can be added later.</p>
         <section className="ink-card ink-auth-card">
