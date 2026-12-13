@@ -8,8 +8,10 @@
   - [ ] Phase 1b — Frame SR1 nothing-due empty state mobile+desktop (needs Stitch composer creation)
   - [/] Phase 2 — App token/type migration O5: --lamp-* to Marigold & Ink D3/D4, app paper ruling (canonical --mg-* + aliases + body ruling + legacy var remap + D21 header done 13 Dec; per-sheet --lamp-*→--mg-* migration done 13 Dec, 300 usages; alias definitions remain)
   - [/] Phase 3 — Recite core app parity: L3 wire field + mic six states done 13 Dec (continuation key on spoken assistant frames; MicDock extraction, RecitePage shrink-only). Remaining: L1 primer (D22 ruling), week-strip real lit days, strip/mic copy keys, live-session smoke
-  - [/] Phase 4 — Spaced review: design approved + owner rulings 13 Dec (ladder, most-overdue language/order, filtered teacher view, full universe). P0+P1 built 13 Dec (migration 0009, states+ladder, due endpoint, ships dark); P2 mixed sessions + P3 picker building next, then P4 RecitePage review mode
+  - [/] Phase 4 — Spaced review: design approved + owner rulings 13 Dec (ladder, most-overdue language/order, filtered teacher view, full universe). P0+P1 built 13 Dec (migration 0009, states+ladder, due endpoint, ships dark); P2 mixed sessions + P3 picker built 13 Dec; P4 RecitePage review mode next
     - [x] P0+P1 backend (api/ only): migration 0009, review_state, due endpoint, backfill, tests
+    - [x] P2 backend (api/ only): migration 0010, review session creation, filtered teacher views, tests
+    - [x] P3 frontend (app/ only): /review SR1 picker, home entry, Senpai recommended tags, tests
   - [x] Phase 5 — Upload app parity: U2 reading states (steps+skeletons+cancel, 13 Dec) + U3 check-answers (per-question mic dictation via useAnswerDictation)
   - [/] Phase 6 — Auth A1+A2 done; E1 anatomy + teacher S1/S2/S7/S8/S10 anatomies built 13 Dec (screenshot-verified seeded API 390/1440). Remaining: doubts/progress/class-board routes, E1 transcript/% backend fields, S4/S9 anatomies, X-05 account+delete
   - [/] Phase 7 — Rebase onto origin/main when PR #15 merges, full gates, mark PR #16 ready
