@@ -78,6 +78,7 @@ from ..session.control_frames import (
     TutorReadbackFrame,
     TutorReadyFrame,
     TutorRepeatFrame,
+    TutorStillThereFrame,
 )
 from ..session.session_writer import SessionWriter
 from . import assistance, input_state, reveal_playback, slot_turn
@@ -2234,6 +2235,15 @@ class TutorProcessor(SessionWriter, FrameProcessor):
             await self.handle_playback_done(
                 frame.question_id, frame.reveal_id, frame.reason
             )
+        elif isinstance(frame, TutorStillThereFrame):
+            # The child paused the session and stayed away a few seconds.
+            # One spoken check-in per pause (the client arms it once); never
+            # an echo reference and never a transcript turn.
+            line = copy_for(self.session.language).get("still_there", "")
+            if line:
+                await self.speak(
+                    line, echo_reference=False, record=False, repeatable=True
+                )
         elif isinstance(frame, TutorRepeatFrame):
             # User-requested replay is uncounted; never over practice, and
             # never talks over the tutor's own line.

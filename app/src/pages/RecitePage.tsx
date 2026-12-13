@@ -115,6 +115,8 @@ export function RecitePage(props: RecitePageProps) {
   const [status, setStatus] = useState<VoiceStatus>('ready');
   const [paused, setPaused] = useState(false);
   const pausedRef = useRef(false);
+  const nudgeTimerRef = useRef<number | null>(null);
+  const nudgeUntilRef = useRef(0);
   const [notice, setNotice] = useState('');
   const [voiceNotice, setVoiceNotice] = useState('');
   const [liveTranscript, setLiveTranscript] = useState('');
@@ -391,6 +393,12 @@ export function RecitePage(props: RecitePageProps) {
         return;
       }
       setVoiceNotice('');
+      // A dead socket cannot be repeated into: reconnect to the same
+      // session (server re-prompts from committed progress on open).
+      if (socketRef.current?.readyState !== WebSocket.OPEN && session) {
+        connect(session.session_id);
+        return;
+      }
       send({ type: 'repeat' });
     } catch {
       reportVoiceIssue(copy.notices.voiceHolding);
@@ -675,7 +683,7 @@ export function RecitePage(props: RecitePageProps) {
   }
 
   function queueAssistantAudio(encoded: string, sampleRate = PLAYBACK_SAMPLE_RATE) {
-    if (pausedRef.current) return;
+    if (pausedRef.current && Date.now() >= nudgeUntilRef.current) return;
     if (!encoded) return;
     try {
       const samples = base64ToPcm16(encoded);
@@ -1458,6 +1466,18 @@ export function RecitePage(props: RecitePageProps) {
     if (pausedRef.current) {
       pausedRef.current = false;
       setPaused(false);
+      if (nudgeTimerRef.current) {
+        window.clearTimeout(nudgeTimerRef.current);
+        nudgeTimerRef.current = null;
+      }
+      nudgeUntilRef.current = 0;
+      // The socket may have died while away (idle timeout): reconnect to
+      // the same session instead of listening into a dead socket. The
+      // server re-prompts from committed progress on ready.
+      if (socketRef.current?.readyState !== WebSocket.OPEN && session) {
+        connect(session.session_id);
+        return;
+      }
       if (!revealRef.current && stageRef.current === 'live') void startListening(true);
       else if (revealRef.current?.phase === 'say') void startListening(true);
       return;
@@ -1475,6 +1495,16 @@ export function RecitePage(props: RecitePageProps) {
     }
     setMicStatus('idle');
     setStatus('ready');
+    // One spoken check-in if the pause lasts: Senpai asks are-you-still-there
+    // 10 seconds in. Her reply is the one audio allowed through the pause
+    // guards (15s window), from the saved clip for this language.
+    if (nudgeTimerRef.current) window.clearTimeout(nudgeTimerRef.current);
+    nudgeTimerRef.current = window.setTimeout(() => {
+      nudgeTimerRef.current = null;
+      if (!pausedRef.current) return;
+      nudgeUntilRef.current = Date.now() + 15000;
+      send({ type: 'still_there' });
+    }, 10000);
   }
 
   function bargeIn() {
@@ -1512,7 +1542,7 @@ export function RecitePage(props: RecitePageProps) {
     isReveal = false,
     revealId?: string,
   ) {
-    if (pausedRef.current) return;
+    if (pausedRef.current && Date.now() >= nudgeUntilRef.current) return;
     // The mic stays open: barge-in is handled by stopping playback, not by
     // closing the capture stream.
     if (!base64) {
@@ -1584,7 +1614,7 @@ export function RecitePage(props: RecitePageProps) {
   }
 
   function speakFallback(text: string, isReveal = false, revealId?: string) {
-    if (pausedRef.current) return;
+    if (pausedRef.current && Date.now() >= nudgeUntilRef.current) return;
     if (!isTtsSupported()) {
       reportVoiceIssue(
         copy.notices.browserCannotPlay,
@@ -2037,6 +2067,10 @@ export function RecitePage(props: RecitePageProps) {
   }
 
   function requestEnd() {
+    if (nudgeTimerRef.current) {
+      window.clearTimeout(nudgeTimerRef.current);
+      nudgeTimerRef.current = null;
+    }
     stopAllAudio();
     stopRecognition();
     stopCapture();
@@ -2127,10 +2161,8 @@ export function RecitePage(props: RecitePageProps) {
         chapterMeta={isReview ? 'Spaced review' : `${detail?.chapter.class_level ?? ''} · ${detail?.subject.name ?? ''}`}
         language={languageLabel(language)}
         muted={muted}
-        paused={paused}
         copy={copy}
         onToggleSound={toggleMuted}
-        onTogglePause={togglePause}
         onEnd={() => setEndOpen(true)}
       />
 
@@ -2242,8 +2274,10 @@ export function RecitePage(props: RecitePageProps) {
                 isSpeaking={isSpeaking}
                 liveTranscript={liveTranscript}
                 revealActive={Boolean(reveal)}
+                paused={paused}
                 buttonRef={micRef}
                 onPress={bargeIn}
+                onTogglePause={togglePause}
               />
             )}
 

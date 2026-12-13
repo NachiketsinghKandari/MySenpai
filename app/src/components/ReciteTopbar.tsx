@@ -1,4 +1,4 @@
-import { ArrowLeft, Headphones, Pause, Play, Power, Volume2, VolumeX } from 'lucide-react';
+import { ArrowLeft, Headphones, Power, Volume2, VolumeX } from 'lucide-react';
 import { Link } from '../lib/router';
 import type { RecitationCopy } from '../lib/recitationCopy';
 
@@ -8,28 +8,25 @@ import type { RecitationCopy } from '../lib/recitationCopy';
  * No logo and no wordmark while the child is reciting: the page's job is one
  * question, and the bar only carries the way out, the language, and the chime
  * toggle. The sound control is 44x44 per D7 and mutes the
- * cue, never the tutor. The brick button pauses or resumes the whole
- * session (D26); ending stays its own quiet control beside it.
+ * cue, never the tutor. The one red control on the bar is End session
+ * (D27): brick fill, Power icon, still opening the leave sheet.
+ * Pause/play lives in the dock, not here.
  */
 export function ReciteTopbar({
   chapterTitle,
   chapterMeta,
   language,
   muted,
-  paused,
   copy,
   onToggleSound,
-  onTogglePause,
   onEnd,
 }: {
   chapterTitle: string;
   chapterMeta: string;
   language: string;
   muted: boolean;
-  paused: boolean;
   copy: RecitationCopy;
   onToggleSound: () => void;
-  onTogglePause: () => void;
   onEnd: () => void;
 }) {
   return (
@@ -57,18 +54,9 @@ export function ReciteTopbar({
         </button>
         <button
           type="button"
-          className="recite-pause-toggle"
-          aria-pressed={paused}
-          aria-label={paused ? copy.resumeSession : copy.pauseSession}
-          onClick={onTogglePause}
+          className="button button-quiet button-small recite-end-toggle"
+          onClick={onEnd}
         >
-          {paused ? (
-            <Play size={18} aria-hidden="true" />
-          ) : (
-            <Pause size={18} aria-hidden="true" />
-          )}
-        </button>
-        <button type="button" className="button button-quiet button-small" onClick={onEnd}>
           <Power size={15} aria-hidden="true" /> {copy.endSession}
         </button>
       </div>

@@ -842,29 +842,51 @@
   }
 }
 
-/* D26: the brick pause/play on the focus bar is the one red control in the
-   topbar; ending stays quiet beside it. */
-.recite-live-page .recite-pause-toggle {
+/* D27: pause/play lives in the dock, in the spot the old full-size brick
+   square occupied; the focus bar's one red control is End session. */
+.recite-live-page .recite-dock-main {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.recite-live-page .recite-dock-pause {
   display: inline-flex;
-  width: 44px;
-  height: 44px;
+  width: 56px;
+  height: 56px;
+  flex: none;
   align-items: center;
   justify-content: center;
   border: 1px solid var(--mg-error-deep);
-  border-radius: 13px;
+  border-radius: 16px;
   background: var(--mg-error);
   color: var(--mg-surface);
   box-shadow: 0 3px 0 var(--mg-error-deep);
 }
 
-.recite-live-page .recite-pause-toggle:active {
+.recite-live-page .recite-dock-pause:active {
   transform: translateY(2px);
   box-shadow: 0 1px 0 var(--mg-error-deep);
 }
 
-.recite-live-page .recite-pause-toggle:focus-visible {
+.recite-live-page .recite-dock-pause:focus-visible,
+.recite-live-page .recite-end-toggle:focus-visible {
   outline: 2px solid var(--mg-ink);
   outline-offset: 3px;
+}
+
+.recite-live-page .exam-top-actions .recite-end-toggle {
+  min-height: 44px;
+  border: 1px solid var(--mg-error-deep);
+  background: var(--mg-error);
+  color: var(--mg-surface);
+  box-shadow: 0 3px 0 var(--mg-error-deep);
+}
+
+.recite-live-page .exam-top-actions .recite-end-toggle:hover {
+  background: var(--mg-error-deep);
+  color: var(--mg-surface);
 }
 
 .recite-live-page .recite-paused-panel {

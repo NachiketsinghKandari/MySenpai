@@ -19,6 +19,7 @@ from .control_frames import (
     TutorReadbackFrame,
     TutorReadyFrame,
     TutorRepeatFrame,
+    TutorStillThereFrame,
 )
 
 # The browser already sends 16 kHz mono PCM. Keep the wire format explicit so
@@ -133,6 +134,9 @@ class MySenpaiFrameSerializer(FrameSerializer):
 
         if kind == "repeat":
             return TutorRepeatFrame()
+
+        if kind == "still_there":
+            return TutorStillThereFrame()
 
         if kind == "interrupt":
             return InterruptionFrame()

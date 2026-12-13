@@ -23,8 +23,10 @@ describe('MicDock status pill (D26)', () => {
         isSpeaking={false}
         liveTranscript=""
         revealActive={false}
+        paused={false}
         buttonRef={createRef<HTMLButtonElement>()}
         onPress={() => undefined}
+        onTogglePause={() => undefined}
       />,
     );
     const button = dockButton();
@@ -44,8 +46,10 @@ describe('MicDock status pill (D26)', () => {
         isSpeaking
         liveTranscript=""
         revealActive={false}
+        paused={false}
         buttonRef={createRef<HTMLButtonElement>()}
         onPress={() => undefined}
+        onTogglePause={() => undefined}
       />,
     );
     const button = dockButton();
@@ -63,8 +67,10 @@ describe('MicDock status pill (D26)', () => {
         isSpeaking={false}
         liveTranscript=""
         revealActive={false}
+        paused={false}
         buttonRef={createRef<HTMLButtonElement>()}
         onPress={() => undefined}
+        onTogglePause={() => undefined}
       />,
     );
     const button = dockButton();
@@ -73,32 +79,70 @@ describe('MicDock status pill (D26)', () => {
   });
 });
 
-describe('ReciteTopbar brick pause/play (D26)', () => {
-  const base = {
-    chapterTitle: 'Nutrition in Plants',
-    chapterMeta: 'Class 7 · Science',
-    language: 'English',
-    muted: false,
-    copy,
-    onToggleSound: () => undefined,
-    onEnd: () => undefined,
-  };
-
-  it('unpaused reads Pause session and fires the toggle', () => {
+describe('Dock pause/play in the old brick square spot (D27)', () => {
+  it('the brick dock button reads Pause session and fires the toggle', () => {
     const onTogglePause = vi.fn();
-    mountReact(<ReciteTopbar {...base} paused={false} onTogglePause={onTogglePause} />);
-    const button = document.querySelector<HTMLButtonElement>('.recite-pause-toggle')!;
+    mountReact(
+      <MicDock
+        copy={copy}
+        micStatus="idle"
+        voiceStatus="ready"
+        isSpeaking={false}
+        liveTranscript=""
+        revealActive={false}
+        paused={false}
+        buttonRef={createRef<HTMLButtonElement>()}
+        onPress={() => undefined}
+        onTogglePause={onTogglePause}
+      />,
+    );
+    const button = document.querySelector<HTMLButtonElement>('.recite-dock-pause')!;
     expect(button.getAttribute('aria-label')).toBe(copy.pauseSession);
-    expect(button.getAttribute('aria-pressed')).toBe('false');
     button.click();
     expect(onTogglePause).toHaveBeenCalledTimes(1);
   });
 
   it('paused reads Resume session', () => {
-    mountReact(<ReciteTopbar {...base} paused onTogglePause={() => undefined} />);
-    const button = document.querySelector<HTMLButtonElement>('.recite-pause-toggle')!;
+    mountReact(
+      <MicDock
+        copy={copy}
+        micStatus="idle"
+        voiceStatus="ready"
+        isSpeaking={false}
+        liveTranscript=""
+        revealActive={false}
+        paused
+        buttonRef={createRef<HTMLButtonElement>()}
+        onPress={() => undefined}
+        onTogglePause={() => undefined}
+      />,
+    );
+    const button = document.querySelector<HTMLButtonElement>('.recite-dock-pause')!;
     expect(button.getAttribute('aria-label')).toBe(copy.resumeSession);
     expect(button.getAttribute('aria-pressed')).toBe('true');
+  });
+});
+
+describe('ReciteTopbar red End session (D27)', () => {
+  it('carries no pause toggle; End is the red button and fires onEnd', () => {
+    const onEnd = vi.fn();
+    mountReact(
+      <ReciteTopbar
+        chapterTitle="Nutrition in Plants"
+        chapterMeta="Class 7 · Science"
+        language="English"
+        muted={false}
+        copy={copy}
+        onToggleSound={() => undefined}
+        onEnd={onEnd}
+      />,
+    );
+    expect(document.querySelector('.recite-pause-toggle')).toBeNull();
+    expect(document.querySelector('.recite-dock-pause')).toBeNull();
+    const end = document.querySelector<HTMLButtonElement>('.recite-end-toggle')!;
+    expect(end.textContent).toContain(copy.endSession);
+    end.click();
+    expect(onEnd).toHaveBeenCalledTimes(1);
   });
 });
 

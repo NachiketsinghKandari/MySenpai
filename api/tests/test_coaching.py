@@ -1373,6 +1373,7 @@ def test_every_copy_key_is_reachable():
         "try_again",
         "next_question",
         "not_right_answer",
+        "still_there",
     }
     for language in ("en", "hi", "mr", "hinglish"):
         assert set(copy_for(language)) == expected

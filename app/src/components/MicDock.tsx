@@ -1,15 +1,17 @@
-import { Loader2, Mic } from 'lucide-react';
+import { Loader2, Mic, Pause, Play } from 'lucide-react';
 import type { RefObject } from 'react';
 import type { RecitationCopy } from '../lib/recitationCopy';
 
 /**
- * The mic dock (D6, amended D26): a rounded-square control at rest, and a
+ * The mic dock (D6, amended D26/D27): a rounded-square control at rest, and a
  * compact status pill while listening or while Senpai speaks — animated
  * bars plus a label, so the state reads at a glance instead of one large
- * square. Playfulness comes from motion, never hue: a 2px press, three
- * checking dots, equaliser bars. Off and error stay tappable so the mic is
- * always its own retry path (D22); checking and disabled are inert while
- * the typed answer stays below.
+ * square. Beside it sits the brick pause/play square, in the spot the old
+ * full-size listening square occupied (D27). Playfulness comes from
+ * motion, never hue: a 2px press, three checking dots, equaliser bars.
+ * Off and error stay tappable so the mic is always its own retry path
+ * (D22); checking and disabled are inert while the typed answer stays
+ * below.
  */
 export type MicDockState = 'idle' | 'listening' | 'checking' | 'off' | 'error' | 'disabled';
 
@@ -30,8 +32,10 @@ export interface MicDockProps {
   liveTranscript: string;
   /** A reveal or read-back is mounted: the dock stays, the status copy hides. */
   revealActive: boolean;
+  paused: boolean;
   buttonRef: RefObject<HTMLButtonElement | null>;
   onPress: () => void;
+  onTogglePause: () => void;
 }
 
 /**
@@ -113,14 +117,17 @@ export function MicDock({
   isSpeaking,
   liveTranscript,
   revealActive,
+  paused,
   buttonRef,
   onPress,
+  onTogglePause,
 }: MicDockProps) {
   const state = deriveMicState(micStatus, voiceStatus);
   const speaking = isSpeaking && state === 'idle';
   return (
     <div className="recite-voice-zone">
-      <button
+      <div className="recite-dock-main">
+        <button
         ref={buttonRef}
         type="button"
         className={`mic-orb is-${state}${speaking ? ' is-speaking' : ''}`}
@@ -134,7 +141,21 @@ export function MicDock({
         <MicGlyph state={state} isSpeaking={isSpeaking} />
         {state === 'listening' && <span className="mic-state-label">{copy.statusListening}</span>}
         {speaking && <span className="mic-state-label">{copy.statusSpeaking}</span>}
-      </button>
+        </button>
+        <button
+          type="button"
+          className="recite-dock-pause"
+          aria-pressed={paused}
+          aria-label={paused ? copy.resumeSession : copy.pauseSession}
+          onClick={onTogglePause}
+        >
+          {paused ? (
+            <Play size={22} aria-hidden="true" />
+          ) : (
+            <Pause size={22} aria-hidden="true" />
+          )}
+        </button>
+      </div>
       {!revealActive && (
         <div className="voice-copy">
           <strong>{statusTitle(copy, micStatus, voiceStatus, isSpeaking)}</strong>

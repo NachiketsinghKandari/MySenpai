@@ -355,7 +355,7 @@ const en: RecitationCopy = {
     voiceConnectionTrouble:
       'The voice connection had trouble. You can still type your answers.',
     voiceConnectionClosed:
-      'The voice connection closed. Reload to start a new voice session.',
+      'The voice connection closed. Try sound again to reconnect.',
     sessionCouldNotStart: 'Could not start the session.',
     endPracticeTitle: 'End this practice?',
     endPracticeBody:
@@ -540,7 +540,7 @@ const hi: RecitationCopy = {
     voiceConnectionTrouble:
       'आवाज़ के कनेक्शन में दिक्कत आई। तुम अभी भी जवाब टाइप कर सकते हो।',
     voiceConnectionClosed:
-      'आवाज़ का कनेक्शन बंद हो गया। नया आवाज़ सत्र शुरू करने के लिए रीलोड करो।',
+      'आवाज़ का कनेक्शन बंद हो गया। फिर से जोड़ने के लिए आवाज़ फिर से चलाओ।',
     sessionCouldNotStart: 'सत्र शुरू नहीं हो सका।',
     endPracticeTitle: 'यह अभ्यास खत्म करें?',
     endPracticeBody:
@@ -725,7 +725,7 @@ const mr: RecitationCopy = {
     voiceConnectionTrouble:
       'आवाजाच्या कनेक्शनमध्ये अडचण आली. तुम्ही तरीही उत्तरे टाइप करू शकता.',
     voiceConnectionClosed:
-      'आवाजाचे कनेक्शन बंद झाले. नवीन आवाज सत्र सुरू करण्यासाठी रीलोड करा.',
+      'आवाजाचे कनेक्शन बंद झाले. पुन्हा जोडण्यासाठी आवाज पुन्हा चालू करा.',
     sessionCouldNotStart: 'सत्र सुरू झाले नाही.',
     endPracticeTitle: 'हा सराव संपवायचा?',
     endPracticeBody:

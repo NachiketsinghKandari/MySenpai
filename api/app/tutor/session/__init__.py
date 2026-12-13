@@ -6,6 +6,7 @@ from .control_frames import (
     TutorReadbackFrame,
     TutorReadyFrame,
     TutorRepeatFrame,
+    TutorStillThereFrame,
 )
 from .wire_serializer import MySenpaiFrameSerializer
 from .session_writer import SessionWriter
@@ -18,4 +19,5 @@ __all__ = [
     "TutorReadbackFrame",
     "TutorReadyFrame",
     "TutorRepeatFrame",
+    "TutorStillThereFrame",
 ]
