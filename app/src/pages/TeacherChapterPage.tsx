@@ -127,18 +127,22 @@ export function TeacherChapterPage({ chapterId }: { chapterId: string }) {
   const [glossaryDraft, setGlossaryDraft] = useState('');
   const [removingId, setRemovingId] = useState('');
 
+  function resetDrafts(result: ApiTeacherChapterDetail) {
+    setTitleDraft(result.title);
+    setLanguageDraft(result.language || 'en');
+    setDrafts(makeDrafts(result));
+    setTextbookDraft(result.textbook_text ?? '');
+    setContentKindDraft(result.content_kind ?? '');
+    setGlossaryDraft(glossaryDraftFrom(result.glossary));
+  }
+
   useEffect(() => {
     let cancelled = false;
     teacherChapterRequest(chapterId)
       .then((result) => {
         if (cancelled) return;
         setDetail(result);
-        setTitleDraft(result.title);
-        setLanguageDraft(result.language || 'en');
-        setDrafts(makeDrafts(result));
-        setTextbookDraft(result.textbook_text ?? '');
-        setContentKindDraft(result.content_kind ?? '');
-        setGlossaryDraft(glossaryDraftFrom(result.glossary));
+        resetDrafts(result);
       })
       .catch((err) => {
         if (!cancelled) {
@@ -179,21 +183,14 @@ export function TeacherChapterPage({ chapterId }: { chapterId: string }) {
 
   function startEditing() {
     if (!detail) return;
-    setTitleDraft(detail.title);
-    setLanguageDraft(detail.language || 'en');
-    setDrafts(makeDrafts(detail));
-    setTextbookDraft(detail.textbook_text ?? '');
-    setContentKindDraft(detail.content_kind ?? '');
-    setGlossaryDraft(glossaryDraftFrom(detail.glossary));
+    resetDrafts(detail);
     setSaveError('');
     setEditing(true);
   }
 
   function stopEditing() {
     if (!detail) return;
-    setTitleDraft(detail.title);
-    setLanguageDraft(detail.language || 'en');
-    setDrafts(makeDrafts(detail));
+    resetDrafts(detail);
     setSaveError('');
     setEditing(false);
   }
@@ -229,12 +226,7 @@ export function TeacherChapterPage({ chapterId }: { chapterId: string }) {
   async function reloadChapter() {
     const result = await teacherChapterRequest(chapterId);
     setDetail(result);
-    setTitleDraft(result.title);
-    setLanguageDraft(result.language || 'en');
-    setDrafts(makeDrafts(result));
-    setTextbookDraft(result.textbook_text ?? '');
-    setContentKindDraft(result.content_kind ?? '');
-    setGlossaryDraft(glossaryDraftFrom(result.glossary));
+    resetDrafts(result);
   }
 
   async function removeQuestion(questionId: string) {
