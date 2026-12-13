@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { AppHeader } from './components/AppChrome';
+import { BrandMark } from './components/BrandMark';
 import { ConfigNotice } from './components/ConfigNotice';
 import { ToastProvider } from './components/Toast';
 import { AuthProvider, useAuth } from './lib/auth';
@@ -9,7 +10,7 @@ import { primeVoices } from './lib/speech';
 import { appHeightFromViewport, shouldUpdateAppHeight } from './lib/viewport';
 import { readPendingJoin } from './lib/join';
 import { parseReviewRouteParams } from './lib/reviewSession';
-import { Home, Sprout } from 'lucide-react';
+
 
 const LoginPage = lazy(() =>
   import('./pages/LoginPage').then((module) => ({ default: module.LoginPage })),
@@ -72,13 +73,9 @@ const UploadPage = lazy(() =>
 
 function LoadingScreen() {
   return (
-    <div className="auth-page auth-loading">
-      <div className="auth-loading-mark" aria-hidden="true">
-        <Sprout size={30} />
-      </div>
-      <p className="eyebrow">MySenpai</p>
-      <h1>Opening your space…</h1>
-      <div className="skeleton skeleton-line" />
+    <div className="ink-auth-page ink-loading">
+      <BrandMark size={40} />
+      <p className="ink-loading-text">Loading…</p>
     </div>
   );
 }
@@ -87,12 +84,12 @@ function NotFound() {
   return (
     <section className="page narrow-page centered-empty">
       <span className="empty-illustration" aria-hidden="true">
-        <Sprout size={38} />
+        <BrandMark size={38} />
       </span>
-      <h1>This path is not on our map</h1>
+      <h1>Page not found.</h1>
       <p className="muted">Taking you back home.</p>
-      <Link to="/" className="button button-primary">
-        <Home size={18} /> Go home
+      <Link to="/" className="ink-primary">
+        Go home
       </Link>
     </section>
   );

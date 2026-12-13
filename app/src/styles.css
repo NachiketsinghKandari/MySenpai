@@ -3053,32 +3053,49 @@ textarea {
   text-decoration: underline;
 }
 
+/* Segmented control (X-02): paper-deep track, surface thumb for the
+   pressed option, muted label for the other. Marigold & Ink tokens only —
+   no teal tint (jade/teal hues carry no selection meaning here). */
 .role-choice {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--mg-line);
+  border-radius: 13px;
+  background: var(--mg-paper-deep);
 }
 
 .role-choice button {
-  min-height: 46px;
+  min-height: 44px;
   padding: 0.6rem 0.5rem;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-sm);
-  background: var(--paper-warm);
-  color: var(--ink-soft);
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--mg-muted);
   font: inherit;
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 700;
   cursor: pointer;
 }
 
 .role-choice button:hover:not(:disabled) {
-  border-color: var(--teal);
+  color: var(--mg-ink);
 }
 
 .role-choice button[aria-pressed='true'] {
-  border-color: var(--teal);
-  background: var(--teal-soft);
-  color: var(--teal-dark);
+  border-color: var(--mg-line);
+  background: var(--mg-surface);
+  color: var(--mg-ink);
+}
+
+.role-choice button:focus-visible {
+  outline: 2px solid var(--mg-ink);
+  outline-offset: 2px;
+}
+
+.role-choice button:disabled {
+  cursor: not-allowed;
 }
 
 .field-hint {
@@ -3086,77 +3103,6 @@ textarea {
   margin-top: 0.35rem;
   color: var(--muted);
   font-size: 0.82rem;
-}
-
-.auth-divider {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 1.4rem 0 1rem;
-  color: var(--muted);
-  font-size: 0.74rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-}
-
-.auth-divider::before,
-.auth-divider::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: var(--line);
-}
-
-.demo-accounts {
-  display: grid;
-  gap: 9px;
-}
-
-.demo-account {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  width: 100%;
-  padding: 11px 13px;
-  text-align: left;
-  background: var(--paper-warm);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  transition: transform 0.15s ease, border-color 0.15s ease;
-}
-
-.demo-account:hover {
-  transform: translateY(-1px);
-  border-color: var(--line-strong);
-}
-
-.demo-account:disabled {
-  opacity: 0.55;
-  cursor: wait;
-}
-
-.demo-account > span:nth-child(2) {
-  flex: 1;
-}
-
-.demo-account strong {
-  display: block;
-  font-size: 0.9rem;
-}
-
-.demo-account small {
-  display: block;
-  color: var(--muted);
-  font-size: 0.74rem;
-}
-
-.demo-icon {
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
 }
 
 .form-error {
@@ -3167,19 +3113,6 @@ textarea {
   color: #7f3022;
   font-size: 0.82rem;
   line-height: 1.43;
-}
-
-.auth-loading {
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  text-align: center;
-  padding: 2rem;
-}
-
-.auth-loading-mark {
-  font-size: 3rem;
-  margin-bottom: 0.4rem;
 }
 
 /* Recitation setup ------------------------------------------------- */

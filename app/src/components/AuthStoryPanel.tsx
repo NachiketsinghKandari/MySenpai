@@ -6,7 +6,7 @@ import { BrandMark } from './BrandMark';
 export function AuthStoryPanel() {
   return (
     <aside className="ink-auth-story" aria-label="About Senpai">
-      <BrandMark size={32} />
+      <BrandMark size={28} />
       <h2 className="ink-auth-story-title">
         Practise out loud, one question at a time.
       </h2>
