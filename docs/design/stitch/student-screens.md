@@ -311,7 +311,7 @@ Rule: **a number with no source is not shown.** The sentence stays, the number g
 4. Doubts row, full-width, 56px: `My doubts` at 15px, `2 waiting` at 12px muted, chevron.
 5. Below the fold: `Other chapters` at 13px muted, then one plain row `The Road Not Taken ·
    Class 9 English · 0 of 6`. No button, no gold.
-6. No second chapter card above the fold. No streak number. No XP. No level.
+6. No second chapter card above the fold. No level.
 
 **Desktop 1440**
 

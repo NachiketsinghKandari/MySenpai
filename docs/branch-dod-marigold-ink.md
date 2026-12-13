@@ -174,3 +174,15 @@ aliases), sprout brand mark, legacy display/radius/focus remap.
    `checkpoint/working-app`, full §1 gates + live-session smoke +
    authed screenshots at 390px/1440px
 6. Mark PR #16 ready and merge **only on the owner's explicit call**
+
+## Rebase #6 onto origin/main e3b0d3d (PR #26)
+
+Rebased 13 Dec 2026 onto `e3b0d3d` (weekly streak + tiered XP + Sarvam tail
+fix). PR #26 supersedes the branch's D11 day-streak (now weeks from
+`activity_days`, migration 0014) and the branch's no-XP reading of D10 (now
+tiered XP: 10 first completion / 5 repeat / ≤5 partial). Main's amended
+D10/D11/D16 win in the register; branch D22–D27 stand. XP tiers land
+backend-only on branch surfaces — no new XP UI yet, pending owner UI ruling
+(D10 says shown on home, report, account). Branch spaced-review and voice
+code survive; review sessions still earn no XP, and a review completion
+records an activity day. Single migration head: 0014_activity_days.
