@@ -95,8 +95,15 @@ const SPEECH_CHUNK_MAX = 120;
 export function speechChunks(text: string): string[] {
   // Split only where a terminator is followed by whitespace, so decimal
   // points ("3.14") and abbreviations without a following space survive
-  // verbatim instead of being re-joined as "3. 14".
-  const sentences = text.split(/(?<=[.!?।॥])\s+/);
+  // verbatim instead of being re-joined as "3. 14". No lookbehind: Safari
+  // before 16.4 cannot compile it and would lose speech entirely, so the
+  // terminator is captured and re-attached instead.
+  const sentences: string[] = [];
+  const pieces = text.split(/([.!?।॥])\s+/);
+  for (let index = 0; index < pieces.length; index += 2) {
+    const sentence = `${pieces[index] ?? ''}${pieces[index + 1] ?? ''}`.trim();
+    if (sentence) sentences.push(sentence);
+  }
   const chunks: string[] = [];
   let current = '';
   const push = (piece: string) => {
