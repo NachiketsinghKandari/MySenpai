@@ -15,6 +15,7 @@ import './student-ink.css';
 import './student-ink-chapters.css';
 import './student-ink-report.css';
 import './recite-ink.css';
+import './recite-ink-live.css';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Root element is missing');
