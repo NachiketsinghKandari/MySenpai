@@ -74,8 +74,8 @@ def test_home_and_chapter(client, headers):
     body = response.json()
     assert body["user"]["name"] == "Aryan"
     assert body["classroom"]["name"] == "Meera ma'am's class"
-    assert body["focus"]["chapter"]["id"] == "chp-nutrition"
-    assert body["focus"]["chapter"]["question_count"] == 7
+    assert body["focus"]["chapter"]["id"] == "chp-nutrition-demo"
+    assert body["focus"]["chapter"]["question_count"] == 3
 
     chapter = client.get("/api/chapters/chp-nutrition", headers=headers)
     assert chapter.status_code == 200

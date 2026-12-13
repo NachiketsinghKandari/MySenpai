@@ -3,7 +3,7 @@ from __future__ import annotations
 import secrets
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import delete, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .database import SessionLocal
@@ -12,17 +12,15 @@ from .database_models import (
     Chapter,
     Classroom,
     Enrollment,
-    LearningSession,
-    MaterialImage,
-    Observation,
     Question,
-    QuestionProgress,
     Subject,
-    Turn,
     User,
 )
 from .auth_security import hash_password
 from .content.question_write import apply_question_content
+from .seed_demo_chapter import seed_demo_chapter
+from .seed_cleanup import retire_orphan_chapter
+from .seed_helpers import chunks as _chunks
 
 DEMO_PASSWORD = "mysenpai123"
 
@@ -30,25 +28,6 @@ DEMO_PASSWORD = "mysenpai123"
 # content sync updates seed-owned rows below this revision; teacher edits and
 # uploaded chapters are never touched.
 QUESTION_CONTENT_VERSION = 8
-
-
-def _chunks(*items: tuple) -> list[dict]:
-    """Build recall chunks.
-
-    Each item is `(label, accepts)`, optionally
-    `(label, accepts, spoken, implied_by)`. `spoken` is the short noun
-    phrase used in Senpai's sentences ("water"), and `implied_by` lists points
-    that already cover it ("gas exchange" is covered by both gas directions).
-    """
-    chunks: list[dict] = []
-    for item in items:
-        chunk: dict = {"label": item[0], "accepts": item[1]}
-        if len(item) > 2 and item[2]:
-            chunk["spoken"] = item[2]
-        if len(item) > 3 and item[3]:
-            chunk["implied_by"] = list(item[3])
-        chunks.append(chunk)
-    return chunks
 
 
 QUESTIONS: list[dict] = [
@@ -864,6 +843,8 @@ def seed_demo_data() -> None:
 
         _upsert_questions(db, chapter, QUESTIONS)
 
+        seed_demo_chapter(db, teacher, classroom, _upsert_questions)
+
         hindi_chapter = db.get(Chapter, "chp-hindi-eidgah")
         if not hindi_chapter:
             hindi_chapter = Chapter(
@@ -916,49 +897,7 @@ def seed_demo_data() -> None:
         marathi_chapter.visibility = "class"
         _upsert_questions(db, marathi_chapter, MARATHI_QUESTIONS)
 
-        # The first Hindi draft was a grammar chapter. Remove it from databases
-        # that already seeded it, but never touch a chapter a student used or a
-        # teacher assigned.
-        retired = db.get(Chapter, "chp-hindi-sangya")
-        if retired:
-            used = db.scalar(
-                select(LearningSession.id)
-                .where(LearningSession.chapter_id == retired.id)
-                .limit(1)
-            )
-            assigned = db.scalar(
-                select(Assignment.id)
-                .where(Assignment.chapter_id == retired.id)
-                .limit(1)
-            )
-            uploaded = db.scalar(
-                select(MaterialImage.id)
-                .where(MaterialImage.chapter_id == retired.id)
-                .limit(1)
-            )
-            if not used and not assigned and not uploaded:
-                questions = list(
-                    db.scalars(
-                        select(Question).where(Question.chapter_id == retired.id)
-                    )
-                )
-                for question in questions:
-                    db.execute(
-                        delete(QuestionProgress).where(
-                            QuestionProgress.question_id == question.id
-                        )
-                    )
-                    db.execute(
-                        delete(Turn).where(Turn.question_id == question.id)
-                    )
-                    db.execute(
-                        delete(Observation).where(
-                            Observation.question_id == question.id
-                        )
-                    )
-                    db.delete(question)
-                db.delete(retired)
-                db.flush()
+        retire_orphan_chapter(db, "chp-hindi-sangya")
 
         assignment = db.get(Assignment, "asg-nutrition-7b")
         if not assignment:

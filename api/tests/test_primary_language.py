@@ -6,6 +6,7 @@ from app.tutor.language.preference import PRIMARY_LANGUAGES
 
 VISIBLE_CHAPTERS = {
     "chp-nutrition",
+    "chp-nutrition-demo",
     "chp-hindi-eidgah",
     "chp-marathi-bhitra-kutra",
 }
@@ -34,12 +35,12 @@ def _chapter_ids(client, headers) -> list[str]:
 def test_the_preference_does_not_filter_home_chapters(client, headers):
     baseline = _chapter_ids(client, headers)
     assert set(baseline) == VISIBLE_CHAPTERS
-    assert _home(client, headers)["focus"]["chapter"]["id"] == "chp-nutrition"
+    assert _home(client, headers)["focus"]["chapter"]["id"] == "chp-nutrition-demo"
 
     for primary in PRIMARY_LANGUAGES:
         _set(client, headers, primary)
         assert _chapter_ids(client, headers) == baseline
-        assert _home(client, headers)["focus"]["chapter"]["id"] == "chp-nutrition"
+        assert _home(client, headers)["focus"]["chapter"]["id"] == "chp-nutrition-demo"
 
 
 def test_the_preference_persists_through_profile_patch(client, headers):

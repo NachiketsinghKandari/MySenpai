@@ -46,7 +46,8 @@ def test_class_roster_and_assignments(client: TestClient, teacher_headers):
     body = response.json()
     assert body["classroom"]["join_code"] == "SUN-7B-24"
     assert [student["name"] for student in body["students"]] == ["Aryan"]
-    assert body["assignments"][0]["chapter_id"] == "chp-nutrition"
+    assert body["assignments"][0]["chapter_id"] == "chp-nutrition-demo"
+    assert body["assignments"][1]["chapter_id"] == "chp-nutrition"
 
 
 def test_teacher_reads_a_students_finished_session(
