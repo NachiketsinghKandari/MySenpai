@@ -108,18 +108,40 @@ class _FakeRunner:
 
 
 def test_a_newer_socket_replaces_the_previous_live_one():
-    """Two pipelines for one session race their commits; only one may live."""
+    """Two pipelines for one session race their commits; only one may live.
+
+    The replacement must wait for the previous handler's writes to finish
+    before it returns, and the replaced handler's late cleanup must not
+    evict the replacement from the registry.
+    """
     session_id = f"ses-{uuid4().hex[:8]}"
-    first, second = _FakeRunner(), _FakeRunner()
+    first, second, third = _FakeRunner(), _FakeRunner(), _FakeRunner()
 
     async def run() -> None:
-        await claim_live_session(session_id, first)
-        assert not first.cancelled
-        await claim_live_session(session_id, second)
+        handle1 = await claim_live_session(session_id)
+        handle1.runner = first
+        claim2 = asyncio.create_task(claim_live_session(session_id))
+        for _ in range(5):
+            await asyncio.sleep(0)
+        # The old runner is cancelled, but the claim waits for its writes.
         assert first.cancelled
-        assert not second.cancelled
-        # The replaced runner's cleanup must not evict its replacement.
-        release_live_session(session_id, first)
-        release_live_session(session_id, second)
+        assert not claim2.done()
+        release_live_session(session_id, handle1)
+        handle2 = await claim2
+        assert handle1.superseded
+        handle2.runner = second
+
+        # Releasing the replaced handle again must not unregister handle2:
+        # a third claim proves it by cancelling handle2's runner.
+        release_live_session(session_id, handle1)
+        claim3 = asyncio.create_task(claim_live_session(session_id))
+        for _ in range(5):
+            await asyncio.sleep(0)
+        assert second.cancelled
+        assert not claim3.done()
+        release_live_session(session_id, handle2)
+        handle3 = await claim3
+        handle3.runner = third
+        release_live_session(session_id, handle3)
 
     asyncio.run(run())

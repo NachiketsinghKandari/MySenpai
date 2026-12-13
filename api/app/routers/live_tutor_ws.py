@@ -49,29 +49,98 @@ logger = logging.getLogger(__name__)
 # (tab refresh, a second tab, a dropped connection) otherwise leaves the old
 # TutorProcessor alive next to the new one, and the two race their commits:
 # the stale processor's identity-mapped progress overwrites the fresh grades.
-# Claiming a session cancels the previous runner; the newest socket wins.
-# The API runs as a single worker, so this registry is the whole truth.
-_live_runners: dict[str, WorkerRunner] = {}
-_live_runners_lock = asyncio.Lock()
+# Claiming a session cancels the previous runner and waits for its handler to
+# finish its pending writes (``done`` is set only after the transcript flush
+# and DB close), and only then may the replacement load progress. The newest
+# claim wins; a superseded handle aborts before it ever runs. The API runs as
+# a single worker, so this registry is the whole truth.
+_live_handles: dict[str, _LiveHandle] = {}
+_live_handles_lock = asyncio.Lock()
+# Reconnecting should feel instant, but a wedged cleanup must not wedge the
+# replacement: after this long the new socket proceeds on committed rows and
+# the finalize re-read guards the summary.
+_CLAIM_WAIT_S = 15.0
 
 
-async def claim_live_session(session_id: str, runner: WorkerRunner) -> None:
-    """Make ``runner`` the only live pipeline for ``session_id``."""
-    async with _live_runners_lock:
-        previous = _live_runners.get(session_id)
-        _live_runners[session_id] = runner
-    if previous is not None and previous is not runner:
+class _LiveHandle:
+    """One socket's claim on a learning session."""
+
+    def __init__(self) -> None:
+        self.runner: WorkerRunner | None = None
+        self.done = asyncio.Event()
+        self.superseded = False
+
+
+async def claim_live_session(session_id: str) -> _LiveHandle:
+    """Take the session over: cancel the old pipeline, await its writes."""
+    handle = _LiveHandle()
+    async with _live_handles_lock:
+        previous = _live_handles.get(session_id)
+        _live_handles[session_id] = handle
+        if previous is not None:
+            previous.superseded = True
+    if previous is not None:
         logger.info(
             "Session %s: a newer socket replaced the previous live connection",
             session_id,
         )
-        await previous.cancel()
+        if previous.runner is not None:
+            await previous.runner.cancel()
+        try:
+            await asyncio.wait_for(previous.done.wait(), timeout=_CLAIM_WAIT_S)
+        except TimeoutError:
+            logger.warning(
+                "Session %s: previous socket cleanup outlived %.0fs; "
+                "proceeding on committed rows",
+                session_id,
+                _CLAIM_WAIT_S,
+            )
+    return handle
 
 
-def release_live_session(session_id: str, runner: WorkerRunner) -> None:
-    """Forget ``runner`` if it is still the registered one for the session."""
-    if _live_runners.get(session_id) is runner:
-        del _live_runners[session_id]
+def release_live_session(session_id: str, handle: _LiveHandle) -> None:
+    """End a claim: unregister if still current, then signal writers done."""
+    if _live_handles.get(session_id) is handle:
+        del _live_handles[session_id]
+    handle.done.set()
+
+
+def _build_recorders(settings, session_id: str):
+    """Mic, assistant and per-question recorders (all None when unavailable).
+
+    Recording is an enhancement: a disk or storage problem must not stop the
+    child from having the lesson, so any failure degrades to no recording.
+    """
+    if not settings.audio_recording_enabled:
+        return None, None, None, None, None
+    try:
+        recorder = SessionAudioRecorder(
+            session_id=session_id,
+            storage=get_object_storage(),
+            spool_dir=Path(settings.storage_local_dir) / "spool",
+            upload_timeout_s=settings.audio_upload_timeout_s,
+            track="mic",
+            on_status=save_recorded_audio,
+        )
+        assistant_recorder = SessionAudioRecorder(
+            session_id=session_id,
+            storage=get_object_storage(),
+            spool_dir=Path(settings.storage_local_dir) / "spool",
+            upload_timeout_s=settings.audio_upload_timeout_s,
+            track="assistant",
+            on_status=save_recorded_audio,
+        )
+        mixer = QuestionAudioMixer(
+            session_id=session_id,
+            storage=get_object_storage(),
+            spool_dir=Path(settings.storage_local_dir) / "spool",
+            upload_timeout_s=settings.audio_upload_timeout_s,
+            on_status=save_recorded_audio,
+        )
+        return recorder, assistant_recorder, mixer, MicMixTap(mixer), TTSMixTap(mixer)
+    except Exception:
+        logger.exception("Audio recording unavailable for session %s", session_id)
+        return None, None, None, None, None
 
 
 async def reject_unconfigured_providers(
@@ -155,6 +224,10 @@ async def pipecat_voice_session(
     )
 
     await websocket.accept()
+    # Take the session over before building the tutor: the previous socket's
+    # runner is cancelled and its pending writes finish before this socket
+    # loads progress, so it can never resume from a stale snapshot.
+    live_handle = await claim_live_session(session_id)
 
     ledger = SessionLedger()
 
@@ -211,47 +284,9 @@ async def pipecat_voice_session(
             ledger=ledger,
             forward_all=not settings.stt_gate_enabled,
         )
-    recorder = None
-    assistant_recorder = None
-    mixer = None
-    mic_tap = None
-    tts_tap = None
-    if settings.audio_recording_enabled:
-        try:
-            recorder = SessionAudioRecorder(
-                session_id=session.id,
-                storage=get_object_storage(),
-                spool_dir=Path(settings.storage_local_dir) / "spool",
-                upload_timeout_s=settings.audio_upload_timeout_s,
-                track="mic",
-                on_status=save_recorded_audio,
-            )
-            assistant_recorder = SessionAudioRecorder(
-                session_id=session.id,
-                storage=get_object_storage(),
-                spool_dir=Path(settings.storage_local_dir) / "spool",
-                upload_timeout_s=settings.audio_upload_timeout_s,
-                track="assistant",
-                on_status=save_recorded_audio,
-            )
-            mixer = QuestionAudioMixer(
-                session_id=session.id,
-                storage=get_object_storage(),
-                spool_dir=Path(settings.storage_local_dir) / "spool",
-                upload_timeout_s=settings.audio_upload_timeout_s,
-                on_status=save_recorded_audio,
-            )
-            mic_tap = MicMixTap(mixer)
-            tts_tap = TTSMixTap(mixer)
-        except Exception:
-            # Recording is an enhancement. A disk or storage problem must not
-            # stop the child from having the lesson.
-            logger.exception("Audio recording unavailable for session %s", session.id)
-            recorder = None
-            assistant_recorder = None
-            mixer = None
-            mic_tap = None
-            tts_tap = None
+    recorder, assistant_recorder, mixer, mic_tap, tts_tap = _build_recorders(
+        settings, session.id
+    )
 
     tutor = TutorProcessor(
         db=db,
@@ -310,9 +345,8 @@ async def pipecat_voice_session(
         processor_unusable_policy=ProcessorUnusablePolicy.END,
     )
     runner = WorkerRunner(handle_sigint=False)
+    live_handle.runner = runner
     await runner.add_workers(worker)
-    # Replace any previous live pipeline for this session before speaking.
-    await claim_live_session(session_id, runner)
 
     @transport.event_handler("on_client_connected")
     async def on_client_connected(_transport, _client) -> None:
@@ -323,11 +357,14 @@ async def pipecat_voice_session(
         await runner.cancel()
 
     try:
+        if live_handle.superseded:
+            # A newer socket claimed this session while this one was being
+            # built. The finally below releases the claim and closes the DB.
+            return
         await runner.run()
     except WebSocketDisconnect:
         pass
     finally:
-        release_live_session(session_id, runner)
         await runner.cancel()
         # No background tutor task may touch the DB after this point; the
         # request-scoped session closes as soon as the handler returns.
@@ -371,4 +408,9 @@ async def pipecat_voice_session(
         except Exception:
             logger.exception("Could not record the session cost")
         # Never close the Session while a worker thread may still be committing.
-        await tutor.close_db()
+        try:
+            await tutor.close_db()
+        finally:
+            # Only now are this socket's writes durable. A replacement claim
+            # waits on this signal before loading progress.
+            release_live_session(session_id, live_handle)
