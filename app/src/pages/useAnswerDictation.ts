@@ -16,6 +16,7 @@ interface AnswerDictation {
   dictatingIndex: number | null;
   error: DictationError | null;
   clearError: () => void;
+  stop: () => void;
   toggle: (index: number, currentAnswer: string) => void;
 }
 
@@ -46,6 +47,15 @@ export function useAnswerDictation({
     },
     [],
   );
+
+  // Stop without a new target: the caller uses this before typing into the
+  // dictated field or removing a question, either of which would otherwise
+  // let a late speech result overwrite text at a stale array index.
+  function stop() {
+    recognizerRef.current?.abort();
+    recognizerRef.current = null;
+    setDictatingIndex(null);
+  }
 
   function toggle(index: number, currentAnswer: string) {
     if (dictatingIndex === index) {
@@ -107,6 +117,7 @@ export function useAnswerDictation({
     dictatingIndex,
     error,
     clearError: () => setError(null),
+    stop,
     toggle,
   };
 }

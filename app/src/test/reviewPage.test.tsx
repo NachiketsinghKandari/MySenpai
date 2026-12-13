@@ -21,11 +21,14 @@ const CAPS = { '5': 5, '10': 10 };
 
 const DUE = {
   total_due: 6,
+  // Only 4 of the 6 due are in the mix session's language; the picker must
+  // promise from the selectable partition, never from total_due.
+  selectable_count: 4,
   question_caps: { '5': 5, '10': 10 },
   mix_subject_names: ['Science', 'Mathematics'],
   subjects: [
-    { subject_id: 'sub-sci', name: 'Science', due_count: 4 },
-    { subject_id: 'sub-math', name: 'Mathematics', due_count: 2 },
+    { subject_id: 'sub-sci', name: 'Science', due_count: 4, selectable_count: 3 },
+    { subject_id: 'sub-math', name: 'Mathematics', due_count: 2, selectable_count: 2 },
   ],
   chapters: [
     {
@@ -73,9 +76,10 @@ describe('review count helpers', () => {
     expect(reviewQuestionCount(6, { '5': 5 }, 10)).toBe(6);
   });
 
-  it('counts due questions per scope', () => {
-    expect(scopeDueCount(DUE, 'mix', '')).toBe(6);
-    expect(scopeDueCount(DUE, 'subject', 'sub-sci')).toBe(4);
+  it('counts selectable questions per scope, not all-language due totals', () => {
+    expect(scopeDueCount(DUE, 'mix', '')).toBe(4);
+    expect(scopeDueCount(DUE, 'subject', 'sub-sci')).toBe(3);
+    expect(scopeDueCount(DUE, 'subject', 'sub-math')).toBe(2);
     expect(scopeDueCount(DUE, 'chapter', 'ch-3')).toBe(1);
     expect(scopeDueCount(DUE, 'chapter', 'missing')).toBe(0);
   });
@@ -134,9 +138,9 @@ describe('ReviewPage', () => {
     await renderReview();
     const text = document.body.textContent ?? '';
     expect(text).toContain('Due for review');
-    expect(text).toContain('6 questions are ready to say again.');
+    expect(text).toContain('4 questions are ready to say again.');
     expect(text).toContain('Mix everything');
-    expect(text).toContain('Start review: 5 questions');
+    expect(text).toContain('Start review: 4 questions');
     const gold = document.querySelector('a.ink-review-start');
     expect(gold?.getAttribute('href')).toBe(
       '/recite/review?scope=mix&scope_id=&minutes=5',
@@ -155,13 +159,14 @@ describe('ReviewPage', () => {
     });
     await flushAsync();
     expect(document.body.textContent ?? '').toContain(
-      'Start review: 6 questions',
+      'Start review: 4 questions',
     );
   });
 
   it('shows the nothing-due state with no gold button', async () => {
     reviewDue.mockResolvedValue({
       total_due: 0,
+      selectable_count: 0,
       question_caps: { '5': 5, '10': 10 },
       mix_subject_names: [],
       subjects: [],

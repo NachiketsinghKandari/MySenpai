@@ -157,16 +157,23 @@ function ReportError({ onRetry }: { onRetry: () => void }) {
   );
 }
 
+function isReviewSession(session: ApiSession): boolean {
+  return (session.kind ?? session.summary?.kind) === 'review';
+}
+
 function sessionRecitePath(session: ApiSession): string {
-  return session.chapter
-    ? `/recite/${session.chapter.id}`
-    : `/recite/review?session=${session.session_id}`;
+  // Route by kind, not by chapter presence: a single-chapter review has a
+  // non-null chapter, but its session id only resumes on the review route.
+  if (isReviewSession(session)) return `/recite/review?session=${session.session_id}`;
+  return session.chapter ? `/recite/${session.chapter.id}` : `/recite/review?session=${session.session_id}`;
 }
 
 function StillOpen({ session }: { session: ApiSession }) {
-  const href = session.chapter
-    ? `/recite/${session.chapter.id}?session=${session.session_id}`
-    : `/recite/review?session=${session.session_id}`;
+  const href = isReviewSession(session)
+    ? `/recite/review?session=${session.session_id}`
+    : session.chapter
+      ? `/recite/${session.chapter.id}?session=${session.session_id}`
+      : `/recite/review?session=${session.session_id}`;
   return (
     <div className="ink-page ink-report-page">
       <HomeLink />
@@ -470,9 +477,7 @@ export function SessionReportPage({ sessionId }: { sessionId: string }) {
       {!isEmpty && (
         <div className="ink-report-actions">
           <ChapterReciteLink to={sessionRecitePath(session)}>
-            {pending > 0
-              ? `Practise the ${pending} pending question${pending === 1 ? '' : 's'}`
-              : 'Recite it again'}
+            {pending > 0 ? 'Practise the chapter again' : 'Recite it again'}
           </ChapterReciteLink>
           <Link to="/home" className="ink-link">
             Back to home

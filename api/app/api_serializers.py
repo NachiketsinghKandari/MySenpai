@@ -504,10 +504,15 @@ def _home_recent_row(
     )
 
 
-def _active_by_chapter(db: Session, user: User) -> dict[str, str]:
-    """Newest active session per chapter. Review sessions are skipped:
-    they have no chapter, so they can never resume a chapter card."""
-    by_chapter: dict[str, str] = {}
+def _active_by_chapter(db: Session, user: User) -> dict[str, tuple[str, int]]:
+    """Newest active session per chapter, with its question position.
+
+    Review sessions are skipped: they have no chapter, so they can never
+    resume a chapter card. The position rides along because
+    ``recent_sessions`` holds completed sessions only — home cannot derive
+    an open session's place from them.
+    """
+    by_chapter: dict[str, tuple[str, int]] = {}
     for active in db.scalars(
         select(LearningSession)
         .where(
@@ -517,7 +522,9 @@ def _active_by_chapter(db: Session, user: User) -> dict[str, str]:
         .order_by(LearningSession.started_at.desc())
     ).all():
         if (getattr(active, "kind", None) or "chapter") != "review" and active.chapter_id:
-            by_chapter.setdefault(active.chapter_id, active.id)
+            by_chapter.setdefault(
+                active.chapter_id, (active.id, int(active.current_question_index or 0))
+            )
     return by_chapter
 
 
@@ -584,6 +591,9 @@ def home_out(db: Session, user: User) -> HomeOut:
                 else None
             ),
             active_session_id=active_session.id if active_session else None,
+            active_question_index=(
+                int(active_session.current_question_index or 0) if active_session else None
+            ),
         )
 
     recent = db.scalars(
@@ -647,7 +657,12 @@ def home_out(db: Session, user: User) -> HomeOut:
                     if chapter.id in assignment_by_chapter
                     else None
                 ),
-                active_session_id=active_by_chapter.get(chapter.id),
+                active_session_id=(
+                    active_by_chapter.get(chapter.id, (None, None))[0]
+                ),
+                active_question_index=(
+                    active_by_chapter.get(chapter.id, (None, None))[1]
+                ),
             )
         )
 

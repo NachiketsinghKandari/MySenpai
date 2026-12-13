@@ -883,7 +883,6 @@ select.ink-select option {
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--mg-muted);
 }
 

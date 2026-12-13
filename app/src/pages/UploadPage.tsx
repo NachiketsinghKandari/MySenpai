@@ -55,6 +55,8 @@ export function UploadPage() {
   const [subjectId, setSubjectId] = useState('');
   const [classLevel, setClassLevel] = useState(user?.class_level ?? DEFAULT_CLASS_LEVEL);
   const [busy, setBusy] = useState(false);
+  const [savingSpeech, setSavingSpeech] = useState(false);
+  const speechSaveRef = useRef(false);
   const [importing, setImporting] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState<ApiMaterialExtraction | null>(null);
@@ -239,7 +241,13 @@ export function UploadPage() {
   }
 
   async function saveSpeech() {
-    if (busy) return;
+    // Speech saving is not cancellable reading: it never shows the reading
+    // screen (whose Cancel only invalidates the read token), and the
+    // in-flight ref keeps a second save from starting even if busy clears.
+    if (busy || speechSaveRef.current) return;
+    speechSaveRef.current = true;
+    const token = ++readTokenRef.current;
+    setSavingSpeech(true);
     setBusy(true);
     setError('');
     const speechTitle = title.trim() || 'My speech';
@@ -260,13 +268,18 @@ export function UploadPage() {
               subject_id: attachChapter ? undefined : effectiveSubjectId,
               chapter_id: attachChapter,
             });
+      if (readTokenRef.current !== token) return;
       navigate(
         user?.role === 'teacher'
           ? `/teacher/chapters/${encodeURIComponent(saved.chapter_id)}`
           : `/learn/${encodeURIComponent(saved.chapter_id)}`,
       );
     } catch (err) {
+      if (readTokenRef.current !== token) return;
       setError(messageOf(err, 'That speech could not be saved.'));
+    } finally {
+      speechSaveRef.current = false;
+      setSavingSpeech(false);
       setBusy(false);
     }
   }
@@ -346,6 +359,9 @@ export function UploadPage() {
   }
 
   function removeQuestion(index: number) {
+    // A dictated index would point at the wrong answer after the list
+    // shifts; stop dictation before the removal lands.
+    dictation.stop();
     setQuestions((current) => current.filter((_, itemIndex) => itemIndex !== index));
   }
 
@@ -376,9 +392,9 @@ export function UploadPage() {
         </div>
       </header>
 
-      {busy && !result && <ReadingState stage={jobStage} onCancel={cancelRead} />}
+      {busy && !result && !savingSpeech && <ReadingState stage={jobStage} onCancel={cancelRead} />}
 
-      {!result && !busy && (
+      {!result && (!busy || savingSpeech) && (
         <UploadSourceSection
           tab={tab}
           onTabChange={setTab}
@@ -603,6 +619,9 @@ export function UploadPage() {
                 dictationSupported={dictation.supported}
                 onToggleDictation={() => dictation.toggle(index, item.answer)}
                 onAnswerChange={(value) => {
+                  // Typing while dictating would be overwritten by the next
+                  // speech result (rebuilt from the pre-dictation text).
+                  if (dictatingIndex !== null) dictation.stop();
                   dictation.clearError();
                   updateQuestion(index, { answer: value });
                 }}

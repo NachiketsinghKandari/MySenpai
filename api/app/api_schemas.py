@@ -412,6 +412,7 @@ class HomeChapter(BaseModel):
     subject: SubjectOut
     assignment: AssignmentOut | None = None
     active_session_id: str | None = None
+    active_question_index: int | None = None
 
 
 class HomeClassroom(BaseModel):
@@ -728,6 +729,10 @@ class ReviewDueSubject(BaseModel):
     subject_id: str
     name: str
     due_count: int
+    # Due in the language a session for this scope would actually select
+    # (the scope's most-overdue candidate's language); the picker promises
+    # session sizes from this, never from the all-language due_count.
+    selectable_count: int = 0
 
 
 class ReviewDueChapter(BaseModel):
@@ -748,6 +753,9 @@ class ReviewDueOut(BaseModel):
     """
 
     total_due: int
+    # Mix-scope selectable count: due in the language of the single most
+    # overdue candidate (what select_due_questions would put in a session).
+    selectable_count: int = 0
     question_caps: dict[str, int]
     mix_subject_names: list[str] = Field(default_factory=list)
     subjects: list[ReviewDueSubject] = Field(default_factory=list)

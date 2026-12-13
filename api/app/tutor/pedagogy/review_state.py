@@ -184,11 +184,16 @@ def upsert_review_states(
     for outcome in outcomes:
         if outcome.outcome not in OUTCOMES:
             raise ValueError(f"unknown review outcome: {outcome.outcome!r}")
+        # populate_existing: a long-lived socket session (expire_on_commit
+        # is False) may hold this row from startup; an overlapping session
+        # finished elsewhere must win, not be overwritten by stale values.
         state = db.scalar(
-            select(QuestionReviewState).where(
+            select(QuestionReviewState)
+            .where(
                 QuestionReviewState.student_id == session.student_id,
                 QuestionReviewState.question_id == outcome.question_id,
             )
+            .execution_options(populate_existing=True)
         )
         if state is None:
             state = QuestionReviewState(

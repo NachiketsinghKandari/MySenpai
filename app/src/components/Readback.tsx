@@ -47,11 +47,15 @@ export function Readback({
       landedRef.current = false;
       return;
     }
+    // D13: the correct cue fires only after the recorder closes (done),
+    // never mid-utterance while the child is still being heard. Submit
+    // stops capture before setting done, so the cue lands right after.
+    if (!done) return;
     // One cue per read-back. "Say it again" clears the words, which re-arms it.
     if (landedRef.current) return;
     landedRef.current = true;
     onLanded?.();
-  }, [alignment.complete, onLanded]);
+  }, [alignment.complete, done, onLanded]);
 
   return (
     <section

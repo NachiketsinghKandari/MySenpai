@@ -140,6 +140,12 @@ function AssignSheet({
     if (busy || chosen.length === 0) return;
     setBusy(true);
     setError('');
+    // Each class commits separately on the server. Track the ones that
+    // land so a retry only re-submits the failures instead of duplicating
+    // assignments for classes that already succeeded.
+    const assigned: string[] = [];
+    const assignedNames: string[] = [];
+    let assignedStudents = 0;
     try {
       for (const classroom of chosen) {
         await createAssignmentRequest(classroom.id, {
@@ -147,14 +153,21 @@ function AssignSheet({
           title: title.trim() || null,
           due_at: due ? new Date(`${due}T23:59:59`).toISOString() : null,
         });
+        assigned.push(classroom.id);
+        assignedNames.push(classroom.name);
+        assignedStudents += classroom.student_count;
       }
-      setDone({
-        names: chosen.map((item) => item.name),
-        students: studentTotal,
-      });
+      setDone({ names: assignedNames, students: assignedStudents });
       onAssigned();
     } catch (err) {
-      setError(messageOf(err, 'The assignment was not made.'));
+      const failed = chosen.filter((item) => !assigned.includes(item.id));
+      setSelected(failed.map((item) => item.id));
+      setError(
+        assigned.length > 0
+          ? `Assigned to ${assignedNames.join(', ')}. The rest were not assigned — try again.`
+          : messageOf(err, 'The assignment was not made.'),
+      );
+      if (assigned.length > 0) onAssigned();
     } finally {
       setBusy(false);
     }
@@ -617,6 +630,16 @@ export function TeacherChapterPage({ chapterId }: { chapterId: string }) {
           <Link to="/teacher/upload" className="button button-secondary button-small">
             Add questions
           </Link>
+          {detail.can_edit && !editing && (
+            <button
+              type="button"
+              className="button button-ghost button-small teacher-edit-questions"
+              onClick={startEditing}
+            >
+              <Pencil size={16} aria-hidden="true" />
+              Edit chapter
+            </button>
+          )}
         </section>
       ) : (
         <>
@@ -661,7 +684,7 @@ export function TeacherChapterPage({ chapterId }: { chapterId: string }) {
             );
           })}
         </ol>
-        {detail.can_edit && (
+        {detail.can_edit && !editing && (
           <button
             type="button"
             className="button button-ghost button-small teacher-edit-questions"

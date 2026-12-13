@@ -265,6 +265,7 @@ def test_due_endpoint_empty_for_new_student(client):
     assert response.status_code == 200, response.text
     assert response.json() == {
         "total_due": 0,
+        "selectable_count": 0,
         "question_caps": {"5": 5, "10": 10},
         "mix_subject_names": [],
         "subjects": [],
@@ -284,9 +285,11 @@ def test_due_endpoint_counts_by_subject_and_chapter(client):
     # 3 nutrition + 1 fractions; hidden (unpublished), private (another
     # teacher's class), chunkless, future and never-practised are excluded.
     assert payload["total_due"] == 4
+    # All seeded due chapters are English, so selectable == due here.
+    assert payload["selectable_count"] == 4
     assert payload["subjects"] == [
-        {"subject_id": "sub-rev-math", "name": "Maths", "due_count": 1},
-        {"subject_id": "sub-rev-sci", "name": "Science", "due_count": 3},
+        {"subject_id": "sub-rev-math", "name": "Maths", "due_count": 1, "selectable_count": 1},
+        {"subject_id": "sub-rev-sci", "name": "Science", "due_count": 3, "selectable_count": 3},
     ]
     assert payload["chapters"] == [
         {
@@ -1077,6 +1080,89 @@ def _finalize_mixed_review(client, headers, student_id):
     return session_id
 
 
+def test_selectable_counts_partition_by_first_language():
+    from app.routers.review import _selectable_counts
+
+    def cand(language, sid):
+        return SimpleNamespace(
+            chapter=SimpleNamespace(language=language),
+            subject=SimpleNamespace(id=sid),
+        )
+
+    # Most-overdue first: mix and Science sessions speak English, so the
+    # Hindi-due questions behind them are not selectable in this round.
+    candidates = [
+        cand("en", "sci"), cand("hi", "sci"), cand("en", "math"),
+        cand("hi", "math"), cand("hi", "math"),
+    ]
+    mix, per_subject = _selectable_counts(candidates)
+    assert mix == 2
+    assert per_subject == {"sci": 1, "math": 1}
+    assert _selectable_counts([]) == (0, {})
+
+
+def _store_review_audio(session_id, question_id, tmp_path, seconds: float = 0.25):
+    import asyncio
+    import wave
+
+    from app.database_models import SessionAudio, new_id
+    from app.platform.object_storage import audio_key, get_object_storage
+
+    recording_id = new_id("aud")
+    key = audio_key(session_id, recording_id, track="mic", question_number=None)
+    source = tmp_path / f"{recording_id}.wav"
+    with wave.open(str(source), "wb") as handle:
+        handle.setnchannels(1)
+        handle.setsampwidth(2)
+        handle.setframerate(16000)
+        handle.writeframes(b"\x00\x00" * int(16000 * seconds))
+    storage = get_object_storage()
+    asyncio.run(storage.put_file(key, source))
+    with SessionLocal() as db:
+        db.add(SessionAudio(
+            id=recording_id, session_id=session_id, question_id=question_id,
+            object_key=key, storage_backend=storage.backend,
+            byte_size=source.stat().st_size, duration_ms=int(seconds * 1000),
+            sample_rate=16000, status="stored", track="mic", question_number=None,
+            expires_at=datetime.now(UTC) + timedelta(days=30),
+        ))
+        db.commit()
+    return recording_id
+
+
+def test_generic_audio_routes_never_leak_other_teachers_review_audio(
+    client, teacher_headers, lata_headers, tmp_path
+):
+    headers, student_id = _enrolled_student(client)
+    with SessionLocal() as db:
+        _seed_mixed_review(db, student_id)
+    session_id = _finalize_mixed_review(client, headers, student_id)
+
+    lata_recording = _store_review_audio(session_id, "q-rev-mix-b1", tmp_path)
+    # Meera owns no stored recording yet: neither the preferred-audio route
+    # nor the segment route may hand her Lata's comment (PR #16 P1).
+    preferred = client.get(f"/api/sessions/{session_id}/audio", headers=teacher_headers)
+    assert preferred.status_code == 404, preferred.text
+    segment = client.get(
+        f"/api/sessions/{session_id}/audio/{lata_recording}", headers=teacher_headers
+    )
+    assert segment.status_code == 404, segment.text
+    assert client.get(
+        f"/api/sessions/{session_id}/audio/{lata_recording}", headers=lata_headers
+    ).status_code == 200
+    assert client.get(
+        f"/api/sessions/{session_id}/audio/{lata_recording}", headers=headers
+    ).status_code == 200
+
+    meera_recording = _store_review_audio(session_id, "q-rev-mix-a1", tmp_path)
+    assert client.get(
+        f"/api/sessions/{session_id}/audio/{meera_recording}", headers=teacher_headers
+    ).status_code == 200
+    assert client.get(
+        f"/api/sessions/{session_id}/audio/{meera_recording}", headers=lata_headers
+    ).status_code == 404
+
+
 def test_teacher_filtered_review_visibility(client, teacher_headers, lata_headers):
     from app.tutor.session.transcripts import build_transcript
 
@@ -1112,6 +1198,10 @@ def test_teacher_filtered_review_visibility(client, teacher_headers, lata_header
     assert [row["question_id"] for row in detail["summary"]["questions"]] == [
         "q-rev-mix-a1", "q-rev-mix-a2",
     ]
+    # The stored whole-review next_step names Beta's missing point (orbit);
+    # Meera's filtered summary must rebuild it from her own rows only.
+    assert "orbit" not in response.text.lower()
+    assert detail["summary"]["next_step"].startswith("Practise this point first:")
 
     # Lata sees only Beta, with her own filtered counts (0 of 1 complete).
     response = client.get(f"/api/teacher/sessions/{session_id}", headers=lata_headers)

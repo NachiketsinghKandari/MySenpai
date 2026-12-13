@@ -386,6 +386,7 @@ def filter_summary(
     return {
         **summary,
         "headline": headline,
+        "next_step": _filtered_next_step(rows, grow),
         "completed_questions": completed,
         "total_questions": len(rows),
         "strengths": strengths,
@@ -394,6 +395,23 @@ def filter_summary(
         "subject_names": list(subject_names),
         "words_said": words_said,
     }
+
+
+def _filtered_next_step(rows: list[dict], grow: list[str]) -> str:
+    """Next step rebuilt from filtered rows only.
+
+    The stored next_step names the first missing point of the whole review,
+    which may be another teacher's point (Greptile P1 on PR #16). Display
+    text comes from the row's own chunk text, as build_summary maps it.
+    """
+    if not grow:
+        return "Try one more round and explain each answer on your own."
+    spoken = grow[0]
+    for row in rows:
+        for chunk in row.get("chunks") or []:
+            if isinstance(chunk, dict) and str(chunk.get("label", "")) == grow[0]:
+                return f"Practise this point first: {chunk.get('text') or spoken}."
+    return f"Practise this point first: {spoken}."
 
 
 def build_teacher_turns(

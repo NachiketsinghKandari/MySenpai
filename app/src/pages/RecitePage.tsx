@@ -938,9 +938,8 @@ export function RecitePage(props: RecitePageProps) {
   }
 
   function releaseVoiceCapture() {
-    // The session is over: stop the graph, release the device, and close the
-    // capture context. Leaving the tracks live kept the browser's mic
-    // indicator on after the socket had already died.
+    // Session over: stop the graph, release the device, close the context.
+    // Leaving tracks live kept the browser mic indicator on after socket death.
     try {
       sourceRef.current?.disconnect();
     } catch {
@@ -1436,10 +1435,9 @@ export function RecitePage(props: RecitePageProps) {
     void startListening(true);
   }
 
-  // Owner ruling (13 Dec; D6/L2): tapping the red square while listening is
-  // stop & check. Browser stop() flushes a final via onresult (abort discards);
-  // wanted=false keeps onend from reopening mid-check. Pipecat: capture-off
-  // alone strands the turn (server VAD never stops), so silence first.
+  // Owner ruling (13 Dec; D6/L2): tapping the square while listening is stop & check.
+  // Browser stop() flushes a final via onresult (abort discards); wanted=false keeps
+  // onend from reopening mid-check. Pipecat: capture-off strands the turn, so silence first.
   function stopAttempt() {
     const heard = liveTranscript.trim() !== '' || heardThisAttemptRef.current;
     heardThisAttemptRef.current = false;
@@ -1467,12 +1465,10 @@ export function RecitePage(props: RecitePageProps) {
   }
 
   // Pause/play for the whole session (D26): pausing stops tutor audio and
-  // capture without grading or ending anything; the socket and question
-  // stay put. Audio arriving while paused is dropped at the playback
-  // guards, and auto-listen is gated on pausedRef. Resuming reopens the
-  // mic for the current question (or the read-back, when one is mounted).
-  // While paused, only the still-there reply turn may sound (see
-  // pausedAudioGate); every other assistant turn is dropped whole.
+  // capture without grading; the socket and question stay put. Audio while
+  // paused is dropped at the guards, auto-listen is gated on pausedRef, and
+  // only the still-there reply may sound (pausedAudioGate). Resume reopens
+  // the mic for the current question (or the read-back, when mounted).
   function pausedAudioAllowed(): boolean {
     return !pausedRef.current || pausedGateRef.current.admitTurn();
   }
@@ -1507,6 +1503,11 @@ export function RecitePage(props: RecitePageProps) {
       }
       if (!revealRef.current && stageRef.current === 'live') void startListening(true);
       else if (revealRef.current?.phase === 'say') void startListening(true);
+      else if (revealRef.current?.phase === 'read') {
+        // Pausing discarded the reveal clip; resume completes it as an
+        // explicit skip (the mic-tap path during 'read') so read-back opens.
+        completeRevealPlayback(revealRef.current.revealId, 'skipped');
+      }
       return;
     }
     pausedRef.current = true;
@@ -1522,15 +1523,13 @@ export function RecitePage(props: RecitePageProps) {
     }
     setMicStatus('idle');
     setStatus('ready');
-    // Tell the server the session is held: its idle coach and read-back
-    // cap stand down and nothing is graded until resume. The partial
-    // answer above is discarded, exactly as the copy on screen says.
+    // Tell the server the session is held: its idle coach and read-back cap
+    // stand down, nothing is graded until resume, and the partial answer above is discarded.
     pausedGateRef.current.reset();
     questionAtPauseRef.current = question?.id ?? null;
     send({ type: 'input', state: 'paused' });
-    // One spoken check-in if the pause lasts: Senpai asks are-you-still-there
-    // 10 seconds in. Only her reply turn may sound (pausedAudioGate); any
-    // audio still playing 15 seconds after it is stopped.
+    // One spoken check-in if the pause lasts (10s in; only her reply turn may
+    // sound via pausedAudioGate, hard-stopped 15s after it starts).
     if (nudgeTimerRef.current) window.clearTimeout(nudgeTimerRef.current);
     if (nudgeStopRef.current) window.clearTimeout(nudgeStopRef.current);
     nudgeTimerRef.current = window.setTimeout(() => {
@@ -1917,6 +1916,8 @@ export function RecitePage(props: RecitePageProps) {
         stopRecognition();
         stopCapture();
         stopAllAudio();
+        // The card holds mounted: release the mic tracks, not just flags.
+        releaseVoiceCapture();
         // D13: the completion cue is the accepted fanfare; the card holds.
         cueComplete();
         return;
@@ -2019,11 +2020,9 @@ export function RecitePage(props: RecitePageProps) {
     // recognizer and no leftover capture from an earlier attempt.
     stopRecognition();
     stopCapture();
-    // Everything that needs a user activation happens here, synchronously,
-    // before the first await: unlock playback, unlock the 16 kHz capture
-    // context, and ask for the mic while the click is still live. Without
-    // this, Brave can leave the capture context suspended and the permission
-    // prompt unattached until the child presses the mic orb.
+    // Everything needing user activation happens here, synchronously, before
+    // the first await: unlock playback and the 16 kHz capture context, and ask
+    // for the mic while the click is live (else Brave leaves both suspended).
     primePlayback();
     primeCaptureGraph();
     primeSpeechSynthesis();

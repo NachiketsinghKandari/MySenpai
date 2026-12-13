@@ -431,6 +431,7 @@ export interface ApiHomeChapter {
   subject: ApiSubject;
   assignment: ApiAssignment | null;
   active_session_id: string | null;
+  active_question_index: number | null;
 }
 
 export interface ApiComparisonSide {
@@ -637,6 +638,7 @@ export interface ReviewDueSubject {
   subject_id: string;
   name: string;
   due_count: number;
+  selectable_count: number;
 }
 
 export interface ReviewDueChapter {
@@ -650,6 +652,7 @@ export interface ReviewDueChapter {
 
 export interface ReviewDue {
   total_due: number;
+  selectable_count: number;
   question_caps: Record<string, number>;
   mix_subject_names: string[];
   subjects: ReviewDueSubject[];

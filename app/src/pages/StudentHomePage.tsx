@@ -166,35 +166,31 @@ export function StudentHomePage() {
     );
   }
 
-  const { chapter, subject, assignment, active_session_id: activeSessionId } = focus;
+  const {
+    chapter,
+    subject,
+    assignment,
+    active_session_id: activeSessionId,
+    active_question_index: activeIndex,
+  } = focus;
   const total = Math.max(chapter.question_count, 1);
+  // recent_sessions holds completed sessions only, so an active session can
+  // never be found there; its position rides on the focus payload instead.
+  // The recent completed summary is only the no-active-session fallback.
   const focusSession =
-    (activeSessionId
-      ? data.recent_sessions.find((session) => session.session_id === activeSessionId)
-      : undefined) ??
-    data.recent_sessions.find((session) => session.chapter?.id === chapter.id) ??
-    null;
-  // Exact position comes from the payload's current_question_index (one int
-  // already stored on the session row). The summary count is the fallback
-  // for a completed recent session, which has no open position.
+    data.recent_sessions.find((session) => session.chapter?.id === chapter.id) ?? null;
   const completed = Math.min(focusSession?.summary?.completed_questions ?? 0, total);
-  const openIndex =
-    focusSession?.status === 'active' ? focusSession.current_question_index : undefined;
-  const current =
-    openIndex != null && completed < total
-      ? Math.min(openIndex + 1, total)
-      : completed >= total || !focusSession?.summary
-        ? 0
-        : completed + 1;
+  const current = activeSessionId
+    ? Math.min((activeIndex ?? 0) + 1, total)
+    : completed >= total || !focusSession?.summary
+      ? 0
+      : completed + 1;
   const startHref = `/recite/${chapter.id}${activeSessionId ? `?session=${activeSessionId}` : ''}`;
-  const actionLabel =
-    completed >= total
+  const actionLabel = activeSessionId
+    ? `Continue: Question ${current} of ${total}`
+    : completed >= total
       ? 'Practise again'
-      : activeSessionId
-        ? current > 0
-          ? `Continue: Question ${current} of ${total}`
-          : 'Continue'
-        : `Start: Question 1 of ${total}`;
+      : `Start: Question 1 of ${total}`;
   const assignmentRoom = assignment
     ? data.classrooms.find((room) => room.id === assignment.classroom_id)
     : undefined;

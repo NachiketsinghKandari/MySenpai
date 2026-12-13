@@ -33,9 +33,12 @@ export function scopeDueCount(
   scope: ReviewScope,
   scopeId: string,
 ): number {
-  if (scope === 'mix') return due.total_due;
+  // Session sizes promise from the selectable partition (one language per
+  // session, server-side), not from the all-language due totals. Chapters
+  // are single-language, so their due_count already is the selectable count.
+  if (scope === 'mix') return due.selectable_count;
   if (scope === 'subject') {
-    return due.subjects.find((item) => item.subject_id === scopeId)?.due_count ?? 0;
+    return due.subjects.find((item) => item.subject_id === scopeId)?.selectable_count ?? 0;
   }
   return due.chapters.find((item) => item.chapter_id === scopeId)?.due_count ?? 0;
 }
@@ -140,7 +143,7 @@ function ScopeFieldset({
   onSelect: (scope: ReviewScope, scopeId: string) => void;
 }) {
   const mixNames = joinNames(due.mix_subject_names);
-  const mixMeta = `${due.total_due} ${plural(due.total_due, 'question')}${mixNames ? `, ${mixNames}` : ''}`;
+  const mixMeta = `${due.selectable_count} ${plural(due.selectable_count, 'question')}${mixNames ? `, ${mixNames}` : ''}`;
   return (
     <fieldset className="ink-review-fieldset">
       <legend className="ink-review-legend">What to review</legend>
@@ -321,7 +324,7 @@ export function ReviewPage() {
   const headMeta =
     due.total_due === 0
       ? 'Nothing is due right now.'
-      : `${due.total_due} ${plural(due.total_due, 'question')} ${due.total_due === 1 ? 'is' : 'are'} ready to say again.`;
+      : `${due.selectable_count} ${plural(due.selectable_count, 'question')} ${due.selectable_count === 1 ? 'is' : 'are'} ready to say again.`;
 
   return (
     <div className="ink-page ink-review-page">

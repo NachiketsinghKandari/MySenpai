@@ -18,13 +18,37 @@ from ..dependencies import CurrentUser, DbSession
 router = APIRouter(prefix="/api/review", tags=["review"])
 
 
-@router.get("/due", response_model=ReviewDueOut)
-def due_questions(user: CurrentUser, db: DbSession) -> ReviewDueOut:
-    if user.role != "student":
-        raise HTTPException(status_code=403, detail="Spaced review is for students.")
-    now = datetime.now(UTC)
-    candidates = due_candidates(db, user, now=now)
+def _candidate_language(candidate) -> str:
+    return str(candidate.chapter.language or "en").strip().lower() or "en"
 
+
+def _selectable_counts(candidates) -> tuple[int, dict[str, int]]:
+    """(mix, per-subject) due counts in each scope's session language.
+
+    Candidates arrive most-overdue first; a scope's session takes only the
+    language of its own most-overdue candidate, so the picker promises
+    session sizes from that partition, never from all-language due counts.
+    """
+    if not candidates:
+        return 0, {}
+    mix_language = _candidate_language(candidates[0])
+    mix = sum(1 for c in candidates if _candidate_language(c) == mix_language)
+    subject_language: dict[str, str] = {}
+    for candidate in candidates:
+        subject_language.setdefault(candidate.subject.id, _candidate_language(candidate))
+    per_subject = {
+        sid: sum(
+            1
+            for c in candidates
+            if c.subject.id == sid and _candidate_language(c) == language
+        )
+        for sid, language in subject_language.items()
+    }
+    return mix, per_subject
+
+
+def _due_breakdown(candidates, subject_selectable_counts):
+    """Sorted subject/chapter picker rows plus question→subject names."""
     subject_counts: dict[str, int] = {}
     subject_info: dict[str, tuple[str, int]] = {}
     chapter_counts: dict[str, int] = {}
@@ -44,9 +68,13 @@ def due_questions(user: CurrentUser, db: DbSession) -> ReviewDueOut:
             int(chapter.sort_order or 0),
         )
         subject_by_question[candidate.question.id] = subject.name
-
     subjects = [
-        ReviewDueSubject(subject_id=sid, name=info[0], due_count=subject_counts[sid])
+        ReviewDueSubject(
+            subject_id=sid,
+            name=info[0],
+            due_count=subject_counts[sid],
+            selectable_count=subject_selectable_counts.get(sid, 0),
+        )
         for sid, info in sorted(
             subject_info.items(), key=lambda item: (item[1][1], item[1][0], item[0])
         )
@@ -64,6 +92,19 @@ def due_questions(user: CurrentUser, db: DbSession) -> ReviewDueOut:
             chapter_info.items(), key=lambda item: (item[1][4], item[1][0], item[0])
         )
     ]
+    return subjects, chapters, subject_by_question
+
+
+@router.get("/due", response_model=ReviewDueOut)
+def due_questions(user: CurrentUser, db: DbSession) -> ReviewDueOut:
+    if user.role != "student":
+        raise HTTPException(status_code=403, detail="Spaced review is for students.")
+    now = datetime.now(UTC)
+    candidates = due_candidates(db, user, now=now)
+    mix_selectable, subject_selectable_counts = _selectable_counts(candidates)
+    subjects, chapters, subject_by_question = _due_breakdown(
+        candidates, subject_selectable_counts
+    )
 
     mix_names: list[str] = []
     for question in select_due_questions(db, user, "mix", None, 5, now):
@@ -73,6 +114,7 @@ def due_questions(user: CurrentUser, db: DbSession) -> ReviewDueOut:
 
     return ReviewDueOut(
         total_due=len(candidates),
+        selectable_count=mix_selectable,
         question_caps={str(minutes): cap for minutes, cap in REVIEW_MINUTE_CAPS.items()},
         mix_subject_names=mix_names,
         subjects=subjects,

@@ -12,6 +12,7 @@ from ..core import authorization as access
 from ..database_models import LearningSession, SessionAudio, User
 from ..dependencies import AudioUser, CurrentUser, DbSession
 from ..session_creation import chapter_session, created_payload, review_session
+from ..teacher_review import own_question_ids
 
 router = APIRouter(prefix="/api/sessions", tags=["sessions"])
 
@@ -67,6 +68,11 @@ def get_session_audio(session_id: str, user: AudioUser, db: DbSession):
     """
     session = _authorized_session(session_id, user, db)
     rows = stored_audio(db, session.id)
+    own_ids = _teacher_review_own_ids(db, user, session)
+    if own_ids is not None:
+        # A teacher who owns one question in a shared review must never be
+        # handed another teacher's recording (Greptile P1 on PR #16).
+        rows = [row for row in rows if row.question_id in own_ids]
     row = preferred_audio(rows)
     if not row:
         raise HTTPException(status_code=404, detail="No audio for this session.")
@@ -85,7 +91,21 @@ def get_session_audio_segment(
     row = db.get(SessionAudio, recording_id)
     if not row or row.session_id != session.id or row.status != "stored":
         raise HTTPException(status_code=404, detail="Recording not found.")
+    own_ids = _teacher_review_own_ids(db, user, session)
+    if own_ids is not None and row.question_id not in own_ids:
+        raise HTTPException(status_code=404, detail="Recording not found.")
     return audio_response(session.id, row)
+
+
+def _teacher_review_own_ids(db, user: User, session: LearningSession) -> set[str] | None:
+    """Her question ids when a teacher reads a review session, else None.
+
+    None means unrestricted (the student owner, or a chapter session whose
+    single owning teacher passed ``teacher_can_read_session``).
+    """
+    if user.role == "teacher" and (getattr(session, "kind", None) or "chapter") == "review":
+        return own_question_ids(db, user.id, session)
+    return None
 
 
 def _authorized_session(session_id: str, user: User, db: DbSession) -> LearningSession:
