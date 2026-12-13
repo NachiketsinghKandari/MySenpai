@@ -40,7 +40,7 @@ built first, in that order).
 | Item | Backend | Status |
 |---|---|---|
 | Paper ruling (D5) | — (CSS) | **Built** — one `.055` rule every 28px on `body` background, fixed; opaque cards cover it as on canvas |
-| Tokens (D3/D4, O5) | — (CSS) | Canonical `--mg-*` tokens defined in `learn.css`; `--lamp-*` now alias them. Legacy `--cream/--teal/--amber/--coral` already carried Marigold hex; remapped display font to Crimson, radii to 13/22, sage/shadows neutralised, all focus rings to 2px ink |
+| Tokens (D3/D4, O5) | — (CSS) | Canonical `--mg-*` tokens defined in `learn.css`; `--lamp-*` now alias them; all sheet usages migrated to `--mg-*` names 13 Dec (300 renames, alias definitions remain). Legacy `--cream/--teal/--amber/--coral` already carried Marigold hex; remapped display font to Crimson, radii to 13/22, sage/shadows neutralised, all focus rings to 2px ink |
 | Brand bar (D21) | — (CSS) | **Built** — `.site-header` is now the 56px solid surface bar with one hairline (no blur/tint); sprout mark + account popover unchanged |
 | Highlighter | — (CSS) | Retired — marker underline removed globally; words carry themselves |
 | `/api/voice/word` | visibility-gated | **Fixed** — chapter visibility check (`visible_chapter`), 404 otherwise |

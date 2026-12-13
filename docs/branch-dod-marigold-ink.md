@@ -106,7 +106,7 @@ aliases), sprout brand mark, legacy display/radius/focus remap.
 | S4 Class detail | `/teacher/classes/:id` | roster/invite/assignments | Assignment edit built; page anatomy pending |
 | S9 Student detail | `/teacher/students/:id` | `GET /api/teacher/students/:id` | Wired; anatomy restyle pending |
 | X-06 NotFound, X-08 Loading, X-10 Install | fragments in `app/src/App.tsx` | PWA shipped | Exist but legacy-styled, not frame parity |
-| Cross-cutting tokens | all sheets | — | Per-sheet `--lamp-*` → `--mg-*` migration remains (aliases in place, Phase 2 remainder) |
+| Cross-cutting tokens | all sheets | — | Usages migrated 13 Dec (300 renames, zero visual delta); `--lamp-*` alias definitions remain in `learn.css` for later cleanup |
 
 ### Pending — not built (no route and/or no backend)
 

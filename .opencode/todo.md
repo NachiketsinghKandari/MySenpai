@@ -6,7 +6,7 @@
   - [x] Phase 0 — Inventory + baseline gates (tsc/test clean, canvas fresh downloads verified)
   - [x] Phase 1 — Frame completion pass: rebuild L3 partial-feedback mobile+desktop to spec (strip, no inline exchange), add D21 brand bar to doubts-board both frames, reconcile DECISIONS §6 / REVIEW rows
   - [ ] Phase 1b — Frame SR1 nothing-due empty state mobile+desktop (needs Stitch composer creation)
-  - [/] Phase 2 — App token/type migration O5: --lamp-* to Marigold & Ink D3/D4, app paper ruling (canonical --mg-* + aliases + body ruling + legacy var remap + D21 header done 13 Dec; per-sheet migration remains)
+  - [/] Phase 2 — App token/type migration O5: --lamp-* to Marigold & Ink D3/D4, app paper ruling (canonical --mg-* + aliases + body ruling + legacy var remap + D21 header done 13 Dec; per-sheet --lamp-*→--mg-* migration done 13 Dec, 300 usages; alias definitions remain)
   - [/] Phase 3 — Recite core app parity: L3 wire field + mic six states done 13 Dec (continuation key on spoken assistant frames; MicDock extraction, RecitePage shrink-only). Remaining: L1 primer (D22 ruling), week-strip real lit days, strip/mic copy keys, live-session smoke
   - [ ] Phase 4 — Spaced review app: /review route, SR1 picker, SR2 shell reuse, SR3 hold, due-queue API, Senpai recommended tag
   - [x] Phase 5 — Upload app parity: U2 reading states (steps+skeletons+cancel, 13 Dec) + U3 check-answers (per-question mic dictation via useAnswerDictation)
