@@ -460,7 +460,8 @@ deferred.
 | X-07 | Offline | any | — | — | spec below |
 | X-08 | Loading | any | — | — | spec below |
 | X-09 | Generic error | any | — | — | spec below |
-| X-10 | Install app | popover | `InstallApp` | — | exists, no new spec |
+| X-10 | Install app | popover + sign-in row | `InstallApp` | — | exists; spec below, no standalone frame |
+| X-11 | Text-only session (browser providers) | state of L2/L5 | `RecitePage` | — | exists; spec below, no new frame |
 
 ### 4.4 Missing, and where it belongs
 
@@ -488,9 +489,9 @@ deferred.
 | Notification digest | Open question 28; not designed yet |
 | Poem line and stanza editing | `content-model.md`: a later addition |
 
-Coverage: 47 unique canvas screens (93 frames); 11 student or teacher
-surfaces still unowned, 4 of them states; 10 cross-surface rows, 9 specified
-below; 8 deferred surfaces.
+Coverage: 48 unique canvas screens (95 frames); 11 student or teacher
+surfaces still unowned, 4 of them states; 11 cross-surface rows, X-10 and X-11
+specified below as states; 8 deferred surfaces.
 
 ---
 
@@ -661,6 +662,44 @@ line "Nothing was lost. Your last saved answer is still there.", the
 marigold button "Try again", and one text link "Go to my home".
 No error code, no stack text, no illustration, no long apology.
 ```
+
+### X-10 Install app — spec added 13 Dec 2026
+
+The app shipped PWA install before the design had a frame for it. This text is the spec; there is
+deliberately **no standalone install screen** — install lives inside A1 (sign-in, a quiet row under
+the form) and X-05 (the `Install app` state row).
+
+Job: add MySenpai to the home screen when the person asks, never nag. States, in order:
+- Available (browser offers install): tapping the row fires the native install prompt. Nothing
+  custom drawn over the OS sheet.
+- iOS/topics without a prompt: the row expands to one instruction line, `Tap Share, then
+  "Add to Home Screen".`
+- Installed: the row is hidden everywhere.
+- Dismissed: the row hides for 30 days, then returns once.
+- In-app browsers (webviews that cannot install): the row never shows.
+
+No banner, no modal takeover, no first-visit prompt, no rating or notification ask attached to it.
+The service worker behind it (shell network-first, assets cache-first, `/api` and `/ws` never
+cached) is invisible; there is no "update available" prompt — new versions take over on the next
+natural load.
+
+```text
+Screen: Install row states, mobile 390x844.
+A plain paper page showing two rows separated by a hairline, as they appear inside the account
+page: "Install app" with the sub-line "Add MySenpai to your home screen."; below it, expanded,
+"Install app" with the sub-line "Tap Share, then Add to Home Screen." No button, no marigold,
+no illustration, no banner.
+```
+
+### X-11 Text-only session (browser providers) — spec added 13 Dec 2026
+
+When no server voice is configured, the same live session runs text-only inside the same socket:
+L2/L5/L6 screens unchanged, answers typed (L5) or sent by the browser's own speech recognition,
+tutor lines arriving as text and spoken with the browser voice where available. This is a **state
+of the recite screens, not a new screen** — no frame, no provider names anywhere on screen, and
+provider failures are absorbed server-side (the session continues; there is no provider-error
+surface). The sound toggle still mutes only the feedback chimes (D7). The grading, coaching,
+reveal, and read-back machinery runs identically; only the audio transport differs.
 
 ---
 

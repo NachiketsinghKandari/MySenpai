@@ -12,7 +12,7 @@ This is the single place to record what you want changed in the Stitch reference
 
 - Per-screen spec: `docs/design/stitch/student-screens.md` and `teacher-screens.md`.
 
-- Visual baseline: the 93 frames in the Stitch project `7293747258423088128` — 46 mobile and 47 desktop frames. One design-system card.
+- Visual baseline: the 95 frames in the Stitch project `7293747258423088128` — 47 mobile and 48 desktop frames. One design-system card.
 
 - Review is not a license to reopen a locked decision. If a comment changes one, it must say which decision it supersedes and why.
 
@@ -165,11 +165,22 @@ Focus gates: D14 loading/error states, skeleton without spinner, D7 inline mic p
 | 9.3 | Review Extraction — Reading the Pages (S6 state) | `chapter-reading.html` | `chapter-reading-desktop.html` | Approved | Thumbnail strip + six skeletons; nothing saved yet |
 | 9.4 | Review Extraction — Check What We Read (S6 rebuilt) | `review-extraction-check-what-we-read.html` | `review-extraction-check-what-we-read-desktop.html` | Approved | Rebuilt: per-question mics replace the disabled voice row |
 
+### Batch 10 — App ahead of design, caught up — 2 frames
+
+Focus gates: D7 inline voice (44px mic), one visible gold (donor sticky primary hidden while the sheet is open), proposal diff honesty, override gating before apply.
+
+| # | Frame | Mobile | Desktop | Status | Comment |
+|---|---|---|---|---|---|
+| 10.1 | Edit by instruction (S7 state) | `edit-by-instruction.html` | `edit-by-instruction-desktop.html` | Approved | Sheet over editor; Current vs Suggested; trap line; Apply disabled until override |
+
+Spec-only, no standalone frame by design: X-10 Install app (state inside A1/X-05) and X-11
+text-only session (state of L2/L5) — spec'd in `stitch-global.md` 13 Dec 2026.
+
 ## Sign-off gate
 
 The design is signed off only when all of these are true:
 
-- All 93 frames are `Approved` or `Done`.
+- All 95 frames are `Approved` or `Done`.
 
 - Zero open `Blocker` and zero open `Question` rows.
 
@@ -177,7 +188,7 @@ The design is signed off only when all of these are true:
 
 - The Stitch design-system card matches D2–D8 (currently the one open operational item).
 
-- The 93-frame audit passes: 0 hard bans, at most 2 un-authored soft tells per screen.
+- The 95-frame audit passes: 0 hard bans, at most 2 un-authored soft tells per screen.
 
 - Then, and only then, the app overhaul starts from the parked preview branch.
 
@@ -188,7 +199,7 @@ The design is signed off only when all of these are true:
 
 - Audio controls are live: sound toggle, inline replay, primary player exception.
 
-- The paper ruling is one shared 28px rule on all 93 frames. It was `.02` ink, which reads as no ruling at all on real displays; it is now `.055` and verified visible on paper.
+- The paper ruling is one shared 28px rule on all 95 frames. It was `.02` ink, which reads as no ruling at all on real displays; it is now `.055` and verified visible on paper.
 
 - Top-level screens carry a 56px sticky brand bar (surface fill, hairline under, the sprout app mark at left) instead of a “MySenpai” text wordmark; focus screens keep their logo-free app bar.
 
@@ -196,7 +207,7 @@ The design is signed off only when all of these are true:
 
 - The streak reads **days**, not weeks, across the register, specs, and six live frames.
 
-- Positive-feedback states are specified: all-correct (L4a), read-back landed (L4b), and the all-six completion variant (L7a). Frames are authored in `docs/design/stitch/frames/` and on the canvas (93 frames); the twenty-four local copies (eight feedback including the rebuilt partial-feedback pair, six spaced-review, six upload-flow, two rebuilt review-extraction, two doubts-board) are byte-identical to their canvas uploads.
+- Positive-feedback states are specified: all-correct (L4a), read-back landed (L4b), and the all-six completion variant (L7a). Frames are authored in `docs/design/stitch/frames/` and on the canvas (95 frames); the twenty-six local copies (eight feedback including the rebuilt partial-feedback pair, six spaced-review, six upload-flow, two rebuilt review-extraction, two doubts-board, two edit-by-instruction) are byte-identical to their canvas uploads.
 
 - The correct and completion cues are specified and implemented as a synthesised module (`app/src/lib/feedbackAudio.ts`): C5–G5 450ms, C5–E5–G5 720ms, gesture-gated, muteable, no samples.
 
