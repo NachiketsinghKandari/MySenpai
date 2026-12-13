@@ -45,8 +45,16 @@ def finalize_lesson(db: Session, session: LearningSession) -> LessonCompletion:
             .order_by(Question.number)
         ).all()
     )
+    # populate_existing: this Session's identity map may hold progress rows
+    # loaded before another connection committed fresher grades for the same
+    # learning session. The flush above writes this session's own changes;
+    # the re-read then yields the committed truth instead of a stale snapshot.
     progress_rows = list(
-        db.scalars(select(QuestionProgress).where(QuestionProgress.session_id == session.id)).all()
+        db.scalars(
+            select(QuestionProgress)
+            .where(QuestionProgress.session_id == session.id)
+            .execution_options(populate_existing=True)
+        ).all()
     )
     progress_map = {
         row.question_id: {
