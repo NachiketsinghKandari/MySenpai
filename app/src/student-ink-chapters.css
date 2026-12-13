@@ -499,6 +499,10 @@
   width: min(1040px, 100%);
   margin: 0 auto;
   padding: 12px 28px calc(12px + env(safe-area-inset-bottom));
+  /* Centred like the setup Start (owner 13 Dec 2026); mobile keeps the
+     full-width button from the ≤720px rule below. */
+  display: flex;
+  justify-content: center;
 }
 
 @media (max-width: 720px) {
