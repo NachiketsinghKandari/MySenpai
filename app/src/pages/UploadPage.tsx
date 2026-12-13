@@ -11,6 +11,8 @@ import {
 } from 'lucide-react';
 import { Link, navigate } from '../lib/router';
 import { useAuth } from '../lib/auth';
+import { plural } from '../lib/plural';
+import { cleanPoints, MAX_KEY_POINTS } from '../lib/keyPoints';
 import {
   extractJobRequest,
   extractJobStatusRequest,
@@ -35,7 +37,6 @@ import {
 type SourceTab = 'text' | 'photos';
 
 const DEFAULT_MAX_PAGES = 60;
-const MAX_KEY_POINTS = 8;
 
 type ReviewQuestion = ApiExtractedQuestion & { reviewKey: string };
 
@@ -66,10 +67,6 @@ function normalizeExtractedQuestion(item: ApiExtractedQuestion): ApiExtractedQue
         }
       : null,
   };
-}
-
-function cleanPoints(points: string[]): string[] {
-  return points.map((point) => point.trim()).filter(Boolean).slice(0, MAX_KEY_POINTS);
 }
 
 function cleanExtractedQuestion(item: ReviewQuestion): ApiExtractedQuestion {
@@ -371,7 +368,7 @@ export function UploadPage() {
                   <UploadCloud size={22} aria-hidden="true" />
                 </span>
                 <div>
-                  <strong>{files.length ? `${files.length} file${files.length === 1 ? '' : 's'} ready` : `Add up to ${maxPages} pages`}</strong>
+                  <strong>{files.length ? `${files.length} ${plural(files.length, 'file')} ready` : `Add up to ${maxPages} pages`}</strong>
                   <p className="muted">
                     Photos or a PDF. Straight, bright pages read best.
                   </p>
@@ -601,7 +598,7 @@ export function UploadPage() {
 
           {result.images?.length > 0 && (
             <p className="tiny-print">
-              {result.images.length} page photo{result.images.length === 1 ? '' : 's'} saved with
+              {result.images.length} page {plural(result.images.length, 'photo')} saved with
               this chapter. You can retry the questions without uploading again.
             </p>
           )}

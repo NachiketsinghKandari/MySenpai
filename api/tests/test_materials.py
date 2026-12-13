@@ -10,10 +10,12 @@ from __future__ import annotations
 import logging
 
 import pytest
+from factories import login
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
-from app.content import ingestion as materials, source_split
+from app.content import ingestion as materials
+from app.content import source_split
 from app.content.ingestion import (
     ExtractedQuestion,
     parse_extraction,
@@ -868,15 +870,6 @@ def test_a_non_list_required_words_is_ignored_not_fatal():
     assert "carbon dioxide" in rows[0]["required_words"]
 
 
-def _login(client: TestClient) -> dict[str, str]:
-    response = client.post(
-        "/api/auth/login",
-        json={"email": "meera@mysenpai.app", "password": "mysenpai123"},
-    )
-    assert response.status_code == 200, response.text
-    return {"Authorization": f"Bearer {response.json()['access_token']}"}
-
-
 def test_required_words_survive_extract_out_to_imported_question(client: TestClient):
     item = ExtractedQuestion(
         question="What is photosynthesis?",
@@ -893,7 +886,7 @@ def test_required_words_survive_extract_out_to_imported_question(client: TestCli
 
     response = client.post(
         "/api/materials/import",
-        headers=_login(client),
+        headers=login(client, "meera@mysenpai.app"),
         json={
             "title": "Photosynthesis notes",
             "subject_id": "sub-science-7",
@@ -927,7 +920,7 @@ def test_required_words_survive_extract_out_to_imported_question(client: TestCli
 def test_import_rejects_an_incomplete_comparison(client: TestClient, comparison):
     response = client.post(
         "/api/materials/import",
-        headers=_login(client),
+        headers=login(client, "meera@mysenpai.app"),
         json={
             "title": "Control notes",
             "subject_id": "sub-science-7",
@@ -949,7 +942,7 @@ def test_import_rejects_an_incomplete_comparison(client: TestClient, comparison)
 def _import_questions(client: TestClient, questions: list[dict]):
     return client.post(
         "/api/materials/import",
-        headers=_login(client),
+        headers=login(client, "meera@mysenpai.app"),
         json={
             "title": "Control notes",
             "subject_id": "sub-science-7",
@@ -961,7 +954,7 @@ def _import_questions(client: TestClient, questions: list[dict]):
 def _import_with_subject(client: TestClient, subject_id: str, questions: list[dict]):
     return client.post(
         "/api/materials/import",
-        headers=_login(client),
+        headers=login(client, "meera@mysenpai.app"),
         json={
             "title": "Control notes",
             "subject_id": subject_id,

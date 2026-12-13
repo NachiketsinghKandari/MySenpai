@@ -1,4 +1,4 @@
-import { languageOption, type AnswerLanguage, type ExamLanguage } from './languages';
+import { languageOption, type AnswerLanguage } from './languages';
 
 export type SpeechLocale = 'en-IN' | 'hi-IN' | 'mr-IN';
 
@@ -49,10 +49,6 @@ export function isTtsSupported(): boolean {
 
 export function localeForLanguage(language: AnswerLanguage): SpeechLocale {
   return languageOption(language).locale;
-}
-
-export function questionLanguageFor(answerLanguage: AnswerLanguage): ExamLanguage {
-  return languageOption(answerLanguage).questionLanguage;
 }
 
 export function languageLabel(language: AnswerLanguage): string {
@@ -149,24 +145,6 @@ export function createRecognizer(language: AnswerLanguage): SpeechRecognitionLik
   recognition.interimResults = true;
   recognition.maxAlternatives = 1;
   return recognition;
-}
-
-export function friendlySpeechError(error: string): string {
-  switch (error) {
-    case 'not-allowed':
-    case 'service-not-allowed':
-      return 'The mic is blocked. You can type your answer instead.';
-    case 'no-speech':
-      return 'I did not hear anything. Tap the mic and try again, or type instead.';
-    case 'audio-capture':
-      return 'No microphone was found. Typing is always available.';
-    case 'network':
-      return 'Voice recognition needs a connection in this browser. You can type instead.';
-    case 'aborted':
-      return '';
-    default:
-      return 'I could not catch that. Try once more, or type your answer.';
-  }
 }
 
 export function primeVoices(): void {

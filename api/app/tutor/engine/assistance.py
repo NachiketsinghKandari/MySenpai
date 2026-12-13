@@ -5,8 +5,7 @@ graded correction, silence nudge, comparison correction —
 goes through :func:`emit_assistance`.  The check-and-emit is serialized on
 one lock so a pause task and an idle task cannot spend the same final slot
 concurrently, and the count (``coach_step``) moves only after playback was
-actually emitted.  The budget lives in ``pedagogy.mastery``; the fallback
-keeps this module importable while that module is being built.
+actually emitted.  The budget lives in ``pedagogy.mastery``.
 """
 
 from __future__ import annotations
@@ -19,10 +18,7 @@ from typing import Any
 
 from app.tutor.text_utils import normalize
 
-try:  # Owned by the pedagogy workstream; literal until it lands.
-    from ..pedagogy.mastery import ASSISTANCE_BUDGET
-except ImportError:  # pragma: no cover - replaced by the real constant
-    ASSISTANCE_BUDGET = 3
+from ..pedagogy.mastery import ASSISTANCE_BUDGET
 
 logger = logging.getLogger(__name__)
 

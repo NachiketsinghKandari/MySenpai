@@ -75,7 +75,7 @@ li {
   .nav-link {
     min-height: var(--tap);
     padding: 0 11px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
   }
 
   .profile-button {
@@ -147,9 +147,7 @@ li {
   }
 
   .summary-listen-play,
-  .studio-join-code,
-  .summary-speed button,
-  .segment-button {
+  .studio-join-code {
     min-height: var(--tap);
   }
 
@@ -206,7 +204,7 @@ li {
     border: 1px solid var(--line);
     border-bottom: 0;
     box-shadow: var(--shadow-md);
-    animation: sheet-up 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    animation: sheet-rise 0.3s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .modal-head {
@@ -245,13 +243,6 @@ li {
   .modal-actions .button,
   .modal-actions-row .button {
     flex: 1 1 100%;
-  }
-
-  @keyframes sheet-up {
-    from {
-      opacity: 0;
-      transform: translateY(28px);
-    }
   }
 
   /* Second-level text zoom and long words must not create sideways scroll. */
@@ -305,7 +296,13 @@ li {
 
   .nav-link {
     padding: 0 9px;
+    gap: 4px;
     font-size: 0.76rem;
+  }
+
+  .nav-link svg {
+    width: 15px;
+    height: 15px;
   }
 
   .brand-mark {

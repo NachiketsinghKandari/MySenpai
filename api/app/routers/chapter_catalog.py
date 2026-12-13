@@ -4,8 +4,6 @@ from fastapi import APIRouter, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..dependencies import CurrentUser, DbSession
-from ..database_models import Assignment, Chapter, Question, Subject, User
 from ..api_schemas import ChapterDetail, ChapterStudy, HomeOut, SubjectOut
 from ..api_serializers import (
     assignment_for_chapter,
@@ -17,6 +15,8 @@ from ..api_serializers import (
     subject_out,
 )
 from ..core import authorization as access
+from ..database_models import Chapter, Question, Subject, User
+from ..dependencies import CurrentUser, DbSession
 
 router = APIRouter(prefix="/api", tags=["catalog"])
 
@@ -29,10 +29,6 @@ def _published_chapter(chapter_id: str, db: Session, user: User) -> tuple[Chapte
     if not subject:
         raise HTTPException(status_code=500, detail="Chapter subject is missing.")
     return chapter, subject
-
-
-def _assignment_for(db: Session, user: User, chapter_id: str) -> Assignment | None:
-    return assignment_for_chapter(db, user, chapter_id)
 
 
 @router.get("/home", response_model=HomeOut)
@@ -52,7 +48,7 @@ def chapter_detail(chapter_id: str, user: CurrentUser, db: DbSession) -> Chapter
     questions = db.scalars(
         select(Question).where(Question.chapter_id == chapter.id).order_by(Question.number)
     ).all()
-    assignment = _assignment_for(db, user, chapter.id)
+    assignment = assignment_for_chapter(db, user, chapter.id)
     return ChapterDetail(
         chapter=chapter_summary(db, chapter),
         subject=subject_out(subject),
@@ -73,7 +69,7 @@ def chapter_study(chapter_id: str, user: CurrentUser, db: DbSession) -> ChapterS
     questions = db.scalars(
         select(Question).where(Question.chapter_id == chapter.id).order_by(Question.number)
     ).all()
-    assignment = _assignment_for(db, user, chapter.id)
+    assignment = assignment_for_chapter(db, user, chapter.id)
     return ChapterStudy(
         chapter=chapter_summary(db, chapter),
         subject=subject_out(subject),

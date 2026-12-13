@@ -15,23 +15,7 @@ from fastapi import APIRouter, HTTPException
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from ..settings import VOICE_LANGUAGES
 from ..api_audio import audio_response
-from ..api_serializers import audio_label, canonical_audio_rows
-from ..dependencies import AudioUser, CurrentUser, DbSession
-from ..database_models import (
-    Assignment,
-    Chapter,
-    Classroom,
-    Enrollment,
-    LearningSession,
-    Question,
-    QuestionProgress,
-    SessionAudio,
-    Subject,
-    Turn,
-    User,
-)
 from ..api_schemas import (
     ClassroomOut,
     TeacherAssignmentSummary,
@@ -54,15 +38,30 @@ from ..api_schemas import (
     TeacherTurnOut,
     UserOut,
 )
-from ..core import authorization as access
+from ..api_serializers import audio_label, canonical_audio_rows, progress_rows, stored_audio
 from ..content.ingestion import comparison_from_chunks, parse_comparison
 from ..content.question_write import (
     apply_question_content,
     check_language_switch,
     recanonicalize_prompts,
 )
-from ..tutor.language.registry import prompt_text
+from ..core import authorization as access
+from ..database_models import (
+    Assignment,
+    Chapter,
+    Classroom,
+    Enrollment,
+    LearningSession,
+    Question,
+    SessionAudio,
+    Subject,
+    Turn,
+    User,
+)
+from ..dependencies import AudioUser, CurrentUser, DbSession
+from ..settings import VOICE_LANGUAGES
 from ..time_utils import to_local
+from ..tutor.language.registry import prompt_text
 
 router = APIRouter(prefix="/api/teacher", tags=["teacher"])
 
@@ -174,6 +173,43 @@ def _session_summaries(
     return out
 
 
+def _sessions_for(
+    db: Session,
+    *,
+    chapter_ids: list[str],
+    student_ids: list[str] | None = None,
+    classroom_id: str | None = None,
+) -> list[LearningSession]:
+    """Teacher-visible sessions, newest first.
+
+    ``chapter_ids`` is the authorization boundary: no chapters means no
+    sessions. ``student_ids=None`` skips the student filter (a whole class);
+    an empty list means the roster is empty and yields nothing.
+    """
+    if not chapter_ids:
+        return []
+    if student_ids is not None and not student_ids:
+        return []
+    query = select(LearningSession).where(LearningSession.chapter_id.in_(chapter_ids))
+    if student_ids is not None:
+        query = query.where(LearningSession.student_id.in_(student_ids))
+    if classroom_id is not None:
+        query = query.where(LearningSession.classroom_id == classroom_id)
+    return list(
+        db.scalars(query.order_by(LearningSession.started_at.desc())).all()
+    )
+
+
+def _group_by_student(
+    summaries: list[TeacherSessionSummary],
+) -> dict[str, list[TeacherSessionSummary]]:
+    """Newest-first summaries bucketed under their student id."""
+    by_student: dict[str, list[TeacherSessionSummary]] = {}
+    for summary in summaries:
+        by_student.setdefault(summary.student_id, []).append(summary)
+    return by_student
+
+
 def _class_card(
     db: Session,
     classroom: Classroom,
@@ -227,20 +263,7 @@ def overview(user: CurrentUser, db: DbSession) -> TeacherOverview:
     student_ids = sorted(set(access.teacher_student_ids_for_classes(db, class_ids)))
     chapter_ids = access.teacher_chapter_ids(db, user)
 
-    sessions = (
-        list(
-            db.scalars(
-                select(LearningSession)
-                .where(
-                    LearningSession.student_id.in_(student_ids),
-                    LearningSession.chapter_id.in_(chapter_ids),
-                )
-                .order_by(LearningSession.started_at.desc())
-            ).all()
-        )
-        if student_ids and chapter_ids
-        else []
-    )
+    sessions = _sessions_for(db, student_ids=student_ids, chapter_ids=chapter_ids)
 
     week_ago = datetime.now(UTC) - timedelta(days=7)
     this_week = 0
@@ -298,9 +321,7 @@ def overview(user: CurrentUser, db: DbSession) -> TeacherOverview:
             student_class.setdefault(enrollment.student_id, classroom)
 
     summaries = _session_summaries(db, sessions)
-    by_student: dict[str, list[TeacherSessionSummary]] = {}
-    for summary in summaries:
-        by_student.setdefault(summary.student_id, []).append(summary)
+    by_student = _group_by_student(summaries)
 
     student_cards: list[TeacherStudentCard] = []
     for student in students:
@@ -575,24 +596,9 @@ def class_detail(class_id: str, user: CurrentUser, db: DbSession) -> TeacherClas
         ).all()
     )
     chapter_ids = access.teacher_chapter_ids(db, user)
-    sessions = (
-        list(
-            db.scalars(
-                select(LearningSession)
-                .where(
-                    LearningSession.classroom_id == classroom.id,
-                    LearningSession.chapter_id.in_(chapter_ids),
-                )
-                .order_by(LearningSession.started_at.desc())
-            ).all()
-        )
-        if chapter_ids
-        else []
-    )
+    sessions = _sessions_for(db, chapter_ids=chapter_ids, classroom_id=classroom.id)
     summaries = _session_summaries(db, sessions)
-    by_student: dict[str, list[TeacherSessionSummary]] = {}
-    for summary in summaries:
-        by_student.setdefault(summary.student_id, []).append(summary)
+    by_student = _group_by_student(summaries)
 
     roster: list[TeacherRosterStudent] = []
     for student in students:
@@ -713,19 +719,8 @@ def student_detail(
         raise HTTPException(status_code=404, detail="Student not found.")
 
     chapter_ids = access.teacher_chapter_ids(db, user)
-    sessions = (
-        list(
-            db.scalars(
-                select(LearningSession)
-                .where(
-                    LearningSession.student_id == student.id,
-                    LearningSession.chapter_id.in_(chapter_ids),
-                )
-                .order_by(LearningSession.started_at.desc())
-            ).all()
-        )
-        if chapter_ids
-        else []
+    sessions = _sessions_for(
+        db, student_ids=[student.id], chapter_ids=chapter_ids
     )
     summaries = _session_summaries(db, sessions)
 
@@ -782,12 +777,7 @@ def session_detail(
     summary = _session_summaries(db, [session])[0]
 
     progress: list[TeacherQuestionState] = []
-    for row in db.scalars(
-        select(QuestionProgress)
-        .join(Question, Question.id == QuestionProgress.question_id)
-        .where(QuestionProgress.session_id == session.id)
-        .order_by(Question.number)
-    ).all():
+    for row in progress_rows(db, session.id):
         question = db.get(Question, row.question_id)
         if not question:
             continue
@@ -837,13 +827,7 @@ def session_detail(
         )
         previous_at = at
 
-    audio_rows = list(
-        db.scalars(
-            select(SessionAudio)
-            .where(SessionAudio.session_id == session.id, SessionAudio.status == "stored")
-            .order_by(SessionAudio.created_at)
-        ).all()
-    )
+    audio_rows = stored_audio(db, session.id)
     audio: list[TeacherAudioOut] = []
     for row in canonical_audio_rows(audio_rows):
         track = row.track or "mic"

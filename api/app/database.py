@@ -201,17 +201,21 @@ def init_db() -> None:
     sync_authored_questions()
 
 
+def _add_columns(connection, table: str, additions: dict[str, str]) -> None:
+    """Add the missing columns of one legacy table; the caller owns the txn."""
+    existing = {
+        row[1]
+        for row in connection.execute(text(f"PRAGMA table_info('{table}')")).all()
+    }
+    for column, ddl in additions.items():
+        if column not in existing:
+            connection.execute(text(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}"))
+
+
 def _ensure_user_primary_language_column() -> None:
     """Add the content-track preference to pre-Alembic user tables."""
     with engine.begin() as connection:
-        existing = {
-            row[1]
-            for row in connection.execute(text("PRAGMA table_info('users')")).all()
-        }
-        if "primary_language" not in existing:
-            connection.execute(
-                text("ALTER TABLE users ADD COLUMN primary_language VARCHAR(20)")
-            )
+        _add_columns(connection, "users", {"primary_language": "VARCHAR(20)"})
 
 
 def _ensure_tts_asset_marks_column() -> None:
@@ -223,24 +227,14 @@ def _ensure_tts_asset_marks_column() -> None:
     every API start. The read path also upgrades a legacy list in memory.
     """
     with engine.begin() as connection:
-        existing = {
-            row[1]
-            for row in connection.execute(text("PRAGMA table_info('tts_assets')")).all()
-        }
-        if "marks_source" not in existing:
-            connection.execute(
-                text(
-                    "ALTER TABLE tts_assets ADD COLUMN marks_source "
-                    "VARCHAR(32) DEFAULT 'envelope-v1'"
-                )
-            )
-        if "marks_schema" not in existing:
-            connection.execute(
-                text(
-                    "ALTER TABLE tts_assets ADD COLUMN marks_schema "
-                    "INTEGER DEFAULT 1"
-                )
-            )
+        _add_columns(
+            connection,
+            "tts_assets",
+            {
+                "marks_source": "VARCHAR(32) DEFAULT 'envelope-v1'",
+                "marks_schema": "INTEGER DEFAULT 1",
+            },
+        )
         connection.execute(
             text(
                 "UPDATE tts_assets SET marks_source = 'envelope-v1' "
@@ -263,17 +257,7 @@ def _ensure_question_content_columns() -> None:
         "required_words": "JSON",
     }
     with engine.begin() as connection:
-        existing = {
-            row[1]
-            for row in connection.execute(
-                text("PRAGMA table_info('questions')")
-            ).all()
-        }
-        for column, ddl in additions.items():
-            if column not in existing:
-                connection.execute(
-                    text(f"ALTER TABLE questions ADD COLUMN {column} {ddl}")
-                )
+        _add_columns(connection, "questions", additions)
         connection.execute(
             text("UPDATE questions SET origin = 'seed' WHERE origin IS NULL OR origin = ''")
         )
@@ -293,15 +277,7 @@ def _ensure_question_language_columns() -> None:
         "prompt_en": "TEXT",
     }
     with engine.begin() as connection:
-        existing = {
-            row[1]
-            for row in connection.execute(text("PRAGMA table_info('questions')")).all()
-        }
-        for column, ddl in additions.items():
-            if column not in existing:
-                connection.execute(
-                    text(f"ALTER TABLE questions ADD COLUMN {column} {ddl}")
-                )
+        _add_columns(connection, "questions", additions)
 
 
 def _ensure_chapter_language_column() -> None:
@@ -312,14 +288,9 @@ def _ensure_chapter_language_column() -> None:
     column for the tutor/TTS, but creation copies it from the chapter.
     """
     with engine.begin() as connection:
-        existing = {
-            row[1]
-            for row in connection.execute(text("PRAGMA table_info('chapters')")).all()
-        }
-        if "language" not in existing:
-            connection.execute(
-                text("ALTER TABLE chapters ADD COLUMN language VARCHAR(20) DEFAULT 'en'")
-            )
+        _add_columns(
+            connection, "chapters", {"language": "VARCHAR(20) DEFAULT 'en'"}
+        )
         connection.execute(
             text("UPDATE chapters SET language = 'en' WHERE language IS NULL OR language = ''")
         )
@@ -338,15 +309,7 @@ def _ensure_session_audio_columns() -> None:
         "track": "VARCHAR(20) DEFAULT 'mic'",
     }
     with engine.begin() as connection:
-        existing = {
-            row[1]
-            for row in connection.execute(text("PRAGMA table_info('session_audio')")).all()
-        }
-        for column, ddl in additions.items():
-            if column not in existing:
-                connection.execute(
-                    text(f"ALTER TABLE session_audio ADD COLUMN {column} {ddl}")
-                )
+        _add_columns(connection, "session_audio", additions)
         # Older assistant recordings were inserted before the track column
         # existed; their object key still names the track.
         connection.execute(
@@ -372,15 +335,7 @@ def _ensure_chapter_ownership_columns() -> None:
         "visibility": "VARCHAR(20) DEFAULT 'library'",
     }
     with engine.begin() as connection:
-        existing = {
-            row[1]
-            for row in connection.execute(text("PRAGMA table_info('chapters')")).all()
-        }
-        for column, ddl in additions.items():
-            if column not in existing:
-                connection.execute(
-                    text(f"ALTER TABLE chapters ADD COLUMN {column} {ddl}")
-                )
+        _add_columns(connection, "chapters", additions)
         connection.execute(
             text(
                 "UPDATE chapters SET visibility = 'library' "
@@ -401,15 +356,7 @@ def _ensure_classroom_invite_columns() -> None:
         "invite_expires_at": "DATETIME",
     }
     with engine.begin() as connection:
-        existing = {
-            row[1]
-            for row in connection.execute(text("PRAGMA table_info('classrooms')")).all()
-        }
-        for column, ddl in additions.items():
-            if column not in existing:
-                connection.execute(
-                    text(f"ALTER TABLE classrooms ADD COLUMN {column} {ddl}")
-                )
+        _add_columns(connection, "classrooms", additions)
         connection.execute(
             text(
                 "CREATE UNIQUE INDEX IF NOT EXISTS ix_classrooms_invite_token "
@@ -430,15 +377,7 @@ def _ensure_enrollment_state_columns() -> None:
         "removed_at": "DATETIME",
     }
     with engine.begin() as connection:
-        existing = {
-            row[1]
-            for row in connection.execute(text("PRAGMA table_info('enrollments')")).all()
-        }
-        for column, ddl in additions.items():
-            if column not in existing:
-                connection.execute(
-                    text(f"ALTER TABLE enrollments ADD COLUMN {column} {ddl}")
-                )
+        _add_columns(connection, "enrollments", additions)
         connection.execute(
             text(
                 "UPDATE enrollments SET status = 'active' "
@@ -460,16 +399,7 @@ def _ensure_session_cost_column() -> None:
     been priced yet, not "free".
     """
     with engine.begin() as connection:
-        existing = {
-            row[1]
-            for row in connection.execute(
-                text("PRAGMA table_info('learning_sessions')")
-            ).all()
-        }
-        if "cost" not in existing:
-            connection.execute(
-                text("ALTER TABLE learning_sessions ADD COLUMN cost JSON")
-            )
+        _add_columns(connection, "learning_sessions", {"cost": "JSON"})
 
 
 def _ensure_progress_chunk_columns() -> None:
@@ -484,17 +414,7 @@ def _ensure_progress_chunk_columns() -> None:
         "correction_tries": "JSON DEFAULT '{}'",
     }
     with engine.begin() as connection:
-        existing = {
-            row[1]
-            for row in connection.execute(
-                text("PRAGMA table_info('question_progress')")
-            ).all()
-        }
-        for column, ddl in additions.items():
-            if column not in existing:
-                connection.execute(
-                    text(f"ALTER TABLE question_progress ADD COLUMN {column} {ddl}")
-                )
+        _add_columns(connection, "question_progress", additions)
         for column in additions:
             connection.execute(
                 text(

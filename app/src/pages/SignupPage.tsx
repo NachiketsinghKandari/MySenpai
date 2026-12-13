@@ -7,6 +7,8 @@ import { ArrowLeft, Loader2, Sprout } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { readPendingJoin } from '../lib/join';
 import { Link, navigate } from '../lib/router';
+import { AuthBrand } from '../components/AuthBrand';
+import { FormError } from '../components/FormError';
 
 export function SignupPage() {
   const { signUp } = useAuth();
@@ -58,15 +60,7 @@ export function SignupPage() {
     <div className="auth-page auth-page-single">
       <section className="auth-panel">
         <div className="auth-card">
-          <div className="auth-brand">
-            <span className="brand-mark" aria-hidden="true">
-              <Sprout size={20} />
-            </span>
-            <span>
-              <strong>MySenpai</strong>
-              <small>Learn by saying it out loud</small>
-            </span>
-          </div>
+          <AuthBrand size={20} />
 
           <h2>Make your account</h2>
           <p className="muted">
@@ -178,11 +172,7 @@ export function SignupPage() {
               </>
             )}
 
-            {error && (
-              <p className="form-error" role="alert">
-                {error}
-              </p>
-            )}
+            <FormError>{error}</FormError>
 
             <button
               type="submit"

@@ -13,9 +13,9 @@ import logging
 from types import SimpleNamespace
 
 import pytest
+from factories import seeded_question
 
 from app.providers.deepgram.word_alignment import ALIGNMENT_VERSION, ENVELOPE_VERSION
-from app.seed import QUESTIONS
 from app.tutor.engine import assistance, slot_turn
 from app.tutor.engine.graded_line import speak_graded_line
 from app.tutor.engine.tutor_processor import TutorProcessor
@@ -74,22 +74,6 @@ def _question(answer: str = ANSWER) -> SimpleNamespace:
             {"label": "release oxygen", "spoken": "release oxygen"},
         ],
         prompt="What is photosynthesis?",
-    )
-
-
-def _seed_question() -> SimpleNamespace:
-    data = next(q for q in QUESTIONS if q["id"] == "q-photosynthesis")
-    return SimpleNamespace(
-        id=data["id"],
-        kind=data.get("kind", "recall"),
-        prompt=data["prompt"],
-        prompt_hi=data.get("prompt_hi"),
-        prompt_hinglish=data.get("prompt_hinglish"),
-        prompt_mr=data.get("prompt_mr"),
-        follow_up=data.get("follow_up"),
-        expected_answer=data["expected_answer"],
-        recall_chunks=data["recall_chunks"],
-        traps=data["traps"],
     )
 
 
@@ -790,7 +774,7 @@ def test_slot_real_detector_fires_through_processor_wrapper(monkeypatch):
 def test_f1_trap_fragment_at_pause_is_graded_not_continued(monkeypatch):
     _patch_settings(monkeypatch)
     heard = "Plants get their food from the soil and use sunlight"
-    tutor = _tutor(_seed_question(), text=heard)
+    tutor = _tutor(seeded_question(), text=heard)
 
     handled = asyncio.run(tutor._run_pause_nudge_body(heard))
 
@@ -802,7 +786,7 @@ def test_f1_trap_fragment_at_pause_is_graded_not_continued(monkeypatch):
 def test_f1_negated_fragment_at_pause_is_graded_not_continued(monkeypatch):
     _patch_settings(monkeypatch)
     heard = "Plants do not use sunlight"
-    tutor = _tutor(_seed_question(), text=heard)
+    tutor = _tutor(seeded_question(), text=heard)
 
     handled = asyncio.run(tutor._run_pause_nudge_body(heard))
 
@@ -814,7 +798,7 @@ def test_f1_negated_fragment_at_pause_is_graded_not_continued(monkeypatch):
 def test_f1_help_clause_at_pause_is_graded_not_continued(monkeypatch):
     _patch_settings(monkeypatch)
     heard = "I don't know, photosynthesis is the process"
-    tutor = _tutor(_seed_question(), text=heard)
+    tutor = _tutor(seeded_question(), text=heard)
 
     handled = asyncio.run(tutor._run_pause_nudge_body(heard))
 
@@ -825,7 +809,7 @@ def test_f1_help_clause_at_pause_is_graded_not_continued(monkeypatch):
 
 def test_f1_graded_trap_result_speaks_correction_not_continuation(monkeypatch):
     _patch_settings(monkeypatch)
-    question = _seed_question()
+    question = seeded_question()
     heard = "Plants get their food from the soil and use sunlight"
     result = evaluate_answer(question, heard, landed=[], stage="collect", attempts=0)
     assert result.trap is not None
@@ -842,7 +826,7 @@ def test_f1_graded_trap_result_speaks_correction_not_continuation(monkeypatch):
 
 def test_f1_graded_negated_result_speaks_recast_not_continuation(monkeypatch):
     _patch_settings(monkeypatch)
-    question = _seed_question()
+    question = seeded_question()
     heard = "Plants do not use sunlight"
     result = evaluate_answer(question, heard, landed=[], stage="collect", attempts=0)
     assert result.pending_label == "uses sunlight"
@@ -880,7 +864,7 @@ def test_f2_thinking_fragment_at_pause_is_retained_without_grading(monkeypatch):
 
 def test_f2_matched_one_word_answer_at_pause_is_not_a_thinking_fragment(monkeypatch):
     _patch_settings(monkeypatch)
-    tutor = _tutor(_seed_question(), text="oxygen")
+    tutor = _tutor(seeded_question(), text="oxygen")
 
     handled = asyncio.run(tutor._run_pause_nudge_body("oxygen"))
 
@@ -890,7 +874,7 @@ def test_f2_matched_one_word_answer_at_pause_is_not_a_thinking_fragment(monkeypa
 
 def test_f2_on_frontier_fragment_at_pause_is_not_a_thinking_fragment(monkeypatch):
     _patch_settings(monkeypatch)
-    tutor = _tutor(_seed_question(), text="green plants")
+    tutor = _tutor(seeded_question(), text="green plants")
 
     handled = asyncio.run(tutor._run_pause_nudge_body("green plants"))
 
@@ -940,7 +924,7 @@ def test_f2_thinking_then_answer_grades_the_merged_turn_once(monkeypatch):
 def test_f5_vad_gate_blocks_slot_when_all_points_matched(monkeypatch):
     _slot_settings(monkeypatch)
     calls = _patch_detector(monkeypatch)
-    question = _seed_question()
+    question = seeded_question()
     heard = (
         "Photosynthesis is the process where plants use sunlight, "
         "carbon dioxide and water to make their own food, which is glucose, "

@@ -1,5 +1,10 @@
 /** PCM helpers and the one playback context shared by the recitation page. */
 
+/** The rate server clips are synthesised at. */
+export const PLAYBACK_SAMPLE_RATE = 24000;
+/** The rate the mic capture graph opens at. */
+export const CAPTURE_SAMPLE_RATE = 16000;
+
 export function floatToPcm16(input: Float32Array): Int16Array {
   const output = new Int16Array(input.length);
   for (let index = 0; index < input.length; index += 1) {
@@ -48,7 +53,7 @@ export function base64ToPcm16(encoded: string): Int16Array {
  * graph resamples our 24 kHz buffers when it runs at 44.1/48 kHz, so the
  * default rate is a correct fallback and much better than a silent tutor.
  */
-export function openPlaybackContext(rate = 24000): AudioContext {
+export function openPlaybackContext(rate = PLAYBACK_SAMPLE_RATE): AudioContext {
   try {
     return new AudioContext({ sampleRate: rate });
   } catch {

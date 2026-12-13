@@ -2,18 +2,18 @@ from __future__ import annotations
 
 import array
 import asyncio
-import math
 from pathlib import Path
 
 import pytest
+from factories import tone as _tone
 from sqlalchemy import select
 
-from app.settings import Settings
 from app.database import SessionLocal, init_db
 from app.database_models import Chapter, Question, Subject, TTSAsset
-from app.providers.deepgram.word_alignment import ALIGNMENT_VERSION, Alignment
-from app.tutor.pedagogy.coaching import decide
 from app.platform.object_storage import LocalObjectStorage
+from app.providers.deepgram.word_alignment import ALIGNMENT_VERSION, Alignment
+from app.settings import Settings
+from app.tutor.pedagogy.coaching import decide
 from app.voice.speech_assets import (
     SAMPLE_RATE,
     _registry,
@@ -25,14 +25,6 @@ from app.voice.speech_assets import (
     spoken_lines,
 )
 from app.voice.word_marks import WordMark
-
-
-def _tone(seconds: float) -> array.array:
-    count = int(SAMPLE_RATE * seconds)
-    return array.array(
-        "h",
-        [int(11000 * math.sin(2 * math.pi * 190 * index / SAMPLE_RATE)) for index in range(count)],
-    )
 
 
 def _wav() -> bytes:

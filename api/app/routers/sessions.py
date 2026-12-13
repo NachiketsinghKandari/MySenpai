@@ -4,7 +4,20 @@ from fastapi import APIRouter, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..dependencies import AudioUser, CurrentUser, DbSession
+from app.tutor.pedagogy.completion import finalize_lesson
+from app.tutor.pedagogy.grading import chunk_labels
+
+from ..api_audio import audio_response
+from ..api_schemas import SessionCreated, SessionCreateRequest, SessionState
+from ..api_serializers import (
+    chapter_summary,
+    preferred_audio,
+    progress_out,
+    question_out,
+    session_state,
+    stored_audio,
+)
+from ..core import authorization as access
 from ..database_models import (
     Chapter,
     Classroom,
@@ -14,18 +27,7 @@ from ..database_models import (
     SessionAudio,
     User,
 )
-from ..api_schemas import SessionCreated, SessionCreateRequest, SessionState
-from ..api_audio import audio_response
-from ..api_serializers import (
-    chapter_summary,
-    preferred_audio,
-    progress_out,
-    question_out,
-    session_state,
-)
-from ..core import authorization as access
-from app.tutor.pedagogy.grading import chunk_labels
-from app.tutor.pedagogy.completion import finalize_lesson
+from ..dependencies import AudioUser, CurrentUser, DbSession
 
 router = APIRouter(prefix="/api/sessions", tags=["sessions"])
 
@@ -197,13 +199,7 @@ def get_session_audio(session_id: str, user: AudioUser, db: DbSession):
     ``audio_segments`` list on the session) to pick a specific question.
     """
     session = _authorized_session(session_id, user, db)
-    rows = list(
-        db.scalars(
-            select(SessionAudio)
-            .where(SessionAudio.session_id == session.id, SessionAudio.status == "stored")
-            .order_by(SessionAudio.created_at.asc())
-        ).all()
-    )
+    rows = stored_audio(db, session.id)
     row = preferred_audio(rows)
     if not row:
         raise HTTPException(status_code=404, detail="No audio for this session.")

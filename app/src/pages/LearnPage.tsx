@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { ChapterModes } from '../components/ChapterModes';
 import { Link, useLocation } from '../lib/router';
+import { prefersReducedMotion } from '../lib/motion';
 import {
   readCached,
   studyCacheKey,
@@ -69,7 +70,7 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
     if (!detail || !targetQuestionId) return;
     const target = document.getElementById(`learn-${targetQuestionId}`);
     if (!target) return;
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduced = prefersReducedMotion();
     target.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' });
     target.focus({ preventScroll: true });
   }, [detail, targetQuestionId]);

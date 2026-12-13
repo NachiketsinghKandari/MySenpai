@@ -5,6 +5,8 @@ import { useAuth } from '../lib/auth';
 import { readPendingJoin } from '../lib/join';
 import { Link, navigate } from '../lib/router';
 import { InstallApp } from '../components/InstallApp';
+import { AuthBrand } from '../components/AuthBrand';
+import { FormError } from '../components/FormError';
 
 // Demo credentials are a local convenience, not a production feature. Vite
 // replaces import.meta.env.DEV at build time, so the accounts and the
@@ -59,15 +61,7 @@ export function LoginPage() {
   return (
     <div className="auth-page">
       <section className="auth-story">
-        <div className="auth-brand">
-          <span className="brand-mark" aria-hidden="true">
-            <Sprout size={22} />
-          </span>
-          <span>
-            <strong>MySenpai</strong>
-            <small>Learn by saying it out loud</small>
-          </span>
-        </div>
+        <AuthBrand />
         <p className="eyebrow">A voice-first study companion</p>
         <h1>
           The best way to learn is to <span className="highlighter">say it out loud.</span>
@@ -128,11 +122,7 @@ export function LoginPage() {
                 required
               />
             </label>
-            {error && (
-              <p className="form-error" role="alert">
-                {error}
-              </p>
-            )}
+            <FormError>{error}</FormError>
             <button type="submit" className="button button-primary button-full button-large" disabled={busy}>
               {busy ? <Loader2 size={19} className="spin" /> : <Mic size={19} />}
               {busy ? 'Opening your space…' : 'Sign in and speak'}

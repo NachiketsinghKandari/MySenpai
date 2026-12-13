@@ -20,13 +20,12 @@ from pipecat.processors.frame_processor import FrameDirection
 
 from ..pedagogy.grading import spoken_points
 from ..pedagogy.question_content import display_points
+from ..session.wire_serializer import MAX_PLAYBACK_ID_CHARS, PLAYBACK_REASONS
 
 logger = logging.getLogger(__name__)
 
-_REASONS = frozenset({"ended", "skipped"})
 _FALLBACK_MIN_S = 15.0
 _FALLBACK_MARGIN_S = 8.0
-_MAX_ID_CHARS = 128
 
 
 def pending_reveal(tutor: Any) -> dict[str, Any] | None:
@@ -212,9 +211,9 @@ def _valid(question_id: Any, reveal_id: Any, reason: Any) -> bool:
     return (
         isinstance(question_id, str)
         and isinstance(reveal_id, str)
-        and 0 < len(question_id) <= _MAX_ID_CHARS
-        and 0 < len(reveal_id) <= _MAX_ID_CHARS
-        and reason in _REASONS
+        and 0 < len(question_id) <= MAX_PLAYBACK_ID_CHARS
+        and 0 < len(reveal_id) <= MAX_PLAYBACK_ID_CHARS
+        and reason in PLAYBACK_REASONS
     )
 
 

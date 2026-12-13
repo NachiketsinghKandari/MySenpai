@@ -64,6 +64,10 @@ _FUSED_SUFFIXES = (
 # A recast line is one breath: at most seven surface tokens.
 _MAX_SPAN_TOKENS = 7
 
+# These stop sets are slot-glue semantics (which tokens may dangle at a slot
+# boundary), not the grader's keep-token test in text_utils.required_token:
+# glue here is language-aware and length-blind by design.
+
 
 def slot_stopwords_for(language: str | None = "en") -> set[str]:
     """Glue plus phrase-stopwords for a language; a fresh set per call.

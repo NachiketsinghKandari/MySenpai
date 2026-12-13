@@ -19,6 +19,7 @@ import { TUTOR_NAME } from '../lib/tutor';
 import { usePerfReady } from '../lib/usePerfReady';
 import { useUiCopy } from '../lib/useUiCopy';
 import { formatDateIST, hourIST } from '../lib/time';
+import { plural } from '../lib/plural';
 import { TaraAvatar } from '../components/TaraAvatar';
 
 function greetingForHour(hour: number): string {
@@ -212,7 +213,7 @@ export function StudentHomePage() {
             <strong>{user.xp} XP</strong>
             <p>
               {data.recent_sessions.length
-                ? `${data.recent_sessions.length} finished recitation${data.recent_sessions.length === 1 ? '' : 's'}`
+                ? `${data.recent_sessions.length} finished ${plural(data.recent_sessions.length, 'recitation')}`
                 : user.xp > 0
                   ? 'Points from earlier practice'
                   : 'Your first recitation earns XP'}
@@ -302,8 +303,7 @@ export function StudentHomePage() {
                       </span>
                       <h3>{item.chapter.title}</h3>
                       <p className="muted">
-                        {item.chapter.question_count} question
-                        {item.chapter.question_count === 1 ? '' : 's'}
+                        {item.chapter.question_count} {plural(item.chapter.question_count, 'question')}
                       </p>
                     </div>
                     <div className="chapter-row-actions">

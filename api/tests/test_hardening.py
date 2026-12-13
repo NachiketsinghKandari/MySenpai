@@ -7,7 +7,8 @@ from uuid import uuid4
 from fastapi.testclient import TestClient
 
 
-def _register(client: TestClient, index: int):
+def _signup_fresh(client: TestClient, index: int):
+    """Raw signup with a fresh email; asserts nothing, unlike factories.register."""
     return client.post(
         "/api/auth/register",
         json={
@@ -21,10 +22,10 @@ def _register(client: TestClient, index: int):
 
 def test_registration_is_rate_limited(client: TestClient):
     for index in range(30):
-        response = _register(client, index)
+        response = _signup_fresh(client, index)
         assert response.status_code == 201, response.text
 
-    blocked = _register(client, 99)
+    blocked = _signup_fresh(client, 99)
     assert blocked.status_code == 429
     assert "Too many attempts" in blocked.json()["detail"]
     assert int(blocked.headers["retry-after"]) > 0
@@ -60,7 +61,7 @@ def test_login_is_rate_limited_so_passwords_cannot_be_brute_forced(
 def test_joining_is_rate_limited_so_codes_cannot_be_brute_forced(
     client: TestClient,
 ):
-    student = _register(client, 0)
+    student = _signup_fresh(client, 0)
     assert student.status_code == 201
     headers = {"Authorization": f"Bearer {student.json()['access_token']}"}
 

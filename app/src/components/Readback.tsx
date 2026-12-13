@@ -2,6 +2,7 @@ import { useEffect, useRef, type RefObject } from 'react';
 import { ArrowRight, Keyboard, Loader2, Mic, RotateCcw } from 'lucide-react';
 import { alignReadback, readbackWords } from '../lib/readback';
 import { recitationCopy, type RecitationCopy } from '../lib/recitationCopy';
+import { prefersReducedMotion } from '../lib/motion';
 
 const CONFETTI_MS = 1500;
 
@@ -13,7 +14,7 @@ const CONFETTI_MS = 1500;
  */
 function burst(canvas: HTMLCanvasElement | null): void {
   if (!canvas) return;
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (prefersReducedMotion()) return;
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
@@ -148,7 +149,7 @@ export function Readback({
               // The answer is static for the life of this panel, so the index is
               // the stable key even when a word repeats.
               key={index}
-              className={`sayback-word is-${state}${isCurrent ? ' is-current' : ''}`}
+              className={`spoken-word sayback-word is-${state}${isCurrent ? ' is-current' : ''}`}
             >
               {word}
               {state === 'missed' && (

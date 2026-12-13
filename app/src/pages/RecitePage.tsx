@@ -21,10 +21,12 @@ import {
 import { AnswerReveal } from '../components/AnswerReveal';
 import { Readback } from '../components/Readback';
 import { ChapterModes } from '../components/ChapterModes';
+import { ConversationTurns, type ConversationTurn } from '../components/ConversationTurns';
 import { Modal } from '../components/Modal';
 import { TaraAvatar } from '../components/TaraAvatar';
 import { Link, navigate, useLocation } from '../lib/router';
 import { useAuth } from '../lib/auth';
+import { prefersReducedMotion } from '../lib/motion';
 import { useUiCopy } from '../lib/useUiCopy';
 import { TUTOR_NAME } from '../lib/tutor';
 import { waitForPlayable } from '../lib/liveOpening';
@@ -40,6 +42,8 @@ import {
   type ApiQuestion,
   type ApiSessionCreated,
   type RecitationSummary,
+  type SttProvider,
+  type VoiceProvider,
 } from '../lib/api';
 import {
   browserRate, createRecognizer,
@@ -69,10 +73,12 @@ import { mergeHeard } from '../lib/readback';
 import { shouldShowSaidPoints } from '../lib/recitePresentation';
 import {
   base64ToPcm16,
+  CAPTURE_SAMPLE_RATE,
   floatToPcm16,
   mergePcm,
   openPlaybackContext,
   pcmToBase64,
+  PLAYBACK_SAMPLE_RATE,
 } from '../lib/recitationAudio';
 import { recitationCopy } from '../lib/recitationCopy';
 
@@ -97,7 +103,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   const [notice, setNotice] = useState('');
   const [voiceNotice, setVoiceNotice] = useState('');
   const [liveTranscript, setLiveTranscript] = useState('');
-  const [conversation, setConversation] = useState<Array<{ role: 'assistant' | 'student'; text: string }>>([]);
+  const [conversation, setConversation] = useState<ConversationTurn[]>([]);
   const [tutorLine, setTutorLine] = useState('');
   const transcriptRef = useRef<HTMLDivElement | null>(null);
   const [typedOpen, setTypedOpen] = useState(false);
@@ -108,16 +114,16 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   const [reveal, setReveal] = useState<AnswerRevealState | null>(null);
   const [readbackTyped, setReadbackTyped] = useState(false);
   const [summary, setSummary] = useState<RecitationSummary | null>(null);
-  const [voiceProvider, setVoiceProvider] = useState<'sarvam' | 'browser'>('browser');
-  const [sttProvider, setSttProvider] = useState<'sarvam' | 'deepgram' | 'browser'>('browser');
+  const [voiceProvider, setVoiceProvider] = useState<VoiceProvider>('browser');
+  const [sttProvider, setSttProvider] = useState<SttProvider>('browser');
   const [transcriptOpen, setTranscriptOpen] = useState(false);
   // The socket handlers and startListening are bound on the first live render,
   // before setSttProvider has re-rendered. Reading the provider from state
   // there always saw "browser", so a Deepgram/Sarvam session silently ran
   // Web Speech instead of the persistent PCM stream. That is fatal in Brave,
   // whose Web Speech backend is absent. The refs are the source of truth.
-  const sttProviderRef = useRef<'sarvam' | 'deepgram' | 'browser'>('browser');
-  const voiceProviderRef = useRef<'sarvam' | 'browser'>('browser');
+  const sttProviderRef = useRef<SttProvider>('browser');
+  const voiceProviderRef = useRef<VoiceProvider>('browser');
 
   const socketRef = useRef<WebSocket | null>(null);
   const readySentRef = useRef(false);
@@ -126,7 +132,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   const playbackContextRef = useRef<AudioContext | null>(null);
   const playbackSourceRef = useRef<AudioBufferSourceNode | null>(null);
   const playbackChunksRef = useRef<Int16Array[]>([]);
-  const playbackSampleRateRef = useRef(24000);
+  const playbackSampleRateRef = useRef(PLAYBACK_SAMPLE_RATE);
   // Utterances arrive faster than real time, so they are played one after
   // another. Starting a second source while the first is still audible is what
   // made Senpai talk over himself.
@@ -308,7 +314,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       wordStartsMs && wordStartsMs.length === words.length
         ? wordStartsMs
         : estimateWordStarts(words, totalMs);
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (prefersReducedMotion()) {
       // Reduced motion marks every word said at once, but the phase stays
       // 'read': read-back still waits for actual playback completion.
       const done = { ...current, activeWord: words.length - 1, wordStartsMs: starts };
@@ -615,7 +621,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     // set made the next ordinary line batch up instead of streaming.
     revealClipRef.current = false;
     revealClipIdRef.current = undefined;
-    playbackSampleRateRef.current = 24000;
+    playbackSampleRateRef.current = PLAYBACK_SAMPLE_RATE;
     stopSpeaking();
     clearRevealTimer();
     speakingRef.current = false;
@@ -640,7 +646,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     // never settles — no worklet callbacks, no audio, microphone looks dead
     // until the child clicks the mic again.
     try {
-      const context = audioContextRef.current ?? new AudioContext({ sampleRate: 16000 });
+      const context = audioContextRef.current ?? new AudioContext({ sampleRate: CAPTURE_SAMPLE_RATE });
       audioContextRef.current = context;
       void context.resume().catch(() => undefined);
     } catch {
@@ -648,16 +654,16 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     }
   }
 
-  function queueAssistantAudio(encoded: string, sampleRate = 24000) {
+  function queueAssistantAudio(encoded: string, sampleRate = PLAYBACK_SAMPLE_RATE) {
     if (!encoded) return;
     try {
       const samples = base64ToPcm16(encoded);
       if (revealClipRef.current) {
         // The reveal's word clock reads the finished clip, so it stays whole.
         playbackChunksRef.current.push(samples);
-        playbackSampleRateRef.current = sampleRate || 24000;
+        playbackSampleRateRef.current = sampleRate || PLAYBACK_SAMPLE_RATE;
       } else {
-        scheduleStreamChunk(samples, sampleRate || 24000);
+        scheduleStreamChunk(samples, sampleRate || PLAYBACK_SAMPLE_RATE);
       }
       speakingRef.current = true;
       setIsSpeaking(true);
@@ -1061,7 +1067,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     // settles after a gesture, and awaiting it here would block capture.
     let context = audioContextRef.current;
     if (!context) {
-      context = new AudioContext({ sampleRate: 16000 });
+      context = new AudioContext({ sampleRate: CAPTURE_SAMPLE_RATE });
       audioContextRef.current = context;
     }
     if (workletRef.current) {
@@ -1579,7 +1585,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         setStatus('speaking');
         return;
       case 'assistant.audio':
-        queueAssistantAudio(event.data ?? '', event.sampleRate ?? 24000);
+        queueAssistantAudio(event.data ?? '', event.sampleRate ?? PLAYBACK_SAMPLE_RATE);
         return;
       case 'assistant.end':
         // Generation/buffering finished only. This never completes a
@@ -2255,14 +2261,12 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
               aria-label={copy.conversationSoFar}
               tabIndex={0}
             >
-              {conversation.length === 0 ? (
-                <p className="muted">{copy.conversationEmpty(TUTOR_NAME)}</p>
-              ) : conversation.map((turn, turnIndex) => (
-                <div key={`${turn.role}-${turnIndex}`} className={`recite-turn ${turn.role === 'student' ? 'is-student' : 'is-tutor'}`}>
-                  <span>{turn.role === 'student' ? user?.name ?? 'You' : TUTOR_NAME}</span>
-                  <p>{turn.text}</p>
-                </div>
-              ))}
+              <ConversationTurns
+                turns={conversation}
+                studentName={user?.name ?? 'You'}
+                tutorName={TUTOR_NAME}
+                emptyText={copy.conversationEmpty(TUTOR_NAME)}
+              />
             </div>
           </section>
         </main>
@@ -2322,19 +2326,13 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         title={copy.conversationLabel}
       >
         <div className="recite-transcript-sheet" role="log" aria-label={copy.conversationSoFar}>
-          {conversation.length === 0 ? (
-            <p className="muted">{copy.conversationEmpty(TUTOR_NAME)}</p>
-          ) : (
-            conversation.map((turn, turnIndex) => (
-              <div
-                key={`sheet-${turn.role}-${turnIndex}`}
-                className={`recite-turn ${turn.role === 'student' ? 'is-student' : 'is-tutor'}`}
-              >
-                <span>{turn.role === 'student' ? user?.name ?? 'You' : TUTOR_NAME}</span>
-                <p>{turn.text}</p>
-              </div>
-            ))
-          )}
+          <ConversationTurns
+            turns={conversation}
+            studentName={user?.name ?? 'You'}
+            tutorName={TUTOR_NAME}
+            emptyText={copy.conversationEmpty(TUTOR_NAME)}
+            keyPrefix="sheet-"
+          />
         </div>
       </Modal>
 

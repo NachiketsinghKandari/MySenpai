@@ -1,13 +1,11 @@
 // @vitest-environment happy-dom
 import { act } from 'react';
-import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RecitePage } from '../pages/RecitePage';
 import { speakText } from '../lib/speech';
 import { pcmToBase64 } from '../lib/recitationAudio';
 import { resolveWordStarts, type WordMarks } from '../lib/wordTiming';
-
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+import { flushAsync, mountReact } from './renderRoot';
 
 const h = vi.hoisted(() => {
   interface FakeSource {
@@ -248,9 +246,6 @@ const malformedMarks: WordMarks = {
   ),
 };
 
-let container: HTMLDivElement;
-let root: Root;
-
 beforeEach(() => {
   h.sources.length = 0;
   h.sockets.length = 0;
@@ -278,30 +273,16 @@ beforeEach(() => {
     removeListener: () => undefined,
     dispatchEvent: () => false,
   })) as typeof window.matchMedia;
-  container = document.createElement('div');
-  document.body.appendChild(container);
-  root = createRoot(container);
 });
 
 afterEach(() => {
-  act(() => root.unmount());
-  container.remove();
   vi.restoreAllMocks();
 });
-
-async function flushAsync() {
-  await act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 0));
-  });
-  await act(async () => {
-    await Promise.resolve();
-  });
-}
 
 type FakeSocketHandle = (typeof h.sockets)[number];
 
 async function startLiveSession(): Promise<FakeSocketHandle> {
-  act(() => root.render(<RecitePage chapterId="ch-1" />));
+  mountReact(<RecitePage chapterId="ch-1" />);
   await flushAsync();
   const startButton = [...document.querySelectorAll('button')].find((button) =>
     button.textContent?.includes('Start practice'),

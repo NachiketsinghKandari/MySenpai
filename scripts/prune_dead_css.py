@@ -38,9 +38,6 @@ DYNAMIC_CLASSES = {
     "is-student",
     "is-system",
     "is-wrong",
-    "modal-lg",
-    "modal-md",
-    "modal-sm",
     "tara-large",
     "tara-medium",
     "tara-small",
@@ -152,7 +149,10 @@ def _classes(selector: str) -> list[str]:
 class Pruner:
     def __init__(self, text: str, blob: str) -> None:
         self.text = text
-        self.blob = blob
+        # Token membership, not substring: "roster-table" must not match
+        # inside "studio-roster-table". Class names arrive as whole tokens
+        # in className strings, so a word-boundary set is the right test.
+        self.tokens = set(re.findall(r"[A-Za-z_][\w-]*", blob))
         self.edits: list[tuple[int, int, str]] = []
         self.removed: list[str] = []
 
@@ -161,7 +161,7 @@ class Pruner:
         if not names:
             return False
         return not all(
-            name in self.blob or name in DYNAMIC_CLASSES for name in names
+            name in self.tokens or name in DYNAMIC_CLASSES for name in names
         )
 
     def walk(self, start: int, end: int) -> tuple[bool, list[tuple[int, int, str]]]:

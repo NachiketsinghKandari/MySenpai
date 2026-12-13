@@ -3,27 +3,18 @@
 from __future__ import annotations
 
 import pytest
+from factories import llm_settings, login
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from app.content.edit_instruction import content_snapshot, snapshot_fingerprint
 from app.database import SessionLocal
 from app.database_models import Chapter, Question, QuestionEdit
-from factories import settings as make_settings
 
 BASE_PROMPT = "What is a control in an experiment?"
 BASE_ANSWER = "A control does not change. It stays the same throughout the experiment."
 BASE_POINTS = ["does not change", "stays the same"]
 SEEDED_TRAPS = [{"wrong_claim": "A control changes every time.", "correction": "It stays the same."}]
-
-
-def _login(client: TestClient, email: str) -> dict[str, str]:
-    response = client.post(
-        "/api/auth/login",
-        json={"email": email, "password": "mysenpai123"},
-    )
-    assert response.status_code == 200, response.text
-    return {"Authorization": f"Bearer {response.json()['access_token']}"}
 
 
 def _chunks() -> list[dict]:
@@ -165,14 +156,9 @@ def _install_fake(monkeypatch, reply):
 
 
 def _ready_settings(monkeypatch, **overrides):
-    if "llm_base_url" not in overrides:
-        overrides["llm_base_url"] = "https://llm.test/v1"
-    if "llm_api_key" not in overrides:
-        overrides["llm_api_key"] = "llm-test-key"
-    settings = make_settings(**overrides)
-    assert settings.llm_ready
-    monkeypatch.setattr("app.routers.teacher_edits.get_settings", lambda: settings)
-    return settings
+    ready = llm_settings(**overrides)
+    monkeypatch.setattr("app.routers.teacher_edits.get_settings", lambda: ready)
+    return ready
 
 
 def _propose_url(chapter_id: str, question_id: str) -> str:
@@ -215,7 +201,7 @@ def test_propose_a_deletion_is_supported_and_writes_nothing(
     chapter_id, question_id = make_chapter()
     _install_fake(monkeypatch, {"answer": "A control does not change."})
     _ready_settings(monkeypatch)
-    headers = _login(client, "meera@mysenpai.app")
+    headers = login(client, "meera@mysenpai.app")
     before = _row(question_id)
 
     response = _propose(client, headers, chapter_id, question_id)
@@ -249,7 +235,7 @@ def test_propose_strips_grader_fields_from_the_reply(
         },
     )
     _ready_settings(monkeypatch)
-    headers = _login(client, "meera@mysenpai.app")
+    headers = login(client, "meera@mysenpai.app")
 
     response = _propose(client, headers, chapter_id, question_id)
 
@@ -273,7 +259,7 @@ def test_propose_a_reorder_of_saved_sentences_is_supported(
         },
     )
     _ready_settings(monkeypatch)
-    headers = _login(client, "meera@mysenpai.app")
+    headers = login(client, "meera@mysenpai.app")
 
     body = _propose(client, headers, chapter_id, question_id).json()
 
@@ -295,7 +281,7 @@ def test_propose_new_wording_needs_an_override(
         },
     )
     _ready_settings(monkeypatch)
-    headers = _login(client, "meera@mysenpai.app")
+    headers = login(client, "meera@mysenpai.app")
 
     body = _propose(client, headers, chapter_id, question_id).json()
 
@@ -311,7 +297,7 @@ def test_propose_a_paraphrased_sentence_is_unsupported(
     chapter_id, question_id = make_chapter()
     _install_fake(monkeypatch, {"answer": "A control never changes at all."})
     _ready_settings(monkeypatch)
-    headers = _login(client, "meera@mysenpai.app")
+    headers = login(client, "meera@mysenpai.app")
 
     body = _propose(client, headers, chapter_id, question_id).json()
 
@@ -340,7 +326,7 @@ def test_propose_a_new_hindi_sentence_is_unsupported(
         {"answer": "नियंत्रक प्रयोग में नहीं बदलता। यह बहुत महत्वपूर्ण है।"},
     )
     _ready_settings(monkeypatch)
-    headers = _login(client, "meera@mysenpai.app")
+    headers = login(client, "meera@mysenpai.app")
 
     body = _propose(client, headers, chapter_id, question_id).json()
 
@@ -354,7 +340,7 @@ def test_propose_rejects_a_blank_instruction(
     chapter_id, question_id = make_chapter()
     _install_fake(monkeypatch, {"answer": "A control does not change."})
     _ready_settings(monkeypatch)
-    headers = _login(client, "meera@mysenpai.app")
+    headers = login(client, "meera@mysenpai.app")
     before = _row(question_id)
 
     response = _propose(client, headers, chapter_id, question_id, "   ")
@@ -373,12 +359,12 @@ def test_propose_forbids_students_and_non_owners(
     _install_fake(monkeypatch, {"answer": "A control does not change."})
     _ready_settings(monkeypatch)
 
-    student = _login(client, "aryan@mysenpai.app")
+    student = login(client, "aryan@mysenpai.app")
     assert (
         _propose(client, student, chapter_id, question_id).status_code == 403
     )
 
-    lata = _login(client, "lata@mysenpai.app")
+    lata = login(client, "lata@mysenpai.app")
     response = _propose(client, lata, library_chapter, library_question)
     assert response.status_code == 403
     assert _edits(library_question) == []
@@ -390,7 +376,7 @@ def test_propose_wrong_chapter_is_not_found(
     _, question_id = make_chapter()
     _install_fake(monkeypatch, {"answer": "A control does not change."})
     _ready_settings(monkeypatch)
-    headers = _login(client, "meera@mysenpai.app")
+    headers = login(client, "meera@mysenpai.app")
 
     response = _propose(client, headers, "chp-nutrition", question_id)
 
@@ -404,7 +390,7 @@ def test_propose_without_a_model_reply_is_a_502(
     chapter_id, question_id = make_chapter()
     _install_fake(monkeypatch, None)
     _ready_settings(monkeypatch)
-    headers = _login(client, "meera@mysenpai.app")
+    headers = login(client, "meera@mysenpai.app")
     before = _row(question_id)
 
     response = _propose(client, headers, chapter_id, question_id)
@@ -420,7 +406,7 @@ def test_propose_with_a_wrong_typed_field_is_a_502(
     chapter_id, question_id = make_chapter()
     _install_fake(monkeypatch, {"answer": 123})
     _ready_settings(monkeypatch)
-    headers = _login(client, "meera@mysenpai.app")
+    headers = login(client, "meera@mysenpai.app")
 
     response = _propose(client, headers, chapter_id, question_id)
 
@@ -434,7 +420,7 @@ def test_propose_with_duplicate_key_points_is_a_502(
     chapter_id, question_id = make_chapter()
     _install_fake(monkeypatch, {"key_points": ["does not change", "Does Not Change"]})
     _ready_settings(monkeypatch)
-    headers = _login(client, "meera@mysenpai.app")
+    headers = login(client, "meera@mysenpai.app")
 
     response = _propose(client, headers, chapter_id, question_id)
 
@@ -447,7 +433,7 @@ def test_propose_when_the_feature_is_off_is_a_503(
     chapter_id, question_id = make_chapter()
     calls = _install_fake(monkeypatch, {"answer": "A control does not change."})
     _ready_settings(monkeypatch, edit_by_instruction_enabled=False)
-    headers = _login(client, "meera@mysenpai.app")
+    headers = login(client, "meera@mysenpai.app")
 
     response = _propose(client, headers, chapter_id, question_id)
 
@@ -459,7 +445,7 @@ def test_propose_when_the_model_is_not_ready_is_a_503(
     client: TestClient, make_chapter
 ):
     chapter_id, question_id = make_chapter()
-    headers = _login(client, "meera@mysenpai.app")
+    headers = login(client, "meera@mysenpai.app")
 
     response = _propose(client, headers, chapter_id, question_id)
 
@@ -476,7 +462,7 @@ def test_propose_call_shape_and_language_line(
     chapter_id, question_id = make_chapter()
     calls = _install_fake(monkeypatch, {"answer": "A control does not change."})
     _ready_settings(monkeypatch)
-    headers = _login(client, "meera@mysenpai.app")
+    headers = login(client, "meera@mysenpai.app")
 
     response = _propose(client, headers, chapter_id, question_id, "Drop the tail.")
 
@@ -510,7 +496,7 @@ def test_propose_language_line_uses_the_code_when_fragments_are_off(
     )
     calls = _install_fake(monkeypatch, {"answer": "नियंत्रक प्रयोग में नहीं बदलता।"})
     _ready_settings(monkeypatch, llm_prompt_fragments_enabled=False)
-    headers = _login(client, "meera@mysenpai.app")
+    headers = login(client, "meera@mysenpai.app")
 
     response = _propose(client, headers, chapter_id, question_id)
 
@@ -527,7 +513,7 @@ def test_propose_flags_trap_clearing_only_when_content_changes(
         lambda: {"key_points": ["does not change", "throughout the experiment"]},
     )
     _ready_settings(monkeypatch)
-    headers = _login(client, "meera@mysenpai.app")
+    headers = login(client, "meera@mysenpai.app")
 
     body = _propose(client, headers, chapter_id, question_id).json()
 
@@ -541,7 +527,7 @@ def _proposed_out(client, monkeypatch, make_chapter, reply, **chapter_kwargs):
     chapter_id, question_id = make_chapter(**chapter_kwargs)
     _install_fake(monkeypatch, reply)
     _ready_settings(monkeypatch)
-    headers = _login(client, "meera@mysenpai.app")
+    headers = login(client, "meera@mysenpai.app")
     response = _propose(client, headers, chapter_id, question_id)
     assert response.status_code == 200, response.text
     return chapter_id, question_id, headers, response.json()
@@ -871,7 +857,7 @@ def test_apply_forbids_non_owners_and_wrong_chapters(
         question = db.get(Question, library_question)
         payload = _apply_payload(out)
         payload["base_fingerprint"] = snapshot_fingerprint(content_snapshot(question))
-    lata = _login(client, "lata@mysenpai.app")
+    lata = login(client, "lata@mysenpai.app")
     forbidden = client.post(
         _apply_url(library_chapter, library_question),
         headers=lata,

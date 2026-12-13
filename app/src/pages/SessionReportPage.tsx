@@ -18,6 +18,7 @@ import { sessionRequest, withAudioToken, type ApiAudioSegment, type ApiSession }
 import { useUiCopy } from '../lib/useUiCopy';
 import { TUTOR_NAME } from '../lib/tutor';
 import { formatDateTimeIST } from '../lib/time';
+import { plural } from '../lib/plural';
 
 function friendlyDate(iso?: string | null): string {
   return formatDateTimeIST(iso);
@@ -224,7 +225,7 @@ export function SessionReportPage({ sessionId }: { sessionId: string }) {
             </span>
             <div>
               <p className="eyebrow">What landed</p>
-              <h2>{summary.strengths.length} point{summary.strengths.length === 1 ? '' : 's'} said exactly</h2>
+              <h2>{summary.strengths.length} {plural(summary.strengths.length, 'point')} said exactly</h2>
             </div>
           </div>
           {summary.strengths.length ? (
@@ -281,7 +282,7 @@ export function SessionReportPage({ sessionId }: { sessionId: string }) {
             <span className="summary-listen-copy">
               <span className="summary-listen-title">Listen back, question by question</span>
               <span className="summary-listen-meta">
-                {recordings.length} recording{recordings.length === 1 ? '' : 's'}. Tara and you
+                {recordings.length} {plural(recordings.length, 'recording')}. Tara and you
                 in each.
               </span>
             </span>
@@ -322,7 +323,7 @@ export function SessionReportPage({ sessionId }: { sessionId: string }) {
           </div>
           <span className="summary-section-toggle">
             <span className="soft-note">
-              {summary.questions.length} question{summary.questions.length === 1 ? '' : 's'}
+              {summary.questions.length} {plural(summary.questions.length, 'question')}
             </span>
             <ChevronDown size={18} aria-hidden="true" />
           </span>
