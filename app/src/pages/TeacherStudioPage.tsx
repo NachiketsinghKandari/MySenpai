@@ -1,7 +1,7 @@
 import { messageOf } from '../lib/errors';
 import { CLASS_LEVELS, DEFAULT_CLASS_LEVEL } from '../lib/classes';
 import { useCallback, useEffect, useState } from 'react';
-import { ClipboardCopy, Plus } from 'lucide-react';
+import { ChevronDown, ClipboardCopy, Plus } from 'lucide-react';
 import {
   createClassRequest,
   teacherChaptersRequest,
@@ -428,7 +428,8 @@ export function TeacherStudioPage() {
           <div className="field-row">
             <label className="field">
               <span>Class</span>
-              <select
+              <span className="ink-select-wrap">
+                <select className="ink-select"
                 value={classLevel}
                 onChange={(event) => setClassLevel(event.target.value)}
               >
@@ -438,6 +439,8 @@ export function TeacherStudioPage() {
                   </option>
                 ))}
               </select>
+                <ChevronDown size={16} aria-hidden="true" className="ink-select-chevron" />
+              </span>
             </label>
             <label className="field">
               <span>Subject</span>

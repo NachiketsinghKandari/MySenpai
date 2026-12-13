@@ -1,7 +1,7 @@
 import { messageOf } from '../lib/errors';
 import { CLASS_LEVELS, DEFAULT_CLASS_LEVEL } from '../lib/classes';
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Loader2 } from 'lucide-react';
+import { ArrowLeft, ChevronDown, Loader2 } from 'lucide-react';
 import { useAnswerDictation } from './useAnswerDictation';
 import { Link, navigate } from '../lib/router';
 import { useAuth } from '../lib/auth';
@@ -455,17 +455,21 @@ export function UploadPage() {
           <div className="field-row">
             <label className="field">
               <span>Class</span>
-              <select value={classLevel} onChange={(event) => { const level = event.target.value; setClassLevel(level); setSubjectId(subjects.find((s) => s.class_level === level)?.id ?? subjects[0]?.id ?? ''); }}>
+              <span className="ink-select-wrap">
+                <select className="ink-select" value={classLevel} onChange={(event) => { const level = event.target.value; setClassLevel(level); setSubjectId(subjects.find((s) => s.class_level === level)?.id ?? subjects[0]?.id ?? ''); }}>
                 {CLASS_LEVELS.map((level) => (
                   <option key={level} value={level}>
                     {level}
                   </option>
                 ))}
               </select>
+                <ChevronDown size={16} aria-hidden="true" className="ink-select-chevron" />
+              </span>
             </label>
             <label className="field">
               <span>Subject</span>
-              <select
+              <span className="ink-select-wrap">
+                <select className="ink-select"
                 value={effectiveSubjectId}
                 onChange={(event) => setSubjectId(event.target.value)}
                 disabled={!subjectOptions.length}
@@ -477,6 +481,8 @@ export function UploadPage() {
                   </option>
                 ))}
               </select>
+                <ChevronDown size={16} aria-hidden="true" className="ink-select-chevron" />
+              </span>
             </label>
           </div>
 

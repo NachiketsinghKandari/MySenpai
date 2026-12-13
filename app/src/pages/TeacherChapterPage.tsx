@@ -1,6 +1,6 @@
 import { messageOf } from '../lib/errors';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Loader2, Pencil } from 'lucide-react';
+import { ArrowLeft, ChevronDown, Loader2, Pencil } from 'lucide-react';
 import {
   deleteTeacherQuestionRequest,
   createAssignmentRequest,
@@ -524,7 +524,8 @@ export function TeacherChapterPage({ chapterId }: { chapterId: string }) {
               </label>
               <label className="field teacher-chapter-language-field">
                 <span>Language</span>
-                <select
+                <span className="ink-select-wrap">
+                  <select className="ink-select"
                   value={languageDraft}
                   onChange={(event) => setLanguageDraft(event.target.value)}
                 >
@@ -534,6 +535,8 @@ export function TeacherChapterPage({ chapterId }: { chapterId: string }) {
                     </option>
                   ))}
                 </select>
+                  <ChevronDown size={16} aria-hidden="true" className="ink-select-chevron" />
+                </span>
               </label>
               <label className="field teacher-chapter-textbook-field">
                 <span>Textbook text</span>
@@ -546,7 +549,8 @@ export function TeacherChapterPage({ chapterId }: { chapterId: string }) {
               </label>
               <label className="field teacher-chapter-kind-field">
                 <span>Text kind</span>
-                <select
+                <span className="ink-select-wrap">
+                  <select className="ink-select"
                   value={contentKindDraft}
                   onChange={(event) => setContentKindDraft(event.target.value)}
                 >
@@ -554,6 +558,8 @@ export function TeacherChapterPage({ chapterId }: { chapterId: string }) {
                   <option value="prose">Prose</option>
                   <option value="poem">Poem</option>
                 </select>
+                  <ChevronDown size={16} aria-hidden="true" className="ink-select-chevron" />
+                </span>
               </label>
               <label className="field teacher-chapter-glossary-field">
                 <span>Word meanings (one per line: word = meaning)</span>

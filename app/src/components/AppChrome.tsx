@@ -122,7 +122,8 @@ export function AppHeader() {
                 {user?.role !== 'teacher' && (
                   <label className="account-language">
                     <span>App language</span>
-                    <select
+                    <span className="ink-select-wrap">
+                      <select className="ink-select"
                       value={user?.primary_language ?? ''}
                       disabled={languageBusy}
                       onChange={(event) => {
@@ -142,6 +143,8 @@ export function AppHeader() {
                         </option>
                       ))}
                     </select>
+                      <ChevronDown size={16} aria-hidden="true" className="ink-select-chevron" />
+                    </span>
                   </label>
                 )}
 

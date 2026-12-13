@@ -74,6 +74,74 @@
   outline-offset: 2px;
 }
 
+/* Native selects app-wide: real <select> semantics are kept (keyboard,
+   mobile picker, screen readers); the OS arrow is replaced by a Lucide
+   chevron positioned by .ink-select-wrap at each site. Geometry mirrors
+   .ink-auth-card .field input above. `select.ink-select` (not just the
+   class) so the rule outranks the legacy element/.field rules in
+   styles.css; the auth-card rule above gets its own override below. */
+.ink-select-wrap {
+  position: relative;
+  display: block;
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 400;
+  color: var(--mg-ink);
+}
+
+/* .field > span styles the label text; keep them off the wrap. */
+.field > .ink-select-wrap {
+  margin-bottom: 0;
+  font-size: 16px;
+  font-weight: 400;
+}
+
+.ink-auth-card .field > .ink-select-wrap {
+  font-weight: 400;
+}
+
+select.ink-select {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 40px 0 14px;
+  border: 1px solid var(--mg-line);
+  border-radius: 13px;
+  background: var(--mg-surface);
+  color: var(--mg-ink);
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.ink-auth-card .field select.ink-select {
+  padding: 0 40px 0 14px;
+}
+
+select.ink-select:focus-visible {
+  outline: 2px solid var(--mg-ink);
+  outline-offset: 2px;
+  border-color: var(--mg-line);
+  box-shadow: none;
+}
+
+select.ink-select:disabled {
+  background: var(--mg-paper-deep);
+  color: var(--mg-muted);
+  cursor: not-allowed;
+}
+
+.ink-select-chevron {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  display: block;
+  transform: translateY(-50%);
+  color: var(--mg-muted);
+  pointer-events: none;
+}
+
 .ink-auth-submit {
   width: 100%;
   margin-top: 4px;

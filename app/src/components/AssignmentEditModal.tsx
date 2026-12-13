@@ -1,4 +1,5 @@
 import type { TeacherAssignmentSummary } from '../lib/api';
+import { ChevronDown } from 'lucide-react';
 import { Modal } from './Modal';
 
 interface AssignmentEditModalProps {
@@ -81,7 +82,8 @@ export function AssignmentEditModal({
         </label>
         <label className="field">
           <span>Status</span>
-          <select
+          <span className="ink-select-wrap">
+            <select className="ink-select"
             value={active ? 'open' : 'closed'}
             onChange={(event) => onActiveChange(event.target.value === 'open')}
             disabled={busy}
@@ -89,6 +91,8 @@ export function AssignmentEditModal({
             <option value="open">Open</option>
             <option value="closed">Closed</option>
           </select>
+            <ChevronDown size={16} aria-hidden="true" className="ink-select-chevron" />
+          </span>
         </label>
         {error && (
           <p className="form-error" role="alert">

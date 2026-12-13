@@ -3,7 +3,7 @@ import { CLASS_LEVELS, DEFAULT_CLASS_LEVEL } from '../lib/classes';
 import { PRIMARY_LANGUAGE_OPTIONS } from '../lib/languages';
 import type { PrimaryLanguage } from '../lib/api';
 import { useRef, useState } from 'react';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, ChevronDown } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { readPendingJoin } from '../lib/join';
 import { AuthStoryPanel } from '../components/AuthStoryPanel';
@@ -137,7 +137,8 @@ export function SignupPage() {
               <>
                 <label className="field">
                   <span>Class</span>
-                  <select
+                  <span className="ink-select-wrap">
+                    <select className="ink-select"
                     value={classLevel}
                     onChange={(event) => setClassLevel(event.target.value)}
                   >
@@ -147,11 +148,14 @@ export function SignupPage() {
                       </option>
                     ))}
                   </select>
+                    <ChevronDown size={16} aria-hidden="true" className="ink-select-chevron" />
+                  </span>
                 </label>
 
                 <label className="field">
                   <span>App language</span>
-                  <select
+                  <span className="ink-select-wrap">
+                    <select className="ink-select"
                     value={primaryLanguage}
                     onChange={(event) =>
                       setPrimaryLanguage(event.target.value as PrimaryLanguage)
@@ -163,6 +167,8 @@ export function SignupPage() {
                       </option>
                     ))}
                   </select>
+                    <ChevronDown size={16} aria-hidden="true" className="ink-select-chevron" />
+                  </span>
                   <small className="field-hint">
                     This changes the chapter words you see.
                   </small>

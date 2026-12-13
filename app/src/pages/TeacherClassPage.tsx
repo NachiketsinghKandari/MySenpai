@@ -732,7 +732,8 @@ export function TeacherClassPage({ classId }: { classId: string }) {
         <div className="modal-form">
           <label className="field">
             <span>Chapter</span>
-            <select
+            <span className="ink-select-wrap">
+              <select className="ink-select"
               value={chapterId}
               onChange={(event) => setChapterId(event.target.value)}
               disabled={assignBusy && chapters.length === 0}
@@ -748,6 +749,8 @@ export function TeacherClassPage({ classId }: { classId: string }) {
                 </option>
               ))}
             </select>
+              <ChevronDown size={16} aria-hidden="true" className="ink-select-chevron" />
+            </span>
           </label>
 
           {chapters.length === 0 && !assignBusy && (

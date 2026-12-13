@@ -1,4 +1,4 @@
-import { Check } from 'lucide-react';
+import { Check, ChevronDown } from 'lucide-react';
 import {
   extractJobStatusRequest,
   type ApiChapterGroup,
@@ -194,11 +194,14 @@ export function SectionModes({
       {Object.entries(modes).map(([name, mode]) => (
         <label className="field" key={name}>
           <span>{name}</span>
-          <select value={mode} onChange={(event) => onChange(name, event.target.value)}>
+          <span className="ink-select-wrap">
+            <select className="ink-select" value={mode} onChange={(event) => onChange(name, event.target.value)}>
             <option value="append">Add new</option>
             <option value="replace">Replace section</option>
             <option value="keep">Keep existing</option>
           </select>
+            <ChevronDown size={16} aria-hidden="true" className="ink-select-chevron" />
+          </span>
         </label>
       ))}
     </section>

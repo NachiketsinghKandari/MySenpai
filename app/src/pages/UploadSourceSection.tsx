@@ -1,5 +1,5 @@
 import type { RefObject } from 'react';
-import { Camera, FileText, Loader2, Mic, Trash2, UploadCloud } from 'lucide-react';
+import { Camera, ChevronDown, FileText, Loader2, Mic, Trash2, UploadCloud } from 'lucide-react';
 import type { ApiSubject } from '../lib/api';
 import { CLASS_LEVELS } from '../lib/classes';
 import { plural } from '../lib/plural';
@@ -165,17 +165,21 @@ export function UploadSourceSection({
       <div className="field-row">
         <label className="field">
           <span>Class</span>
-          <select value={classLevel} onChange={(event) => onClassLevelChange(event.target.value)}>
+          <span className="ink-select-wrap">
+            <select className="ink-select" value={classLevel} onChange={(event) => onClassLevelChange(event.target.value)}>
             {CLASS_LEVELS.map((level) => (
               <option key={level} value={level}>
                 {level}
               </option>
             ))}
           </select>
+            <ChevronDown size={16} aria-hidden="true" className="ink-select-chevron" />
+          </span>
         </label>
         <label className="field">
           <span>Subject</span>
-          <select
+          <span className="ink-select-wrap">
+            <select className="ink-select"
             value={effectiveSubjectId}
             onChange={(event) => onSubjectChange(event.target.value)}
             disabled={!subjectOptions.length}
@@ -187,13 +191,16 @@ export function UploadSourceSection({
               </option>
             ))}
           </select>
+            <ChevronDown size={16} aria-hidden="true" className="ink-select-chevron" />
+          </span>
         </label>
       </div>
 
       {existingChapters.length > 0 && (
         <label className="field">
           <span>Add to an existing chapter (optional)</span>
-          <select
+          <span className="ink-select-wrap">
+            <select className="ink-select"
             value={existingChapterId}
             onChange={(event) => onExistingChapterChange(event.target.value)}
           >
@@ -204,6 +211,8 @@ export function UploadSourceSection({
               </option>
             ))}
           </select>
+            <ChevronDown size={16} aria-hidden="true" className="ink-select-chevron" />
+          </span>
         </label>
       )}
       {existingChapterId && !isTeacher && (
