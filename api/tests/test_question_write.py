@@ -135,6 +135,15 @@ def test_language_switch_requires_answers_and_points_in_the_target_script():
         check_language_switch("en", "hi", [question])
 
 
+def test_language_switch_allows_language_neutral_answers():
+    with SessionLocal() as db:
+        question = db.get(Question, "q-photosynthesis")
+        assert question is not None
+        question.expected_answer = "100"
+        question.key_points = ["42", "50%"]
+        check_language_switch("en", "hi", [question])
+
+
 def test_editing_a_non_english_prompt_clears_the_preserved_english():
     with SessionLocal() as db:
         question = db.get(Question, "q-photosynthesis")

@@ -13,7 +13,6 @@ commits the row as before.
 from __future__ import annotations
 
 import logging
-import re
 from typing import Any
 
 from sqlalchemy import select
@@ -626,24 +625,27 @@ def apply_question_content(
     return label_map
 
 
-_DEVANAGARI_CHAR = re.compile(r"[\u0900-\u097F]")
-_LATIN_CHAR = re.compile(r"[A-Za-z]")
-
-
 def _in_target_script(value: Any, target_script: str) -> bool:
     """True when a value has the target script, tolerating proper nouns.
 
     ``script_of`` needs a longer sample to call a short word Devanagari, so it
-    is safe for prompts but not for a two-word key point. Presence of the
-    target script is the right test here: an English answer has no Devanagari,
-    while a Hindi key point with an English acronym still has Devanagari.
+    is safe for prompts but not for a two-word key point. Presence of target
+    letters is the right test here: an English answer has no Devanagari, while
+    a Hindi key point with an English acronym still has Devanagari. Digits and
+    symbols are language-neutral, so an answer of "100" is allowed.
     """
     text = str(value or "").strip()
     if not text:
         return True
+    devanagari = any(
+        "\u0900" <= char <= "\u097f" and char.isalpha() for char in text
+    )
+    latin = any(char.isascii() and char.isalpha() for char in text)
+    if not devanagari and not latin:
+        return True
     if target_script == "devanagari":
-        return bool(_DEVANAGARI_CHAR.search(text))
-    return bool(_LATIN_CHAR.search(text))
+        return devanagari
+    return latin
 
 
 def check_language_switch(old: str, new: str, questions: Any) -> None:
