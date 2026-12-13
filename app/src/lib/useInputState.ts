@@ -13,13 +13,24 @@ export function useInputState(
   live: boolean,
 ) {
   const inputStateRef = useRef<InputState>('ready');
+  const typedOpenRef = useRef(typedOpen);
 
   function sendInputState(state: InputState) {
     inputStateRef.current = state;
     send({ type: 'input', state });
   }
 
+  /**
+   * The microphone is now listening. If the child opened the typed panel
+   * while the permission prompt was pending, their answer wins: report
+   * typing, not ready, or the tutor starts coaching a child who is typing.
+   */
+  function listenStarted() {
+    sendInputState(typedOpenRef.current ? 'typing' : 'ready');
+  }
+
   useEffect(() => {
+    typedOpenRef.current = typedOpen;
     if (!live) return;
     if (typedOpen) {
       sendInputState('typing');
@@ -32,5 +43,5 @@ export function useInputState(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [typedOpen, live]);
 
-  return { inputStateRef, sendInputState };
+  return { inputStateRef, sendInputState, listenStarted };
 }

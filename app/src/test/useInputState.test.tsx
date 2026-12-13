@@ -7,6 +7,7 @@ import { useInputState, type InputState } from '../lib/useInputState';
 type Api = {
   state: () => InputState;
   sendInputState: (state: InputState) => void;
+  listenStarted: () => void;
 };
 
 let api: Api;
@@ -20,10 +21,15 @@ function Probe({
   typedOpen: boolean;
   live: boolean;
 }) {
-  const { inputStateRef, sendInputState } = useInputState(send, typedOpen, live);
+  const { inputStateRef, sendInputState, listenStarted } = useInputState(
+    send,
+    typedOpen,
+    live,
+  );
   api = {
     state: () => inputStateRef.current,
     sendInputState,
+    listenStarted,
   };
   return null;
 }
@@ -64,5 +70,26 @@ describe('useInputState', () => {
     mount(sent, false);
     expect(api.state()).toBe('opening');
     expect(sent.at(-1)).toEqual({ type: 'input', state: 'opening' });
+  });
+
+  it('a finished mic start keeps the open typed panel in charge', () => {
+    const sent: Array<Record<string, unknown>> = [];
+    mount(sent, true);
+    // A retry re-opened the mic while the panel stayed open.
+    api.sendInputState('opening');
+
+    api.listenStarted();
+    expect(api.state()).toBe('typing');
+    expect(sent.at(-1)).toEqual({ type: 'input', state: 'typing' });
+  });
+
+  it('reports ready when the mic starts with no panel open', () => {
+    const sent: Array<Record<string, unknown>> = [];
+    mount(sent, false);
+    api.sendInputState('opening');
+
+    api.listenStarted();
+    expect(api.state()).toBe('ready');
+    expect(sent.at(-1)).toEqual({ type: 'input', state: 'ready' });
   });
 });

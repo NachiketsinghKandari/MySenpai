@@ -34,6 +34,9 @@ const h = vi.hoisted(() => {
   const sent: Array<Record<string, unknown>> = [];
   const recognizers: unknown[] = [];
   let reducedMotion = false;
+  // A real recognizer resolves the permission prompt asynchronously; tests
+  // that care about the prompt set this so start() does not fire onstart.
+  let deferRecognizerStart = false;
 
   class FakeAudioContext {
     state = 'running';
@@ -141,6 +144,12 @@ const h = vi.hoisted(() => {
     set reducedMotion(value: boolean) {
       reducedMotion = value;
     },
+    get deferRecognizerStart() {
+      return deferRecognizerStart;
+    },
+    set deferRecognizerStart(value: boolean) {
+      deferRecognizerStart = value;
+    },
     user: {
       id: 'student-1',
       name: 'Asha',
@@ -205,6 +214,7 @@ vi.mock('../lib/speech', () => ({
       onerror: null as ((event: { error: string }) => void) | null,
       onresult: null as ((event: unknown) => void) | null,
       start() {
+        if (h.deferRecognizerStart) return;
         this.onstart?.();
       },
       stop() {},
@@ -256,6 +266,7 @@ beforeEach(() => {
   h.sent.length = 0;
   h.recognizers.length = 0;
   h.reducedMotion = false;
+  h.deferRecognizerStart = false;
   (globalThis as { AudioContext?: unknown }).AudioContext = h.FakeAudioContext;
   (window as unknown as { AudioContext?: unknown }).AudioContext = h.FakeAudioContext;
   (globalThis as { WebSocket?: unknown }).WebSocket = h.FakeWebSocket;
@@ -552,8 +563,26 @@ describe('RecitePage reveal playback authority', () => {
     }
   });
 
-  it('10. show reveal exits only on ack, never on generic end or speech events', async () => {
+  it('10. a browser mic prompt is opening until the recognizer really starts', async () => {
     const socket = await startLiveSession();
+    emit(socket, { type: 'ready', voice_provider: 'browser', stt_provider: 'browser' });
+    // The permission prompt is unresolved: start() returns without onstart.
+    h.deferRecognizerStart = true;
+    const mic = document.querySelector('.mic-orb') as HTMLButtonElement | null;
+    act(() => mic?.click());
+    await flushAsync();
+
+    const inputs = () => h.sent.filter((message) => message.type === 'input');
+    // The tutor must stay paused while the prompt is open, even though the
+    // listening badge is already showing.
+    expect(inputs().at(-1)).toEqual({ type: 'input', state: 'opening' });
+
+    const recognizer = h.recognizers.at(-1) as { onstart: (() => void) | null };
+    act(() => recognizer.onstart?.());
+    expect(inputs().at(-1)).toEqual({ type: 'input', state: 'ready' });
+  });
+
+  it('11. show reveal exits only on ack, never on generic end or speech events', async () => {    const socket = await startLiveSession();
     const source = startReveal(socket, 'rev-show', validMarks, 'show');
     const onended = source.onended;
 
