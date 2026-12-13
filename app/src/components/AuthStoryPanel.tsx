@@ -1,4 +1,4 @@
-import { BrandMark } from './BrandMark';
+import { BrandLockup } from './BrandLockup';
 
 // Desktop-only story panel for sign-in and sign-up (13 Dec owner ruling, D24
 // amendment). Hidden below 1024px via .ink-auth-story in student-ink.css.
@@ -6,7 +6,7 @@ import { BrandMark } from './BrandMark';
 export function AuthStoryPanel() {
   return (
     <aside className="ink-auth-story" aria-label="About Senpai">
-      <BrandMark size={28} />
+      <BrandLockup className="ink-auth-brand" />
       <h2 className="ink-auth-story-title">
         Practise out loud, one question at a time.
       </h2>

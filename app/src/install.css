@@ -58,10 +58,12 @@
 }
 
 .auth-install {
-  width: min(460px, 100%);
-  margin: 12px auto 0;
-  padding: 10px 14px;
-  justify-content: center;
+  /* Left-aligned with the rest of the auth column (owner 13 Dec 2026: no
+     centred text on the landing page). */
+  width: 100%;
+  margin: 12px 0 0;
+  padding: 10px 4px;
+  justify-content: flex-start;
   color: var(--teal-dark);
   font-weight: 700;
 }

@@ -4,7 +4,9 @@
    pending-first disclosure rows on flat paper. Scoped to .ink-report-page
    so shared ink-* rules on other pages stay untouched. */
 .ink-report-page {
-  width: min(760px, 100%);
+  /* Document measure, matching the Learn page (owner 13 Dec 2026 desktop
+     scale): a report is prose and rows, not a dashboard. */
+  width: min(1040px, 100%);
   padding-top: 16px;
   color: var(--mg-ink);
 }
@@ -283,7 +285,10 @@
 }
 
 .ink-report-page .ink-report-actions .ink-primary {
+  /* One control width on the wide desktop frame (owner 13 Dec 2026): a
+     report action stretched across 1384px stops reading as a button. */
   width: 100%;
+  max-width: 420px;
   min-width: 0;
   white-space: normal;
 }
@@ -410,7 +415,10 @@
    spaced-review-due-for-review): 640px column, one "What to review" sheet
    with hairline radio rows, length choice below the sheet, one gold. */
 .ink-review-page {
-  width: min(640px, 100%);
+  /* A focused picker, not a dashboard: radio rows stretched to 1384px read
+     as empty space (measured 13 Dec 2026), so the picker keeps a form
+     measure while the dashboards take the 1440 frame. */
+  width: min(720px, 100%);
 }
 
 .ink-review-head {

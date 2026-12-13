@@ -7,6 +7,13 @@
   color: var(--mg-ink);
 }
 
+/* Home is a dashboard: same 1440 frame as the app bar and the studio
+   (owner 13 Dec 2026, desktop homogenisation). Reading screens keep the
+   1040 document measure above. */
+.ink-home-page {
+  width: min(1440px, 100%);
+}
+
 /* A1 sign-in: 380px column on mobile (student-screens.md). Desktop split for
    /login and /signup is scoped under .ink-auth-split below; this base column
    still serves JoinPage unchanged. */
@@ -18,6 +25,37 @@
   display: flex;
   flex-direction: column;
   align-items: stretch;
+}
+
+/* Auth brand lockup (13 Dec owner request): the flame in a rounded app-icon
+   tile with the wordmark beside it, left-aligned at the top of the column.
+   Both breakpoints; the desktop story panel draws the same lockup. */
+.brand-lockup {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  align-self: flex-start;
+  margin: 0 0 4px;
+  text-align: left;
+}
+
+.brand-lockup-tile {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 auto;
+  overflow: hidden;
+  border-radius: 13px;
+}
+
+.brand-lockup-name {
+  font-family: var(--mg-display);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  color: var(--mg-ink);
 }
 
 .ink-auth-title {
@@ -33,6 +71,11 @@
   margin: 8px 0 24px;
   font-size: 16px;
   color: var(--mg-ink-soft);
+}
+
+/* The lockup already opens the page, so the title sits closer to it. */
+.ink-auth-brand + .ink-auth-title {
+  margin-top: 28px;
 }
 
 .ink-auth-card {
@@ -194,6 +237,8 @@ select.ink-select option {
     width: min(1120px, 100%);
     display: grid;
     grid-template-columns: minmax(0, 1fr) 380px;
+    /* Top-aligned, not vertically centred (owner 13 Dec 2026): the story and
+       the form start on the same line, both left-aligned. */
     align-items: start;
     gap: 64px;
     padding: 48px 32px 64px;
@@ -207,6 +252,12 @@ select.ink-select option {
     min-width: 0;
     max-width: 520px;
     color: var(--mg-ink);
+    /* The lockup and heading keep the form's baseline row. */
+    padding-top: 6px;
+  }
+
+  .ink-auth-split .ink-auth-story .brand-lockup {
+    margin-bottom: 8px;
   }
 
   .ink-auth-story-title {
