@@ -21,18 +21,24 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from app.settings import get_settings
-from app.platform.llm_client import LLMError, chat_json, vision_text
-from app.platform.object_storage import get_object_storage, material_image_key
 from app.content.language_detect import detect_language
-from app.content.subject_prompts import subject_overlay
-from app.content.question_write import build_question_row, chunk_for, comparison_from_chunks
-from app.tutor.language.registry import profile_for
+from app.content.prompt_fragments import append_parts, fragments_enabled
+from app.content.question_write import (
+    build_question_row,
+    chunk_for,
+    clean_text,
+    comparison_from_chunks,
+)
 from app.content.source_split import (
     EXTRACT_CHUNK_CHARS,
     EXTRACT_OVERLAP_CHARS,
     split_source,
 )
+from app.content.subject_prompts import subject_overlay
+from app.platform.llm_client import LLMError, chat_json, vision_text
+from app.platform.object_storage import get_object_storage, material_image_key
+from app.settings import get_settings
+from app.tutor.language.registry import profile_for
 
 logger = logging.getLogger(__name__)
 
@@ -122,24 +128,6 @@ Rules:
 """
 
 
-def _fragments_enabled(enabled: bool | None = None) -> bool:
-    """Explicit argument wins; else settings; else on (pure callers)."""
-    if enabled is not None:
-        return bool(enabled)
-    try:
-        return bool(get_settings().llm_prompt_fragments_enabled)
-    except Exception:  # noqa: BLE001 - pure callers may have no settings
-        return True
-
-
-def _append_parts(core: str, *parts: str) -> str:
-    """Append stripped, non-empty parts after the core prompt."""
-    kept = [part.strip() for part in parts if part and part.strip()]
-    if not kept:
-        return core
-    return core.rstrip("\n") + "\n\n" + "\n\n".join(kept) + "\n"
-
-
 def extract_system_for(
     language: str | None = None,
     subject_code: str | None = None,
@@ -147,7 +135,7 @@ def extract_system_for(
     enabled: bool | None = None,
 ) -> str:
     """EXTRACT_SYSTEM plus the language fragment and subject style overlay."""
-    if not _fragments_enabled(enabled):
+    if not fragments_enabled(enabled):
         return EXTRACT_SYSTEM
     fragment = (
         profile_for(language).prompt_fragments.get("extract", "") if language else ""
@@ -159,7 +147,7 @@ def extract_system_for(
         if overlay
         else ""
     )
-    return _append_parts(EXTRACT_SYSTEM, fragment, style)
+    return append_parts(EXTRACT_SYSTEM, fragment, style)
 
 
 def vision_system_for(
@@ -168,12 +156,12 @@ def vision_system_for(
     enabled: bool | None = None,
 ) -> str:
     """VISION_SYSTEM plus the language vision fragment."""
-    if not _fragments_enabled(enabled):
+    if not fragments_enabled(enabled):
         return VISION_SYSTEM
     fragment = (
         profile_for(language).prompt_fragments.get("vision", "") if language else ""
     )
-    return _append_parts(VISION_SYSTEM, fragment)
+    return append_parts(VISION_SYSTEM, fragment)
 
 
 @dataclass(slots=True)
@@ -268,10 +256,6 @@ async def store_images(
     return upload_id, stored
 
 
-def _clean(value: Any, limit: int = 4000) -> str:
-    return " ".join(str(value or "").replace("\n", " ").split())[:limit].strip()
-
-
 # A printed question may lose its leading "Q1." / "1." but nothing else. The
 # number is punctuation, not content, so it does not count as a rewrite when
 # two copies of the same prompt are compared.
@@ -291,7 +275,7 @@ _ANSWER_LABEL_RE = re.compile(
 
 
 def _clean_answer(value: Any, limit: int = 8000) -> str:
-    return _ANSWER_LABEL_RE.sub("", _clean(value, limit), count=1).strip()
+    return _ANSWER_LABEL_RE.sub("", clean_text(value, limit), count=1).strip()
 
 
 # Page markers and the printed page header ("PAGE No.", "DATE") are transcript
@@ -360,7 +344,7 @@ def _string_list(raw: Any, *, limit: int = 8, max_chars: int = 240) -> list[str]
     if not isinstance(raw, list):
         return points
     for item in raw:
-        text = _clean(item, max_chars)
+        text = clean_text(item, max_chars)
         if text and text not in points:
             points.append(text)
         if len(points) >= limit:
@@ -374,7 +358,7 @@ def _comparison_side(raw: Any) -> ComparisonSide | None:
     points = _string_list(raw.get("points"), limit=8)
     if not points:
         return None
-    return ComparisonSide(label=_clean(raw.get("label"), 160), points=points)
+    return ComparisonSide(label=clean_text(raw.get("label"), 160), points=points)
 
 
 def parse_comparison(raw: Any) -> Comparison | None:
@@ -530,9 +514,9 @@ def _merge_question(target: ExtractedQuestion, extra: ExtractedQuestion) -> None
 
 
 def _parse_item(item: dict[str, Any], source_norm: str) -> ExtractedQuestion | None:
-    model_question = _clean(item.get("question"), 500)
+    model_question = clean_text(item.get("question"), 500)
     model_answer = _clean_answer(item.get("answer"), 8000)
-    claimed_question = _clean(item.get("source_question"), 500)
+    claimed_question = clean_text(item.get("source_question"), 500)
     claimed_answer = _clean_answer(item.get("source_answer"), 8000)
     comparison = parse_comparison(item.get("comparison"))
 
@@ -661,7 +645,7 @@ def parse_extraction(
             parsed = _parse_item(item, source_norm)
             if parsed is not None:
                 _append_question(questions, parsed)
-    title = _clean(data.get("title"), 160) or fallback_title
+    title = clean_text(data.get("title"), 160) or fallback_title
     return ExtractionResult(title=title, questions=questions)
 
 

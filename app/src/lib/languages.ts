@@ -1,6 +1,5 @@
 /** The one frontend language list. Mirrors api/app/tutor/language/registry.py. */
 export type AnswerLanguage = 'en' | 'hi' | 'hinglish' | 'mr';
-export type ExamLanguage = AnswerLanguage;
 
 export interface LanguageOption {
   value: AnswerLanguage;
@@ -9,7 +8,6 @@ export interface LanguageOption {
   /** Learner-facing label. */
   nativeLabel: string;
   locale: 'en-IN' | 'hi-IN' | 'mr-IN';
-  questionLanguage: ExamLanguage;
 }
 
 export const LANGUAGE_OPTIONS: readonly LanguageOption[] = [
@@ -18,28 +16,24 @@ export const LANGUAGE_OPTIONS: readonly LanguageOption[] = [
     label: 'English',
     nativeLabel: 'English',
     locale: 'en-IN',
-    questionLanguage: 'en',
   },
   {
     value: 'hi',
     label: 'Hindi',
     nativeLabel: 'हिन्दी',
     locale: 'hi-IN',
-    questionLanguage: 'hi',
   },
   {
     value: 'hinglish',
     label: 'Hinglish',
     nativeLabel: 'Hinglish',
     locale: 'en-IN',
-    questionLanguage: 'hinglish',
   },
   {
     value: 'mr',
     label: 'Marathi',
     nativeLabel: 'मराठी',
     locale: 'mr-IN',
-    questionLanguage: 'mr',
   },
 ];
 

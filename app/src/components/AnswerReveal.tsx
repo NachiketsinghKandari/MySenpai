@@ -38,7 +38,7 @@ export function AnswerReveal({
       {question?.trim() ? <p className="reveal-question">{question}</p> : null}
       <p className="answer-reveal-text">
         {words.map((word, index) => (
-          <span key={`${word}-${index}`} className={index <= activeWord ? 'is-said' : undefined}>
+          <span key={`${word}-${index}`} className={index <= activeWord ? 'spoken-word is-said' : 'spoken-word'}>
             {word}
             {index < words.length - 1 ? ' ' : ''}
           </span>

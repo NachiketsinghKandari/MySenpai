@@ -115,17 +115,6 @@ def visible_chapter(db: Session, user: User, chapter_id: str) -> Chapter | None:
     )
 
 
-def enrolled_class_ids(db: Session, user: User) -> list[str]:
-    return list(
-        db.scalars(
-            select(Enrollment.classroom_id).where(
-                Enrollment.student_id == user.id,
-                Enrollment.status == "active",
-            )
-        ).all()
-    )
-
-
 def classroom_for_chapter(
     db: Session, user: User, chapter_id: str
 ) -> Classroom | None:

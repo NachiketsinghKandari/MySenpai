@@ -1,11 +1,10 @@
 from __future__ import annotations
 
-import shutil
 import wave
 from array import array
-from pathlib import Path
 
 import pytest
+from factories import FakeObjectStorage
 from sqlalchemy import delete
 
 from app.database import SessionLocal
@@ -18,35 +17,9 @@ from app.voice.session_recorder import (
 )
 
 
-class FakeStorage:
-    backend = "fake"
-    enabled = True
-
-    def __init__(self, root: Path, *, fail: bool = False) -> None:
-        self.root = root
-        self.fail = fail
-
-    async def put_file(self, key: str, path: Path, content_type: str = "audio/wav") -> None:
-        if self.fail:
-            raise RuntimeError("upload failed")
-        target = self.root / key
-        target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(path, target)
-
-    async def delete(self, key: str) -> None:
-        (self.root / key).unlink(missing_ok=True)
-
-    def local_path(self, key: str) -> Path | None:
-        target = self.root / key
-        return target if target.is_file() else None
-
-    def presigned_get_url(self, key: str, expires_s: int = 3600) -> str | None:
-        return None
-
-
 @pytest.mark.asyncio
 async def test_recorder_writes_wav_and_uploads(tmp_path):
-    storage = FakeStorage(tmp_path / "objects")
+    storage = FakeObjectStorage(tmp_path / "objects")
     seen: list[str] = []
 
     async def on_status(result: RecordedAudio) -> None:
@@ -94,12 +67,12 @@ async def test_real_row_is_uploading_while_the_spool_still_exists(
 
     recorder = SessionAudioRecorder(
         session_id=session_id,
-        storage=FakeStorage(tmp_path / "objects"),
+        storage=FakeObjectStorage(tmp_path / "objects"),
         spool_dir=tmp_path / "spool",
         on_status=save_recorded_audio,
     )
 
-    class CheckingStorage(FakeStorage):
+    class CheckingStorage(FakeObjectStorage):
         async def put_file(self, key, path, content_type="audio/wav") -> None:
             with SessionLocal() as db:
                 row = db.get(SessionAudio, recorder.recording_id)
@@ -129,7 +102,7 @@ async def test_real_row_is_uploading_while_the_spool_still_exists(
 async def test_metadata_is_reserved_before_upload_and_spool_survives_until_stored(
     tmp_path,
 ):
-    storage = FakeStorage(tmp_path / "objects")
+    storage = FakeObjectStorage(tmp_path / "objects")
     states: list[tuple[str, bool]] = []
 
     async def on_status(result: RecordedAudio) -> None:
@@ -153,7 +126,7 @@ async def test_metadata_is_reserved_before_upload_and_spool_survives_until_store
 
 @pytest.mark.asyncio
 async def test_metadata_failure_keeps_the_spool_in_pending(tmp_path):
-    storage = FakeStorage(tmp_path / "objects")
+    storage = FakeObjectStorage(tmp_path / "objects")
     calls = 0
 
     async def on_status(result: RecordedAudio) -> None:
@@ -180,7 +153,7 @@ async def test_metadata_failure_keeps_the_spool_in_pending(tmp_path):
 
 @pytest.mark.asyncio
 async def test_metadata_reservation_failure_skips_the_upload(tmp_path):
-    storage = FakeStorage(tmp_path / "objects")
+    storage = FakeObjectStorage(tmp_path / "objects")
 
     async def on_status(result: RecordedAudio) -> None:
         raise RuntimeError("database is down")
@@ -203,7 +176,7 @@ async def test_metadata_reservation_failure_skips_the_upload(tmp_path):
 
 @pytest.mark.asyncio
 async def test_failed_upload_is_kept_for_retry(tmp_path):
-    storage = FakeStorage(tmp_path / "objects", fail=True)
+    storage = FakeObjectStorage(tmp_path / "objects", fail=True)
     recorder = SessionAudioRecorder(
         session_id="ses-test",
         storage=storage,
@@ -222,7 +195,7 @@ async def test_failed_upload_is_kept_for_retry(tmp_path):
 
 @pytest.mark.asyncio
 async def test_empty_recording_produces_no_object(tmp_path):
-    storage = FakeStorage(tmp_path / "objects")
+    storage = FakeObjectStorage(tmp_path / "objects")
     recorder = SessionAudioRecorder(
         session_id="ses-test",
         storage=storage,
@@ -239,7 +212,7 @@ async def test_empty_recording_produces_no_object(tmp_path):
 def _mixer(tmp_path, now: list[float]) -> QuestionAudioMixer:
     return QuestionAudioMixer(
         session_id="ses-test",
-        storage=FakeStorage(tmp_path / "objects"),
+        storage=FakeObjectStorage(tmp_path / "objects"),
         spool_dir=tmp_path / "spool",
         clock=lambda: now[0],
     )

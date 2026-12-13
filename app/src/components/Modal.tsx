@@ -10,13 +10,12 @@ interface ModalProps {
   eyebrow?: string;
   children: ReactNode;
   footer?: ReactNode;
-  size?: 'sm' | 'md' | 'lg';
 }
 
 const FOCUSABLE =
   'button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [href], [tabindex]:not([tabindex="-1"])';
 
-export function Modal({ open, onClose, title, eyebrow, children, footer, size = 'md' }: ModalProps) {
+export function Modal({ open, onClose, title, eyebrow, children, footer }: ModalProps) {
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   // Callers pass an inline `onClose`. Reading it through a ref keeps the
@@ -85,7 +84,7 @@ export function Modal({ open, onClose, title, eyebrow, children, footer, size = 
     >
       <div
         ref={panelRef}
-        className={`modal-panel modal-${size}`}
+        className="modal-panel"
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}

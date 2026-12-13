@@ -2,19 +2,11 @@
 
 from __future__ import annotations
 
+from factories import login
 from fastapi.testclient import TestClient
 
 from app.database import SessionLocal
 from app.database_models import Chapter, Question
-
-
-def _login(client: TestClient, email: str) -> dict[str, str]:
-    response = client.post(
-        "/api/auth/login",
-        json={"email": email, "password": "mysenpai123"},
-    )
-    assert response.status_code == 200, response.text
-    return {"Authorization": f"Bearer {response.json()['access_token']}"}
 
 
 def _temp_chapter(
@@ -77,7 +69,7 @@ def _remove_temp_chapter() -> None:
 
 
 def test_a_teacher_reads_her_chapter_with_full_answers(client: TestClient):
-    headers = _login(client, "meera@mysenpai.app")
+    headers = login(client, "meera@mysenpai.app")
     response = client.get("/api/teacher/chapters/chp-nutrition", headers=headers)
     assert response.status_code == 200, response.text
     body = response.json()
@@ -91,8 +83,8 @@ def test_a_teacher_reads_her_chapter_with_full_answers(client: TestClient):
 
 
 def test_a_teacher_cannot_read_another_teachers_class_chapter(client: TestClient):
-    meera = _login(client, "meera@mysenpai.app")
-    lata = _login(client, "lata@mysenpai.app")
+    meera = login(client, "meera@mysenpai.app")
+    lata = login(client, "lata@mysenpai.app")
     assert (
         client.get("/api/teacher/chapters/chp-hindi-eidgah", headers=meera).status_code
         == 404
@@ -104,7 +96,7 @@ def test_a_teacher_cannot_read_another_teachers_class_chapter(client: TestClient
 
 
 def test_students_cannot_open_the_teacher_chapter_view(client: TestClient):
-    headers = _login(client, "aryan@mysenpai.app")
+    headers = login(client, "aryan@mysenpai.app")
     assert (
         client.get("/api/teacher/chapters/chp-nutrition", headers=headers).status_code
         == 403
@@ -114,7 +106,7 @@ def test_students_cannot_open_the_teacher_chapter_view(client: TestClient):
 def test_a_shared_library_chapter_can_be_read_but_not_edited(client: TestClient):
     _temp_chapter(None, visibility="library")
     try:
-        headers = _login(client, "meera@mysenpai.app")
+        headers = login(client, "meera@mysenpai.app")
         response = client.get(
             "/api/teacher/chapters/chp-teacher-edit-test", headers=headers
         )
@@ -133,7 +125,7 @@ def test_a_shared_library_chapter_can_be_read_but_not_edited(client: TestClient)
 def test_a_teacher_renames_her_chapter(client: TestClient):
     _temp_chapter("usr-meera")
     try:
-        headers = _login(client, "meera@mysenpai.app")
+        headers = login(client, "meera@mysenpai.app")
         response = client.patch(
             "/api/teacher/chapters/chp-teacher-edit-test",
             headers=headers,
@@ -152,7 +144,7 @@ def test_a_teacher_renames_her_chapter(client: TestClient):
 def test_blank_title_is_rejected(client: TestClient):
     _temp_chapter("usr-meera")
     try:
-        headers = _login(client, "meera@mysenpai.app")
+        headers = login(client, "meera@mysenpai.app")
         response = client.patch(
             "/api/teacher/chapters/chp-teacher-edit-test",
             headers=headers,
@@ -172,7 +164,7 @@ def test_cross_script_language_change_without_target_prompts_is_refused(
 ):
     _temp_chapter("usr-meera")
     try:
-        headers = _login(client, "meera@mysenpai.app")
+        headers = login(client, "meera@mysenpai.app")
         response = client.patch(
             "/api/teacher/chapters/chp-teacher-edit-test",
             headers=headers,
@@ -193,7 +185,7 @@ def test_english_to_hindi_is_allowed_when_every_question_has_a_hindi_prompt(
 ):
     _temp_chapter("usr-meera", prompt_hi=HI_PROMPT)
     try:
-        headers = _login(client, "meera@mysenpai.app")
+        headers = login(client, "meera@mysenpai.app")
         response = client.patch(
             "/api/teacher/chapters/chp-teacher-edit-test",
             headers=headers,
@@ -231,7 +223,7 @@ def test_cross_script_change_with_only_some_hindi_prompts_is_refused(
                 )
             )
             db.commit()
-        headers = _login(client, "meera@mysenpai.app")
+        headers = login(client, "meera@mysenpai.app")
         response = client.patch(
             "/api/teacher/chapters/chp-teacher-edit-test",
             headers=headers,
@@ -249,7 +241,7 @@ def test_hindi_to_marathi_uses_the_marathi_prompt_when_present(client: TestClien
         "usr-meera", language="hi", prompt=HI_PROMPT, prompt_hi=HI_PROMPT, prompt_mr=MR_PROMPT
     )
     try:
-        headers = _login(client, "meera@mysenpai.app")
+        headers = login(client, "meera@mysenpai.app")
         response = client.patch(
             "/api/teacher/chapters/chp-teacher-edit-test",
             headers=headers,
@@ -269,7 +261,7 @@ def test_hindi_to_marathi_without_a_marathi_prompt_keeps_the_current_prompt(
 ):
     _temp_chapter("usr-meera", language="hi", prompt=HI_PROMPT, prompt_hi=HI_PROMPT)
     try:
-        headers = _login(client, "meera@mysenpai.app")
+        headers = login(client, "meera@mysenpai.app")
         response = client.patch(
             "/api/teacher/chapters/chp-teacher-edit-test",
             headers=headers,
@@ -289,7 +281,7 @@ def test_marathi_to_hindi_uses_the_hindi_prompt_when_present(client: TestClient)
         "usr-meera", language="mr", prompt=MR_PROMPT, prompt_hi=HI_PROMPT, prompt_mr=MR_PROMPT
     )
     try:
-        headers = _login(client, "meera@mysenpai.app")
+        headers = login(client, "meera@mysenpai.app")
         response = client.patch(
             "/api/teacher/chapters/chp-teacher-edit-test",
             headers=headers,
@@ -307,7 +299,7 @@ def test_marathi_to_hindi_uses_the_hindi_prompt_when_present(client: TestClient)
 def test_hindi_to_english_is_refused_without_english_prompts(client: TestClient):
     _temp_chapter("usr-meera", language="hi", prompt=HI_PROMPT, prompt_hi=HI_PROMPT)
     try:
-        headers = _login(client, "meera@mysenpai.app")
+        headers = login(client, "meera@mysenpai.app")
         response = client.patch(
             "/api/teacher/chapters/chp-teacher-edit-test",
             headers=headers,
@@ -325,7 +317,7 @@ def test_english_to_hinglish_uses_the_hinglish_prompt_when_present(
 ):
     _temp_chapter("usr-meera", prompt_hinglish="Control kya hota hai?")
     try:
-        headers = _login(client, "meera@mysenpai.app")
+        headers = login(client, "meera@mysenpai.app")
         response = client.patch(
             "/api/teacher/chapters/chp-teacher-edit-test",
             headers=headers,
@@ -343,7 +335,7 @@ def test_english_to_hinglish_uses_the_hinglish_prompt_when_present(
 def test_an_unknown_language_is_rejected(client: TestClient):
     _temp_chapter("usr-meera")
     try:
-        headers = _login(client, "meera@mysenpai.app")
+        headers = login(client, "meera@mysenpai.app")
         response = client.patch(
             "/api/teacher/chapters/chp-teacher-edit-test",
             headers=headers,
@@ -357,7 +349,7 @@ def test_an_unknown_language_is_rejected(client: TestClient):
 def test_a_corrected_answer_rebuilds_the_grader_chunks(client: TestClient):
     _temp_chapter("usr-meera")
     try:
-        headers = _login(client, "meera@mysenpai.app")
+        headers = login(client, "meera@mysenpai.app")
         response = client.put(
             "/api/teacher/chapters/chp-teacher-edit-test/questions/q-teacher-edit-test",
             headers=headers,
@@ -386,7 +378,7 @@ def test_a_corrected_answer_rebuilds_the_grader_chunks(client: TestClient):
 def test_a_comparison_question_round_trips_both_sides(client: TestClient):
     _temp_chapter("usr-meera")
     try:
-        headers = _login(client, "meera@mysenpai.app")
+        headers = login(client, "meera@mysenpai.app")
         response = client.put(
             "/api/teacher/chapters/chp-teacher-edit-test/questions/q-teacher-edit-test",
             headers=headers,
@@ -423,7 +415,7 @@ def test_a_comparison_question_round_trips_both_sides(client: TestClient):
 def test_a_one_sided_comparison_is_rejected(client: TestClient):
     _temp_chapter("usr-meera")
     try:
-        headers = _login(client, "meera@mysenpai.app")
+        headers = login(client, "meera@mysenpai.app")
         response = client.put(
             "/api/teacher/chapters/chp-teacher-edit-test/questions/q-teacher-edit-test",
             headers=headers,
@@ -445,7 +437,7 @@ def test_a_one_sided_comparison_is_rejected(client: TestClient):
 def test_a_question_from_another_chapter_cannot_be_edited(client: TestClient):
     _temp_chapter("usr-meera")
     try:
-        headers = _login(client, "meera@mysenpai.app")
+        headers = login(client, "meera@mysenpai.app")
         response = client.put(
             "/api/teacher/chapters/chp-nutrition/questions/q-teacher-edit-test",
             headers=headers,
@@ -461,7 +453,7 @@ def test_a_question_from_another_chapter_cannot_be_edited(client: TestClient):
 
 
 def test_editing_a_seeded_question_preserves_authored_accepts(client: TestClient):
-    headers = _login(client, "meera@mysenpai.app")
+    headers = login(client, "meera@mysenpai.app")
     detail = client.get("/api/teacher/chapters/chp-nutrition", headers=headers).json()
     question = detail["questions"][0]
     assert question["id"] == "q-photosynthesis"
@@ -488,7 +480,7 @@ def test_editing_a_seeded_question_preserves_authored_accepts(client: TestClient
 def test_editing_a_question_without_key_points_is_rejected(client: TestClient):
     _temp_chapter("usr-meera")
     try:
-        headers = _login(client, "meera@mysenpai.app")
+        headers = login(client, "meera@mysenpai.app")
         response = client.put(
             "/api/teacher/chapters/chp-teacher-edit-test/questions/q-teacher-edit-test",
             headers=headers,
@@ -510,7 +502,7 @@ def test_editing_a_question_without_key_points_is_rejected(client: TestClient):
 def test_editing_a_question_with_a_repeated_key_point_is_rejected(client: TestClient):
     _temp_chapter("usr-meera")
     try:
-        headers = _login(client, "meera@mysenpai.app")
+        headers = login(client, "meera@mysenpai.app")
         response = client.put(
             "/api/teacher/chapters/chp-teacher-edit-test/questions/q-teacher-edit-test",
             headers=headers,

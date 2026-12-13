@@ -1,7 +1,8 @@
 """Slot correction: literal fires and literal non-fires.
 
 Expected strings and indices are written out in full. They are never
-computed by calling the code under test.
+computed by calling the code under test, except where a test guards an
+invariant of a data list instead of its literal contents.
 """
 
 from __future__ import annotations
@@ -214,31 +215,33 @@ def test_language_auto_detects_devanagari_glue():
 
 
 def test_fused_suffix_list_is_combined_and_longest_first():
-    assert _FUSED_SUFFIXES == (
-        "द्वारा",
-        "पासून",
-        "मध्ये",
-        "शिवाय",
-        "बिना",
-        "साठी",
-        "लिए",
-        "में",
-        "कडे",
-        "तक",
-        "की",
-        "का",
-        "के",
-        "को",
-        "से",
-        "पर",
-        "ने",
-        "ची",
-        "चा",
-        "चे",
-        "ला",
-        "वर",
-        "त",
-    )
+    """The matcher relies on one merged list, ordered longest first.
+
+    The exact membership is language-profile data; what this guards is the
+    invariant: no duplicates, descending length, and every entry recognised
+    by _is_slot_stop as a fused suffix rather than an exact stop.
+    """
+    suffixes = set(_FUSED_SUFFIXES)
+    assert len(suffixes) == len(_FUSED_SUFFIXES)
+    # Hindi and Marathi postpositions share the one tuple.
+    assert {"में", "को", "द्वारा"} <= suffixes
+    assert {"मध्ये", "पासून", "साठी"} <= suffixes
+
+    lengths = [len(suffix) for suffix in _FUSED_SUFFIXES]
+    assert lengths == sorted(lengths, reverse=True)
+
+    # Longest wins: whenever one entry is the tail of another, the longer
+    # one is tried first.
+    positions = {suffix: index for index, suffix in enumerate(_FUSED_SUFFIXES)}
+    for longer in _FUSED_SUFFIXES:
+        for shorter in _FUSED_SUFFIXES:
+            if longer != shorter and longer.endswith(shorter):
+                assert positions[longer] < positions[shorter], (longer, shorter)
+
+    # A four-codepoint stem clears the fused-match floor, so each entry is
+    # reachable through _is_slot_stop with no exact stops configured.
+    for suffix in _FUSED_SUFFIXES:
+        assert _is_slot_stop(f"शब्द{suffix}", set()), suffix
 
 
 def test_is_slot_stop_exact_match_uses_module_normalization():

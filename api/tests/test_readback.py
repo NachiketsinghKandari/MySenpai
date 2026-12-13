@@ -6,9 +6,10 @@ import time
 from types import MethodType, SimpleNamespace
 
 import pytest
+from factories import seeded_question
 
 from app.database_models import QuestionProgress
-from app.seed import HINDI_QUESTIONS, MARATHI_QUESTIONS, QUESTIONS
+from app.seed import QUESTIONS
 from app.tutor.engine.tutor_processor import TutorProcessor
 from app.tutor.pedagogy.coaching import needs_practice_message
 from app.tutor.pedagogy.grading import evaluate_answer
@@ -250,35 +251,9 @@ def test_readback_ignores_text_while_senpai_is_speaking():
     assert tutor.sent == []
 
 
-def _seeded_question(language: str):
-    """A production question for the requested lesson language."""
-    if language == "en":
-        source = QUESTIONS
-    elif language == "hi":
-        source = HINDI_QUESTIONS
-    else:
-        source = MARATHI_QUESTIONS
-    data = source[0]
-    return SimpleNamespace(
-        id=data["id"],
-        prompt=data.get("prompt", ""),
-        prompt_hi=data.get("prompt_hi"),
-        prompt_hinglish=data.get("prompt_hinglish"),
-        prompt_mr=data.get("prompt_mr"),
-        hint=data.get("hint", ""),
-        hint_hi=data.get("hint_hi"),
-        hint_hinglish=data.get("hint_hinglish"),
-        hint_mr=data.get("hint_mr"),
-        expected_answer=data["expected_answer"],
-        recall_chunks=data["recall_chunks"],
-        traps=data.get("traps", []),
-        follow_up=data.get("follow_up"),
-    )
-
-
 def _readback_harness(language: str):
     tutor = _tutor()
-    question = _seeded_question(language)
+    question = seeded_question(language)
     progress = QuestionProgress(
         id="prg-test",
         session_id="ses-test",
@@ -393,7 +368,7 @@ def _handler_harness(language: str):
     awaiting_echo and the live handler actually opening the readback.
     """
     tutor = _tutor()
-    question = _seeded_question(language)
+    question = seeded_question(language)
     progress = QuestionProgress(
         id="prg-test",
         session_id="ses-test",
@@ -1172,7 +1147,7 @@ def test_a_repeat_request_while_speaking_is_a_no_op():
 def test_apply_student_turn_propagates_explicit_help():
     """The real grading step exposes the point it modelled."""
     tutor = _tutor()
-    question = _seeded_question("hi")
+    question = seeded_question("hi")
     labels = [str(chunk["label"]) for chunk in question.recall_chunks]
     progress = QuestionProgress(
         id="prg-test",
@@ -1213,7 +1188,7 @@ def test_apply_student_turn_propagates_explicit_help():
 def test_pause_nudge_reads_the_whole_turn(monkeypatch):
     """A short live tail must not hide the answer already committed."""
     tutor = _tutor()
-    question = _seeded_question("hi")
+    question = seeded_question("hi")
     labels = [str(chunk["label"]) for chunk in question.recall_chunks]
     progress = QuestionProgress(
         id="prg-test",
@@ -1272,7 +1247,7 @@ def test_pause_nudge_reads_the_whole_turn(monkeypatch):
 def test_apply_student_turn_never_resets_assists_on_landed_points():
     """Newly landed points (echoed or not) never reset the shared budget."""
     tutor = _tutor()
-    question = _seeded_question("hi")
+    question = seeded_question("hi")
     labels = [str(chunk["label"]) for chunk in question.recall_chunks]
     progress = QuestionProgress(
         id="prg-test",

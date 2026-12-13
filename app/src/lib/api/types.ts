@@ -1,5 +1,10 @@
+import type { AnswerLanguage } from '../languages';
+
 /** Shared wire types for the MySenpai API. */
-export type PrimaryLanguage = 'en' | 'hinglish' | 'hi' | 'mr';
+export type PrimaryLanguage = AnswerLanguage;
+export type SessionStatus = 'active' | 'completed';
+export type VoiceProvider = 'sarvam' | 'browser';
+export type SttProvider = 'sarvam' | 'deepgram' | 'browser';
 
 export interface ApiUser {
   id: string;
@@ -11,6 +16,13 @@ export interface ApiUser {
   primary_language: PrimaryLanguage | null;
   streak: number;
   xp: number;
+}
+
+export interface AuthResult {
+  access_token: string;
+  token_type: string;
+  expires_in: number;
+  user: ApiUser;
 }
 
 export interface ApiClassroom {
@@ -162,7 +174,7 @@ export interface ApiAudioSegment {
 
 export interface ApiSession {
   session_id: string;
-  status: 'active' | 'completed';
+  status: SessionStatus;
   chapter: ApiChapter;
   language: string;
   current_question_index: number;
@@ -202,7 +214,7 @@ export interface TeacherSessionSummary {
   classroom_name: string | null;
   chapter_id: string;
   chapter_title: string;
-  status: 'active' | 'completed';
+  status: SessionStatus;
   started_at: string;
   completed_at: string | null;
   completed_questions: number;
@@ -242,7 +254,7 @@ export interface TeacherStudentCard {
   sessions_total: number;
   last_session_at: string | null;
   last_session_id: string | null;
-  last_session_status: 'active' | 'completed' | null;
+  last_session_status: SessionStatus | null;
   completed_questions: number;
   total_questions: number;
   has_audio: boolean;
@@ -259,7 +271,7 @@ export interface TeacherRosterStudent {
   sessions_total: number;
   last_session_at: string | null;
   last_session_id: string | null;
-  last_session_status: 'active' | 'completed' | null;
+  last_session_status: SessionStatus | null;
   completed_questions: number;
   total_questions: number;
   headline: string | null;
@@ -362,7 +374,7 @@ export interface TeacherOverview {
 
 export interface ApiHomeRecentSession {
   session_id: string;
-  status: 'active' | 'completed';
+  status: SessionStatus;
   chapter: ApiChapter;
   summary: RecitationSummary | null;
   xp_earned: number;
@@ -536,8 +548,8 @@ export interface ApiSessionCreated {
   question: ApiQuestion;
   progress: ApiProgress;
   language: string;
-  voice_provider: 'sarvam' | 'browser';
-  stt_provider: 'sarvam' | 'deepgram' | 'browser';
+  voice_provider: VoiceProvider;
+  stt_provider: SttProvider;
 }
 
 export interface RegisterInput {

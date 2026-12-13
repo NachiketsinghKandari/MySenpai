@@ -13,7 +13,6 @@ import asyncio
 import hashlib
 import io
 import logging
-import re
 import sys
 import tempfile
 import threading
@@ -26,10 +25,17 @@ from pathlib import Path
 from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 
-from app.settings import Settings
 from app.database import SessionLocal
 from app.database_models import TTSAsset, new_id
+from app.platform.object_storage import ObjectStorage, get_object_storage
+from app.settings import Settings
+from app.tutor.text_utils import split_sentences
+
+from ..providers.contracts import MAX_TTS_CHARS
 from ..providers.deepgram.word_alignment import align_wav
+from ..providers.sarvam import BUILD_TTS, SarvamError, SarvamTTS
+from .speech_text import pause_parts
+from .voice_catalog import language_code_for, pace_for, voice_for
 from .word_marks import (
     ALIGNMENT_VERSION,
     ENVELOPE_VERSION,
@@ -38,16 +44,9 @@ from .word_marks import (
     WordMarks,
     normalize_text,
 )
-from .speech_text import pause_parts
-from app.platform.object_storage import ObjectStorage, get_object_storage
-from ..providers.contracts import MAX_TTS_CHARS
-from ..providers.sarvam import BUILD_TTS, SarvamError, SarvamTTS
-from .voice_catalog import language_code_for, pace_for, voice_for
 from .word_timing import word_spans
 
 logger = logging.getLogger(__name__)
-
-_SENTENCE_SPLIT = re.compile(r"(?<=[.!?।])\s+")
 
 SAMPLE_RATE = BUILD_TTS.sample_rate
 MAX_CHARS = MAX_TTS_CHARS
@@ -165,6 +164,30 @@ def clip_duration_ms(samples: array.array, sample_rate: int) -> int:
     return round((len(samples) / sample_rate) * 1000)
 
 
+def _span_bounds(
+    pcm_len: int,
+    sample_rate: int,
+    start_ms: int,
+    end_ms: int,
+    *,
+    lead_ms: int,
+    tail_ms: int,
+) -> tuple[int, int]:
+    """Clamped sample bounds for one millisecond span.
+
+    The PCM is the authority: a legacy row may carry a stale duration, and a
+    span past ``pcm_len`` is shortened rather than padded with silence.
+    """
+    total_ms = (pcm_len / sample_rate) * 1000.0 if sample_rate > 0 else 0.0
+    start = max(0, int(start_ms) - lead_ms)
+    end = min(total_ms, int(end_ms) + tail_ms)
+    if end <= start:
+        end = min(total_ms, start + 200)
+    first = int(start * sample_rate / 1000)
+    last = min(pcm_len, max(first + 1, int(end * sample_rate / 1000)))
+    return first, last
+
+
 @dataclass(frozen=True)
 class TTSClip:
     cache_key: str
@@ -197,16 +220,14 @@ class TTSClip:
         tail_ms: int = 120,
     ) -> bytes:
         """One word (or phrase), with a little air so it does not clip."""
-        # The PCM is the authority. A legacy row may still carry a stale
-        # duration, and slicing past len(pcm) would append silence or shorten
-        # the file depending on the backend.
-        total_ms = (len(self.pcm) / self.sample_rate) * 1000.0 if self.sample_rate > 0 else 0.0
-        start = max(0, int(start_ms) - lead_ms)
-        end = min(total_ms, int(end_ms) + tail_ms)
-        if end <= start:
-            end = min(total_ms, start + 200)
-        first = int(start * self.sample_rate / 1000)
-        last = min(len(self.pcm), max(first + 1, int(end * self.sample_rate / 1000)))
+        first, last = _span_bounds(
+            len(self.pcm),
+            self.sample_rate,
+            start_ms,
+            end_ms,
+            lead_ms=lead_ms,
+            tail_ms=tail_ms,
+        )
         return encode_wav(self.pcm[first:last], self.sample_rate)
 
     def slice_pcm(
@@ -223,17 +244,14 @@ class TTSClip:
         falls outside it is shortened rather than padded. The marks are carried
         unchanged; playback only needs the samples and the sample rate.
         """
-        total_ms = (
-            (len(self.pcm) / self.sample_rate) * 1000.0
-            if self.sample_rate > 0
-            else 0.0
+        first, last = _span_bounds(
+            len(self.pcm),
+            self.sample_rate,
+            start_ms,
+            end_ms,
+            lead_ms=lead_ms,
+            tail_ms=tail_ms,
         )
-        start = max(0, int(start_ms) - lead_ms)
-        end = min(total_ms, int(end_ms) + tail_ms)
-        if end <= start:
-            end = min(total_ms, start + 200)
-        first = int(start * self.sample_rate / 1000)
-        last = min(len(self.pcm), max(first + 1, int(end * self.sample_rate / 1000)))
         pcm = self.pcm[first:last]
         duration = (
             int(round(len(pcm) * 1000.0 / self.sample_rate))
@@ -480,22 +498,14 @@ def spoken_lines(question, language: str) -> list[str]:
     if answer:
         lines.append(answer)
         # A cue speaks the authored sentence that carries the missing point.
-        lines.extend(
-            sentence.strip()
-            for sentence in _SENTENCE_SPLIT.split(answer)
-            if sentence.strip()
-        )
+        lines.extend(split_sentences(answer))
     # Uploaded chapters have no written answer; the reveal falls back to the
     # points joined in authored order, so compile that exact line too.
     model = model_answer(question)
     if model:
         lines.append(model)
         if model != answer:
-            lines.extend(
-                sentence.strip()
-                for sentence in _SENTENCE_SPLIT.split(model)
-                if sentence.strip()
-            )
+            lines.extend(split_sentences(model))
     for label in chunk_labels(question):
         if label:
             lines.append(label)

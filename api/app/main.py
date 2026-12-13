@@ -7,8 +7,15 @@ from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
-from .settings import get_settings
+from .api_schemas import VoiceConfig
 from .database import SessionLocal, engine, init_db
+from .observability import (
+    REQUEST_ID_HEADER,
+    SERVER_TIMING_HEADER,
+    install_access_log_redaction,
+    install_engine_timing,
+    observe_request,
+)
 from .routers import (
     auth,
     chapter_catalog,
@@ -21,15 +28,8 @@ from .routers import (
     teacher_edits,
     voice_readback,
 )
-from .api_schemas import VoiceConfig
-from .observability import (
-    REQUEST_ID_HEADER,
-    SERVER_TIMING_HEADER,
-    install_access_log_redaction,
-    install_engine_timing,
-    observe_request,
-)
 from .seed import seed_demo_data
+from .settings import get_settings
 from .voice.audio_maintenance import maintain_audio_store
 
 settings = get_settings()
@@ -182,7 +182,7 @@ def config() -> VoiceConfig:
     # Provider errors name environment variables and deployment choices. The
     # startup log already carries them for the operator; an anonymous caller
     # on a public host does not need the deployment's wiring.
-    local = settings.app_env.strip().lower() in {"dev", "test", "local"}
+    local = settings.is_local
     return VoiceConfig(
         voice_provider=routing["tts"],
         stt_provider=routing["stt"].get("en", "browser"),

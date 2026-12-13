@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import array
 import hashlib
-import math
 
 import pytest
+from factories import tone as _tone
 
 from app.providers.deepgram.word_alignment import ALIGNMENT_VERSION, map_words
 from app.voice.speech_assets import SAMPLE_RATE, clip_duration_ms
@@ -30,17 +30,6 @@ def _legacy(words: list[str], *, duration_ms: int = 1000) -> list[dict]:
         }
         for index, word in enumerate(words)
     ]
-
-
-def _tone(seconds: float) -> array.array:
-    count = int(SAMPLE_RATE * seconds)
-    return array.array(
-        "h",
-        [
-            int(11000 * math.sin(2 * math.pi * 190 * index / SAMPLE_RATE))
-            for index in range(count)
-        ],
-    )
 
 
 def test_envelope_round_trips_through_storage():

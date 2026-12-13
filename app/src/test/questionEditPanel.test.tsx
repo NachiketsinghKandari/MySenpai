@@ -1,11 +1,9 @@
 // @vitest-environment happy-dom
 import { act } from 'react';
-import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { QuestionEditPanel } from '../components/QuestionEditPanel';
 import type { ApiEditProposal, ApiTeacherChapterQuestion } from '../lib/api';
-
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+import { flushAsync, mountReact } from './renderRoot';
 
 interface FakeResult {
   isFinal: boolean;
@@ -105,8 +103,6 @@ const OVERRIDE: ApiEditProposal = {
   would_clear_traps: false,
 };
 
-let container: HTMLDivElement;
-let root: Root;
 let onApplied: ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
@@ -115,38 +111,19 @@ beforeEach(() => {
   h.supported = true;
   h.recognizers.length = 0;
   onApplied = vi.fn();
-  container = document.createElement('div');
-  document.body.appendChild(container);
-  root = createRoot(container);
 });
-
-afterEach(() => {
-  act(() => root.unmount());
-  container.remove();
-});
-
-async function flushAsync() {
-  await act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 0));
-  });
-  await act(async () => {
-    await Promise.resolve();
-  });
-}
 
 function renderPanel(overrides: Partial<Parameters<typeof QuestionEditPanel>[0]> = {}) {
-  act(() =>
-    root.render(
-      <QuestionEditPanel
-        chapterId="chp-1"
-        question={QUESTION}
-        chapterLanguage="en"
-        draftDirty={false}
-        disabled={false}
-        onApplied={onApplied}
-        {...overrides}
-      />,
-    ),
+  mountReact(
+    <QuestionEditPanel
+      chapterId="chp-1"
+      question={QUESTION}
+      chapterLanguage="en"
+      draftDirty={false}
+      disabled={false}
+      onApplied={onApplied}
+      {...overrides}
+    />,
   );
 }
 

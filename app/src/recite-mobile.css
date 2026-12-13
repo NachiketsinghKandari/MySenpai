@@ -17,8 +17,7 @@
     gap: 14px;
   }
 
-  .chapter-mode-row .back-link,
-  .chapter-mode-row .chapter-mode-button {
+  .chapter-mode-row .back-link {
     min-height: var(--tap);
   }
 

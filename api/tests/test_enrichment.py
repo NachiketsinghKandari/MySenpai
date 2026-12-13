@@ -9,7 +9,8 @@ import json
 from pathlib import Path
 
 import pytest
-from fastapi.testclient import TestClient
+from factories import llm_settings, login
+from factories import settings as make_settings
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import sessionmaker
 
@@ -27,7 +28,6 @@ from app.database import Base, SessionLocal
 from app.database_models import Chapter, Question
 from app.tutor.pedagogy.grading import find_trap
 from app.tutor.pedagogy.slot_correction import merge_required_words
-from factories import settings as make_settings
 
 _spec = importlib.util.spec_from_file_location(
     "enrich_questions_cli",
@@ -50,14 +50,6 @@ def _chunks() -> list[dict]:
         {"label": "uses sunlight", "spoken": "sunlight", "accepts": ["sunlight"]},
         {"label": "makes food", "spoken": "food", "accepts": ["food"]},
     ]
-
-
-def _ready_settings(**overrides):
-    overrides.setdefault("llm_base_url", "https://llm.test")
-    overrides.setdefault("llm_api_key", "llm-test-key")
-    settings = make_settings(**overrides)
-    assert settings.llm_ready
-    return settings
 
 
 def _install_fake(monkeypatch, reply):
@@ -613,7 +605,7 @@ async def test_service_happy_path_only_fills_derived_fields(monkeypatch):
     assert "make food" in (before["required_words"] or [])
     _install_fake(monkeypatch, _happy_reply)
 
-    outcome = await _run(question_id, chapter_id, _ready_settings())
+    outcome = await _run(question_id, chapter_id, llm_settings())
 
     assert outcome.skipped is None
     assert outcome.admitted == {"variants": 3, "accepts": 1, "traps": 0, "implied_by": 0}
@@ -649,7 +641,7 @@ async def test_service_skips_when_content_changes_during_the_call(monkeypatch):
 
     monkeypatch.setattr("app.content.enrichment.chat_json", mutating_chat_json)
 
-    outcome = await _run(question_id, chapter_id, _ready_settings())
+    outcome = await _run(question_id, chapter_id, llm_settings())
 
     assert outcome.skipped == "stale"
     assert outcome.admitted == {"variants": 0, "accepts": 0, "traps": 0, "implied_by": 0}
@@ -699,7 +691,7 @@ async def test_service_compare_question_gets_variants_and_accepts(monkeypatch):
         }
 
     _install_fake(monkeypatch, reply)
-    outcome = await _run(question_id, chapter_id, _ready_settings())
+    outcome = await _run(question_id, chapter_id, llm_settings())
 
     assert outcome.admitted["variants"] == 1
     assert outcome.admitted["accepts"] == 1
@@ -731,7 +723,7 @@ async def test_service_recall_gains_traps_and_implied_by(monkeypatch):
         }
 
     calls = _install_fake(monkeypatch, reply)
-    outcome = await _run(question_id, chapter_id, _ready_settings())
+    outcome = await _run(question_id, chapter_id, llm_settings())
 
     assert outcome.admitted == {"variants": 3, "accepts": 1, "traps": 1, "implied_by": 1}
     assert outcome.rejected == {"variants": 0, "accepts": 0, "traps": 0, "implied_by": 0}
@@ -767,7 +759,7 @@ async def test_service_existing_traps_are_preserved_when_proposal_ignored(monkey
         }
 
     _install_fake(monkeypatch, reply)
-    outcome = await _run(question_id, chapter_id, _ready_settings())
+    outcome = await _run(question_id, chapter_id, llm_settings())
 
     assert outcome.admitted["traps"] == 0 and outcome.rejected["traps"] == 1
     after = _row(question_id)
@@ -817,7 +809,7 @@ async def test_service_compare_ignores_traps_and_implied_by(monkeypatch):
         }
 
     calls = _install_fake(monkeypatch, reply)
-    outcome = await _run(question_id, chapter_id, _ready_settings())
+    outcome = await _run(question_id, chapter_id, llm_settings())
 
     assert outcome.admitted["traps"] == 0 and outcome.admitted["implied_by"] == 0
     assert outcome.rejected["traps"] == 1 and outcome.rejected["implied_by"] == 1
@@ -833,7 +825,7 @@ async def test_service_non_dict_reply_leaves_the_row_untouched(monkeypatch):
     before = _row(question_id)
     _install_fake(monkeypatch, None)
 
-    outcome = await _run(question_id, chapter_id, _ready_settings())
+    outcome = await _run(question_id, chapter_id, llm_settings())
 
     assert outcome.skipped is None
     assert outcome.admitted == {"variants": 0, "accepts": 0, "traps": 0, "implied_by": 0}
@@ -849,7 +841,7 @@ async def test_service_model_error_leaves_the_row_untouched(monkeypatch):
         raise RuntimeError("model down")
 
     _install_fake(monkeypatch, boom)
-    outcome = await _run(question_id, chapter_id, _ready_settings())
+    outcome = await _run(question_id, chapter_id, llm_settings())
 
     assert outcome.skipped == "error"
     assert outcome.admitted["variants"] == 0
@@ -862,7 +854,7 @@ async def test_service_kill_switch_and_unready_llm_never_call_the_model(monkeypa
     calls = _install_fake(monkeypatch, _happy_reply)
 
     disabled = await _run(
-        question_id, chapter_id, _ready_settings(enrichment_enabled=False)
+        question_id, chapter_id, llm_settings(enrichment_enabled=False)
     )
     assert disabled.skipped == "disabled"
     unready = make_settings(llm_base_url="", llm_api_key="")
@@ -873,15 +865,6 @@ async def test_service_kill_switch_and_unready_llm_never_call_the_model(monkeypa
 
 
 # --- Import endpoint ------------------------------------------------------------
-
-
-def _login(client: TestClient) -> dict[str, str]:
-    response = client.post(
-        "/api/auth/login",
-        json={"email": "meera@mysenpai.app", "password": "mysenpai123"},
-    )
-    assert response.status_code == 200, response.text
-    return {"Authorization": f"Bearer {response.json()['access_token']}"}
 
 
 def _import_fake(monkeypatch):
@@ -897,7 +880,7 @@ def _import_fake(monkeypatch):
 
     calls = _install_fake(monkeypatch, reply)
     monkeypatch.setattr(
-        "app.routers.materials.get_settings", lambda: _ready_settings()
+        "app.routers.materials.get_settings", lambda: llm_settings()
     )
     return calls
 
@@ -910,7 +893,7 @@ def test_import_enriches_questions_and_keeps_the_response_shape(client, monkeypa
     _import_fake(monkeypatch)
     response = client.post(
         "/api/materials/import",
-        headers=_login(client),
+        headers=login(client, "meera@mysenpai.app"),
         json=_import_payload(
             [
                 {
@@ -948,7 +931,7 @@ def test_import_survives_garbage_enrichment_for_one_question(client, monkeypatch
     _import_fake(monkeypatch)
     response = client.post(
         "/api/materials/import",
-        headers=_login(client),
+        headers=login(client, "meera@mysenpai.app"),
         json=_import_payload(
             [
                 {
@@ -1045,7 +1028,7 @@ async def test_cli_dry_run_counts_only_missing_and_never_calls(tmp_factory, monk
     _tmp_row(tmp_factory, "chp-cli-1", "q-cli-1", PROMPT)
     _tmp_row(tmp_factory, "chp-cli-2", "q-cli-2", "What do roots absorb?", complete=True)
     calls = _install_fake(monkeypatch, _cli_variant_reply)
-    settings = _ready_settings()
+    settings = llm_settings()
 
     summary = await cli.run_enrichment(
         apply=False, session_factory=tmp_factory, settings=settings
@@ -1070,7 +1053,7 @@ async def test_cli_targets_trapless_recall_not_compare(tmp_factory, monkeypatch)
     _tmp_row(tmp_factory, "chp-cli-sel-1", "q-cli-sel-1", PROMPT, complete=True, traps=[])
     _tmp_row(tmp_factory, "chp-cli-sel-2", "q-cli-sel-2", "Compare two things.", complete=True, kind="compare", traps=[])
     _tmp_row(tmp_factory, "chp-cli-sel-3", "q-cli-sel-3", "What do roots absorb?", complete=True)
-    settings = _ready_settings()
+    settings = llm_settings()
 
     summary = await cli.run_enrichment(
         apply=False, session_factory=tmp_factory, settings=settings
@@ -1087,7 +1070,7 @@ async def test_cli_apply_writes_admitted_variants(tmp_factory, monkeypatch):
     _install_fake(monkeypatch, _cli_variant_reply)
 
     summary = await cli.run_enrichment(
-        apply=True, session_factory=tmp_factory, settings=_ready_settings()
+        apply=True, session_factory=tmp_factory, settings=llm_settings()
     )
 
     assert summary["targets"] == 1
@@ -1117,7 +1100,7 @@ async def test_cli_apply_counts_a_failing_row_and_continues(tmp_factory, monkeyp
         db.commit()
 
     summary = await cli.run_enrichment(
-        apply=True, session_factory=tmp_factory, settings=_ready_settings()
+        apply=True, session_factory=tmp_factory, settings=llm_settings()
     )
 
     assert summary["targets"] == 2

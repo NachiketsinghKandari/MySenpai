@@ -54,6 +54,7 @@ os.environ["JOIN_RATE_LIMIT"] = "10"
 os.environ["RATE_LIMIT_WINDOW_SECONDS"] = "600"
 
 import pytest
+from factories import login
 from fastapi.testclient import TestClient
 
 from app.main import app
@@ -127,3 +128,13 @@ def auth(client: TestClient):
 @pytest.fixture(scope="session")
 def headers(auth):
     return {"Authorization": f"Bearer {auth['access_token']}"}
+
+
+@pytest.fixture(scope="session")
+def teacher_headers(client: TestClient):
+    return login(client, "meera@mysenpai.app")
+
+
+@pytest.fixture(scope="session")
+def lata_headers(client: TestClient):
+    return login(client, "lata@mysenpai.app")

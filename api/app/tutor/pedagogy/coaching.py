@@ -18,6 +18,7 @@ from app.tutor.text_utils import (
     content_words,
     count_words,
     normalize,
+    split_sentences,
 )
 
 from ..language import copy_for
@@ -429,9 +430,6 @@ def find_repetition(text: str, previous_text: str = "") -> str | None:
     return None
 
 
-_SENTENCE_SPLIT = re.compile(r"(?<=[.!?।])\s+")
-
-
 def model_sentence_for(question: Any, label: str, language: str = "en") -> str:
     """The model-answer sentence that carries one point.
 
@@ -446,7 +444,7 @@ def model_sentence_for(question: Any, label: str, language: str = "en") -> str:
     terms = set(content_words(spoken))
     if not terms:
         return answer
-    sentences = [sentence.strip() for sentence in _SENTENCE_SPLIT.split(answer) if sentence.strip()]
+    sentences = split_sentences(answer)
     if not sentences:
         return answer
     score, best = max(

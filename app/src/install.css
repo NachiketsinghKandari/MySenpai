@@ -22,7 +22,7 @@
   align-items: center;
   gap: 9px;
   border: 0;
-  border-radius: 13px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--ink);
   font-size: 0.82rem;
@@ -48,9 +48,9 @@
 .account-install:focus-visible,
 .auth-install:focus-visible,
 .install-sheet-done:focus-visible {
-  outline: 3px solid rgba(182, 74, 53, 0.62);
+  outline: 3px solid var(--focus-ring-strong);
   outline-offset: 2px;
-  border-radius: 13px;
+  border-radius: var(--radius-control);
 }
 
 .account-popover .account-signout {
@@ -73,26 +73,18 @@
 /* iOS instructions sheet */
 
 .install-sheet-backdrop {
-  position: fixed;
-  inset: 0;
   z-index: 120;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 18px;
-  background: rgba(20, 37, 33, 0.46);
-  animation: install-fade 0.18s ease-out;
+  animation: fade-in 0.18s ease-out;
 }
 
 .install-sheet {
   width: min(400px, 100%);
   padding: 22px;
-  background: var(--paper);
   border: 1px solid var(--line);
   border-radius: 22px;
   box-shadow: var(--shadow-md);
   outline: none;
-  animation: install-rise 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: sheet-rise 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .install-sheet-head {
@@ -152,19 +144,6 @@
   background: var(--teal-mist);
 }
 
-@keyframes install-fade {
-  from {
-    opacity: 0;
-  }
-}
-
-@keyframes install-rise {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-}
-
 @media (max-width: 620px) {
   .install-sheet-backdrop {
     align-items: flex-end;
@@ -175,14 +154,7 @@
     width: 100%;
     padding: 20px 20px calc(18px + env(safe-area-inset-bottom));
     border-radius: 22px 22px 0 0;
-    animation: install-sheet-up 0.3s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-}
-
-@keyframes install-sheet-up {
-  from {
-    opacity: 0;
-    transform: translateY(28px);
+    animation: sheet-rise 0.3s cubic-bezier(0.22, 1, 0.36, 1);
   }
 }
 

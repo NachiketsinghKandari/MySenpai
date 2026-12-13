@@ -8,10 +8,8 @@ module reads/writes its private state, mirroring ``assistance.py`` and
 ``reveal_playback.py``.
 
 The detector itself is owned by the pedagogy workstream
-(``pedagogy/slot_correction.py``).  It is imported lazily so this module
-stays importable (and the feature simply never fires) while that module
-does not exist yet, and so tests can monkeypatch
-``slot_turn.detect_slot_correction`` with a canned fake.  Contract:
+(``pedagogy/slot_correction.py``).  It is imported here, and tests can
+monkeypatch ``slot_turn.detect_slot_correction`` with a canned fake.  Contract:
 ``detect_slot_correction(question, heard, *, language="en",
 previous_text="") -> SlotCorrection | None`` where the correction carries
 ``span`` (``.start``/``.end``/``.text``), ``line`` (``= span.text``),
@@ -30,13 +28,10 @@ from app.settings import get_settings
 from app.tutor.text_utils import merge_transcript, normalize
 
 from ..pedagogy.grading import chunk_labels, is_comparison_question, matched_labels
+from ..pedagogy.slot_correction import detect_slot_correction
 from . import assistance, reveal_playback
 
 _DEFAULT_GET_SETTINGS = get_settings
-try:  # Owned by the pedagogy workstream; absent until it lands.
-    from ..pedagogy.slot_correction import detect_slot_correction
-except Exception:  # noqa: BLE001 - feature stays off without the detector
-    detect_slot_correction = None  # type: ignore[assignment]
 
 logger = logging.getLogger(__name__)
 
@@ -75,20 +70,6 @@ def _config() -> SimpleNamespace:
         delay_s=min(1.0, max(0.2, delay)),
         max_budget_used=max_used,
     )
-
-
-def _detector() -> Any:
-    fn = globals().get("detect_slot_correction")
-    if fn is not None:
-        return fn
-    try:
-        from ..pedagogy.slot_correction import (
-            detect_slot_correction as real,
-        )
-    except Exception:  # noqa: BLE001 - detector not landed yet
-        return None
-    globals()["detect_slot_correction"] = real
-    return real
 
 
 def _corrected(proc: Any) -> set:
@@ -238,8 +219,8 @@ def _resolve_gate(
 async def _detect_correction(
     proc: Any, question: Any, text: str, source: str
 ) -> Any:
-    detector = _detector()
-    if detector is None:
+    detector = detect_slot_correction
+    if detector is None:  # a test may switch the detector off
         return None
     language = getattr(getattr(proc, "session", None), "language", "en") or "en"
     # Graded turns have already overwritten _graded_turn_text with this

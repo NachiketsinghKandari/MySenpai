@@ -6,15 +6,6 @@ from app.database import SessionLocal
 from app.database_models import SessionAudio, new_id
 
 
-def _login(client: TestClient, email: str) -> dict[str, str]:
-    response = client.post(
-        "/api/auth/login",
-        json={"email": email, "password": "mysenpai123"},
-    )
-    assert response.status_code == 200, response.text
-    return {"Authorization": f"Bearer {response.json()['access_token']}"}
-
-
 def _finished_session(client: TestClient, student_headers: dict[str, str]) -> str:
     created = client.post(
         "/api/sessions",
@@ -28,8 +19,8 @@ def _finished_session(client: TestClient, student_headers: dict[str, str]) -> st
     return session_id
 
 
-def test_teacher_overview_is_scoped_to_the_teacher(client: TestClient):
-    headers = _login(client, "meera@mysenpai.app")
+def test_teacher_overview_is_scoped_to_the_teacher(client: TestClient, teacher_headers):
+    headers = teacher_headers
     response = client.get("/api/teacher/overview", headers=headers)
     assert response.status_code == 200, response.text
     body = response.json()
@@ -40,8 +31,7 @@ def test_teacher_overview_is_scoped_to_the_teacher(client: TestClient):
     assert body["students"][0]["class_id"] == "cls-7b"
 
 
-def test_students_cannot_open_the_teacher_studio(client: TestClient):
-    headers = _login(client, "aryan@mysenpai.app")
+def test_students_cannot_open_the_teacher_studio(client: TestClient, headers):
     assert client.get("/api/teacher/overview", headers=headers).status_code == 403
     assert (
         client.get("/api/teacher/classes/cls-7b", headers=headers).status_code
@@ -49,8 +39,8 @@ def test_students_cannot_open_the_teacher_studio(client: TestClient):
     )
 
 
-def test_class_roster_and_assignments(client: TestClient):
-    headers = _login(client, "meera@mysenpai.app")
+def test_class_roster_and_assignments(client: TestClient, teacher_headers):
+    headers = teacher_headers
     response = client.get("/api/teacher/classes/cls-7b", headers=headers)
     assert response.status_code == 200, response.text
     body = response.json()
@@ -59,9 +49,11 @@ def test_class_roster_and_assignments(client: TestClient):
     assert body["assignments"][0]["chapter_id"] == "chp-nutrition"
 
 
-def test_teacher_reads_a_students_finished_session(client: TestClient):
-    teacher = _login(client, "meera@mysenpai.app")
-    student = _login(client, "aryan@mysenpai.app")
+def test_teacher_reads_a_students_finished_session(
+    client: TestClient, teacher_headers, headers
+):
+    teacher = teacher_headers
+    student = headers
     session_id = _finished_session(client, student)
 
     detail = client.get(f"/api/teacher/sessions/{session_id}", headers=teacher)
@@ -80,9 +72,9 @@ def test_teacher_reads_a_students_finished_session(client: TestClient):
     assert session_id in session_ids
 
 
-def test_missing_and_unrecorded_media_are_404(client: TestClient):
-    teacher = _login(client, "meera@mysenpai.app")
-    student = _login(client, "aryan@mysenpai.app")
+def test_missing_and_unrecorded_media_are_404(client: TestClient, teacher_headers, headers):
+    teacher = teacher_headers
+    student = headers
     assert (
         client.get("/api/teacher/sessions/ses-missing", headers=teacher).status_code
         == 404
@@ -101,9 +93,9 @@ def test_missing_and_unrecorded_media_are_404(client: TestClient):
     )
 
 
-def test_audio_requires_a_valid_token(client: TestClient):
-    teacher = _login(client, "meera@mysenpai.app")
-    student = _login(client, "aryan@mysenpai.app")
+def test_audio_requires_a_valid_token(client: TestClient, teacher_headers, headers):
+    teacher = teacher_headers
+    student = headers
     session_id = _finished_session(client, student)
     response = client.get(
         f"/api/teacher/sessions/{session_id}/audio/aud-missing",
@@ -119,9 +111,9 @@ def test_audio_requires_a_valid_token(client: TestClient):
     )
 
 
-def test_session_audio_prefers_one_mix_per_question(client: TestClient):
-    teacher = _login(client, "meera@mysenpai.app")
-    student = _login(client, "aryan@mysenpai.app")
+def test_session_audio_prefers_one_mix_per_question(client: TestClient, teacher_headers, headers):
+    teacher = teacher_headers
+    student = headers
     session_id = _finished_session(client, student)
 
     with SessionLocal() as db:

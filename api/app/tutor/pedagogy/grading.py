@@ -4,7 +4,14 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from app.database_models import Question
-from app.tutor.text_utils import STOPWORDS, content_words, natural_list, normalize, same_word
+from app.tutor.text_utils import (
+    STOPWORDS,
+    content_words,
+    natural_list,
+    normalize,
+    required_token,
+    same_word,
+)
 
 from .coaching import (
     copy_for,
@@ -171,9 +178,7 @@ def _chunk_display(question: Any, label: str) -> str:
 
 def _phrase_tokens(phrase: str) -> list[str]:
     """Content words in order; dropped glue is fine, changed content is not."""
-    return [
-        token for token in normalize(phrase).split() if token not in STOPWORDS and len(token) > 1
-    ]
+    return [token for token in normalize(phrase).split() if required_token(token)]
 
 
 def _ordered_spans(normalized_text: str, phrase: str) -> list[tuple[int, int]]:

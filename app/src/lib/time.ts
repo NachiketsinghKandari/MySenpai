@@ -4,27 +4,28 @@
  */
 export const APP_TIME_ZONE = 'Asia/Kolkata';
 
+function istFormatter(
+  options: Intl.DateTimeFormatOptions,
+  locale = 'en-IN',
+): Intl.DateTimeFormat {
+  return new Intl.DateTimeFormat(locale, { timeZone: APP_TIME_ZONE, ...options });
+}
+
 export function formatDateIST(
   iso?: string | null,
   options: Intl.DateTimeFormatOptions = {},
 ): string {
   if (!iso) return '';
-  return new Intl.DateTimeFormat('en-IN', {
-    day: 'numeric',
-    month: 'short',
-    timeZone: APP_TIME_ZONE,
-    ...options,
-  }).format(new Date(iso));
+  return istFormatter({ day: 'numeric', month: 'short', ...options }).format(new Date(iso));
 }
 
 export function formatDateTimeIST(iso?: string | null): string {
   if (!iso) return '';
-  return new Intl.DateTimeFormat('en-IN', {
+  return istFormatter({
     day: 'numeric',
     month: 'short',
     hour: 'numeric',
     minute: '2-digit',
-    timeZone: APP_TIME_ZONE,
     timeZoneName: 'short',
   }).format(new Date(iso));
 }
@@ -44,33 +45,27 @@ export function formatDuration(ms?: number | null): string {
 /** "06:02:25" in IST, for a transcript line. */
 export function formatClockIST(iso?: string | null): string {
   if (!iso) return '';
-  return new Intl.DateTimeFormat('en-IN', {
+  return istFormatter({
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
     hour12: false,
-    timeZone: APP_TIME_ZONE,
   }).format(new Date(iso));
 }
 
 export function formatRelativeIST(iso?: string | null): string {
   if (!iso) return '';
-  return new Intl.DateTimeFormat('en-IN', {
+  return istFormatter({
     weekday: 'short',
     day: 'numeric',
     month: 'short',
     hour: 'numeric',
     minute: '2-digit',
-    timeZone: APP_TIME_ZONE,
   }).format(new Date(iso));
 }
 
 export function hourIST(date: Date = new Date()): number {
   return Number(
-    new Intl.DateTimeFormat('en-US', {
-      hour: 'numeric',
-      hour12: false,
-      timeZone: APP_TIME_ZONE,
-    }).format(date),
+    istFormatter({ hour: 'numeric', hour12: false }, 'en-US').format(date),
   );
 }

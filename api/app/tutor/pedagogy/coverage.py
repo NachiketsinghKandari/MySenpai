@@ -25,8 +25,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from app.settings import Settings, get_settings
+from app.content.prompt_fragments import append_parts, fragments_enabled
 from app.platform.llm_client import chat_json
+from app.settings import Settings, get_settings
 from app.tutor.language.registry import profile_for, prompt_text
 from app.tutor.text_utils import count_words, normalize
 
@@ -45,36 +46,18 @@ Rules:
 """
 
 
-def _fragments_enabled(enabled: bool | None = None) -> bool:
-    """Explicit argument wins; else settings; else on (pure callers)."""
-    if enabled is not None:
-        return bool(enabled)
-    try:
-        return bool(get_settings().llm_prompt_fragments_enabled)
-    except Exception:  # noqa: BLE001 - pure callers may have no settings
-        return True
-
-
-def _append_parts(core: str, *parts: str) -> str:
-    """Append stripped, non-empty parts after the core prompt."""
-    kept = [part.strip() for part in parts if part and part.strip()]
-    if not kept:
-        return core
-    return core.rstrip("\n") + "\n\n" + "\n\n".join(kept) + "\n"
-
-
 def coverage_system_for(
     language: str | None = None,
     *,
     enabled: bool | None = None,
 ) -> str:
     """_SYSTEM plus the language coverage fragment."""
-    if not _fragments_enabled(enabled):
+    if not fragments_enabled(enabled):
         return _SYSTEM
     fragment = (
         profile_for(language).prompt_fragments.get("coverage", "") if language else ""
     )
-    return _append_parts(_SYSTEM, fragment)
+    return append_parts(_SYSTEM, fragment)
 
 
 def _labels(question: Any) -> list[str]:

@@ -92,13 +92,6 @@ function NotFound() {
   );
 }
 
-function RedirectHome() {
-  useEffect(() => {
-    navigate('/', { replace: true });
-  }, []);
-  return <LoadingScreen />;
-}
-
 function RedirectTo({ to }: { to: string }) {
   useEffect(() => {
     navigate(to, { replace: true });
@@ -121,11 +114,11 @@ function AppRoutes() {
   if (loading) return <LoadingScreen />;
 
   if (pathname === '/login') {
-    return user ? <RedirectHome /> : <LoginPage />;
+    return user ? <RedirectTo to="/" /> : <LoginPage />;
   }
 
   if (pathname === '/signup') {
-    return user ? <RedirectHome /> : <SignupPage />;
+    return user ? <RedirectTo to="/" /> : <SignupPage />;
   }
 
   const joinMatch = pathname.match(/^\/join(?:\/([^/]+))?$/);

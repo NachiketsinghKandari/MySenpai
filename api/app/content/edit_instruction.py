@@ -13,16 +13,16 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
-import re
 from dataclasses import dataclass, field
 from typing import Any
 
 from app.content.ingestion import _normalize_source, _source_contains, parse_comparison
+from app.content.prompt_fragments import append_parts, fragments_enabled
 from app.content.question_write import comparison_from_chunks
 from app.platform.llm_client import chat_json
-from app.settings import Settings, get_settings
+from app.settings import Settings
 from app.tutor.language.registry import profile_for
-from app.tutor.text_utils import normalize
+from app.tutor.text_utils import normalize, split_sentences
 
 _EDIT_SYSTEM = """You apply a teacher's instruction to one recitation question.
 The instruction is the only reason to change anything.
@@ -42,7 +42,6 @@ Rules:
 - Return only JSON, no prose outside it.
 """
 
-_SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?।॥])\s+")
 _MAX_UNSUPPORTED = 20
 
 
@@ -62,24 +61,6 @@ class ProposalResult:
     would_clear_traps: bool = False
 
 
-def _fragments_enabled(enabled: bool | None = None) -> bool:
-    """Explicit argument wins; else settings; else on (pure callers)."""
-    if enabled is not None:
-        return bool(enabled)
-    try:
-        return bool(get_settings().llm_prompt_fragments_enabled)
-    except Exception:  # noqa: BLE001 - pure callers may have no settings
-        return True
-
-
-def _append_parts(core: str, *parts: str) -> str:
-    """Append stripped, non-empty parts after the core prompt."""
-    kept = [part.strip() for part in parts if part and part.strip()]
-    if not kept:
-        return core
-    return core.rstrip("\n") + "\n\n" + "\n\n".join(kept) + "\n"
-
-
 def edit_system_for(
     language: str | None = None,
     *,
@@ -90,12 +71,12 @@ def edit_system_for(
     No language profile carries an "edit" fragment today, so this returns the
     core prompt unchanged; the language is named in the user block instead.
     """
-    if not _fragments_enabled(enabled):
+    if not fragments_enabled(enabled):
         return _EDIT_SYSTEM
     fragment = (
         profile_for(language).prompt_fragments.get("edit", "") if language else ""
     )
-    return _append_parts(_EDIT_SYSTEM, fragment)
+    return append_parts(_EDIT_SYSTEM, fragment)
 
 
 def content_snapshot(question: Any) -> dict[str, Any]:
@@ -121,11 +102,6 @@ def snapshot_fingerprint(snapshot: dict[str, Any]) -> str:
     }
     encoded = json.dumps(payload, ensure_ascii=False, sort_keys=True).encode("utf-8")
     return hashlib.sha256(encoded).hexdigest()
-
-
-def split_sentences(text: str) -> list[str]:
-    parts = _SENTENCE_SPLIT_RE.split(str(text or "").strip())
-    return [part.strip() for part in parts if part.strip()]
 
 
 def unsupported_sentences(proposed_answer: str, base_answer: str) -> list[str]:

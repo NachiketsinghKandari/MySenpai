@@ -34,6 +34,7 @@ from pathlib import Path
 
 import httpx
 import websockets
+from _smoke_common import base_urls, login, start_session
 
 SAMPLE_RATE = 16000
 CHUNK_MS = 20
@@ -165,8 +166,7 @@ def words_of(text: str) -> list[str]:
 
 
 async def main(args: argparse.Namespace) -> int:
-    base = args.base.rstrip("/")
-    ws_base = base.replace("https://", "wss://").replace("http://", "ws://")
+    base, ws_base = base_urls(args.base)
 
     audio_path = Path(args.audio) if args.audio else synthesize(args.text, args.wpm)
     chunks = pcm_chunks(audio_path)
@@ -179,12 +179,7 @@ async def main(args: argparse.Namespace) -> int:
     )
 
     async with httpx.AsyncClient(base_url=base, timeout=60) as client:
-        login = await client.post(
-            "/api/auth/login", json={"email": EMAIL, "password": PASSWORD}
-        )
-        login.raise_for_status()
-        token = login.json()["access_token"]
-        headers = {"Authorization": f"Bearer {token}"}
+        token, headers = await login(client, EMAIL, PASSWORD)
 
         sessions = (await client.get("/api/sessions", headers=headers)).json()
         active = next(
@@ -200,13 +195,9 @@ async def main(args: argparse.Namespace) -> int:
             session_id = active["session_id"]
             print(f"reusing active session {session_id}", flush=True)
         else:
-            created = await client.post(
-                "/api/sessions",
-                headers=headers,
-                json={"chapter_id": args.chapter, "language": args.language},
+            session_id = await start_session(
+                client, headers, chapter_id=args.chapter, language=args.language
             )
-            created.raise_for_status()
-            session_id = created.json()["session_id"]
             print(f"created session {session_id}", flush=True)
 
     headers_ws = {"Origin": args.origin} if args.origin else {}
@@ -357,8 +348,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--wpm", type=int, default=100, help="speaking speed (40-180)")
     parser.add_argument(
         "--base",
-        default=os.environ.get("MYSENPAI_API", "http://127.0.0.1:8010"),
-        help="API base URL",
+        default=None,
+        help="API base URL (default: MYSENPAI_API or http://127.0.0.1:8010)",
     )
     parser.add_argument("--chapter", default=DEFAULT_CHAPTER)
     parser.add_argument("--language", default="en")

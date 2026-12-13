@@ -16,10 +16,12 @@ import {
   SessionList,
   Points,
 } from '../components/StudioBits';
+import { FormError } from '../components/FormError';
 import { Modal } from '../components/Modal';
 import { copyToClipboard } from '../lib/clipboard';
 import { useToast } from '../components/Toast';
 import { formatRelativeIST } from '../lib/time';
+import { plural } from '../lib/plural';
 
 export function TeacherStudioPage() {
   const toast = useToast();
@@ -108,12 +110,9 @@ export function TeacherStudioPage() {
             What the class actually <span className="highlighter">said.</span>
           </h1>
           <p className="studio-facts">
-            {overview.classes.length} class
-            {overview.classes.length === 1 ? '' : 'es'},{' '}
-            {overview.student_count} student
-            {overview.student_count === 1 ? '' : 's'},{' '}
-            {overview.sessions_this_week} recitation
-            {overview.sessions_this_week === 1 ? '' : 's'} this week
+            {overview.classes.length} {plural(overview.classes.length, 'class', 'classes')},{' '}
+            {overview.student_count} {plural(overview.student_count, 'student')},{' '}
+            {overview.sessions_this_week} {plural(overview.sessions_this_week, 'recitation')} this week
           </p>
         </div>
         {latest && (
@@ -175,15 +174,13 @@ export function TeacherStudioPage() {
                 <p className="studio-class-facts">
                   <span>
                     <Users size={15} aria-hidden="true" /> {classroom.student_count}{' '}
-                    student{classroom.student_count === 1 ? '' : 's'}
+                    {plural(classroom.student_count, 'student')}
                   </span>
                   <span>
-                    {classroom.sessions_total} recitation
-                    {classroom.sessions_total === 1 ? '' : 's'}
+                    {classroom.sessions_total} {plural(classroom.sessions_total, 'recitation')}
                   </span>
                   <span>
-                    {classroom.active_assignments} active assignment
-                    {classroom.active_assignments === 1 ? '' : 's'}
+                    {classroom.active_assignments} active {plural(classroom.active_assignments, 'assignment')}
                   </span>
                 </p>
                 <div className="studio-class-foot">
@@ -236,12 +233,9 @@ export function TeacherStudioPage() {
                 <div className="studio-work-copy">
                   <h3>{chapter.title}</h3>
                   <p>
-                    {chapter.question_count} question
-                    {chapter.question_count === 1 ? '' : 's'},{' '}
-                    {chapter.assignment_count} assignment
-                    {chapter.assignment_count === 1 ? '' : 's'},{' '}
-                    {chapter.recital_count} recitation
-                    {chapter.recital_count === 1 ? '' : 's'}
+                    {chapter.question_count} {plural(chapter.question_count, 'question')},{' '}
+                    {chapter.assignment_count} {plural(chapter.assignment_count, 'assignment')},{' '}
+                    {chapter.recital_count} {plural(chapter.recital_count, 'recitation')}
                   </p>
                 </div>
                 <span className="studio-text-link">Open chapter</span>
@@ -313,8 +307,7 @@ export function TeacherStudioPage() {
                     <span className="muted">No recitation yet</span>
                   )}
                   <span className="studio-tag">
-                    {student.sessions_total} recitation
-                    {student.sessions_total === 1 ? '' : 's'}
+                    {student.sessions_total} {plural(student.sessions_total, 'recitation')}
                   </span>
                 </span>
               </Link>
@@ -398,11 +391,7 @@ export function TeacherStudioPage() {
               />
             </label>
           </div>
-          {formError && (
-            <p className="form-error" role="alert">
-              {formError}
-            </p>
-          )}
+          <FormError>{formError}</FormError>
           <p className="muted small-note">
             We make a code and a link as soon as the class exists. You can share
             either one.

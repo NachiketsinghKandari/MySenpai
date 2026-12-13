@@ -3,18 +3,6 @@ from __future__ import annotations
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .database_models import (
-    Assignment,
-    Chapter,
-    Classroom,
-    Enrollment,
-    LearningSession,
-    Question,
-    QuestionProgress,
-    SessionAudio,
-    Subject,
-    User,
-)
 from .api_schemas import (
     AssignmentOut,
     AudioOut,
@@ -33,6 +21,18 @@ from .api_schemas import (
     UserOut,
 )
 from .core import authorization as access
+from .database_models import (
+    Assignment,
+    Chapter,
+    Classroom,
+    Enrollment,
+    LearningSession,
+    Question,
+    QuestionProgress,
+    SessionAudio,
+    Subject,
+    User,
+)
 from .time_utils import to_local
 from .tutor.pedagogy.question_content import display_point, display_points
 
@@ -191,23 +191,35 @@ def _audio_out(session: LearningSession, row: SessionAudio) -> AudioOut:
     )
 
 
+def stored_audio(db: Session, session_id: str) -> list[SessionAudio]:
+    """Stored recording rows for one session, oldest first."""
+    return list(
+        db.scalars(
+            select(SessionAudio)
+            .where(SessionAudio.session_id == session_id, SessionAudio.status == "stored")
+            .order_by(SessionAudio.created_at.asc())
+        ).all()
+    )
+
+
+def progress_rows(db: Session, session_id: str) -> list[QuestionProgress]:
+    """One session's question progress, in question order."""
+    return list(
+        db.scalars(
+            select(QuestionProgress)
+            .join(Question, Question.id == QuestionProgress.question_id)
+            .where(QuestionProgress.session_id == session_id)
+            .order_by(Question.number)
+        ).all()
+    )
+
+
 def session_state(db: Session, session: LearningSession) -> SessionState:
     chapter = db.get(Chapter, session.chapter_id)
     if not chapter:
         raise ValueError("Session chapter is missing.")
-    progress_rows = db.scalars(
-        select(QuestionProgress)
-        .join(Question, Question.id == QuestionProgress.question_id)
-        .where(QuestionProgress.session_id == session.id)
-        .order_by(Question.number)
-    ).all()
-    audio_rows = list(
-        db.scalars(
-            select(SessionAudio)
-            .where(SessionAudio.session_id == session.id, SessionAudio.status == "stored")
-            .order_by(SessionAudio.created_at.asc())
-        ).all()
-    )
+    rows = progress_rows(db, session.id)
+    audio_rows = stored_audio(db, session.id)
     audio_row = preferred_audio(audio_rows)
     question_by_id = {
         question.id: question
@@ -232,7 +244,7 @@ def session_state(db: Session, session: LearningSession) -> SessionState:
         current_question_index=session.current_question_index,
         progress=[
             progress_out(row, question_by_id.get(row.question_id))
-            for row in progress_rows
+            for row in rows
         ],
         summary=session.summary,
         xp_earned=session.xp_earned,
@@ -256,11 +268,6 @@ def enrolled_classrooms(db: Session, user: User) -> list[Classroom]:
     )
 
 
-def current_classroom(db: Session, user: User) -> Classroom | None:
-    rooms = enrolled_classrooms(db, user)
-    return rooms[0] if rooms else None
-
-
 def active_assignments(
     db: Session, classrooms: list[Classroom]
 ) -> list[Assignment]:
@@ -277,16 +284,6 @@ def active_assignments(
             )
             .order_by(Assignment.created_at.desc())
         ).all()
-    )
-
-
-def active_assignment(db: Session, classroom: Classroom | None) -> Assignment | None:
-    if not classroom:
-        return None
-    return db.scalar(
-        select(Assignment)
-        .where(Assignment.classroom_id == classroom.id, Assignment.active.is_(True))
-        .order_by(Assignment.created_at.desc())
     )
 
 

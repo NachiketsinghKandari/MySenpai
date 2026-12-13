@@ -19,6 +19,10 @@ def test_config_hides_provider_errors_outside_local_environments(client, monkeyp
         def __init__(self, app_env: str) -> None:
             self.app_env = app_env
 
+        @property
+        def is_local(self) -> bool:
+            return self.app_env in {"", "dev", "test", "local"}
+
         def voice_routing(self) -> dict:
             return {
                 "tts": "sarvam",

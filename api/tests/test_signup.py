@@ -5,7 +5,8 @@ from __future__ import annotations
 from fastapi.testclient import TestClient
 
 
-def _register(client: TestClient, **payload):
+def _signup_raw(client: TestClient, **payload):
+    """Raw signup payload; asserts nothing, unlike factories.register."""
     body = {
         "name": "New Person",
         "email": "new.person@example.com",
@@ -17,7 +18,7 @@ def _register(client: TestClient, **payload):
 
 
 def test_a_student_can_create_an_account_and_is_signed_in(client: TestClient):
-    response = _register(
+    response = _signup_raw(
         client,
         name="Nisha",
         email="nisha.student@example.com",
@@ -39,7 +40,7 @@ def test_a_student_can_create_an_account_and_is_signed_in(client: TestClient):
 
 
 def test_a_student_can_choose_and_change_a_primary_language(client: TestClient):
-    response = _register(
+    response = _signup_raw(
         client,
         email="track.student@example.com",
         primary_language="hi",
@@ -62,7 +63,7 @@ def test_a_student_can_choose_and_change_a_primary_language(client: TestClient):
 
 
 def test_an_unknown_primary_language_is_rejected(client: TestClient):
-    response = _register(
+    response = _signup_raw(
         client,
         email="bad.track@example.com",
         primary_language="fr",
@@ -71,7 +72,7 @@ def test_an_unknown_primary_language_is_rejected(client: TestClient):
 
 
 def test_a_teacher_can_create_an_account_without_a_code(client: TestClient):
-    response = _register(
+    response = _signup_raw(
         client,
         name="Ravi",
         email="ravi.teacher@example.com",
@@ -89,10 +90,10 @@ def test_a_teacher_can_create_an_account_without_a_code(client: TestClient):
 
 
 def test_the_same_email_cannot_register_twice(client: TestClient):
-    first = _register(client, email="duplicate@example.com")
+    first = _signup_raw(client, email="duplicate@example.com")
     assert first.status_code == 201
 
-    again = _register(
+    again = _signup_raw(
         client,
         email="DUPLICATE@example.com",
         name="Someone Else",
@@ -102,17 +103,17 @@ def test_the_same_email_cannot_register_twice(client: TestClient):
 
 
 def test_a_short_password_is_rejected_with_a_sentence(client: TestClient):
-    response = _register(client, email="short@example.com", password="1234567")
+    response = _signup_raw(client, email="short@example.com", password="1234567")
     assert response.status_code == 400
     assert "at least 8" in response.json()["detail"]
 
 
 def test_a_blank_name_is_rejected(client: TestClient):
-    response = _register(client, email="blank@example.com", name="   ")
+    response = _signup_raw(client, email="blank@example.com", name="   ")
     assert response.status_code == 400
     assert response.json()["detail"] == "Enter your name."
 
 
 def test_an_invalid_email_is_rejected(client: TestClient):
-    response = _register(client, email="not-an-email")
+    response = _signup_raw(client, email="not-an-email")
     assert response.status_code == 422

@@ -102,7 +102,7 @@ class MissingDependency(Exception):
     """The optional package for one check is not installed."""
 
 
-async def tutor_reply(base: str, session_id: str, stt_provider: str, token: str) -> tuple[bool, str]:
+async def tutor_reply(base: str, session_id: str, token: str) -> tuple[bool, str]:
     """Open the voice socket, answer by text, and wait for the tutor to reply."""
     try:
         import websockets  # type: ignore
@@ -111,12 +111,9 @@ async def tutor_reply(base: str, session_id: str, stt_provider: str, token: str)
             "pip install websockets to test the tutor loop (everything else still runs)"
         ) from exc
 
-    path = (
-        f"/ws/sessions/{session_id}"
-        if stt_provider == "browser"
-        else f"/ws/pipecat/sessions/{session_id}"
-    )
-    url = websocket_url(base, path, token)
+    # Keyless browser providers run inside the same socket; there is no
+    # separate legacy runner.
+    url = websocket_url(base, f"/ws/pipecat/sessions/{session_id}", token)
 
     async with websockets.connect(url, open_timeout=30, max_size=None) as socket:
         # The live socket holds the first question until the browser can play
@@ -236,7 +233,7 @@ def main() -> int:
     print(f"         voice={voice} stt={stt}")
 
     try:
-        replied, detail = asyncio.run(tutor_reply(base, session_id, stt, student_token))
+        replied, detail = asyncio.run(tutor_reply(base, session_id, student_token))
     except MissingDependency as exc:
         replied, detail = False, str(exc)
         check.skip("Tutor replies to a typed answer", detail)

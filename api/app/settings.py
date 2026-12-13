@@ -30,6 +30,11 @@ def _clean(value: str | None) -> str:
     return (value or "").strip().lower()
 
 
+def is_local_env(app_env: str | None) -> bool:
+    """True in the development environments (dev, test, local, or unset)."""
+    return _clean(app_env) in {"", "dev", "test", "local"}
+
+
 def _is_local_origin(origin: str) -> bool:
     host = (origin or "").strip().lower()
     if not host:
@@ -302,6 +307,11 @@ class Settings(BaseSettings):
         return bool(self.llm_base_url and self.llm_api_key and self.llm_model)
 
     @property
+    def is_local(self) -> bool:
+        """True in the development environments (dev, test, local, or unset)."""
+        return is_local_env(self.app_env)
+
+    @property
     def llm_headers_dict(self) -> dict[str, str]:
         if not self.llm_headers:
             return {}
@@ -476,7 +486,7 @@ class Settings(BaseSettings):
         """
         if not self.seed_demo:
             return []
-        if _clean(self.app_env) in {"", "dev", "test", "local"}:
+        if self.is_local:
             return []
         return [
             (
@@ -505,7 +515,7 @@ class Settings(BaseSettings):
             for item in f"{self.web_origin},{self.allowed_origins}".split(",")
             if item.strip()
         ]
-        exposed = _clean(self.app_env) not in {"", "dev", "test", "local"} or any(
+        exposed = not self.is_local or any(
             not _is_local_origin(item) for item in origins
         )
         if not exposed:

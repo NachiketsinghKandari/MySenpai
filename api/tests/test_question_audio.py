@@ -6,6 +6,8 @@ import wave
 from array import array
 from pathlib import Path
 
+from factories import FakeObjectStorage
+
 from app.voice.session_recorder import QuestionAudioMixer
 
 
@@ -15,29 +17,6 @@ class FakeClock:
 
     def __call__(self) -> float:
         return self.now
-
-
-class FakeStorage:
-    backend = "test"
-    enabled = True
-
-    def __init__(self) -> None:
-        self.files: dict[str, bytes] = {}
-
-    async def put_file(self, key: str, path: Path, content_type: str = "audio/wav") -> None:
-        self.files[key] = Path(path).read_bytes()
-
-    async def delete(self, key: str) -> None:
-        self.files.pop(key, None)
-
-    def local_path(self, key: str) -> Path | None:
-        return None
-
-    def presigned_get_url(self, key: str, expires_s: int = 3600) -> str | None:
-        return None
-
-    def presigned_put_url(self, key: str, content_type: str, expires_s: int = 900):
-        return None
 
 
 def _tone(seconds: float, rate: int, amplitude: int) -> bytes:
@@ -80,7 +59,7 @@ def _record_question(
 
 
 def test_each_question_is_its_own_file_with_both_voices(tmp_path):
-    storage = FakeStorage()
+    storage = FakeObjectStorage()
     clock = FakeClock()
     completed = []
 
@@ -132,7 +111,7 @@ def test_each_question_is_its_own_file_with_both_voices(tmp_path):
 
 
 def test_a_short_question_does_not_upload_an_empty_file(tmp_path):
-    storage = FakeStorage()
+    storage = FakeObjectStorage()
     clock = FakeClock()
     mixer = QuestionAudioMixer(
         session_id="ses-test",
