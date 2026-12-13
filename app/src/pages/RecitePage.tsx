@@ -47,8 +47,10 @@ import {
 } from '../lib/api';
 import {
   browserRate, createRecognizer,
+  isSpeechSupported,
   isTtsSupported,
   languageLabel,
+  primeSpeechSynthesis,
   speakText,
   stopSpeaking,
   type SpeechRecognitionLike,
@@ -76,9 +78,11 @@ import {
   CAPTURE_SAMPLE_RATE,
   floatToPcm16,
   mergePcm,
+  openCaptureContext,
   openPlaybackContext,
   pcmToBase64,
   PLAYBACK_SAMPLE_RATE,
+  StreamResampler,
 } from '../lib/recitationAudio';
 import { recitationCopy } from '../lib/recitationCopy';
 
@@ -646,7 +650,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     // never settles — no worklet callbacks, no audio, microphone looks dead
     // until the child clicks the mic again.
     try {
-      const context = audioContextRef.current ?? new AudioContext({ sampleRate: CAPTURE_SAMPLE_RATE });
+      const context = audioContextRef.current ?? openCaptureContext();
       audioContextRef.current = context;
       void context.resume().catch(() => undefined);
     } catch {
@@ -1067,7 +1071,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     // settles after a gesture, and awaiting it here would block capture.
     let context = audioContextRef.current;
     if (!context) {
-      context = new AudioContext({ sampleRate: CAPTURE_SAMPLE_RATE });
+      context = openCaptureContext();
       audioContextRef.current = context;
     }
     if (workletRef.current) {
@@ -1095,10 +1099,18 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     source.connect(worklet);
     worklet.connect(gain);
     gain.connect(context.destination);
+    // Safari may run the capture context at the hardware rate instead of
+    // 16 kHz; the server expects 16 kHz PCM, so resample before packing. The
+    // resampler is streaming: independent per-buffer resampling would drift.
+    const resampler =
+      context.sampleRate === CAPTURE_SAMPLE_RATE
+        ? null
+        : new StreamResampler(context.sampleRate, CAPTURE_SAMPLE_RATE);
     worklet.port.onmessage = (event: MessageEvent<Float32Array>) => {
       lastAudioFrameRef.current = Date.now();
       if (!captureActiveRef.current) return;
-      const pcm = floatToPcm16(event.data);
+      const samples = resampler ? resampler.push(event.data) : event.data;
+      const pcm = floatToPcm16(samples);
       pcmBuffersRef.current.push(pcm);
       pcmSamplesRef.current += pcm.length;
       if (pcmSamplesRef.current >= 1600) {
@@ -1188,7 +1200,9 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       browserMicWantedRef.current = false;
       setMicStatus('unsupported');
       setTypedOpen(true);
+      typedOpenRef.current = true;
       setNotice(copy.notices.sttUnsupported);
+      setStatus('ready');
       return;
     }
     recognitionRef.current = recognition;
@@ -1355,6 +1369,18 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         // The browser recognizer owns the mic; drop the server capture flags
         // so the worklet cannot also stream this audio.
         stopCapture();
+        if (!isSpeechSupported()) {
+          // Firefox (and keyless deployments generally): there is no browser
+          // recognizer to wait for, so go straight to typed answers instead
+          // of flashing a listening state that can never hear anything.
+          browserMicWantedRef.current = false;
+          setMicStatus('unsupported');
+          setTypedOpen(true);
+          typedOpenRef.current = true;
+          setNotice(copy.notices.sttUnsupported);
+          setStatus('ready');
+          return;
+        }
         browserMicWantedRef.current = true;
         setMicStatus('listening');
         setStatus('listening');
@@ -1820,6 +1846,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     // prompt unattached until the child presses the mic orb.
     primePlayback();
     primeCaptureGraph();
+    primeSpeechSynthesis();
     void ensureMicrophone();
     // Keep the ref in step: socket.onopen runs before the passive stage effect.
     stageRef.current = 'live';

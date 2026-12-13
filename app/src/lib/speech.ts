@@ -85,9 +85,59 @@ export function pickIndianVoice(locale: SpeechLocale): SpeechSynthesisVoice | nu
   );
 }
 
+const SPEECH_CHUNK_MAX = 120;
+
 /**
- * Speaks text without ever opening the mic. The callback carries a sequence id so
- * exam pages can ignore stale onend events after a barge-in or navigation.
+ * Split text into speakable chunks of at most ~120 characters, on sentence
+ * boundaries. Chrome stops a single long utterance after ~15 seconds, which
+ * truncates long model answers; sequential short utterances do not.
+ */
+export function speechChunks(text: string): string[] {
+  // Split only where a terminator is followed by whitespace, so decimal
+  // points ("3.14") and abbreviations without a following space survive
+  // verbatim instead of being re-joined as "3. 14". No lookbehind: Safari
+  // before 16.4 cannot compile it and would lose speech entirely, so the
+  // terminator is captured and re-attached instead.
+  const sentences: string[] = [];
+  const pieces = text.split(/([.!?।॥])\s+/);
+  for (let index = 0; index < pieces.length; index += 2) {
+    const sentence = `${pieces[index] ?? ''}${pieces[index + 1] ?? ''}`.trim();
+    if (sentence) sentences.push(sentence);
+  }
+  const chunks: string[] = [];
+  let current = '';
+  const push = (piece: string) => {
+    if (piece.trim()) chunks.push(piece.trim());
+  };
+  for (const raw of sentences) {
+    const sentence = raw.trim();
+    if (!sentence) continue;
+    if (sentence.length > SPEECH_CHUNK_MAX) {
+      push(current);
+      current = '';
+      let rest = sentence;
+      while (rest.length > SPEECH_CHUNK_MAX) {
+        let cut = rest.lastIndexOf(' ', SPEECH_CHUNK_MAX);
+        if (cut < SPEECH_CHUNK_MAX / 2) cut = SPEECH_CHUNK_MAX;
+        push(rest.slice(0, cut));
+        rest = rest.slice(cut).trim();
+      }
+      current = rest;
+    } else if ((current ? `${current} ` : '').length + sentence.length > SPEECH_CHUNK_MAX) {
+      push(current);
+      current = sentence;
+    } else {
+      current = current ? `${current} ${sentence}` : sentence;
+    }
+  }
+  push(current);
+  return chunks;
+}
+
+/**
+ * Speaks text without ever opening the mic, one sentence-chunk at a time.
+ * The callback carries a sequence id so exam pages can ignore stale onend
+ * events after a barge-in or navigation.
  */
 export function speakText(
   text: string,
@@ -104,29 +154,48 @@ export function speakText(
   }
   stopSpeaking();
   const sequence = speechSequence;
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = localeForLanguage(language);
-  const voice = pickIndianVoice(localeForLanguage(language));
-  if (voice) utterance.voice = voice;
-  utterance.rate = Math.min(1.15, Math.max(0.7, rate || 0.95));
-  utterance.pitch = 1.02;
-  utterance.onstart = () => {
-    if (sequence !== speechSequence) return;
-    onStart?.();
-  };
-  utterance.onend = () => {
-    if (sequence !== speechSequence) return;
-    activeUtterance = null;
+  const chunks = speechChunks(text);
+  if (!chunks.length) {
     onEnd?.();
-  };
-  utterance.onerror = (event) => {
+    return sequence;
+  }
+  const clampedRate = Math.min(1.15, Math.max(0.7, rate || 0.95));
+  let index = 0;
+  const speakNext = () => {
     if (sequence !== speechSequence) return;
-    activeUtterance = null;
-    onError?.(event.error || 'speech-error');
-    onEnd?.();
+    if (index >= chunks.length) {
+      activeUtterance = null;
+      onEnd?.();
+      return;
+    }
+    const utterance = new SpeechSynthesisUtterance(chunks[index]);
+    index += 1;
+    utterance.lang = localeForLanguage(language);
+    // Re-pick per chunk: on the first tap the async voice list may still be
+    // empty (primeVoices races it); later chunks then get the Indian voice
+    // instead of inheriting the first chunk's fallback for the whole answer.
+    const voice = pickIndianVoice(localeForLanguage(language));
+    if (voice) utterance.voice = voice;
+    utterance.rate = clampedRate;
+    utterance.pitch = 1.02;
+    utterance.onstart = () => {
+      if (sequence !== speechSequence) return;
+      if (index === 1) onStart?.();
+    };
+    utterance.onend = () => {
+      if (sequence !== speechSequence) return;
+      speakNext();
+    };
+    utterance.onerror = (event) => {
+      if (sequence !== speechSequence) return;
+      activeUtterance = null;
+      onError?.(event.error || 'speech-error');
+      onEnd?.();
+    };
+    activeUtterance = utterance;
+    window.speechSynthesis.speak(utterance);
   };
-  activeUtterance = utterance;
-  window.speechSynthesis.speak(utterance);
+  speakNext();
   return sequence;
 }
 
@@ -147,7 +216,39 @@ export function createRecognizer(language: AnswerLanguage): SpeechRecognitionLik
   return recognition;
 }
 
+let voicesPrimed = false;
+
+/**
+ * Kick off voice loading at startup. Chrome (and friends) return an empty
+ * voice list until loading finishes and fire `voiceschanged`; without this
+ * listener a fast first tap finds no voices and pickIndianVoice gives up.
+ */
 export function primeVoices(): void {
-  if (!isTtsSupported()) return;
+  if (!isTtsSupported() || voicesPrimed) return;
+  voicesPrimed = true;
   window.speechSynthesis.getVoices();
+  window.speechSynthesis.addEventListener(
+    'voiceschanged',
+    () => {
+      // Re-read so the loaded list is the one pickIndianVoice sees.
+      window.speechSynthesis.getVoices();
+    },
+    { once: true },
+  );
+}
+
+/**
+ * Speak a silent utterance inside a user gesture. iOS Safari keeps
+ * speechSynthesis locked until it has been exercised from a handler, unlike
+ * WebAudio contexts which resume() alone unlocks.
+ */
+export function primeSpeechSynthesis(): void {
+  if (!isTtsSupported()) return;
+  try {
+    const utterance = new SpeechSynthesisUtterance(' ');
+    utterance.volume = 0;
+    window.speechSynthesis.speak(utterance);
+  } catch {
+    // Priming is best-effort insurance; real playback surfaces its own errors.
+  }
 }
