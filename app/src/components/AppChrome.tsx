@@ -56,7 +56,11 @@ export function AppHeader() {
           aria-label="MySenpai home"
         >
           <span className="brand-mark" aria-hidden="true">
-            <BrandMark size={28} />
+            <BrandMark size={36} />
+          </span>
+          <span className="brand-copy" aria-hidden="true">
+            <span className="brand-name">MySenpai</span>
+            <span className="brand-sub">Learn by saying it out loud</span>
           </span>
         </Link>
 
