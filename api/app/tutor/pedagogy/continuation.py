@@ -375,11 +375,48 @@ def expected_continuation(
     return span.text if span else ""
 
 
+def continuation_wire(
+    question: Any,
+    heard: str,
+    *,
+    language: str = "en",
+    span: ContinuationSpan | None = None,
+) -> dict[str, Any] | None:
+    """Wire shape for the L3 sentence strip, or ``None`` when there is none.
+
+    ``tokens`` are the model answer's authored surface tokens. ``heard_up_to``
+    is an exclusive count: ``tokens[:heard_up_to]`` is what the child has
+    reached, ``tokens[heard_up_to:span_end]`` is the new words the tutor is
+    about to say, and the rest is the remainder. ``span_start``/``span_end``
+    address the spoken span itself (overlap echo plus new words), so
+    ``tokens[span_start:span_end]`` is exactly the continuation line. No
+    coverage number is derived here.
+    """
+    if span is None:
+        span = continuation_span(question, heard, language=language)
+    if span is None:
+        return None
+    frontier = answer_position(question, heard, language=language)
+    _answer, surface, _expected = _tokens(question)
+    heard_up_to = frontier + 1
+    if frontier < 0 or not (
+        0 <= span.start <= heard_up_to <= span.end <= len(surface)
+    ):
+        return None
+    return {
+        "tokens": surface,
+        "heard_up_to": heard_up_to,
+        "span_start": span.start,
+        "span_end": span.end,
+    }
+
+
 __all__ = [
     "CONTINUATION_MAX_WORDS",
     "ContinuationSpan",
     "advances_answer",
     "answer_position",
     "continuation_span",
+    "continuation_wire",
     "expected_continuation",
 ]

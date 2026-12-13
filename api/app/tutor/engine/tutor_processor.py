@@ -54,7 +54,11 @@ from ..pedagogy.coaching import (
 )
 from ..pedagogy.comparison import check_comparison_mistake
 from ..pedagogy.completion import finalize_lesson
-from ..pedagogy.continuation import advances_answer, answer_position
+from ..pedagogy.continuation import (
+    advances_answer,
+    answer_position,
+    continuation_wire,
+)
 from ..pedagogy.grading import (
     chunk_labels,
     find_trap,
@@ -176,7 +180,12 @@ def mark_practiced(progress: QuestionProgress, settlement: Any) -> None:
 
 
 def _assistant_payload(
-    text: str, *, reveal: bool, reveal_id: str | None, streaming: bool
+    text: str,
+    *,
+    reveal: bool,
+    reveal_id: str | None,
+    streaming: bool,
+    continuation: dict | None = None,
 ) -> dict:
     """The wire event for one spoken line.
 
@@ -193,6 +202,8 @@ def _assistant_payload(
         payload["reveal"] = True
         if reveal_id:
             payload["reveal_id"] = reveal_id
+    if continuation:
+        payload["continuation"] = continuation
     return payload
 
 
@@ -484,6 +495,7 @@ class TutorProcessor(SessionWriter, FrameProcessor):
         reveal: bool = False,
         reveal_id: str | None = None,
         record: bool = True,
+        continuation: dict | None = None,
     ) -> bool:
         text = (text or "").strip()
         if not text:
@@ -507,13 +519,25 @@ class TutorProcessor(SessionWriter, FrameProcessor):
             # the whole line once so the client can speak it, and keep the
             # tutor's playback clock moving without a TTS service.
             await self.send(
-                _assistant_payload(text, reveal=reveal, reveal_id=reveal_id, streaming=False)
+                _assistant_payload(
+                    text,
+                    reveal=reveal,
+                    reveal_id=reveal_id,
+                    streaming=False,
+                    continuation=continuation,
+                )
             )
             self.on_assistant_started()
             self.on_assistant_finished(max(1.0, len(text.split()) / 2.5), 0.0)
         else:
             await self.send(
-                _assistant_payload(text, reveal=reveal, reveal_id=reveal_id, streaming=True)
+                _assistant_payload(
+                    text,
+                    reveal=reveal,
+                    reveal_id=reveal_id,
+                    streaming=True,
+                    continuation=continuation,
+                )
             )
             if not await self._queue_speech(text, parts, pause_s):
                 return True
@@ -1135,10 +1159,22 @@ class TutorProcessor(SessionWriter, FrameProcessor):
 
         async def play() -> bool:
             if span is not None and await self._play_continuation_span(
-                question, span, line
+                question, span, line, heard
             ):
                 return True
-            played = await self.speak(line, echo_reference=False, pause_s=0.3)
+            wire = (
+                continuation_wire(
+                    question, heard, language=self.session.language, span=span
+                )
+                if span is not None
+                else None
+            )
+            played = await self.speak(
+                line,
+                echo_reference=False,
+                pause_s=0.3,
+                **({"continuation": wire} if wire is not None else {}),
+            )
             return played is not False
 
         return await assistance.emit_assistance(
@@ -1162,10 +1198,10 @@ class TutorProcessor(SessionWriter, FrameProcessor):
         return await slot_turn.maybe_fire_slot_correction(self, heard, source=source)
 
     async def _play_continuation_span(
-        self, question: Question, span: ContinuationSpan, line: str
+        self, question: Question, span: ContinuationSpan, line: str, heard: str = ""
     ) -> bool:
         """Play the preloaded answer slice for a continuation, if it is safe."""
-        return await play_continuation_span(self, question, span, line)
+        return await play_continuation_span(self, question, span, line, heard)
 
     async def _stop_and_finalize(self, text: str, source: str) -> None:
         await self.send({"type": "transcript.final", "text": text, "source": source})

@@ -353,7 +353,19 @@ def test_an_aligned_answer_clip_is_sliced_instead_of_synthesized(monkeypatch):
     assert text == LIT_AFTER_PROCESS
     # The slice bypasses the TTS sink, so the tutor text must be sent here or
     # the child hears the line with nothing on screen.
-    assert tutor.sent == [{"type": "assistant", "text": LIT_AFTER_PROCESS, "streaming": True}]
+    assert tutor.sent == [
+        {
+            "type": "assistant",
+            "text": LIT_AFTER_PROCESS,
+            "streaming": True,
+            "continuation": {
+                "tokens": ANSWER.split(),
+                "heard_up_to": 4,
+                "span_start": 2,
+                "span_end": 8,
+            },
+        }
+    ]
     # A delayed final may grade the same continuation; the duplicate guard
     # must know the slice already spoke it.
     assert normalize(text) in tutor._said_lines

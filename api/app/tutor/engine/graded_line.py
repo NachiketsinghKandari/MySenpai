@@ -18,7 +18,7 @@ from typing import Any
 from app.tutor.text_utils import normalize
 
 from ..pedagogy.coaching import is_explicit_help
-from ..pedagogy.continuation import continuation_span
+from ..pedagogy.continuation import continuation_span, continuation_wire
 from ..pedagogy.grading import is_comparison_question
 from . import assistance, reveal_playback
 
@@ -33,10 +33,20 @@ def _reason(result: Any, fallback: str) -> str:
     return str(result.meta.get("coach_reason") or fallback)
 
 
-async def _play_span(tutor: Any, question: Any, span: Any, line: str) -> bool:
-    if await tutor._play_continuation_span(question, span, line):
+async def _play_span(
+    tutor: Any, question: Any, span: Any, line: str, heard: str = ""
+) -> bool:
+    if await tutor._play_continuation_span(question, span, line, heard):
         return True
-    played = await tutor.speak(line, echo_reference=False, pause_s=0.3)
+    wire = continuation_wire(
+        question, heard, language=tutor.session.language, span=span
+    )
+    played = await tutor.speak(
+        line,
+        echo_reference=False,
+        pause_s=0.3,
+        **({"continuation": wire} if wire is not None else {}),
+    )
     return played is not False
 
 
@@ -54,7 +64,7 @@ async def _emit_continuation(tutor: Any, question: Any, result: Any, heard: str)
     return await assistance.emit_assistance(
         tutor,
         question.id,
-        lambda: _play_span(tutor, question, span, line),
+        lambda: _play_span(tutor, question, span, line, heard),
         record=lambda: _record_coach(tutor, question, _reason(result, "continuation"), line),
         fingerprint_text=heard,
     )
