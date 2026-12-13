@@ -133,6 +133,32 @@ def test_frontier_at_the_last_clause_continues_despite_a_wrong_tail() -> None:
     assert span.text == "own food, which is glucose, and release oxygen."
 
 
+def test_comma_terminated_glue_can_end_a_window() -> None:
+    # Regression (13 Dec audit): the window used to reject a comma-ended
+    # glue token ("in,") as dangling, so this on-track prefix fell back to
+    # the full prompt despite two landed points.
+    question = SimpleNamespace(
+        id="q-stomata",
+        expected_answer=(
+            "Stomata are tiny pores on the leaves of plants. "
+            "They allow gas exchange: carbon dioxide in, and oxygen out."
+        ),
+    )
+    heard = (
+        "Stomata are tiny pores on the leaves of plants. "
+        "They allow gas exchange: carbon"
+    )
+
+    span = continuation_span(question, heard)
+
+    assert span is not None
+    assert (span.start, span.end, span.text) == (
+        12,
+        19,
+        "exchange: carbon dioxide in, and oxygen out.",
+    )
+
+
 def test_unrelated_text_has_no_continuation() -> None:
     assert continuation_span(_question(), "I like pizza and football") is None
     assert answer_position(_question(), "I like pizza and football") == -1

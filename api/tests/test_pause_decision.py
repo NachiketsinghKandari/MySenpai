@@ -1055,3 +1055,27 @@ def test_transcription_while_paused_is_dropped_not_graded():
     assert tutor._pending_stt == ""
     assert tutor.graded == []
     assert tutor.spoken == []
+
+
+def test_already_said_span_falls_through_to_missing_point_cue(monkeypatch):
+    # Regression (13 Dec audit): when the continuation span was already
+    # spoken (pause nudge), the graded turn must speak decide()'s
+    # missing-point cue instead of stranding the child in silence.
+    _patch_settings(monkeypatch)
+    question = _question()
+    heard = "Photosynthesis is the process in which green plants use sunlight"
+    tutor = _tutor(question, text=heard)
+    tutor._said_lines = {normalize(LIT_AFTER_SUNLIGHT)}
+
+    played = asyncio.run(
+        speak_graded_line(
+            tutor,
+            question,
+            _graded_result("Make their own food."),
+            heard,
+            repeat_attempt=False,
+        )
+    )
+
+    assert played is True
+    assert tutor.spoken == ["Make their own food."]

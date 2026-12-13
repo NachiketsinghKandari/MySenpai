@@ -60,7 +60,12 @@ async def _emit_continuation(tutor: Any, question: Any, result: Any, heard: str)
     line = span.text
     if hasattr(tutor, "_said_lines") and normalize(line) in tutor._said_lines:
         logger.info("Graded continuation already said: %r", line[:60])
-        return False
+        # The grading line may carry a different cue (the first missing
+        # point) than the already-said span; speak that instead of
+        # stranding the turn in silence.
+        if normalize(getattr(result, "assistant_text", "")) == normalize(line):
+            return False
+        return None
     return await assistance.emit_assistance(
         tutor,
         question.id,

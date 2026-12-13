@@ -405,6 +405,68 @@ def test_near_end_prefix_continues_instead_of_reasking():
     assert decision.step == 1
 
 
+def test_scattered_landed_points_cue_the_first_missing_point():
+    # Regression (13 Dec audit): a child answering in their own words lands
+    # chunks in grading while the strict frontier fails; decide() must cue
+    # the first missing point, not re-ask the whole question.
+    q = question()
+    landed = ["uses sunlight", "releases oxygen"]
+    missing = [label for label in labels() if label not in landed]
+
+    decision = decide(
+        q, landed=landed, missing=missing, stage="collect", step=0, heard="sunlight and oxygen"
+    )
+
+    assert decision.text == "Make their own food."
+    assert decision.text != PHOTO_PROMPT
+    assert decision.chunk == "plants make their own food"
+    assert decision.step == 1
+
+    evaluated = evaluate_answer(
+        q, "sunlight and oxygen", landed=[], stage="collect", attempts=0, coach_step=0
+    )
+    assert evaluated.assistant_text == "Make their own food."
+    assert evaluated.landed == landed
+
+
+def test_list_answer_cues_the_single_missing_point():
+    q = question()
+    landed = [label for label in labels() if "carbon" not in label]
+
+    decision = decide(
+        q,
+        landed=landed,
+        missing=[label for label in labels() if label not in landed],
+        stage="collect",
+        step=0,
+        heard="Plants make food sunlight water glucose oxygen",
+    )
+
+    assert decision.text == "Carbon dioxide."
+    assert decision.chunk == "takes in carbon dioxide"
+    assert decision.step == 1
+
+
+def test_repeated_landed_prefix_cues_missing_point_not_prompt():
+    q = question()
+    landed = ["uses sunlight"]
+
+    decision = decide(
+        q,
+        landed=landed,
+        missing=[label for label in labels() if label not in landed],
+        stage="collect",
+        step=2,
+        repeated="green plants use sunlight",
+        heard="Photosynthesis is the process in which green plants use sunlight",
+    )
+
+    assert decision.text == "Make their own food."
+    assert decision.text != PHOTO_PROMPT
+    assert decision.step == 3
+    assert decision.reason == "repeated"
+
+
 def test_landed_points_never_reset_the_assistance_count():
     q = question()
     # Before any assistance, a newly said point is independent mastery.
@@ -446,7 +508,10 @@ def test_repetition_catches_the_same_sentence_twice():
     assert find_repetition(sentence, sentence) is not None
 
 
-def test_a_repeat_gets_the_prompt_then_the_opening_then_the_cap_closes_for_practice():
+def test_a_repeat_cues_the_missing_point_then_the_cap_closes_for_practice():
+    # A verbatim repeat of a landed answer cues the first missing point
+    # (13 Dec audit: restart-from-prompt discarded credit already earned);
+    # the cap still closes for practice after the shared budget.
     q = question()
     sentence = "plants use sunlight to make food"
     landed = ["plants make their own food", "uses sunlight", "makes glucose or food"]
@@ -460,7 +525,8 @@ def test_a_repeat_gets_the_prompt_then_the_opening_then_the_cap_closes_for_pract
         previous_text=sentence,
     )
     assert repeat.meta["coach_reason"] == "repeated"
-    assert repeat.assistant_text == PHOTO_PROMPT
+    assert repeat.assistant_text == "Carbon dioxide."
+    assert repeat.assistant_text != PHOTO_PROMPT
     assert repeat.assistant_text != q.expected_answer
     assert repeat.meta["coach_step"] == 1
     assert repeat.advance is False
@@ -474,7 +540,7 @@ def test_a_repeat_gets_the_prompt_then_the_opening_then_the_cap_closes_for_pract
         coach_step=repeat.meta["coach_step"],
         previous_text=sentence,
     )
-    assert again.assistant_text == PHOTO_OPENING
+    assert again.assistant_text == "Carbon dioxide."
     assert again.meta["coach_step"] == 2
     assert again.advance is False
 

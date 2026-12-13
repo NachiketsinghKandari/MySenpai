@@ -264,7 +264,12 @@ def _window_end(
         return None
     if end >= len(surface) and len(surface) - new_start > 8:
         return None
-    if _is_dangling(surface[end - 1], glue):
+    last = surface[end - 1]
+    if (
+        _is_dangling(last, glue)
+        and not _ends_comma(last)
+        and not _is_terminal(last)
+    ):
         return None
     return end
 
