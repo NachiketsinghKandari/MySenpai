@@ -80,7 +80,7 @@ li {
 
   .profile-button {
     min-height: var(--tap);
-    padding: 3px 8px 3px 3px;
+    padding: 3px;
   }
 
   .profile-chevron {

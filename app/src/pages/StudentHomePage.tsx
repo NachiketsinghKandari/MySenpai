@@ -133,7 +133,7 @@ export function StudentHomePage() {
                 </>
               )}
             </article>
-            <Link to="/review" className="ink-link">
+            <Link to="/review" className="ink-quiet">
               Spaced review
             </Link>
           </div>
@@ -293,7 +293,7 @@ export function StudentHomePage() {
               <BookOpen size={17} aria-hidden="true" />
             </div>
           )}
-          <Link to="/review" className="ink-link">
+          <Link to="/review" className="ink-quiet">
             Spaced review
           </Link>
           <Link to="/join" className="ink-link">

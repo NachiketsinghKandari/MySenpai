@@ -2503,7 +2503,7 @@ textarea {
 
   .profile-button {
     min-height: 39px;
-    padding: 3px 6px 3px 3px;
+    padding: 3px;
     border-radius: var(--radius-pill);
   }
 
