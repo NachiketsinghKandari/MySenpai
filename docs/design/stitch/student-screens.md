@@ -87,10 +87,10 @@ a faded gold fill.
 
 | ID | Screen | Route | Purpose | Entered from | Exits to |
 |---|---|---|---|---|---|
-| **S1** | **A1 Sign in** | `/login`, `/signup` | Get the child into their own account, not a demo one | Any signed-out route, invite link | `/` or `/join` |
-| **S1** | **A2 Join a class** | `/join`, `/join/:token` | Enter the teacher's class code | Invite link, home link, after sign-up | `/`, or `/upload` if no assignment |
-| **S6** | **H1 Home, assigned** | `/` | Name today's one action and the week's shape | Sign-in, session end, back | `/recite/:chapterId`, `/learn/:chapterId`, `/doubts` |
-| **S6** | **H2 Home, no assignment** | `/` | One action: upload question answers | Sign-in, join, teacher has not assigned | `/upload`, `/join` |
+| **S1** | **A1 Sign in** | `/login`, `/signup` | Get the child into their own account, not a demo one | Any signed-out route, invite link | `/home` or `/join` |
+| **S1** | **A2 Join a class** | `/join`, `/join/:token` | Enter the teacher's class code | Invite link, home link, after sign-up | `/home`, or `/upload` if no assignment |
+| **S6** | **H1 Home, assigned** | `/home` | Name today's one action and the week's shape | Sign-in, session end, back | `/recite/:chapterId`, `/learn/:chapterId`, `/doubts` |
+| **S6** | **H2 Home, no assignment** | `/home` | One action: upload question answers | Sign-in, join, teacher has not assigned | `/upload`, `/join` |
 | **S5** | **U1 Upload** | `/upload` | Turn a photo or typed questions into a practisable chapter | H2, home | U2 (reading), U3 (check answers), then `/learn/:chapterId` |
 | **S5** | **U2 Reading the page (state)** | `/upload` | Show the photo being read, skeleton at final size | U1 photo chosen | U3 |
 | **S5** | **U3 Check your answers** | `/upload` | Fix any misread line by typing or by saying it | U2 | `/learn/:chapterId`, then `/recite/:chapterId` |
@@ -105,7 +105,7 @@ a faded gold fill.
 | **S2** | **L6 Mic denied** | `/recite/:chapterId` | Recover from a blocked microphone | Permission denial, insecure origin | L5, L2 |
 | **S3** | **L7 Held completion** | `/recite/:chapterId` (end state) | Mark the chapter, hold, one next step | Last question, early end | `/report/session/:id` |
 | **S3** | **L7a Held completion, all six (variant)** | `/recite/:chapterId` (end state) | Close a clean chapter | Last question, all six complete | `/report/session/:id` |
-| **S4** | **E1 Report** | `/report/session/:id` | Show what landed and what is pending | L7, home recent row | `/recite/:chapterId`, `/` |
+| **S4** | **E1 Report** | `/report/session/:id` | Show what landed and what is pending | L7, home recent row | `/recite/:chapterId`, `/home` |
 | **SR** | **SR1 Spaced review picker** | `/review` **proposed** | Pick due questions by mix, subject, or chapter for a 5–10 minute spoken session | Home, whether assigned or not | SR2 (live session) |
 | **SR** | **SR2 Spaced review session** | Live session (L2 shell) | Speak due questions in Senpai's voice, one at a time | SR1 | SR3 at set end; L3–L6 states as usual |
 | **SR** | **SR3 Spaced review complete** | Live session end state | Mark the review set, hold, one next step | SR2, last question | `/report/session/:id` (tagged “Senpai recommended”) |
@@ -115,9 +115,9 @@ a faded gold fill.
 
 Flow, in one line:
 
-`/login → /join → / → /recite/:chapterId → L2 … L7 → /report/session/:id`
-`/ → /upload (U1 → U2 → U3) → R1 → /recite/:chapterId`
-`/ → SR1 → SR2 → SR3 → /report/session/:id` (Senpai recommended; works with or without an assignment)
+`/login → /join → /home → /recite/:chapterId → L2 … L7 → /report/session/:id`
+`/home → /upload (U1 → U2 → U3) → R1 → /recite/:chapterId`
+`/home → SR1 → SR2 → SR3 → /report/session/:id` (Senpai recommended; works with or without an assignment)
 `L2 or L3 → D1 → /doubts → /doubts/:id`
 
 There is **no class chat**, no peer reply, no reaction, and no public profile anywhere in this set.
@@ -145,7 +145,7 @@ and the token prefill. Keep the copy identical where the two files overlap.
 | Route | `/login`; `/signup` reuses this shell with the role fixed to student |
 | Purpose | Get the child into their own account. No demo account, no install banner. |
 | Entered from | Any signed-out route, a teacher's invite link |
-| Exits to | `/` when the child has a class, `/join` when they do not |
+| Exits to | `/home` when the child has a class, `/join` when they do not |
 | Primary action | Gold `Sign in` |
 
 **Mobile, top to bottom**
@@ -160,10 +160,15 @@ and the token prefill. Keep the copy identical where the two files overlap.
 7. One muted 12px footnote: `Your teacher can read your answers.`
 8. Nothing else: no demo rows, no install card, no illustration, no second card.
 
-**Desktop 1440**
+**Desktop 1440 (≥1024px — split layout, D24/R2)**
 
-The same 380px column, left-aligned inside it and centred vertically on paper. Leaf mark 32px. No
-marketing panel beside it, no split screen. The page is mostly paper, and that is the point.
+Two columns on paper. Left story panel: the 28px app mark top-left (no text wordmark), serif
+heading `Practise out loud, one question at a time.`, then 16px body `Your teacher sets the
+chapter. Senpai asks each question aloud, listens, and helps you finish the answer. You can type
+instead.` Right: the existing 380px form column unchanged — `Sign in` heading, Email/Password
+fields, one gold `Sign in`, the join/create-account links and the footnote. `/signup` reuses this
+panel with its create-account form in the right column. Below 1024px the single-column mobile
+layout above stands, form first, with no panel.
 
 **Components**
 
@@ -203,7 +208,7 @@ No demo accounts, no install banner, no illustration, no second button.
 | Route | `/join`, `/join/:token` |
 | Purpose | Enter the class code in one field, with the invite token pre-filling the first attempt. |
 | Entered from | Invite link, home, after sign-up |
-| Exits to | `/` when joined; `/upload` if the class has no assignment |
+| Exits to | `/home` when joined; `/upload` if the class has no assignment |
 | Primary action | Gold `Join this class` |
 
 **Mobile, top to bottom**
@@ -283,7 +288,7 @@ Rule: **a number with no source is not shown.** The sentence stays, the number g
 
 | | |
 |---|---|
-| Route | `/` |
+| Route | `/home` |
 | Purpose | Answer "what do I do now?" with one action, then show the week's shape and the doubts entry. |
 | Entered from | Sign-in, session end, back navigation |
 | Exits to | `/recite/:chapterId`, `/learn/:chapterId`, `/doubts` |
@@ -304,14 +309,14 @@ Rule: **a number with no source is not shown.** The sentence stays, the number g
    - seven circles, Monday and Tuesday jade, then `This week: 2 days` and `3 weeks in a row`
    - 12px muted `Saturday and Sunday are rest days.`
 4. Doubts row, full-width, 56px: `My doubts` at 15px, `2 waiting` at 12px muted, chevron.
-5. Below the fold: `Also assigned` at 13px muted, then one plain row `The Road Not Taken ·
+5. Below the fold: `Other chapters` at 13px muted, then one plain row `The Road Not Taken ·
    Class 9 English · 0 of 6`. No button, no gold.
 6. No second chapter card above the fold. No streak number. No XP. No level.
 
 **Desktop 1440**
 
 Two columns, 1040px max: main 640px with the chapter card, rail 300px with the week card and the
-doubts row. The greeting is 40px. The gold button keeps its 640px width, not full-bleed. The `Also assigned` row
+doubts row. The greeting is 40px. The gold button keeps its 640px width, not full-bleed. The `Other chapters` row
 sits under the chapter card in the main column. Same single gold.
 
 **Components**
@@ -360,7 +365,7 @@ No second gold, no XP, no streak number.
 
 | | |
 |---|---|
-| Route | `/` |
+| Route | `/home` |
 | Purpose | One action: upload question answers. No library fallback, no fake chapter. |
 | Entered from | Sign-in, join, teacher has not assigned |
 | Exits to | `/upload`; `/join` when the child has no class at all |
@@ -649,10 +654,14 @@ that tap. A returning child never sees this screen.
 8. No second card, no chapter image, no tokens, no resume line. A returning child resumes from home,
    and a mid-chapter mic reset is handled by L6, not by this screen.
 
-**Desktop 1440**
+**Desktop 1440 (≥1024px — full-width setup face, D24/R5)**
 
-A 560px card centred, with the chapter summary to its left in a 300px column at 1440. One gold
-button, inside the card.
+The setup face spans the full 1120px desktop container (not a centred 560/640/720px column). Inside
+it the start card is a row: the primer text on the left (flexible, max ~520px — the lines above
+stay word for word) and one gold `Start: Question 1 of 6` on the right, single-line
+(`white-space: nowrap`, min-width 280px, never squashed mid-row). The mic note `Your teacher can
+read your answers and hear the recording.` sits below the row, with `Read the answers first` as
+the text link. Mobile layout unchanged.
 
 **Why this is not the double start.** The audit's complaint was a second screen that renamed the
 action `Start practice` after home had already said `Start: Question 1 of 6`. Here home opens the
@@ -1067,7 +1076,7 @@ No confetti, mascot, trophy, or stamp. The completion cue is the three-note arpe
 | Route | `/recite/:chapterId`, end state |
 | Purpose | Mark the chapter once, hold it, and give one next action. No toast, no auto-redirect, no confetti. |
 | Entered from | The last card, or an early end |
-| Exits to | `/report/session/:id`, `/` |
+| Exits to | `/report/session/:id`, `/home` |
 | Primary action | Gold `See my summary` |
 
 **Mobile, top to bottom**
@@ -1209,7 +1218,7 @@ Feedback states L3, L4a and L4b apply verbatim; nothing about grading changes wi
 | Route | Live session end state, as L7 |
 | Purpose | Mark the review set once, hold it, and give one next action. |
 | Entered from | SR2, last question |
-| Exits to | `/report/session/:id` (tagged “Senpai recommended”), `/` |
+| Exits to | `/report/session/:id` (tagged “Senpai recommended”), `/home` |
 | Primary action | Gold `See my summary` |
 
 SR3 is the L7 held card with review labels; motion, the D13 completion cue, focus behaviour, and
@@ -1242,7 +1251,7 @@ copy about missed days.
 | Route | `/report/session/:id` |
 | Purpose | The source of truth for what landed and what is pending. Separate what the child said from the model answer. |
 | Entered from | L7, a recent row on home |
-| Exits to | `/recite/:chapterId`, `/` |
+| Exits to | `/recite/:chapterId`, `/home` |
 | Primary action | Gold `Practise the two pending questions` |
 
 **Mobile, top to bottom**
@@ -1450,7 +1459,7 @@ A quiet outlined button "Save this doubt". No gold button, no reply field, no ch
 | Route | `/doubts` **proposed** |
 | Purpose | Every doubt the child has asked, with its state, in one private list. |
 | Entered from | Home footer row, D1 |
-| Exits to | D3, `/` |
+| Exits to | D3, `/home` |
 | Primary action | None. This is a read-and-open screen. |
 
 **Mobile, top to bottom**

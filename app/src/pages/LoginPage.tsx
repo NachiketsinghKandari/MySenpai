@@ -4,6 +4,7 @@ import { GraduationCap, Mic } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { readPendingJoin } from '../lib/join';
 import { Link, navigate } from '../lib/router';
+import { AuthStoryPanel } from '../components/AuthStoryPanel';
 import { BrandMark } from '../components/BrandMark';
 import { InstallApp } from '../components/InstallApp';
 
@@ -57,11 +58,14 @@ export function LoginPage() {
     }
   }
 
-  // A1 (student-screens.md): one 380px column on paper — mark, serif heading,
-  // one surface card, one gold action. No story panel, no split screen.
+  // A1 (student-screens.md), amended 13 Dec (owner ruling, D24 amendment):
+  // below 1024px one 380px column on paper; at desktop a story panel sits
+  // left of the same form column. One gold action either way.
   return (
-    <div className="ink-auth-page">
-      <BrandMark size={28} />
+    <div className="ink-auth-page ink-auth-split">
+      <AuthStoryPanel />
+      <div className="ink-auth-form-column">
+      <BrandMark size={28} className="ink-auth-form-mark" />
       <h1 className="ink-auth-title">Sign in</h1>
       <p className="ink-auth-sub">Say the chapter out loud.</p>
 
@@ -163,6 +167,7 @@ export function LoginPage() {
           </div>
         </>
       )}
+      </div>
     </div>
   );
 }

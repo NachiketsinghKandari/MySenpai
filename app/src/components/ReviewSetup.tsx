@@ -21,7 +21,7 @@ export function ReviewSetup({
   return (
     <div className="page recite-setup-page">
       <div className="chapter-mode-row">
-        <Link to="/" className="back-link">
+        <Link to="/home" className="back-link">
           <ArrowLeft size={17} /> Back to home
         </Link>
       </div>

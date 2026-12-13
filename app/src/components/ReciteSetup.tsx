@@ -29,7 +29,7 @@ export function ReciteSetup({
   return (
     <div className="page recite-setup-page">
       <div className="chapter-mode-row">
-        <Link to="/" className="back-link">
+        <Link to="/home" className="back-link">
           <ArrowLeft size={17} /> {backHome}
         </Link>
         <ChapterModes chapterId={detail.chapter.id} active="practice" />

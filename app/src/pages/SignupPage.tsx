@@ -6,6 +6,7 @@ import { useRef, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { readPendingJoin } from '../lib/join';
+import { AuthStoryPanel } from '../components/AuthStoryPanel';
 import { BrandMark } from '../components/BrandMark';
 import { Link, navigate } from '../lib/router';
 
@@ -56,8 +57,10 @@ export function SignupPage() {
   }
 
   return (
-    <div className="ink-auth-page">
-      <BrandMark size={28} />
+    <div className="ink-auth-page ink-auth-split">
+      <AuthStoryPanel />
+      <div className="ink-auth-form-column">
+      <BrandMark size={28} className="ink-auth-form-mark" />
       <h1 className="ink-auth-title">Create your account</h1>
       <p className="ink-auth-sub">Say the chapter out loud.</p>
       <section className="ink-card ink-auth-card">
@@ -189,6 +192,7 @@ export function SignupPage() {
         </Link>
       </p>
       <p className="ink-auth-footnote">Your teacher can read your answers.</p>
+      </div>
     </div>
   );
 }

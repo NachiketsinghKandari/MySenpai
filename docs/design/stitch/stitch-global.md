@@ -416,7 +416,7 @@ deferred.
 
 | ID | Screen | Route | Component | Journey | Status |
 |---|---|---|---|---|---|
-| S-01 | Home, today's one action | `/` | `StudentHomePage` | S6 | documented |
+| S-01 | Home, today's one action | `/home` | `StudentHomePage` | S6 | documented |
 | S-02 | Read the answers | `/learn/:chapterId` | `LearnPage` | S2 prep | documented |
 | S-03 | Recite setup | `/recite/:chapterId` | `RecitePage` | S2 | documented |
 | S-04 | One question, live | `/recite/:chapterId` | `RecitePage` | S2 | documented |
@@ -427,7 +427,7 @@ deferred.
 | S-09 | Ask a doubt (sheet) | `/recite/:chapterId` | — | — | missing |
 | S-10 | My doubts, child-private | — | — | — | missing |
 | S-11 | My uploads, personal chapters | — | — | S5 implied | missing |
-| S-12 | Streak detail (week strip sheet) | `/` sheet | — | S6 | state, missing |
+| S-12 | Streak detail (week strip sheet) | `/home` sheet | — | S6 | state, missing |
 | S-13 | Microphone blocked | `/recite/:chapterId` | `RecitePage` | S2 | state, missing |
 
 ### 4.2 Teacher
@@ -499,7 +499,10 @@ specified below as states; 8 deferred surfaces.
 
 Desktop is the same screen: the card keeps its mobile width (420–640px,
 depending on the screen) and centres in the frame, and the paper fills the
-rest. No new column, no second panel, no footer.
+rest. No new column, no second panel, no footer. Exceptions (D24, 13 Dec 2026): at ≥1024px sign-in
+and create-account use the left story panel beside the 380px form column (X-01/X-02), and the recite
+setup face spans the full 1120px container with a start-card row; student home canonical route is
+`/home` (`/` redirects students there; teacher `/` → `/teacher` unchanged).
 
 ### X-01 Sign in
 

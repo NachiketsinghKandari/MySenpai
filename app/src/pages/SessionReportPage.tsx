@@ -116,7 +116,7 @@ function useSessionReport(sessionId: string) {
 
 function HomeLink() {
   return (
-    <Link to="/" className="ink-link ink-report-back">
+    <Link to="/home" className="ink-link ink-report-back">
       <ArrowLeft size={16} aria-hidden="true" /> Home
     </Link>
   );
@@ -148,7 +148,7 @@ function ReportError({ onRetry }: { onRetry: () => void }) {
           <button type="button" className="ink-quiet" onClick={onRetry}>
             Try again
           </button>
-          <Link to="/" className="ink-link">
+          <Link to="/home" className="ink-link">
             Back to home
           </Link>
         </div>
@@ -452,7 +452,7 @@ export function SessionReportPage({ sessionId }: { sessionId: string }) {
             <ChapterReciteLink to={sessionRecitePath(session)}>
               Start: Question 1 of {total}
             </ChapterReciteLink>
-            <Link to="/" className="ink-link">
+            <Link to="/home" className="ink-link">
               Back to home
             </Link>
           </div>
@@ -474,7 +474,7 @@ export function SessionReportPage({ sessionId }: { sessionId: string }) {
               ? `Practise the ${pending} pending question${pending === 1 ? '' : 's'}`
               : 'Recite it again'}
           </ChapterReciteLink>
-          <Link to="/" className="ink-link">
+          <Link to="/home" className="ink-link">
             Back to home
           </Link>
         </div>

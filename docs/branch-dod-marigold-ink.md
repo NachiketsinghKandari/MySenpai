@@ -121,6 +121,14 @@ aliases), sprout brand mark, legacy display/radius/focus remap.
 | X-05 Account and settings + delete-account | header account popover only | `GET/PATCH /api/auth/me` exists; delete-account endpoint missing (G12) |
 | X-07 Offline, X-09 Generic error | — | Spec-only states; X-10/X-11 spec'd 13 Dec, not yet built as screens |
 
+13 Dec 2026 owner rulings R1–R5 (DECISIONS D24) — docs + Stitch landed; app code by parallel agents, integrator verifies:
+
+- R1 navbar spread within the capped 1180px measure: D21 layout bug fix, no decision or canvas change; code verification at integration.
+- R2 auth split at ≥1024px (A1 login/signup): spec rewritten in `student-screens.md`; Stitch `Student Sign In (Desktop)` and `Create Account (Desktop)` updated to story panel + 380px form column (re-download verified byte-identical); mobile A1 verified single-column with no panel, untouched.
+- R3 `Other chapters` (H1 home): spec heading renamed from `Also assigned`; Stitch `Student Home (Desktop)` renamed (verified; focus card otherwise byte-identical). `Student Home` mobile has no chapter-list heading — nothing to rename, left untouched.
+- R4 routing: student home canonical `/home` in D24 + specs (`/` redirects students; teacher `/` → `/teacher` unchanged); app routing lands with the parallel code agents.
+- R5 recite setup (L1): spec desktop amended to the full 1120px row; Stitch `First-Run Mic Primer (Desktop)` updated to 1120 container, text-left/button-right start card, mic note below (primer copy kept; verified).
+
 ## 3. Owner rulings blocking build (PRD 003 §9)
 
 - [ ] D22 zero-tap auto-advance vs gold `Next question` on L4 frames (G8)

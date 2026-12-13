@@ -50,7 +50,11 @@ export function AppHeader() {
   return (
     <header className="site-header">
       <div className="header-inner">
-        <Link to="/" className="brand" aria-label="MySenpai home">
+        <Link
+          to={user?.role === 'teacher' ? '/teacher' : '/home'}
+          className="brand"
+          aria-label="MySenpai home"
+        >
           <span className="brand-mark" aria-hidden="true">
             <BrandMark size={28} />
           </span>

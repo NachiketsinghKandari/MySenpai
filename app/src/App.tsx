@@ -136,12 +136,12 @@ function AppRoutes() {
     return <LoginPage />;
   }
 
-  if (pathname === '/' && readPendingJoin()) {
+  if ((pathname === '/' || pathname === '/home') && readPendingJoin()) {
     return <RedirectTo to="/join" />;
   }
 
   if (user.role === 'teacher') {
-    if (pathname === '/' || pathname === '') {
+    if (pathname === '/' || pathname === '' || pathname === '/home') {
       return <RedirectTo to="/teacher" />;
     }
 
@@ -193,8 +193,12 @@ function AppRoutes() {
   const learnMatch = pathname.match(/^\/learn\/([^/]+)$/);
   const summaryMatch = pathname.match(/^\/report\/session\/([^/]+)$/);
 
-  let page = <NotFound />;
   if (pathname === '/') {
+    return <RedirectTo to="/home" />;
+  }
+
+  let page = <NotFound />;
+  if (pathname === '/home') {
     page = <StudentHomePage />;
   } else if (pathname === '/upload') {
     page = <UploadPage />;

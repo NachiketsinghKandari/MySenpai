@@ -202,7 +202,7 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
         <article className="ink-card ink-focus-card">
           <h1 className="ink-page-title">{copy.notices.chapterNotReady}</h1>
           <p className="ink-meta">{loadError}</p>
-          <Link to="/" className="ink-quiet">
+          <Link to="/home" className="ink-quiet">
             {copy.notices.backHome}
           </Link>
         </article>
@@ -278,7 +278,7 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
 
   return (
     <div className="ink-page ink-page-has-start">
-      <Link to="/" className="ink-link">
+      <Link to="/home" className="ink-link">
         <ArrowLeft size={15} aria-hidden="true" /> {copy.notices.backHome}
       </Link>
 
@@ -327,7 +327,7 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
         <article className="ink-card ink-focus-card">
           <h2>{copy.learnEmptyTitle}</h2>
           <p className="ink-meta">{copy.learnEmptyBody}</p>
-          <Link to="/" className="ink-quiet">
+          <Link to="/home" className="ink-quiet">
             {copy.notices.backHome}
           </Link>
         </article>

@@ -222,7 +222,7 @@ export function StudentHomePage() {
 
           <section className="ink-section">
             <div className="ink-section-head">
-              <h2>Your chapters</h2>
+              <h2>Other chapters</h2>
               <Link to="/upload" className="ink-link">
                 Add your own questions
               </Link>

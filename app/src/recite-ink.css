@@ -80,6 +80,56 @@
   border-bottom-width: 1px;
 }
 
+/* Desktop setup (≥1024px): full 1120px measure; text and the one gold
+   action share a row, the mic note drops below. Under 1024px the centred
+   measure above is unchanged. */
+@media (min-width: 1024px) {
+  .recite-setup-page {
+    width: min(1120px, 100%);
+  }
+
+  .recite-setup-page .recite-setup-hero,
+  .recite-setup-page .recite-start-card,
+  .recite-setup-page .recite-assignment-note {
+    width: 100%;
+    max-width: none;
+  }
+
+  .recite-setup-page .recite-setup-hero h1 {
+    font-size: 36px;
+  }
+
+  .recite-setup-page .recite-start-card {
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .recite-setup-page .recite-start-card > div:not(.recite-review-nothing) {
+    flex: 1 1 320px;
+    max-width: 520px;
+  }
+
+  .recite-setup-page .recite-start-card .button-primary {
+    flex: 0 0 auto;
+    width: auto;
+    min-width: 280px;
+    min-height: 56px;
+    padding-inline: 28px;
+    white-space: nowrap;
+  }
+
+  /* SR start-failed line: own row under the action, above the mic note. */
+  .recite-setup-page .recite-start-card .recite-review-start-error {
+    flex-basis: 100%;
+    order: 3;
+  }
+
+  .recite-setup-page .recite-start-card .tiny-print {
+    flex-basis: 100%;
+    order: 4;
+  }
+}
+
 .recite-live-page {
   min-height: 100dvh;
   background: var(--mg-paper);

@@ -7,7 +7,9 @@
   color: var(--mg-ink);
 }
 
-/* A1 sign-in: the same 380px column on mobile and desktop (student-screens.md). */
+/* A1 sign-in: 380px column on mobile (student-screens.md). Desktop split for
+   /login and /signup is scoped under .ink-auth-split below; this base column
+   still serves JoinPage unchanged. */
 .ink-auth-page {
   width: min(380px, 100%);
   margin: 0 auto;
@@ -92,6 +94,73 @@
   margin: 20px 0 0;
   font-size: 12px;
   color: var(--mg-muted);
+}
+
+/* Desktop split for /login and /signup only (13 Dec owner ruling, D24
+   amendment). Scoped under .ink-auth-split so JoinPage is untouched. Below
+   1024px the panel is hidden and the form column is display:contents, so
+   mobile is exactly the single 380px column above. */
+.ink-auth-story {
+  display: none;
+}
+
+.ink-auth-form-column {
+  display: contents;
+}
+
+@media (min-width: 1024px) {
+  .ink-auth-split {
+    width: min(1120px, 100%);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 380px;
+    align-items: center;
+    gap: 64px;
+    padding: 48px 32px 64px;
+  }
+
+  .ink-auth-split .ink-auth-story {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+    min-width: 0;
+    max-width: 520px;
+    color: var(--mg-ink);
+  }
+
+  .ink-auth-story-title {
+    margin: 8px 0 0;
+    font-family: var(--mg-display);
+    font-size: 36px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    color: var(--mg-ink);
+  }
+
+  .ink-auth-story-body {
+    margin: 0;
+    max-width: 46ch;
+    font-size: 17px;
+    line-height: 1.55;
+    color: var(--mg-ink-soft);
+  }
+
+  .ink-auth-split .ink-auth-form-column {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    min-width: 0;
+  }
+
+  /* One mark per screen: the panel's stands in for the column's at desktop. */
+  .ink-auth-split .ink-auth-form-mark {
+    display: none;
+  }
+
+  .ink-auth-split .ink-auth-title {
+    margin-top: 0;
+  }
 }
 
 /* A2 join: back arrow, 28px serif title, tracked code field, brick-edge notice. */
