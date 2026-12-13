@@ -42,7 +42,7 @@ from app.tutor.language.registry import profile_for
 
 logger = logging.getLogger(__name__)
 
-MAX_TEXT_CHARS = 40_000
+MAX_TEXT_CHARS = 120_000
 # One extraction reply copies whole answers, so it needs room to finish. A
 # chapter-sized source is split into page groups before it gets here; this is
 # the output budget for each call.

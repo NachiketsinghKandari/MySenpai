@@ -59,14 +59,14 @@ router = APIRouter(prefix="/api/materials", tags=["materials"])
 
 
 class QuestionIn(BaseModel):
-    question: str = Field(min_length=3, max_length=500)
+    question: str = Field(min_length=3, max_length=1500)
     # One-character answers are real cloze answers ("a", "in"); blank answers
     # are rejected by _validate_import_question below.
-    answer: str = Field(min_length=1, max_length=8000)
+    answer: str = Field(min_length=1, max_length=24000)
     key_points: list[str] = Field(default_factory=list, max_length=8)
     required_words: list[str] = Field(default_factory=list, max_length=15)
-    source_question: str = Field(default="", max_length=500)
-    source_answer: str = Field(default="", max_length=8000)
+    source_question: str = Field(default="", max_length=1500)
+    source_answer: str = Field(default="", max_length=24000)
     needs_review: bool = False
     comparison: ComparisonOut | None = None
     kind: str = Field(default="recall", max_length=20)
@@ -108,11 +108,11 @@ class ImportRequest(BaseModel):
     class_level: str = Field(default="Class 7", max_length=30)
     subject_id: str = Field(min_length=2, max_length=64)
     upload_id: str | None = Field(default=None, max_length=64)
-    questions: list[QuestionIn] = Field(min_length=1, max_length=100)
-    textbook_text: str = Field(default="", max_length=60000)
+    questions: list[QuestionIn] = Field(min_length=1, max_length=300)
+    textbook_text: str = Field(default="", max_length=180000)
     content_kind: str = Field(default="", max_length=20)
-    glossary: list[GlossaryPairOut] = Field(default_factory=list, max_length=200)
-    units: list[RecitationUnitOut] = Field(default_factory=list, max_length=40)
+    glossary: list[GlossaryPairOut] = Field(default_factory=list, max_length=600)
+    units: list[RecitationUnitOut] = Field(default_factory=list, max_length=120)
     discarded_page_indexes: list[int] = Field(default_factory=list, max_length=60)
 
 
@@ -624,7 +624,7 @@ def extract_job_status(job_id: str, user: CurrentUser, db: DbSession) -> Extract
         updated = job.updated_at
         if updated.tzinfo is None:
             updated = updated.replace(tzinfo=timezone.utc)
-        if (datetime.now(timezone.utc) - updated).total_seconds() > 900:
+        if (datetime.now(timezone.utc) - updated).total_seconds() > 2700:
             job.status = "failed"
             job.stage = "failed"
             job.error = "This upload was interrupted. Try again."

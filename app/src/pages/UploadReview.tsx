@@ -11,7 +11,7 @@ export async function waitForJobResult(
   jobId: string,
   onStage: (stage: string) => void,
 ): Promise<ApiMaterialExtraction> {
-  for (let attempt = 0; attempt < 240; attempt += 1) {
+  for (let attempt = 0; attempt < 1080; attempt += 1) {
     const status = await extractJobStatusRequest(jobId);
     onStage(status.stage);
     if (status.status === 'done' && status.result) return status.result;

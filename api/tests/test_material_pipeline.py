@@ -657,7 +657,7 @@ def test_stale_job_expires_on_status_read(client: TestClient):
     with SessionLocal() as db:
         meera = db.scalar(select(User).where(User.email == "meera@mysenpai.app"))
         assert meera is not None
-        old = datetime.now(timezone.utc) - timedelta(minutes=20)
+        old = datetime.now(timezone.utc) - timedelta(minutes=50)
         job = UploadJob(
             user_id=meera.id,
             upload_id="mat-stale",

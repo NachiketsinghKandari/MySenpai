@@ -718,9 +718,9 @@ async def test_a_prompt_carried_by_overlap_dedupes_to_one_question(monkeypatch):
 
 
 async def test_an_overlong_source_is_truncated_with_a_warning(monkeypatch, caplog):
-    # Exactly 45,000 chars once extract_questions strips the text.
-    source = "word " * 8999 + "words"
-    assert len(source) == 45_000
+    # Exactly 135,000 chars once extract_questions strips the text.
+    source = "word " * 26999 + "words"
+    assert len(source) == 135_000
     item = {
         "question": "word",
         "answer": "word word word word word",
@@ -741,9 +741,9 @@ async def test_an_overlong_source_is_truncated_with_a_warning(monkeypatch, caplo
     with caplog.at_level(logging.WARNING, logger="app.content.ingestion"):
         result = await materials.extract_questions(source)
 
-    assert "Source truncated to 40000 chars (dropped 5000 of 45000)" in caplog.text
-    assert sum(len(chunk) for chunk in chunks_seen) <= 40_000
-    assert result.source_chars == 40_000
+    assert "Source truncated to 120000 chars (dropped 15000 of 135000)" in caplog.text
+    assert sum(len(chunk) for chunk in chunks_seen) <= 120_000
+    assert result.source_chars == 120_000
     assert len(result.questions) == 1
 
 

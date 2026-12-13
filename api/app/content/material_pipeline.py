@@ -36,11 +36,11 @@ logger = logging.getLogger(__name__)
 PAGE_KINDS = ("textbook", "notes", "stray")
 CONTENT_KINDS = ("prose", "poem")
 _PAGE_MARKER = re.compile(r"--- Page (\d+)(?: \(unreadable\))? ---\n?")
-_PAGE_PROMPT_CHARS = 1500
-_TEXTBOOK_CONTEXT_CHARS = 12000
+_PAGE_PROMPT_CHARS = 4500
+_TEXTBOOK_CONTEXT_CHARS = 36000
 _CORRECT_BATCH = 8
-MAX_UNITS = 40
-MAX_GLOSSARY = 200
+MAX_UNITS = 120
+MAX_GLOSSARY = 600
 
 SEGREGATE_SYSTEM = """You sort photographed school pages for one chapter upload.
 
@@ -161,8 +161,8 @@ def _parse_glossary(raw: object) -> list[GlossaryPair]:
     for item in raw:
         if not isinstance(item, dict):
             continue
-        word = _clean(item.get("word"), 120)
-        meaning = _clean(item.get("meaning"), 300)
+        word = _clean(item.get("word"), 360)
+        meaning = _clean(item.get("meaning"), 900)
         if not word or not meaning or normalize(word) in seen:
             continue
         seen.add(normalize(word))
@@ -297,11 +297,11 @@ def _still_present(phrases: list[str], answer: str) -> list[str]:
 
 
 def _corrected_item(original: ExtractedQuestion, fixed: dict) -> ExtractedQuestion:
-    question = _clean(fixed.get("question"), 500) or original.question
-    answer = str(fixed.get("answer") or "").strip()[:8000] or original.answer
+    question = _clean(fixed.get("question"), 1500) or original.question
+    answer = str(fixed.get("answer") or "").strip()[:24000] or original.answer
     raw_points = fixed.get("key_points")
     points = (
-        [_clean(point, 120) for point in raw_points if isinstance(point, str)][:8]
+        [_clean(point, 360) for point in raw_points if isinstance(point, str)][:8]
         if isinstance(raw_points, list)
         else []
     )
@@ -403,8 +403,8 @@ def recitation_units(textbook_text: str, content_kind: str) -> list[RecitationUn
 
 
 _BLANK_RE = re.compile(r"_{2,}|-{2,}|\(\s*\)|\[\s*\]|\bdash\b", re.IGNORECASE)
-_EXERCISE_SOURCE_CHARS = 20000
-_MAX_EXERCISES = 20
+_EXERCISE_SOURCE_CHARS = 60000
+_MAX_EXERCISES = 60
 
 EXERCISE_SYSTEM = """You find language exercises in school material whose answers are printed.
 
@@ -464,13 +464,13 @@ def _parse_exercises(raw: object) -> list[ExtractedQuestion]:
         if not isinstance(entry, dict):
             continue
         question = str(entry.get("question") or "").strip()
-        answer = str(entry.get("answer") or "").strip()[:2000]
+        answer = str(entry.get("answer") or "").strip()[:6000]
         if not question or not answer:
             continue
         question = normalize_cloze_prompt(question)
         raw_points = entry.get("key_points")
         points = (
-            [_clean(point, 120) for point in raw_points if isinstance(point, str)][:8]
+            [_clean(point, 360) for point in raw_points if isinstance(point, str)][:8]
             if isinstance(raw_points, list)
             else []
         )
