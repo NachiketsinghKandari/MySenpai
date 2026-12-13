@@ -2,7 +2,7 @@
 
 .recite-setup-page,
 .recite-live-page {
-  color: var(--lamp-ink);
+  color: var(--mg-ink);
 }
 
 .recite-setup-page {
@@ -24,7 +24,7 @@
 
 .recite-setup-page .recite-setup-hero h1 {
   margin: 8px 0 12px;
-  font-family: var(--lamp-display);
+  font-family: var(--mg-display);
   font-size: 30px;
   line-height: 1.15;
   letter-spacing: -0.02em;
@@ -39,7 +39,7 @@
 .recite-setup-page .page-lead {
   font-size: 16px;
   line-height: 1.5;
-  color: var(--lamp-ink-soft);
+  color: var(--mg-ink-soft);
 }
 
 .recite-setup-page .recite-setup-hero .page-lead {
@@ -51,15 +51,15 @@
 .recite-setup-page .recite-start-card {
   margin-top: 20px;
   padding: 24px;
-  border: 1px solid var(--lamp-line);
+  border: 1px solid var(--mg-line);
   border-radius: 20px;
-  background: var(--lamp-paper-raised);
+  background: var(--mg-surface);
   box-shadow: none;
 }
 
 .recite-setup-page .recite-start-card h2 {
   margin: 0 0 8px;
-  font-family: var(--lamp-display);
+  font-family: var(--mg-display);
   font-size: 22px;
   letter-spacing: -0.015em;
 }
@@ -67,11 +67,11 @@
 .recite-setup-page .recite-start-card .button-primary {
   width: 100%;
   min-height: 48px;
-  border: 1px solid var(--lamp-gold-deep);
+  border: 1px solid var(--mg-action-text);
   border-bottom-width: 3px;
   border-radius: 13px;
-  background: var(--lamp-gold);
-  color: var(--lamp-ink);
+  background: var(--mg-action);
+  color: var(--mg-ink);
   font-weight: 800;
 }
 
@@ -82,7 +82,7 @@
 
 .recite-live-page {
   min-height: 100dvh;
-  background: var(--lamp-paper);
+  background: var(--mg-paper);
 }
 
 .recite-live-page .recite-topbar {
@@ -94,8 +94,8 @@
   justify-content: space-between;
   gap: 12px;
   padding: 10px 20px;
-  border-bottom: 1px solid var(--lamp-line);
-  background: var(--lamp-paper);
+  border-bottom: 1px solid var(--mg-line);
+  background: var(--mg-paper);
 }
 
 .recite-live-page .exam-brand,
@@ -114,12 +114,12 @@
 
 .recite-live-page .exam-title span {
   font-size: 11px;
-  color: var(--lamp-muted);
+  color: var(--mg-muted);
 }
 
 .recite-live-page .exam-title strong {
   overflow: hidden;
-  font-family: var(--lamp-display);
+  font-family: var(--mg-display);
   font-size: 15px;
   font-weight: 700;
   text-overflow: ellipsis;
@@ -132,10 +132,10 @@
 
 .recite-live-page .exam-top-actions .button {
   min-height: 44px;
-  border: 1px solid var(--lamp-line);
+  border: 1px solid var(--mg-line);
   border-radius: 13px;
-  background: var(--lamp-paper-raised);
-  color: var(--lamp-ink);
+  background: var(--mg-surface);
+  color: var(--mg-ink);
   font-size: 13px;
   font-weight: 700;
 }
@@ -159,7 +159,7 @@
 
 .recite-live-page .exam-progress-meta > strong {
   font-size: 12px;
-  color: var(--lamp-muted);
+  color: var(--mg-muted);
 }
 
 .recite-live-page .progress-dots {
@@ -174,25 +174,25 @@
   height: 24px;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--lamp-line);
+  border: 1px solid var(--mg-line);
   border-radius: 999px;
   background: transparent;
-  color: var(--lamp-muted);
+  color: var(--mg-muted);
   font-size: 11px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
 
 .recite-live-page .progress-dot.is-done {
-  border-color: var(--lamp-jade);
-  background: var(--lamp-jade);
-  color: var(--lamp-paper-raised);
+  border-color: var(--mg-progress);
+  background: var(--mg-progress);
+  color: var(--mg-surface);
 }
 
 .recite-live-page .progress-dot.is-current {
-  border: 2px solid var(--lamp-jade);
-  background: var(--lamp-paper-raised);
-  color: var(--lamp-ink);
+  border: 2px solid var(--mg-progress);
+  background: var(--mg-surface);
+  color: var(--mg-ink);
 }
 
 .recite-live-page .recite-layout {
@@ -220,9 +220,9 @@
   flex-direction: column;
   gap: 18px;
   padding: 24px;
-  border: 1px solid var(--lamp-line);
+  border: 1px solid var(--mg-line);
   border-radius: 22px;
-  background: var(--lamp-paper-raised);
+  background: var(--mg-surface);
   box-shadow: none;
 }
 
@@ -244,30 +244,30 @@
 .recite-live-page .speaker-status {
   font-size: 13px;
   font-weight: 700;
-  color: var(--lamp-ink-soft);
+  color: var(--mg-ink-soft);
 }
 
 .recite-live-page .exam-question-text {
   margin: 0;
-  font-family: var(--lamp-display);
+  font-family: var(--mg-display);
   font-size: 28px;
   font-weight: 700;
   line-height: 1.2;
   letter-spacing: -0.02em;
-  color: var(--lamp-ink);
+  color: var(--mg-ink);
 }
 
 .recite-live-page .recite-tutor-line {
   margin: 0;
   font-size: 16px;
   line-height: 1.5;
-  color: var(--lamp-ink-soft);
+  color: var(--mg-ink-soft);
 }
 
 .recite-live-page .recite-points-count {
   margin: 0;
   font-size: 15px;
-  color: var(--lamp-ink-soft);
+  color: var(--mg-ink-soft);
 }
 
 .recite-live-page .recite-chips {
@@ -290,10 +290,10 @@
   height: 88px;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--lamp-line);
+  border: 1px solid var(--mg-line);
   border-radius: 20px;
-  background: var(--lamp-paper-raised);
-  color: var(--lamp-ink);
+  background: var(--mg-surface);
+  color: var(--mg-ink);
   box-shadow: 0 3px 0 rgba(28, 27, 24, 0.1);
 }
 
@@ -302,10 +302,10 @@
 }
 
 .recite-live-page .mic-orb.is-listening {
-  border-color: var(--lamp-stamp);
-  background: var(--lamp-stamp);
-  color: var(--lamp-paper-raised);
-  box-shadow: 0 3px 0 var(--lamp-stamp-deep);
+  border-color: var(--mg-error);
+  background: var(--mg-error);
+  color: var(--mg-surface);
+  box-shadow: 0 3px 0 var(--mg-error-deep);
 }
 
 .recite-live-page .mic-orb.is-listening svg {
@@ -316,14 +316,14 @@
   width: 20px;
   height: 20px;
   border-radius: 2px;
-  background: var(--lamp-paper-raised);
+  background: var(--mg-surface);
   content: '';
 }
 
 .recite-live-page .mic-orb.is-checking,
 .recite-live-page .mic-orb.is-off {
-  background: var(--lamp-paper-deep);
-  color: var(--lamp-muted);
+  background: var(--mg-paper-deep);
+  color: var(--mg-muted);
   box-shadow: none;
 }
 
@@ -345,7 +345,7 @@
 }
 
 .recite-live-page .mic-orb:focus-visible {
-  outline: 2px solid var(--lamp-ink);
+  outline: 2px solid var(--mg-ink);
   outline-offset: 4px;
 }
 
@@ -357,7 +357,7 @@
   display: block;
   font-size: 13px;
   font-weight: 700;
-  color: var(--lamp-ink-soft);
+  color: var(--mg-ink-soft);
 }
 
 .recite-live-page .voice-copy > p {
@@ -367,7 +367,7 @@
 .recite-live-page .live-transcript {
   max-width: 420px;
   margin: 6px auto 0;
-  color: var(--lamp-ink-soft);
+  color: var(--mg-ink-soft);
   font-size: 15px;
   line-height: 1.45;
   text-align: left;
@@ -375,9 +375,9 @@
 
 .recite-live-page .typing-fallback {
   padding: 14px;
-  border: 1px solid var(--lamp-line);
+  border: 1px solid var(--mg-line);
   border-radius: 16px;
-  background: var(--lamp-paper);
+  background: var(--mg-paper);
 }
 
 .recite-live-page .typing-fallback label {
@@ -391,10 +391,10 @@
   width: 100%;
   min-height: 120px;
   padding: 12px;
-  border: 1px solid var(--lamp-line);
+  border: 1px solid var(--mg-line);
   border-radius: 13px;
-  background: var(--lamp-paper-raised);
-  color: var(--lamp-ink);
+  background: var(--mg-surface);
+  color: var(--mg-ink);
   font-family: inherit;
   font-size: 16px;
   line-height: 1.45;
@@ -411,11 +411,11 @@
 
 .recite-live-page .typing-actions .button-primary {
   min-height: 48px;
-  border: 1px solid var(--lamp-gold-deep);
+  border: 1px solid var(--mg-action-text);
   border-bottom-width: 3px;
   border-radius: 13px;
-  background: var(--lamp-gold);
-  color: var(--lamp-ink);
+  background: var(--mg-action);
+  color: var(--mg-ink);
   font-weight: 800;
 }
 
@@ -429,10 +429,10 @@
 
 .recite-live-page .recite-controls .button {
   min-height: 44px;
-  border: 1px solid var(--lamp-line);
+  border: 1px solid var(--mg-line);
   border-radius: 13px;
-  background: var(--lamp-paper-raised);
-  color: var(--lamp-ink);
+  background: var(--mg-surface);
+  color: var(--mg-ink);
   font-size: 13px;
   font-weight: 700;
 }
@@ -444,23 +444,23 @@
   gap: 6px;
   margin: 0;
   font-size: 12px;
-  color: var(--lamp-muted);
+  color: var(--mg-muted);
   text-align: center;
 }
 
 .recite-live-page .inline-notice,
 .recite-live-page .voice-notice {
   border-radius: 8px;
-  background: var(--lamp-paper-deep);
-  color: var(--lamp-ink);
+  background: var(--mg-paper-deep);
+  color: var(--mg-ink);
   font-size: 14px;
 }
 
 .recite-live-page .recite-summary-toast {
-  border: 1px solid var(--lamp-line);
+  border: 1px solid var(--mg-line);
   border-radius: 13px;
-  background: var(--lamp-paper-raised);
-  color: var(--lamp-ink);
+  background: var(--mg-surface);
+  color: var(--mg-ink);
 }
 
 @media (min-width: 900px) {
@@ -504,20 +504,20 @@
   justify-content: center;
   width: 44px;
   height: 44px;
-  border: 1px solid var(--lamp-line);
+  border: 1px solid var(--mg-line);
   border-radius: 8px;
-  background: var(--lamp-paper-raised);
-  color: var(--lamp-ink);
+  background: var(--mg-surface);
+  color: var(--mg-ink);
   transition: background 140ms ease, color 140ms ease;
 }
 
 .recite-live-page .recite-sound-toggle[aria-pressed="false"] {
-  background: var(--lamp-paper-deep);
-  color: var(--lamp-muted);
+  background: var(--mg-paper-deep);
+  color: var(--mg-muted);
 }
 
 .recite-live-page .recite-sound-toggle:focus-visible {
-  outline: 2px solid var(--lamp-ink);
+  outline: 2px solid var(--mg-ink);
   outline-offset: 2px;
 }
 
@@ -527,14 +527,14 @@
   justify-content: center;
   width: 44px;
   height: 44px;
-  border: 1px solid var(--lamp-line);
+  border: 1px solid var(--mg-line);
   border-radius: 8px;
-  background: var(--lamp-paper-raised);
-  color: var(--lamp-ink);
+  background: var(--mg-surface);
+  color: var(--mg-ink);
 }
 
 .recite-live-page .recite-home-link:focus-visible {
-  outline: 2px solid var(--lamp-ink);
+  outline: 2px solid var(--mg-ink);
   outline-offset: 2px;
 }
 
@@ -551,10 +551,10 @@
   width: min(560px, 100%);
   margin-top: 6vh;
   padding: 28px 24px 24px;
-  border: 1px solid var(--lamp-line);
+  border: 1px solid var(--mg-line);
   border-radius: 22px;
-  background: var(--lamp-paper-raised);
-  box-shadow: var(--lamp-shadow-card);
+  background: var(--mg-surface);
+  box-shadow: var(--mg-shadow-card);
 }
 
 .recite-complete-card .ink-page-title {
@@ -566,8 +566,8 @@
   gap: 32px;
   margin: 20px 0 24px;
   padding: 16px 0;
-  border-top: 1px solid var(--lamp-line);
-  border-bottom: 1px solid var(--lamp-line);
+  border-top: 1px solid var(--mg-line);
+  border-bottom: 1px solid var(--mg-line);
 }
 
 .recite-complete-stats div {
@@ -578,15 +578,15 @@
 
 .recite-complete-stats dt {
   font-size: 13px;
-  color: var(--lamp-muted);
+  color: var(--mg-muted);
 }
 
 .recite-complete-stats dd {
   margin: 0;
-  font-family: var(--lamp-display);
+  font-family: var(--mg-display);
   font-size: 24px;
   line-height: 1.1;
-  color: var(--lamp-ink);
+  color: var(--mg-ink);
 }
 
 .recite-complete-actions {
@@ -628,7 +628,7 @@
 }
 
 .recite-live-page .mic-orb.is-listening:active {
-  box-shadow: 0 1px 0 var(--lamp-stamp-deep);
+  box-shadow: 0 1px 0 var(--mg-error-deep);
 }
 
 /* The stop square is .mic-stop now; the legacy ::after square is retired. */
@@ -640,7 +640,7 @@
   width: 20px;
   height: 20px;
   border-radius: 2px;
-  background: var(--lamp-paper-raised);
+  background: var(--mg-surface);
 }
 
 .recite-live-page .mic-orb.is-checking,
@@ -661,7 +661,7 @@
   width: 7px;
   height: 7px;
   border-radius: 999px;
-  background: var(--lamp-ink);
+  background: var(--mg-ink);
   opacity: 0.35;
   animation: mic-dot 1.2s ease-in-out infinite;
 }
@@ -700,13 +700,13 @@
 }
 
 .recite-live-page .mic-slash line {
-  stroke: var(--lamp-stamp);
+  stroke: var(--mg-error);
   stroke-width: 3;
   stroke-linecap: round;
 }
 
 .recite-live-page .mic-orb.is-error {
-  border: 2px solid var(--lamp-stamp);
+  border: 2px solid var(--mg-error);
 }
 
 .recite-live-page .mic-orb.is-disabled {
@@ -725,10 +725,10 @@
 
 .recite-live-page .partial-strip-text {
   margin: 0 0 10px;
-  font-family: var(--mg-display, var(--lamp-display));
+  font-family: var(--mg-display);
   font-size: 19px;
   line-height: 1.55;
-  color: var(--mg-ink, var(--lamp-ink));
+  color: var(--mg-ink);
   text-wrap: pretty;
 }
 
@@ -738,19 +738,19 @@
 }
 
 .recite-live-page .partial-word.is-heard {
-  color: var(--mg-ink, var(--lamp-ink));
+  color: var(--mg-ink);
 }
 
 .recite-live-page .partial-word.is-just-spoken {
-  color: var(--mg-ink, var(--lamp-ink));
-  box-shadow: inset 0 -0.16em 0 color-mix(in srgb, var(--mg-progress, var(--lamp-jade)) 30%, transparent);
+  color: var(--mg-ink);
+  box-shadow: inset 0 -0.16em 0 color-mix(in srgb, var(--mg-progress) 30%, transparent);
 }
 
 .recite-live-page .partial-word.is-remainder {
-  color: var(--mg-muted, var(--lamp-muted));
+  color: var(--mg-muted);
   text-decoration-line: underline;
   text-decoration-style: dashed;
-  text-decoration-color: var(--mg-muted, var(--lamp-muted));
+  text-decoration-color: var(--mg-muted);
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
 }
@@ -759,7 +759,7 @@
   margin: 0;
   font-size: 15px;
   line-height: 1.45;
-  color: var(--mg-ink-soft, var(--lamp-ink-soft));
+  color: var(--mg-ink-soft);
 }
 
 @media (max-width: 560px) {

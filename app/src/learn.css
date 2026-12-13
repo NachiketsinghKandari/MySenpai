@@ -19,6 +19,7 @@
   --mg-error-deep: #8c2f21;
   --mg-line: rgba(28, 27, 24, 0.14);
   --mg-display: "Crimson Pro", "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+  --mg-shadow-card: 0 2px 0 rgba(28, 27, 24, 0.08), 0 18px 38px -24px rgba(28, 27, 24, 0.45);
   --lamp-paper: var(--mg-paper);
   --lamp-paper-deep: var(--mg-paper-deep);
   --lamp-paper-raised: var(--mg-surface);
@@ -73,9 +74,9 @@ body {
   display: inline-flex;
   gap: 2px;
   padding: 3px;
-  border: 1px solid var(--lamp-line);
+  border: 1px solid var(--mg-line);
   border-radius: var(--radius-control);
-  background: var(--lamp-paper-raised);
+  background: var(--mg-surface);
 }
 
 .chapter-mode {
@@ -86,19 +87,19 @@ body {
   min-height: 44px;
   padding: 0 15px;
   border-radius: var(--radius-control);
-  color: var(--lamp-ink-soft);
+  color: var(--mg-ink-soft);
   font-size: 14px;
   font-weight: 650;
   text-decoration: none;
 }
 
 .chapter-mode:hover {
-  color: var(--lamp-ink);
+  color: var(--mg-ink);
 }
 
 .chapter-mode.is-active {
-  background: var(--lamp-ink);
-  color: var(--lamp-paper-raised);
+  background: var(--mg-ink);
+  color: var(--mg-surface);
 }
 
 .chapter-mode:focus-visible {
@@ -116,7 +117,7 @@ body {
   max-width: 1120px;
   margin: 0 auto;
   padding: 28px clamp(18px, 4vw, 44px) 72px;
-  color: var(--lamp-ink);
+  color: var(--mg-ink);
 }
 
 .learn-top {
@@ -139,7 +140,7 @@ body {
 
 .learn-kicker {
   margin: 0 0 10px;
-  color: var(--lamp-muted);
+  color: var(--mg-muted);
   font-size: 12.5px;
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -149,7 +150,7 @@ body {
 .learn-head h1 {
   margin: 0 0 12px;
   max-width: 22ch;
-  font-family: var(--lamp-display);
+  font-family: var(--mg-display);
   font-size: clamp(32px, 5vw, 46px);
   font-weight: 700;
   line-height: 1.08;
@@ -159,14 +160,14 @@ body {
 .learn-summary {
   margin: 0;
   max-width: 60ch;
-  color: var(--lamp-ink-soft);
+  color: var(--mg-ink-soft);
   font-size: 16px;
   line-height: 1.55;
 }
 
 .learn-assignment {
   margin: 12px 0 0;
-  color: var(--lamp-muted);
+  color: var(--mg-muted);
   font-size: 14px;
   font-weight: 650;
 }
@@ -184,7 +185,7 @@ body {
 
 .learn-voice-error {
   margin: 0 0 18px;
-  color: var(--lamp-stamp);
+  color: var(--mg-error);
   font-size: 14px;
   line-height: 1.45;
 }
@@ -199,15 +200,15 @@ body {
 
 .learn-sheet {
   padding: clamp(20px, 3vw, 28px);
-  border: 1px solid var(--lamp-line);
+  border: 1px solid var(--mg-line);
   border-radius: 20px;
-  background: var(--lamp-paper-raised);
-  box-shadow: var(--lamp-shadow-card);
+  background: var(--mg-surface);
+  box-shadow: var(--mg-shadow-card);
 }
 
 .learn-sheet.is-target {
-  border-color: color-mix(in srgb, var(--lamp-gold) 55%, transparent);
-  background: color-mix(in srgb, var(--lamp-gold) 7%, var(--lamp-paper-raised));
+  border-color: color-mix(in srgb, var(--mg-action) 55%, transparent);
+  background: color-mix(in srgb, var(--mg-action) 7%, var(--mg-surface));
 }
 
 .learn-sheet:focus-visible {
@@ -224,7 +225,7 @@ body {
 }
 
 .learn-number {
-  color: var(--lamp-muted);
+  color: var(--mg-muted);
   font-size: 12.5px;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -236,16 +237,16 @@ body {
   gap: 7px;
   min-height: 44px;
   padding: 0 12px;
-  border: 1px solid var(--lamp-line);
+  border: 1px solid var(--mg-line);
   border-radius: var(--radius-control);
   background: transparent;
-  color: var(--lamp-jade);
+  color: var(--mg-progress);
   font-size: 13px;
   font-weight: 650;
 }
 
 .learn-hear:hover {
-  background: color-mix(in srgb, var(--lamp-jade) 7%, transparent);
+  background: color-mix(in srgb, var(--mg-progress) 7%, transparent);
 }
 
 .learn-hear:focus-visible {
@@ -255,8 +256,8 @@ body {
 
 .learn-sheet h2 {
   margin: 0 0 12px;
-  color: var(--lamp-ink);
-  font-family: var(--lamp-display);
+  color: var(--mg-ink);
+  font-family: var(--mg-display);
   font-size: clamp(21px, 2.6vw, 27px);
   font-weight: 700;
   line-height: 1.22;
@@ -265,7 +266,7 @@ body {
 
 .learn-answer {
   margin: 0 0 16px;
-  color: var(--lamp-ink-soft);
+  color: var(--mg-ink-soft);
   font-size: 16px;
   line-height: 1.6;
 }
@@ -281,10 +282,10 @@ body {
 
 .learn-points li {
   padding: 5px 11px;
-  border: 1px solid color-mix(in srgb, var(--lamp-jade) 18%, transparent);
+  border: 1px solid color-mix(in srgb, var(--mg-progress) 18%, transparent);
   border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--lamp-jade) 9%, var(--lamp-paper-raised));
-  color: var(--lamp-jade);
+  background: color-mix(in srgb, var(--mg-progress) 9%, var(--mg-surface));
+  color: var(--mg-progress);
   font-size: 12.5px;
   line-height: 1.3;
 }
@@ -297,13 +298,13 @@ body {
   gap: 20px;
   margin-top: 28px;
   padding-top: 24px;
-  border-top: 1px solid var(--lamp-line);
+  border-top: 1px solid var(--mg-line);
 }
 
 .learn-finish strong {
   display: block;
-  color: var(--lamp-ink);
-  font-family: var(--lamp-display);
+  color: var(--mg-ink);
+  font-family: var(--mg-display);
   font-size: 22px;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -311,7 +312,7 @@ body {
 
 .learn-finish p {
   margin: 4px 0 0;
-  color: var(--lamp-muted);
+  color: var(--mg-muted);
   font-size: 14px;
 }
 
@@ -321,29 +322,29 @@ body {
 
 .learn-page .button-primary,
 .sayback .button-primary {
-  border-color: var(--lamp-gold-deep);
-  background: var(--lamp-gold);
-  color: var(--lamp-ink);
-  box-shadow: 0 3px 0 var(--lamp-gold-deep);
+  border-color: var(--mg-action-text);
+  background: var(--mg-action);
+  color: var(--mg-ink);
+  box-shadow: 0 3px 0 var(--mg-action-text);
 }
 
 .learn-page .button-primary:hover,
 .sayback .button-primary:hover {
-  background: var(--lamp-gold);
+  background: var(--mg-action);
   filter: brightness(1.04);
-  box-shadow: 0 3px 0 var(--lamp-gold-deep);
+  box-shadow: 0 3px 0 var(--mg-action-text);
 }
 
 .learn-aside {
   position: sticky;
   top: 24px;
   padding-left: 18px;
-  border-left: 1px solid var(--lamp-line);
+  border-left: 1px solid var(--mg-line);
 }
 
 .learn-aside h2 {
   margin: 0 0 10px;
-  font-family: var(--lamp-display);
+  font-family: var(--mg-display);
   font-size: 22px;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -351,24 +352,24 @@ body {
 
 .learn-aside p {
   margin: 0 0 12px;
-  color: var(--lamp-ink-soft);
+  color: var(--mg-ink-soft);
   font-size: 14px;
   line-height: 1.55;
 }
 
 .learn-aside-note {
-  color: var(--lamp-muted);
+  color: var(--mg-muted);
 }
 
 .learn-empty {
   padding: 28px;
-  border: 1px dashed var(--lamp-line);
+  border: 1px dashed var(--mg-line);
   border-radius: 20px;
 }
 
 .learn-empty h2 {
   margin: 0 0 8px;
-  font-family: var(--lamp-display);
+  font-family: var(--mg-display);
   font-size: 24px;
   letter-spacing: -0.02em;
 }
@@ -388,7 +389,7 @@ body {
     position: static;
     padding: 20px 0 0;
     border-left: 0;
-    border-top: 1px solid var(--lamp-line);
+    border-top: 1px solid var(--mg-line);
   }
 }
 
@@ -451,7 +452,7 @@ body {
 .reveal-question {
   max-width: 42ch;
   margin: 0 0 14px;
-  color: var(--lamp-ink-soft);
+  color: var(--mg-ink-soft);
   font-family: inherit;
   font-size: 16px;
   line-height: 1.4;
@@ -461,8 +462,8 @@ body {
 .answer-reveal-text {
   max-width: 32ch;
   margin: 0 0 20px;
-  color: var(--lamp-muted);
-  font-family: var(--lamp-display);
+  color: var(--mg-muted);
+  font-family: var(--mg-display);
   font-size: clamp(27px, 5.4vw, 40px);
   font-weight: 700;
   letter-spacing: -0.025em;
@@ -481,7 +482,7 @@ body {
 }
 
 .spoken-word.is-said {
-  color: var(--lamp-ink);
+  color: var(--mg-ink);
   box-shadow: inset 0 -0.16em 0 rgba(31, 92, 77, 0.24);
 }
 
@@ -504,10 +505,10 @@ body {
 
 .answer-reveal-points li {
   padding: 5px 11px;
-  border: 1px solid color-mix(in srgb, var(--lamp-jade) 18%, transparent);
+  border: 1px solid color-mix(in srgb, var(--mg-progress) 18%, transparent);
   border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--lamp-jade) 9%, var(--lamp-paper-raised));
-  color: var(--lamp-jade);
+  background: color-mix(in srgb, var(--mg-progress) 9%, var(--mg-surface));
+  color: var(--mg-progress);
   font-size: 12.5px;
   line-height: 1.3;
 }
@@ -563,8 +564,8 @@ body {
 
 .sayback-head h2 {
   margin: 2px 0 6px;
-  color: var(--lamp-ink);
-  font-family: var(--lamp-display);
+  color: var(--mg-ink);
+  font-family: var(--mg-display);
   font-size: clamp(23px, 4.6vw, 30px);
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -573,13 +574,13 @@ body {
 
 .sayback-head .eyebrow {
   margin: 0;
-  color: var(--lamp-gold-deep);
+  color: var(--mg-action-text);
 }
 
 .sayback-lead {
   max-width: 52ch;
   margin: 0 0 18px;
-  color: var(--lamp-muted);
+  color: var(--mg-muted);
   font-size: 14.5px;
   line-height: 1.45;
 }
@@ -587,8 +588,8 @@ body {
 .sayback-text {
   max-width: 32ch;
   margin: 0 0 14px;
-  color: var(--lamp-muted);
-  font-family: var(--lamp-display);
+  color: var(--mg-muted);
+  font-family: var(--mg-display);
   font-size: clamp(26px, 5.2vw, 38px);
   font-weight: 700;
   letter-spacing: -0.025em;
@@ -597,19 +598,19 @@ body {
 }
 
 .sayback-word.is-current {
-  color: var(--lamp-ink);
+  color: var(--mg-ink);
   box-shadow: inset 0 -0.16em 0 rgba(47, 107, 79, 0.3);
 }
 
 .sayback-word.is-missed {
-  color: var(--lamp-stamp);
+  color: var(--mg-error);
   box-shadow: inset 0 -0.16em 0 rgba(182, 74, 53, 0.24);
   animation: sayback-miss 260ms ease;
 }
 
 .sayback-miss {
   margin-left: 0.12em;
-  color: var(--lamp-stamp);
+  color: var(--mg-error);
   font-family: var(--body);
   font-size: 0.42em;
   font-weight: 800;
@@ -618,28 +619,28 @@ body {
 
 .sayback-status {
   margin: 0 0 16px;
-  color: var(--lamp-ink-soft);
+  color: var(--mg-ink-soft);
   font-size: 13.5px;
   font-variant-numeric: tabular-nums;
   line-height: 1.4;
 }
 
 .sayback.is-checked .sayback-status {
-  color: var(--lamp-ink);
+  color: var(--mg-ink);
 }
 
 .sayback-typed {
   margin: 0 0 16px;
   padding: 12px;
-  border: 1px solid var(--lamp-line);
+  border: 1px solid var(--mg-line);
   border-radius: var(--radius-control);
-  background: var(--lamp-paper-deep);
+  background: var(--mg-paper-deep);
 }
 
 .sayback-typed label {
   display: block;
   margin: 0 0 7px;
-  color: var(--lamp-ink-soft);
+  color: var(--mg-ink-soft);
   font-size: 13.5px;
   font-weight: 650;
 }
@@ -664,31 +665,31 @@ body {
 }
 
 .sayback .button-primary:active {
-  box-shadow: 0 1px 0 var(--lamp-gold-deep);
+  box-shadow: 0 1px 0 var(--mg-action-text);
   transform: translateY(2px);
 }
 
 .sayback .button-secondary {
-  border: 1px solid var(--lamp-line);
-  background: var(--lamp-paper-raised);
-  color: var(--lamp-ink);
+  border: 1px solid var(--mg-line);
+  background: var(--mg-surface);
+  color: var(--mg-ink);
   box-shadow: none;
 }
 
 .sayback .button-secondary:hover {
-  border-color: color-mix(in srgb, var(--lamp-jade) 30%, transparent);
-  background: var(--lamp-paper-raised);
+  border-color: color-mix(in srgb, var(--mg-progress) 30%, transparent);
+  background: var(--mg-surface);
 }
 
 .sayback .button-ghost {
   border-color: transparent;
   background: transparent;
-  color: var(--lamp-jade);
+  color: var(--mg-progress);
   box-shadow: none;
 }
 
 .sayback .button-ghost:hover {
-  background: color-mix(in srgb, var(--lamp-jade) 7%, transparent);
+  background: color-mix(in srgb, var(--mg-progress) 7%, transparent);
 }
 
 .sayback .button:disabled {
@@ -699,10 +700,10 @@ body {
 
 .sayback textarea {
   width: 100%;
-  border: 1px solid var(--lamp-line);
+  border: 1px solid var(--mg-line);
   border-radius: var(--radius-control);
-  background: var(--lamp-paper-raised);
-  color: var(--lamp-ink);
+  background: var(--mg-surface);
+  color: var(--mg-ink);
   font-family: inherit;
   font-size: 16px;
   line-height: 1.45;
@@ -710,7 +711,7 @@ body {
 }
 
 .sayback textarea:focus-visible {
-  border-color: var(--lamp-jade);
+  border-color: var(--mg-progress);
   outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
