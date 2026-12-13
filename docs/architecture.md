@@ -1,7 +1,7 @@
 # Architecture: the voice tutor
 
-One student, one tutor, one pause rule, one language registry. Everything else
-is an adapter around that.
+One student (Classes 2–12, any board), one tutor, one pause rule, one language
+registry. Everything else is an adapter around that.
 
 ## Pipeline
 

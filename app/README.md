@@ -1,7 +1,7 @@
 # MySenpai — student and teacher web app
 
 A mobile-first, voice-first recitation tutor for Indian school students and teachers,
-Classes 3–10. The student talks through a chapter one idea at a time. The tutor listens,
+Classes 2–12. The student talks through a chapter one idea at a time. The tutor listens,
 helps them complete the answer with progressive recall, corrects misconceptions, and ends
 with a short learning summary. Teachers create classes, assign chapters and review what
 each student said.
@@ -114,7 +114,7 @@ The routes above are the live product.
 ## What works
 
 - Real PostgreSQL-free persistence in SQLite/Turso, with auth and session ownership.
-- Seeded Class 7 Science chapter: Nutrition in Plants, 6 ideas.
+- Seeded Class 7 Science chapter: Nutrition in Plants, 7 questions (the demo seed; the product target is Classes 2–12 via teacher-uploaded chapters).
 - English, Hindi and Hinglish question text; answers accepted across languages.
 - Progressive recall: partial answer → next phrase → complete answer → independent retell →
   follow-up.

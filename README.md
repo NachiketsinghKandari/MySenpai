@@ -1,6 +1,6 @@
 # MySenpai
 
-A voice-first recitation tutor for Indian school students. Students talk through a
+A voice-first recitation tutor for Indian school students in Classes 2–12. Students talk through a
 chapter one question at a time; the tutor listens, helps them complete the answer, corrects
 misconceptions, and saves a short learning summary.
 

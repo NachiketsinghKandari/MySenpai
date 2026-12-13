@@ -35,7 +35,7 @@ implementation detail.
 
 | ID | Decision | Status | Authority / evidence | Pass test |
 |---|---|---|---|---|
-| D1 | **Product frame**: teacher-led oral recitation; grades 1–10, any board; Hinglish speech, written answers in the target language without fillers. | Locked | Product brief | A screen serves one recitation action, not a dashboard. |
+| D1 | **Product frame**: teacher-led oral recitation; Classes 2–12, any board; Hinglish speech, written answers in the target language without fillers. | Locked | Product brief; widened to Classes 2–12 by product owner, 13 Dec 2026 (was grades 1–10) | A screen serves one recitation action, not a dashboard. |
 | D2 | **Name and mark**: **Marigold & Ink**. The mark is a **flame**. Retire Lamp & Leaf, the diya, the Daily Leaf, and Tara. | Locked | `foundation-brief.md`; product owner, 11 Dec 2026 | No old name or metaphor appears in a screen, spec, or prompt. |
 | D3 | **Palette**: paper `#F6EFDF`, paper-deep `#EFE5D2`, surface `#FFFDF7`, ink `#1C1B18`, ink-soft `#3E3A33`, muted `#5E5A50`, action `#F2B134`, action-text `#7A4E00`, progress `#2F6B4F`, partial `#C98A00`, error `#B3402E`, line `rgba(28,27,24,.14)`, brick-deep `#8C2F21`. | Locked | `stitch-global.md` §2.1; `square-mic.html` | Only these values; marigold is a fill, never text, border, icon, tint, or glow. |
 | D4 | **Type**: Crimson Pro for headings, questions, and numbers; Nunito for body, labels, and controls. Sentence case. | Locked for the Stitch reference | `stitch-global.md` §2.3; Stitch screens | No third family; no serif body; no uppercase section labels except a named stamp. |
