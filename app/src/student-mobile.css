@@ -240,10 +240,6 @@
   .role-choice button {
     min-height: 44px;
   }
-
-  .demo-account {
-    min-height: 48px;
-  }
 }
 
 @media (max-width: 560px) {

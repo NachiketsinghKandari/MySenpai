@@ -3,13 +3,17 @@ import { CLASS_LEVELS, DEFAULT_CLASS_LEVEL } from '../lib/classes';
 import { PRIMARY_LANGUAGE_OPTIONS } from '../lib/languages';
 import type { PrimaryLanguage } from '../lib/api';
 import { useRef, useState } from 'react';
-import { ArrowLeft, ChevronDown } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { readPendingJoin } from '../lib/join';
 import { AuthStoryPanel } from '../components/AuthStoryPanel';
 import { BrandMark } from '../components/BrandMark';
 import { Link, navigate } from '../lib/router';
 
+// X-02 (stitch-global.md): name, email and password first, then the
+// Student/Teacher segmented control, then one gold Create account. At
+// desktop the same form sits beside the D24 story panel; below 1024px it is
+// the single 380px column, form first.
 export function SignupPage() {
   const { signUp } = useAuth();
   // Uncontrolled text fields: React reads them once on submit, so it can
@@ -60,36 +64,16 @@ export function SignupPage() {
     <div className="ink-auth-page ink-auth-split">
       <AuthStoryPanel />
       <div className="ink-auth-form-column">
-      <BrandMark size={28} className="ink-auth-form-mark" />
-      <h1 className="ink-auth-title">Create your account</h1>
-      <p className="ink-auth-sub">Say the chapter out loud.</p>
-      <section className="ink-card ink-auth-card">
-
+        <BrandMark size={28} className="ink-auth-form-mark" />
+        <h1 className="ink-auth-title">Create your account</h1>
+        <p className="ink-auth-sub">Your class code can be added later.</p>
+        <section className="ink-card ink-auth-card">
           <form
             onSubmit={(event) => {
               event.preventDefault();
               void submit();
             }}
           >
-            <div className="role-choice" role="group" aria-label="Account type">
-              <button
-                type="button"
-                aria-pressed={role === 'student'}
-                onClick={() => setRole('student')}
-                disabled={busy}
-              >
-                I'm a student
-              </button>
-              <button
-                type="button"
-                aria-pressed={role === 'teacher'}
-                onClick={() => setRole('teacher')}
-                disabled={busy}
-              >
-                I'm a teacher
-              </button>
-            </div>
-
             <label className="field">
               <span>Name</span>
               <input
@@ -98,7 +82,9 @@ export function SignupPage() {
                 autoComplete="name"
                 enterKeyHint="next"
                 maxLength={120}
+                autoFocus
                 required
+                disabled={busy}
               />
             </label>
 
@@ -114,6 +100,7 @@ export function SignupPage() {
                 autoCorrect="off"
                 spellCheck={false}
                 required
+                disabled={busy}
               />
             </label>
 
@@ -129,25 +116,47 @@ export function SignupPage() {
                 spellCheck={false}
                 minLength={8}
                 required
+                disabled={busy}
               />
               <small className="field-hint">At least 8 characters.</small>
             </label>
+
+            <div className="role-choice" role="group" aria-label="Account type">
+              <button
+                type="button"
+                aria-pressed={role === 'student'}
+                onClick={() => setRole('student')}
+                disabled={busy}
+              >
+                Student
+              </button>
+              <button
+                type="button"
+                aria-pressed={role === 'teacher'}
+                onClick={() => setRole('teacher')}
+                disabled={busy}
+              >
+                Teacher
+              </button>
+            </div>
 
             {role === 'student' && (
               <>
                 <label className="field">
                   <span>Class</span>
                   <span className="ink-select-wrap">
-                    <select className="ink-select"
-                    value={classLevel}
-                    onChange={(event) => setClassLevel(event.target.value)}
-                  >
-                    {CLASS_LEVELS.map((level) => (
-                      <option key={level} value={level}>
-                        {level}
-                      </option>
-                    ))}
-                  </select>
+                    <select
+                      className="ink-select"
+                      value={classLevel}
+                      disabled={busy}
+                      onChange={(event) => setClassLevel(event.target.value)}
+                    >
+                      {CLASS_LEVELS.map((level) => (
+                        <option key={level} value={level}>
+                          {level}
+                        </option>
+                      ))}
+                    </select>
                     <ChevronDown size={16} aria-hidden="true" className="ink-select-chevron" />
                   </span>
                 </label>
@@ -155,18 +164,20 @@ export function SignupPage() {
                 <label className="field">
                   <span>App language</span>
                   <span className="ink-select-wrap">
-                    <select className="ink-select"
-                    value={primaryLanguage}
-                    onChange={(event) =>
-                      setPrimaryLanguage(event.target.value as PrimaryLanguage)
-                    }
-                  >
-                    {PRIMARY_LANGUAGE_OPTIONS.map((option) => (
-                      <option key={option.value} value={option.value}>
-                        {option.nativeLabel}
-                      </option>
-                    ))}
-                  </select>
+                    <select
+                      className="ink-select"
+                      value={primaryLanguage}
+                      disabled={busy}
+                      onChange={(event) =>
+                        setPrimaryLanguage(event.target.value as PrimaryLanguage)
+                      }
+                    >
+                      {PRIMARY_LANGUAGE_OPTIONS.map((option) => (
+                        <option key={option.value} value={option.value}>
+                          {option.nativeLabel}
+                        </option>
+                      ))}
+                    </select>
                     <ChevronDown size={16} aria-hidden="true" className="ink-select-chevron" />
                   </span>
                   <small className="field-hint">
@@ -177,7 +188,7 @@ export function SignupPage() {
             )}
 
             {error && (
-              <p className="form-error" role="alert">
+              <p className="ink-auth-error" role="alert">
                 {error}
               </p>
             )}
@@ -187,17 +198,16 @@ export function SignupPage() {
               className="ink-primary ink-auth-submit"
               disabled={busy}
             >
-              {busy ? 'Creating account…' : 'Create account'}
+              {busy ? 'Creating your account…' : 'Create account'}
             </button>
           </form>
-      </section>
+        </section>
 
-      <p className="ink-auth-new">
-        <Link to="/login" className="ink-link">
-          <ArrowLeft size={15} aria-hidden="true" /> I already have an account
-        </Link>
-      </p>
-      <p className="ink-auth-footnote">Your teacher can read your answers.</p>
+        <p className="ink-auth-new">
+          <Link to="/login" className="ink-link">
+            I already have an account.
+          </Link>
+        </p>
       </div>
     </div>
   );

@@ -152,6 +152,14 @@ select.ink-select option {
   margin-top: 4px;
 }
 
+/* Field helpers inside the auth card use the Marigold muted token; the
+   legacy .field-hint spacing would double up with the field gap above. */
+.ink-auth-card .field-hint {
+  margin-top: 0;
+  color: var(--mg-muted);
+  font-size: 12px;
+}
+
 .ink-auth-new {
   margin: 0;
   font-size: 14px;
@@ -186,7 +194,7 @@ select.ink-select option {
     width: min(1120px, 100%);
     display: grid;
     grid-template-columns: minmax(0, 1fr) 380px;
-    align-items: center;
+    align-items: start;
     gap: 64px;
     padding: 48px 32px 64px;
   }
@@ -214,7 +222,7 @@ select.ink-select option {
   .ink-auth-story-body {
     margin: 0;
     max-width: 46ch;
-    font-size: 17px;
+    font-size: 16px;
     line-height: 1.55;
     color: var(--mg-ink-soft);
   }
@@ -275,12 +283,40 @@ select.ink-select option {
   text-transform: uppercase;
 }
 
-.ink-join-error {
+/* Inline notice (A1/X-01/X-03): paper-deep strip, 2px brick left edge.
+   Shared by sign-in, sign-up, and join errors. */
+.ink-auth-error {
+  margin: 0;
   border-left: 2px solid var(--mg-error);
-  padding-left: 10px;
+  padding: 8px 10px;
   background: var(--mg-paper-deep);
-  padding-top: 8px;
-  padding-bottom: 8px;
+  color: var(--mg-ink);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+/* Disabled-reason and slow-loading lines: muted 12px under the fields. */
+.ink-auth-reason {
+  margin: 0;
+  color: var(--mg-muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+/* App boot / route-change placeholder: centred flame mark, plain words.
+   Deliberately not the legacy .auth-page two-column grid. */
+.ink-loading {
+  min-height: 100dvh;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  text-align: center;
+}
+
+.ink-loading-text {
+  margin: 0;
+  color: var(--mg-muted);
+  font-size: 14px;
 }
 
 .ink-join-quiet {

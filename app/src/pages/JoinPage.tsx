@@ -112,7 +112,7 @@ export function JoinPage({ token }: { token?: string }) {
               </label>
 
               {error && (
-                <p className="form-error ink-join-error" role="alert">
+                <p className="ink-auth-error" role="alert">
                   {error}
                 </p>
               )}
