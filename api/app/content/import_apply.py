@@ -10,11 +10,13 @@ from sqlalchemy import delete, func, select, update
 from ..api_schemas import ComparisonOut
 from ..database_models import (
     Chapter,
+    LearningSession,
     Observation,
     Question,
     QuestionProgress,
     SessionAudio,
     Turn,
+    utcnow,
 )
 from ..tutor.text_utils import normalize
 from .ingestion import Comparison, parse_comparison
@@ -179,16 +181,63 @@ def _question_section(question: Question) -> str:
     return "questions"
 
 
+def _stop_and_remap_active_sessions(db, rows: list[Question]) -> None:
+    """Safely stop live lessons on a chapter that is losing questions.
+
+    A connected tutor holds its question list in memory, so deleting under
+    it would strand buffered writes, ask deleted questions, and leave a
+    stale current index that skips questions on reconnect. Every active
+    session on the chapter is therefore completed and its index remapped
+    to the next surviving question; the student's next lesson starts
+    fresh on the updated list.
+    """
+    doomed_by_chapter: dict[str, set[str]] = {}
+    for row in rows:
+        doomed_by_chapter.setdefault(row.chapter_id, set()).add(row.id)
+    for chapter_id, doomed in doomed_by_chapter.items():
+        ordered = [
+            question.id
+            for question in db.scalars(
+                select(Question)
+                .where(Question.chapter_id == chapter_id)
+                .order_by(Question.number)
+            ).all()
+        ]
+        if not ordered:
+            continue
+        survivors = [qid for qid in ordered if qid not in doomed]
+        sessions = db.scalars(
+            select(LearningSession).where(
+                LearningSession.chapter_id == chapter_id,
+                LearningSession.status == "active",
+            )
+        ).all()
+        for session in sessions:
+            index = min(max(session.current_question_index, 0), len(ordered) - 1)
+            session.current_question_index = next(
+                (
+                    survivors.index(qid)
+                    for qid in ordered[index:]
+                    if qid in survivors
+                ),
+                max(0, len(survivors) - 1),
+            )
+            session.status = "completed"
+            session.completed_at = utcnow()
+
+
 def delete_question_rows(db, rows: list[Question]) -> None:
     """Remove questions together with their per-question practice state.
 
     Progress rows are meaningless without their question; transcript,
     observation and audio rows keep their content with question_id cleared,
     so a practised question can be removed without breaking (or silently
-    erasing) the sessions that practised it.
+    erasing) the sessions that practised it. Live lessons on the removed
+    questions are stopped and remapped first (see above).
     """
     if not rows:
         return
+    _stop_and_remap_active_sessions(db, rows)
     ids = [row.id for row in rows]
     db.execute(
         delete(QuestionProgress).where(QuestionProgress.question_id.in_(ids))

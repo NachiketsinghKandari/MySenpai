@@ -130,7 +130,7 @@ export function UploadPage() {
           );
         }
         setSubjectId(
-          (current) => current || home.focus?.subject.id || home.subjects[0]?.id || '',
+          (current) => current || home.subjects.find((s) => s.class_level === (user?.class_level ?? DEFAULT_CLASS_LEVEL))?.id || home.focus?.subject.id || home.subjects[0]?.id || '',
         );
       })
       .catch(() => {
@@ -164,6 +164,7 @@ export function UploadPage() {
   const sourceReady = tab === 'photos' ? files.length > 0 : text.trim().length >= 20;
   const visibleSubjects = subjects.filter((s) => !s.class_level || s.class_level === classLevel);
   const subjectOptions = visibleSubjects.length ? visibleSubjects : subjects;
+  const effectiveSubjectId = subjectOptions.some((s) => s.id === subjectId) ? subjectId : subjectOptions[0]?.id ?? '';
   const includedQuestions = questions.filter(
     (item) => !(item.page_index && discardedPages.includes(item.page_index)),
   );
@@ -200,7 +201,7 @@ export function UploadPage() {
         text: tab === 'text' ? text : undefined,
         files: tab === 'photos' ? files : undefined,
         title: title.trim() || undefined,
-        subject_id: subjectId || undefined,
+        subject_id: effectiveSubjectId || undefined,
       });
       const extraction = await waitForJobResult(job.job_id, setJobStage);
       const normalized = (extraction.questions ?? []).map(normalizeExtractedQuestion);
@@ -234,14 +235,14 @@ export function UploadPage() {
         speechFiles.length > 0
           ? await importSpeechPagesRequest({
               title: speechTitle,
-              subject_id: attachChapter ? undefined : subjectId,
+              subject_id: attachChapter ? undefined : effectiveSubjectId,
               chapter_id: attachChapter,
               files: speechFiles,
             })
           : await importSpeechRequest({
               title: speechTitle,
               text,
-              subject_id: attachChapter ? undefined : subjectId,
+              subject_id: attachChapter ? undefined : effectiveSubjectId,
               chapter_id: attachChapter,
             });
       navigate(
@@ -256,7 +257,7 @@ export function UploadPage() {
   }
 
   async function saveChapter() {
-    if (!result || !subjectId || importing || missingFields || includedQuestions.length === 0) return;
+    if (!result || !effectiveSubjectId || importing || missingFields || includedQuestions.length === 0) return;
     const cleaned = includedQuestions.map(cleanExtractedQuestion);
     setImporting(true);
     setError('');
@@ -264,7 +265,7 @@ export function UploadPage() {
       const payload = {
         title: result.title.trim(),
         class_level: classLevel,
-        subject_id: subjectId,
+        subject_id: effectiveSubjectId,
         upload_id: result.upload_id || undefined,
         questions: cleaned,
         textbook_text: result.textbook_text || undefined,
@@ -480,7 +481,7 @@ export function UploadPage() {
             <label className="field">
               <span>Subject</span>
               <select
-                value={subjectId}
+                value={effectiveSubjectId}
                 onChange={(event) => setSubjectId(event.target.value)}
                 disabled={!subjectOptions.length}
               >
@@ -541,7 +542,7 @@ export function UploadPage() {
                 busy ||
                 (tab === 'speech'
                   ? !(text.trim().length >= 20 || speechFiles.length > 0) ||
-                    (!existingChapterId && !subjectId)
+                    (!existingChapterId && !effectiveSubjectId)
                   : !sourceReady)
               }
             >
@@ -616,7 +617,7 @@ export function UploadPage() {
             <label className="field">
               <span>Subject</span>
               <select
-                value={subjectId}
+                value={effectiveSubjectId}
                 onChange={(event) => setSubjectId(event.target.value)}
                 disabled={!subjectOptions.length}
               >
@@ -773,7 +774,7 @@ export function UploadPage() {
               className="button button-primary button-large button-full"
               onClick={() => void saveChapter()}
               disabled={
-                !subjectId || importing || includedQuestions.length === 0 || missingFields
+                !effectiveSubjectId || importing || includedQuestions.length === 0 || missingFields
               }
               aria-describedby={missingFields ? 'review-blank-note' : undefined}
             >

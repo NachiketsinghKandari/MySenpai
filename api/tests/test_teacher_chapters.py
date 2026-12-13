@@ -684,3 +684,73 @@ def test_teacher_deletes_a_practised_question(client: TestClient):
                 db.delete(session)
             db.commit()
         _remove_temp_chapter()
+
+
+def test_deleting_a_question_stops_and_remaps_active_lessons(client: TestClient):
+    from sqlalchemy import delete
+
+    from app.database_models import LearningSession, QuestionProgress
+
+    _temp_chapter("usr-meera")
+    session_ids = ["ses-delete-remap-a", "ses-delete-remap-b"]
+    try:
+        with SessionLocal() as db:
+            db.add(
+                Question(
+                    id="q-teacher-edit-test-2",
+                    chapter_id="chp-teacher-edit-test",
+                    number=2,
+                    kind="recall",
+                    prompt="What is a variable?",
+                    expected_answer="The part that changes.",
+                    recall_chunks=[],
+                    key_points=[],
+                    traps=[],
+                )
+            )
+            db.add(
+                LearningSession(
+                    id=session_ids[0],
+                    student_id="usr-aryan",
+                    chapter_id="chp-teacher-edit-test",
+                    current_question_index=0,
+                )
+            )
+            db.add(
+                LearningSession(
+                    id=session_ids[1],
+                    student_id="usr-aryan",
+                    chapter_id="chp-teacher-edit-test",
+                    current_question_index=1,
+                )
+            )
+            db.commit()
+        headers = login(client, "meera@mysenpai.app")
+        deleted = client.delete(
+            "/api/teacher/chapters/chp-teacher-edit-test/questions/q-teacher-edit-test",
+            headers=headers,
+        )
+        assert deleted.status_code == 200, deleted.text
+        with SessionLocal() as db:
+            stopped = db.get(LearningSession, session_ids[0])
+            shifted = db.get(LearningSession, session_ids[1])
+            assert stopped is not None and stopped.status == "completed"
+            assert shifted is not None and shifted.status == "completed"
+            # The second lesson sat on question 2; after the deletion that
+            # question is first, so its index must not skip past it.
+            assert shifted.current_question_index == 0
+            remaining = db.get(Question, "q-teacher-edit-test-2")
+            assert remaining is not None and remaining.number == 1
+    finally:
+        with SessionLocal() as db:
+            for session_id in session_ids:
+                db.execute(
+                    delete(QuestionProgress).where(
+                        QuestionProgress.session_id == session_id
+                    )
+                )
+                session = db.get(LearningSession, session_id)
+                if session:
+                    db.delete(session)
+            db.commit()
+        _remove_temp_chapter()

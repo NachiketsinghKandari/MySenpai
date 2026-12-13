@@ -388,6 +388,24 @@ def test_reconnect_assist_count_includes_coach_pause_and_legacy_hint():
     assert writer._load_coach_steps() == {"q1": 3, "q2": 1}
 
 
+def test_flush_unlinks_questions_deleted_mid_lesson():
+    """Buffered turns for a question removed mid-lesson flush unlinked."""
+    from app.database import SessionLocal
+
+    writer = object.__new__(SessionWriter)
+    pending = [
+        {"question_id": "q-photosynthesis"},
+        {"question_id": "q-deleted-mid-lesson-test"},
+        {"question_id": None},
+    ]
+    with SessionLocal() as db:
+        writer.db = db
+        writer._unlink_missing_questions(pending)
+    assert pending[0]["question_id"] == "q-photosynthesis"
+    assert pending[1]["question_id"] is None
+    assert pending[2]["question_id"] is None
+
+
 def test_complete_stage_round_trips_through_progress(monkeypatch):
     """A collect completion persists stage='complete' for reconnect resume."""
     data = next(q for q in QUESTIONS if q["id"] == "q-photosynthesis")
