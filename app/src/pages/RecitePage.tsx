@@ -29,6 +29,7 @@ import { isNothingDueError, reviewHeaderLabel, type ReviewRouteParams } from '..
 import { useAuth } from '../lib/auth';
 import { prefersReducedMotion } from '../lib/motion';
 import { useUiCopy } from '../lib/useUiCopy';
+import { createPausedAudioGate } from '../lib/pausedAudioGate';
 import { useInputState } from '../lib/useInputState';
 import { TUTOR_NAME } from '../lib/tutor';
 import { waitForPlayable } from '../lib/liveOpening';
@@ -116,7 +117,9 @@ export function RecitePage(props: RecitePageProps) {
   const [paused, setPaused] = useState(false);
   const pausedRef = useRef(false);
   const nudgeTimerRef = useRef<number | null>(null);
-  const nudgeUntilRef = useRef(0);
+  const nudgeStopRef = useRef<number | null>(null);
+  const pausedGateRef = useRef(createPausedAudioGate());
+  const questionAtPauseRef = useRef<string | null>(null);
   const [notice, setNotice] = useState('');
   const [voiceNotice, setVoiceNotice] = useState('');
   const [liveTranscript, setLiveTranscript] = useState('');
@@ -557,6 +560,7 @@ export function RecitePage(props: RecitePageProps) {
   }
 
   function submitReadback(text: string) {
+    if (pausedRef.current) return;
     if (revealRef.current?.phase !== 'say') return;
     const heard = (text || revealRef.current?.heard || '').trim();
     if (!heard) return;
@@ -683,7 +687,7 @@ export function RecitePage(props: RecitePageProps) {
   }
 
   function queueAssistantAudio(encoded: string, sampleRate = PLAYBACK_SAMPLE_RATE) {
-    if (pausedRef.current && Date.now() >= nudgeUntilRef.current) return;
+    if (!pausedAudioAllowed()) return;
     if (!encoded) return;
     try {
       const samples = base64ToPcm16(encoded);
@@ -1462,6 +1466,12 @@ export function RecitePage(props: RecitePageProps) {
   // stay put. Audio arriving while paused is dropped at the playback
   // guards, and auto-listen is gated on pausedRef. Resuming reopens the
   // mic for the current question (or the read-back, when one is mounted).
+  // While paused, only the still-there reply turn may sound (see
+  // pausedAudioGate); every other assistant turn is dropped whole.
+  function pausedAudioAllowed(): boolean {
+    return !pausedRef.current || pausedGateRef.current.admitTurn();
+  }
+
   function togglePause() {
     if (pausedRef.current) {
       pausedRef.current = false;
@@ -1470,12 +1480,24 @@ export function RecitePage(props: RecitePageProps) {
         window.clearTimeout(nudgeTimerRef.current);
         nudgeTimerRef.current = null;
       }
-      nudgeUntilRef.current = 0;
+      if (nudgeStopRef.current) {
+        window.clearTimeout(nudgeStopRef.current);
+        nudgeStopRef.current = null;
+      }
+      pausedGateRef.current.reset();
       // The socket may have died while away (idle timeout): reconnect to
       // the same session instead of listening into a dead socket. The
       // server re-prompts from committed progress on ready.
       if (socketRef.current?.readyState !== WebSocket.OPEN && session) {
         connect(session.session_id);
+        return;
+      }
+      send({ type: 'input', state: 'ready' });
+      // The server stands every timer down while paused, so the question
+      // cannot have moved; if it somehow did, re-speak it instead of
+      // listening to a prompt the child never heard.
+      if (questionAtPauseRef.current && question?.id !== questionAtPauseRef.current) {
+        send({ type: 'repeat' });
         return;
       }
       if (!revealRef.current && stageRef.current === 'live') void startListening(true);
@@ -1495,15 +1517,28 @@ export function RecitePage(props: RecitePageProps) {
     }
     setMicStatus('idle');
     setStatus('ready');
+    // Tell the server the session is held: its idle coach and read-back
+    // cap stand down and nothing is graded until resume. The partial
+    // answer above is discarded, exactly as the copy on screen says.
+    pausedGateRef.current.reset();
+    questionAtPauseRef.current = question?.id ?? null;
+    send({ type: 'input', state: 'paused' });
     // One spoken check-in if the pause lasts: Senpai asks are-you-still-there
-    // 10 seconds in. Her reply is the one audio allowed through the pause
-    // guards (15s window), from the saved clip for this language.
+    // 10 seconds in. Only her reply turn may sound (pausedAudioGate); any
+    // audio still playing 15 seconds after it is stopped.
     if (nudgeTimerRef.current) window.clearTimeout(nudgeTimerRef.current);
+    if (nudgeStopRef.current) window.clearTimeout(nudgeStopRef.current);
     nudgeTimerRef.current = window.setTimeout(() => {
       nudgeTimerRef.current = null;
       if (!pausedRef.current) return;
-      nudgeUntilRef.current = Date.now() + 15000;
+      pausedGateRef.current.armNextTurn();
       send({ type: 'still_there' });
+      nudgeStopRef.current = window.setTimeout(() => {
+        nudgeStopRef.current = null;
+        if (!pausedRef.current) return;
+        pausedGateRef.current.endTurn();
+        stopAllAudio();
+      }, 15000);
     }, 10000);
   }
 
@@ -1542,7 +1577,7 @@ export function RecitePage(props: RecitePageProps) {
     isReveal = false,
     revealId?: string,
   ) {
-    if (pausedRef.current && Date.now() >= nudgeUntilRef.current) return;
+    if (!pausedAudioAllowed()) return;
     // The mic stays open: barge-in is handled by stopping playback, not by
     // closing the capture stream.
     if (!base64) {
@@ -1614,7 +1649,7 @@ export function RecitePage(props: RecitePageProps) {
   }
 
   function speakFallback(text: string, isReveal = false, revealId?: string) {
-    if (pausedRef.current && Date.now() >= nudgeUntilRef.current) return;
+    if (!pausedAudioAllowed()) return;
     if (!isTtsSupported()) {
       reportVoiceIssue(
         copy.notices.browserCannotPlay,
@@ -1740,6 +1775,7 @@ export function RecitePage(props: RecitePageProps) {
       case 'assistant.end':
         // Generation/buffering finished only. This never completes a
         // reveal: the queued PCM source's own onended does that.
+        pausedGateRef.current.endTurn();
         finishAssistantAudio();
         return;
       case 'answer.reveal.end': {
@@ -2071,6 +2107,11 @@ export function RecitePage(props: RecitePageProps) {
       window.clearTimeout(nudgeTimerRef.current);
       nudgeTimerRef.current = null;
     }
+    if (nudgeStopRef.current) {
+      window.clearTimeout(nudgeStopRef.current);
+      nudgeStopRef.current = null;
+    }
+    pausedGateRef.current.reset();
     stopAllAudio();
     stopRecognition();
     stopCapture();
@@ -2198,18 +2239,20 @@ export function RecitePage(props: RecitePageProps) {
 
       <div className="recite-layout">
         <div className="recite-main">
-          <article className={`exam-question-card recite-question-card ${isSpeaking ? 'tara-is-speaking' : ''} ${reveal ? 'is-revealing' : ''}`}>
+          <article className={`exam-question-card recite-question-card ${isSpeaking && !paused ? 'tara-is-speaking' : ''} ${reveal ? 'is-revealing' : ''}`}>
             <div className="question-speaker">
               <div>
                 <span className="speaker-name">{TUTOR_NAME}</span>
                 <span className="speaker-status">
-                  {status === 'speaking'
-                    ? copy.statusSpeaking
-                    : status === 'listening'
-                      ? copy.statusListening
-                      : status === 'thinking'
-                        ? copy.statusThinking
-                        : copy.statusReady}
+                  {paused
+                    ? copy.sessionPausedTitle
+                    : status === 'speaking'
+                      ? copy.statusSpeaking
+                      : status === 'listening'
+                        ? copy.statusListening
+                        : status === 'thinking'
+                          ? copy.statusThinking
+                          : copy.statusReady}
                 </span>
               </div>
               <span className="soft-note">
@@ -2223,7 +2266,7 @@ export function RecitePage(props: RecitePageProps) {
                   answer={reveal.answer}
                   heard={reveal.heard}
                   done={reveal.done}
-                  busy={status === 'thinking'}
+                  busy={status === 'thinking' || paused}
                   typedOpen={readbackTyped}
                   micUnsupported={micStatus === 'unsupported' || micStatus === 'denied'}
                   nextLabel={
@@ -2260,7 +2303,7 @@ export function RecitePage(props: RecitePageProps) {
                 {tutorLine && tutorLine.trim() !== prompt.trim() && (
                   <p className="sr-only" aria-live="polite">{tutorLine}</p>
                 )}
-                {isSpeaking && <p className="speaking-hint">{copy.speakingHint}</p>}
+                {isSpeaking && !paused && <p className="speaking-hint">{copy.speakingHint}</p>}
               </div>
             )}
 

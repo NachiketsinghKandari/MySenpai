@@ -904,10 +904,17 @@
   height: 52px;
   align-items: center;
   justify-content: center;
+  padding: 0;
   border: 1px solid var(--mg-line);
   border-radius: 16px;
   background: var(--mg-paper-deep);
   color: var(--mg-ink-soft);
+  cursor: pointer;
+}
+
+.recite-live-page .recite-paused-icon:focus-visible {
+  outline: 2px solid var(--mg-ink);
+  outline-offset: 2px;
 }
 
 .recite-live-page .recite-paused-panel h2 {

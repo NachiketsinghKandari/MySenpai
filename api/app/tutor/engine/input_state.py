@@ -20,24 +20,35 @@ from ..text_utils import append_segment, merge_transcript
 
 logger = logging.getLogger(__name__)
 
-_INPUT_STATES = frozenset({"opening", "ready", "typing"})
+_INPUT_STATES = frozenset({"opening", "ready", "typing", "paused"})
 
 
 def set_input_state(tutor: Any, state: str) -> None:
-    """Pause coaching while the child is typing or the mic is opening.
+    """Pause coaching while the child is typing, the mic is opening, or held.
 
     The browser owns this state: it is the only process that knows whether a
-    permission prompt is still open or the typed panel has focus. A ready
-    state re-arms the idle coach only after the first question has been asked,
-    so a slow socket cannot start a silence timer early.
+    permission prompt is still open, the typed panel has focus, or the child
+    pressed pause. Paused stands every timer down (idle coach, pause nudge,
+    read-back cap) and drops any pending transcript, so nothing is graded
+    while the child is away. A ready state re-arms the idle coach only after
+    the first question has been asked, so a slow socket cannot start a
+    silence timer early; leaving paused mid-read-back re-arms its cap.
     """
     if state not in _INPUT_STATES:
         return
+    previous = getattr(tutor, "_input_state", "ready")
     tutor._input_state = state
-    if state in {"opening", "typing"}:
+    if state in {"opening", "typing", "paused"}:
         tutor._cancel_idle()
         tutor._cancel_pause_nudge()
+        if state == "paused":
+            tutor._cancel_readback_cap()
+            tutor._cancel_pending_timer()
+            tutor._pending_stt = ""
+            tutor._last_interim = ""
         return
+    if previous == "paused" and getattr(tutor, "_readback_mode", False):
+        tutor._arm_readback_cap()
     if getattr(tutor, "_asked_first", False) and not tutor._assistant_speaking:
         tutor._arm_idle()
 

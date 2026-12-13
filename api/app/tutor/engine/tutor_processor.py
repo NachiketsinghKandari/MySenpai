@@ -1636,6 +1636,9 @@ class TutorProcessor(SessionWriter, FrameProcessor):
         self._readback_cap_task = None
         if not self._readback_mode:
             return
+        if getattr(self, "_input_state", "ready") == "paused":
+            # The cap stands down while held; leaving paused re-arms it.
+            return
         async with self.lock:
             current = self._current()
             if not current:
@@ -2063,6 +2066,8 @@ class TutorProcessor(SessionWriter, FrameProcessor):
         await super().process_frame(frame, direction)
 
         if isinstance(frame, TranscriptionFrame):
+            if getattr(self, "_input_state", "ready") == "paused":
+                return
             self._cancel_idle()
             text = frame.text.strip()
             if not text:
@@ -2131,6 +2136,8 @@ class TutorProcessor(SessionWriter, FrameProcessor):
             return
 
         if isinstance(frame, InterimTranscriptionFrame):
+            if getattr(self, "_input_state", "ready") == "paused":
+                return
             self._cancel_idle()
             live = frame.text.strip()
             if not live:

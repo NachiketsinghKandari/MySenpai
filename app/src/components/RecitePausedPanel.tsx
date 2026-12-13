@@ -1,10 +1,11 @@
-import { Pause, Play, Power } from 'lucide-react';
+import { Play, Power } from 'lucide-react';
 import type { RecitationCopy } from '../lib/recitationCopy';
 
 /**
- * Shown in place of the mic dock while the session is paused (D26): the
- * question stays on screen above it, nothing is captured or graded, and
- * resuming is the one gold action.
+ * Shown in place of the mic dock while the session is paused: the question
+ * stays on screen above it, nothing is captured or graded, and resuming is
+ * the one gold action. The square in the dock slot is the same play toggle
+ * the dock carries unpaused — a real button, never a pause glyph.
  */
 export function RecitePausedPanel({
   copy,
@@ -17,9 +18,14 @@ export function RecitePausedPanel({
 }) {
   return (
     <div className="recite-paused-panel" role="status">
-      <span className="recite-paused-icon" aria-hidden="true">
-        <Pause size={22} />
-      </span>
+      <button
+        type="button"
+        className="recite-paused-icon"
+        onClick={onResume}
+        aria-label={copy.resumeSession}
+      >
+        <Play size={22} aria-hidden="true" />
+      </button>
       <h2>{copy.sessionPausedTitle}</h2>
       <p>{copy.sessionPausedBody}</p>
       <button type="button" className="button button-primary" onClick={onResume}>

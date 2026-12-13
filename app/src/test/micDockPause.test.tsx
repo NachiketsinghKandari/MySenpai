@@ -147,6 +147,15 @@ describe('ReciteTopbar red End session (D27)', () => {
 });
 
 describe('RecitePausedPanel', () => {
+  it('the dock-slot square is a real resume button, not a span', () => {
+    const onResume = vi.fn();
+    mountReact(<RecitePausedPanel copy={copy} onResume={onResume} onEnd={() => undefined} />);
+    const square = document.querySelector<HTMLButtonElement>('button.recite-paused-icon')!;
+    expect(square.getAttribute('aria-label')).toBe(copy.resumeSession);
+    square.click();
+    expect(onResume).toHaveBeenCalledTimes(1);
+  });
+
   it('renders the held copy and fires resume', () => {
     const onResume = vi.fn();
     mountReact(<RecitePausedPanel copy={copy} onResume={onResume} onEnd={() => undefined} />);

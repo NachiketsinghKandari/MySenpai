@@ -64,6 +64,7 @@ def test_control_frames():
     assert isinstance(input_frame, TutorInputStateFrame)
     assert input_frame.state == "typing"
     assert deserialize({"type": "input", "state": "opening"}).state == "opening"
+    assert deserialize({"type": "input", "state": "paused"}).state == "paused"
     assert deserialize({"type": "input", "state": "not-a-state"}) is None
 
 
