@@ -8,7 +8,6 @@ import {
   CheckCircle2,
   CircleHelp,
   Headphones,
-  Loader2,
   Mic,
   PencilLine,
   Send,
@@ -23,6 +22,7 @@ import { ReciteComplete } from '../components/ReciteComplete';
 import { ReciteTopbar } from '../components/ReciteTopbar';
 import { ChapterModes } from '../components/ChapterModes';
 import { ConversationTurns, type ConversationTurn } from '../components/ConversationTurns';
+import { MicDock } from '../components/MicDock';
 import { Modal } from '../components/Modal';
 import { Link, navigate, useLocation } from '../lib/router';
 import { useAuth } from '../lib/auth';
@@ -2182,51 +2182,16 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
               </div>
             )}
 
-            <div className="recite-voice-zone">
-              <button
-                ref={micRef}
-                type="button"
-                className={`mic-orb ${micStatus === 'listening' ? 'is-listening' : ''} ${status === 'thinking' ? 'is-checking' : ''} ${micStatus === 'denied' || micStatus === 'unsupported' ? 'is-off' : ''}`}
-                onClick={bargeIn}
-                tabIndex={reveal ? -1 : 0}
-                aria-label={isSpeaking ? copy.interruptAndSpeakAria : status === 'thinking' ? copy.statusChecking : micStatus === 'listening' ? copy.statusListening : copy.startSpeakingAria}
-              >
-                <span className="mic-ring ring-one" aria-hidden="true" />
-                <span className="mic-ring ring-two" aria-hidden="true" />
-                <Mic size={34} />
-              </button>
-              {!reveal && (
-                <div className="voice-copy">
-                  <strong>
-                    {micStatus === 'requesting'
-                      ? copy.openingMic
-                      : micStatus === 'listening'
-                        ? copy.statusListening
-                        : status === 'thinking'
-                          ? copy.statusChecking + '…'
-                          : isSpeaking
-                            ? copy.statusSpeaking
-                            : copy.tapToAnswer}
-                  </strong>
-                  <p>
-                    {micStatus === 'listening'
-                      ? copy.pauseWhenDone
-                      : copy.typeBelowHint}
-                  </p>
-                  {liveTranscript && (
-                    <div className="live-transcript" aria-live="polite">
-                      <span className="live-dot" />
-                      {liveTranscript}
-                    </div>
-                  )}
-                  {status === 'thinking' && (
-                    <span className="recite-thinking">
-                      <Loader2 size={15} className="spin" /> {copy.thinkingWithYou}
-                    </span>
-                  )}
-                </div>
-              )}
-            </div>
+            <MicDock
+              copy={copy}
+              micStatus={micStatus}
+              voiceStatus={status}
+              isSpeaking={isSpeaking}
+              liveTranscript={liveTranscript}
+              revealActive={Boolean(reveal)}
+              buttonRef={micRef}
+              onPress={bargeIn}
+            />
 
             {!reveal && (
               <>
