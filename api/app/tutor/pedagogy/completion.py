@@ -18,7 +18,6 @@ from sqlalchemy.orm import Session
 from app.database_models import (
     ActivityDay,
     LearningSession,
-    Question,
     QuestionProgress,
     User,
 )

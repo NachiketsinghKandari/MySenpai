@@ -705,7 +705,7 @@ def test_0012_upgrade_populated_0011_database_with_foreign_keys_on(tmp_path, mon
     with engine.connect() as connection:
         assert connection.execute(
             sa.text("SELECT version_num FROM alembic_version")
-        ).scalar_one() == "0013_question_section"
+        ).scalar_one() == "0014_activity_days"
         assert _chapter_id_notnull(connection) == 0
         _assert_chapter_session_intact(connection, with_review_state=True)
     _assert_fk_clean_and_enforced(engine)
@@ -730,7 +730,7 @@ def test_0012_upgrade_populated_0008_database_in_one_run_with_foreign_keys_on(
     with engine.connect() as connection:
         assert connection.execute(
             sa.text("SELECT version_num FROM alembic_version")
-        ).scalar_one() == "0013_question_section"
+        ).scalar_one() == "0014_activity_days"
         assert _chapter_id_notnull(connection) == 0
         _assert_chapter_session_intact(connection, with_review_state=False)
         assert connection.execute(sa.text(

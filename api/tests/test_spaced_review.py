@@ -14,6 +14,7 @@ from sqlalchemy import select
 from app import database as db_module
 from app.database import SessionLocal
 from app.database_models import (
+    ActivityDay,
     Chapter,
     Classroom,
     Enrollment,
@@ -496,8 +497,9 @@ def test_finalize_upserts_review_once_and_enriches_summary(client, headers):
         assert partial.last_clean_at is None
         completed_at = _utc(db.get(LearningSession, session_id).completed_at)
         assert _utc(clean.next_due_at) == completed_at + timedelta(days=1)
-        assert int(db.scalar(select(User.streak).where(User.id == user_id)) or 0) == 1
-        assert int(db.scalar(select(User.xp).where(User.id == user_id)) or 0) == before_xp + 10
+        assert len(db.scalars(select(ActivityDay).where(ActivityDay.user_id == user_id)).all()) == 1
+        # Tiered XP (PR #26): 10 first completion + 1 scaled partial.
+        assert int(db.scalar(select(User.xp).where(User.id == user_id)) or 0) == before_xp + 11
 
     # Second /end is the losing caller: no second ladder step, no second XP.
     again = client.post(f"/api/sessions/{session_id}/end", headers=headers)
@@ -507,8 +509,9 @@ def test_finalize_upserts_review_once_and_enriches_summary(client, headers):
                 if r.last_session_id == session_id]
         assert len(rows) == 2
         assert {r.question_id: r.repetitions for r in rows}[clean_qid] == 1
-        assert int(db.scalar(select(User.xp).where(User.id == user_id)) or 0) == before_xp + 10
-        assert int(db.scalar(select(User.streak).where(User.id == user_id)) or 0) == 1
+        # Tiered XP (PR #26): 10 first completion + 1 scaled partial.
+        assert int(db.scalar(select(User.xp).where(User.id == user_id)) or 0) == before_xp + 11
+        assert len(db.scalars(select(ActivityDay).where(ActivityDay.user_id == user_id)).all()) == 1
 
 
 def test_finalize_lesson_direct_second_call_does_not_re_upsert(client, headers):
@@ -614,7 +617,7 @@ def test_migration_0009_upgrades_0008_and_backfills_positions(tmp_path, monkeypa
     with engine.connect() as connection:
         version = connection.execute(
             sa.text("SELECT version_num FROM alembic_version")).scalar_one()
-        assert version == "0013_question_section"
+        assert version == "0014_activity_days"
         assert {"kind", "review_scope", "review_scope_id", "review_minutes"} <= columns(
             "learning_sessions")
         assert "position" in columns("question_progress")
@@ -994,7 +997,7 @@ def test_review_ws_mixed_chapters_end_to_end(client):
         assert session.status == "completed"
         assert session.xp_earned == 0
         assert int(db.scalar(select(User.xp).where(User.id == student_id)) or 0) == before_xp
-        assert int(db.scalar(select(User.streak).where(User.id == student_id)) or 0) == 1
+        assert len(db.scalars(select(ActivityDay).where(ActivityDay.user_id == student_id)).all()) == 1
         states = {
             row.question_id: row
             for row in db.scalars(select(QuestionReviewState)).all()
@@ -1023,7 +1026,7 @@ def test_review_ws_mixed_chapters_end_to_end(client):
         )
         assert state.repetitions == 3
         assert int(db.scalar(select(User.xp).where(User.id == student_id)) or 0) == before_xp
-        assert int(db.scalar(select(User.streak).where(User.id == student_id)) or 0) == 1
+        assert len(db.scalars(select(ActivityDay).where(ActivityDay.user_id == student_id)).all()) == 1
 
 
 def _finalize_mixed_review(client, headers, student_id):
@@ -1269,7 +1272,7 @@ def test_migration_0010_nullable_chapter_roundtrip(tmp_path, monkeypatch):
     with engine.connect() as connection:
         assert connection.execute(
             sa.text("SELECT version_num FROM alembic_version")).scalar_one() == (
-            "0013_question_section")
+            "0014_activity_days")
         assert chapter_notnull(connection) == 0
         ids = {row[0] for row in connection.execute(
             sa.text("SELECT id FROM learning_sessions"))}

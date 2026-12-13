@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, GraduationCap, LogOut, UserPlus } from 'lucide-react';
+import { ChevronDown, Flame, GraduationCap, LogOut, UserPlus } from 'lucide-react';
 import { Link, useLocation } from '../lib/router';
 import { useAuth } from '../lib/auth';
 import { PRIMARY_LANGUAGE_OPTIONS } from '../lib/languages';

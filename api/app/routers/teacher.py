@@ -35,8 +35,6 @@ from ..api_schemas import (
     TeacherStudentCard,
     TeacherStudentChapter,
     TeacherStudentDetail,
-    TeacherTurnOut,
-    UserOut,
 )
 from ..api_serializers import (
     audio_label,

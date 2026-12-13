@@ -123,7 +123,7 @@ vi.mock('../lib/api', () => ({
 }));
 
 vi.mock('../lib/auth', () => ({
-  useAuth: () => ({ user: h.user }),
+  useAuth: () => ({ user: h.user, refresh: vi.fn(async () => undefined) }),
 }));
 
 vi.mock('../lib/router', async () => {
