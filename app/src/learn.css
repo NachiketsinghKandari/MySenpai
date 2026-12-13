@@ -38,9 +38,14 @@
   --lamp-display: var(--mg-display);
 }
 
-/* Paper ruling (D5): one 1px rule at .055 every 28px, first line 18px from
-   the top, fixed to the viewport. Painted on the body background so opaque
-   cards cover it, exactly as on the canvas frames. */
+/* Paper ruling (D5): one 1px rule at .055 every 28px, fixed to the viewport.
+   Painted on the body background so opaque cards cover it, exactly as on the
+   canvas frames. The tile origin is anchored to the site header: the rule
+   sits 17px into its tile and the header's border row is at 62px (+ the
+   safe-area inset the header padding also carries), so position-y 45px puts
+   one rule exactly on the header border instead of a second line 10px below
+   it. Keep 45px = 62px border row − 17px rule offset if the header height
+   ever changes. */
 body {
   background-color: var(--mg-paper);
   background-image: repeating-linear-gradient(
@@ -53,6 +58,7 @@ body {
     transparent 28px
   );
   background-attachment: fixed;
+  background-position: 0 calc(45px + var(--safe-top, 0px));
 }
 
 /* Mode switch ------------------------------------------------------- */
