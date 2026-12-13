@@ -59,7 +59,15 @@ function firstNameOf(name: string): string {
   return name.trim().split(/\s+/)[0] ?? name;
 }
 
-function FollowUpQueue({ students }: { students: TeacherStudentCard[] }) {
+function FollowUpQueue({
+  students,
+  showClass,
+}: {
+  students: TeacherStudentCard[];
+  // The class name only earns its space when the teacher runs more than one
+  // class; in her own single class every row is obviously hers.
+  showClass: boolean;
+}) {
   const sorted = [...students]
     .map((student) => ({ student, need: needOf(student) }))
     .sort((a, b) => {
@@ -98,7 +106,8 @@ function FollowUpQueue({ students }: { students: TeacherStudentCard[] }) {
               <span className="studio-queue-copy">
                 <strong>{student.name}</strong>
                 <span className={`studio-queue-reason tone-${need.tone}`}>
-                  {student.class_name}, {need.reason}
+                  {showClass ? `${student.class_name}, ` : ''}
+                  {need.reason}
                 </span>
               </span>
               {student.last_session_at && (
@@ -319,7 +328,10 @@ export function TeacherStudioPage() {
       ) : (
         <div className="studio-working-grid">
           <div className="studio-main-col">
-            <FollowUpQueue students={overview.students} />
+            <FollowUpQueue
+              students={overview.students}
+              showClass={overview.classes.length > 1}
+            />
 
             <section className="studio-section" aria-labelledby="classes-heading">
               <div className="studio-section-head">
