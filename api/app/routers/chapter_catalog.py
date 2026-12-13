@@ -11,6 +11,7 @@ from ..api_serializers import (
     chapter_summary,
     home_out,
     question_out,
+    review_due_out,
     study_question_out,
     subject_out,
 )
@@ -33,7 +34,11 @@ def _published_chapter(chapter_id: str, db: Session, user: User) -> tuple[Chapte
 
 @router.get("/home", response_model=HomeOut)
 def home(user: CurrentUser, db: DbSession) -> HomeOut:
-    return home_out(db, user)
+    payload = home_out(db, user)
+    # Computed here: the due set is a per-user query only the home card
+    # renders, and home_out sits at its clarity budget.
+    payload.review = review_due_out(db, user)
+    return payload
 
 
 @router.get("/subjects", response_model=list[SubjectOut])

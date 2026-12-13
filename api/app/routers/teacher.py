@@ -40,6 +40,7 @@ from ..api_schemas import (
 )
 from ..api_serializers import audio_label, canonical_audio_rows, progress_rows, stored_audio
 from ..content.ingestion import comparison_from_chunks, parse_comparison
+from ..tutor.pedagogy import review_state
 from ..content.question_write import (
     apply_question_content,
     check_language_switch,
@@ -86,6 +87,13 @@ def _access_session(db: Session, user: User, session_id: str) -> LearningSession
     if not session or not access.teacher_can_read_session(db, user, session):
         raise HTTPException(status_code=404, detail="Session not found.")
     return session
+
+
+def _chapter_title(session: LearningSession, chapter: Chapter | None) -> str:
+    """The wire title: the chapter, the mixed set, or a missing-chapter card."""
+    if chapter:
+        return chapter.title
+    return "Mixed review" if session.kind == "review" else "Chapter"
 
 
 def _summary_for(session: LearningSession) -> tuple[int, int, str | None]:
@@ -156,7 +164,7 @@ def _session_summaries(
                 classroom_id=session.classroom_id,
                 classroom_name=classroom.name if classroom else None,
                 chapter_id=session.chapter_id,
-                chapter_title=chapter.title if chapter else "Chapter",
+                chapter_title=_chapter_title(session, chapter),
                 status=session.status,
                 started_at=to_local(session.started_at) or session.started_at,
                 completed_at=to_local(session.completed_at),
@@ -182,15 +190,24 @@ def _sessions_for(
 ) -> list[LearningSession]:
     """Teacher-visible sessions, newest first.
 
-    ``chapter_ids`` is the authorization boundary: no chapters means no
-    sessions. ``student_ids=None`` skips the student filter (a whole class);
-    an empty list means the roster is empty and yields nothing.
+    ``chapter_ids`` is the authorization boundary for chapter sessions: no
+    chapters means no chapter sessions. Review sessions carry no chapter;
+    they are bounded by the student and classroom filters instead, so they
+    only appear where a student or class is already resolved.
+    ``student_ids=None`` skips the student filter (a whole class); an empty
+    list means the roster is empty and yields nothing.
     """
-    if not chapter_ids:
+    student_scoped = student_ids is not None or classroom_id is not None
+    conditions = []
+    if chapter_ids:
+        conditions.append(LearningSession.chapter_id.in_(chapter_ids))
+    if student_scoped:
+        conditions.append(LearningSession.kind == "review")
+    if not conditions:
         return []
     if student_ids is not None and not student_ids:
         return []
-    query = select(LearningSession).where(LearningSession.chapter_id.in_(chapter_ids))
+    query = select(LearningSession).where(or_(*conditions))
     if student_ids is not None:
         query = query.where(LearningSession.student_id.in_(student_ids))
     if classroom_id is not None:
@@ -726,7 +743,8 @@ def student_detail(
 
     chapter_latest: dict[str, TeacherSessionSummary] = {}
     for summary in summaries:
-        if summary.status != "completed":
+        # Review sessions have no chapter to fold into the per-chapter rows.
+        if summary.status != "completed" or summary.chapter_id is None:
             continue
         chapter_latest.setdefault(summary.chapter_id, summary)
 
@@ -764,6 +782,7 @@ def student_detail(
         sessions_completed=completed,
         last_active=latest.started_at if latest else None,
         latest_session_id=latest.session_id if latest else None,
+        review_due_count=review_state.due_count(db, student.id),
         chapters=chapters,
         sessions=summaries[:60],
     )

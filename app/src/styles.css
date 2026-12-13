@@ -1072,6 +1072,34 @@ p {
   flex: 1;
 }
 
+/* The spaced-review card. Quieter than the assignment card on purpose: the
+   review is a step inside the day, not its single assignment, so the action
+   stays a quiet button and the amber primary is left alone. */
+.review-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding: 20px;
+  background: var(--lamp-paper-raised);
+  border: 1px solid var(--lamp-line);
+  border-radius: var(--radius);
+  margin-bottom: 14px;
+}
+
+.review-card > div {
+  flex: 1;
+  min-width: 200px;
+}
+
+.review-card h2 {
+  margin-bottom: 4px;
+}
+
+.review-card .muted {
+  color: var(--lamp-muted);
+}
+
 .card-kicker {
   display: flex;
   align-items: center;

@@ -88,6 +88,13 @@ export function TeacherStudentPage({ studentId }: { studentId: string }) {
               {detail.last_active
                 ? `last spoke ${formatRelativeIST(detail.last_active)}`
                 : 'no session yet'}
+              {detail.review_due_count > 0 && (
+                <span data-testid="student-review-due">
+                  {', '}
+                  {detail.review_due_count} {plural(detail.review_due_count, 'question')} to
+                  review
+                </span>
+              )}
             </p>
           </div>
         </div>

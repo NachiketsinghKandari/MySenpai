@@ -23,6 +23,7 @@ from .routers import (
     client_metrics,
     live_tutor_ws,
     materials,
+    review,
     sessions,
     teacher,
     teacher_edits,
@@ -146,6 +147,7 @@ app.include_router(teacher_edits.router)
 app.include_router(classrooms.student_router)
 app.include_router(classrooms.teacher_router)
 app.include_router(materials.router)
+app.include_router(review.router)
 app.include_router(voice_readback.router)
 app.include_router(live_tutor_ws.router)
 app.include_router(client_metrics.router)

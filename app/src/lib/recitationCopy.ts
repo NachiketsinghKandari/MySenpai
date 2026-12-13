@@ -10,6 +10,8 @@
  * Marathi uses the natural feminine forms (बोलते आहे, ऐकते आहे).
  */
 
+import { plural } from './plural';
+
 export interface RecitationCopy {
   // Setup screen
   teacherName: string;
@@ -163,10 +165,10 @@ const en: RecitationCopy = {
   practiceChapter: 'Practice chapter',
   letsPractiseBefore: "Let's practise ",
   letsPractiseAfter: '.',
-  questionsCount: (count) => `${count} questions`,
+  questionsCount: (count) => `${count} ${plural(count, 'question')}`,
   voiceFirst: 'Voice-first',
   noTimer: 'No timer',
-  startCardTitle: (count) => `${count} questions, one conversation.`,
+  startCardTitle: (count) => `${count} ${plural(count, 'question')}, one conversation.`,
   startCardBody: (tutor) =>
     `${tutor} will ask one question at a time, listen, and help you finish the answer. You can talk over her at any point, or type instead.`,
   startPractice: 'Start practice',

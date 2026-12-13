@@ -316,6 +316,8 @@ export interface TeacherStudentDetail {
   sessions_completed: number;
   last_active: string | null;
   latest_session_id: string | null;
+  /** Questions whose spaced-review date has passed, across every chapter. */
+  review_due_count: number;
   chapters: TeacherStudentChapter[];
   sessions: TeacherSessionSummary[];
 }
@@ -382,6 +384,15 @@ export interface ApiHomeRecentSession {
   completed_at: string | null;
 }
 
+/** The spaced-review due summary; language is empty when nothing is due. */
+export interface ApiReviewDue {
+  due_count: number;
+  language: string;
+}
+
+/** The reserved wire id of the synthesized chapter a review session reports as. */
+export const REVIEW_CHAPTER_ID = 'review';
+
 export interface ApiHome {
   user: ApiUser;
   classroom: ApiClassroom | null;
@@ -390,6 +401,7 @@ export interface ApiHome {
   focus: ApiHomeChapter | null;
   chapters: ApiHomeChapter[];
   recent_sessions: ApiHomeRecentSession[];
+  review: ApiReviewDue | null;
 }
 
 export interface ApiHomeChapter {

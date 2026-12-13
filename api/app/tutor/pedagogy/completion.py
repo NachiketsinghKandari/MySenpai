@@ -14,9 +14,11 @@ from datetime import UTC, datetime
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from app.database_models import LearningSession, Question, QuestionProgress, User
+from app.database_models import LearningSession, QuestionProgress, User
+from app.session_questions import session_questions
 
 from .grading import build_summary
+from .review_state import apply_review_schedule
 
 
 @dataclass(frozen=True)
@@ -38,13 +40,7 @@ def finalize_lesson(db: Session, session: LearningSession) -> LessonCompletion:
     """
     db.flush()
 
-    questions = list(
-        db.scalars(
-            select(Question)
-            .where(Question.chapter_id == session.chapter_id)
-            .order_by(Question.number)
-        ).all()
-    )
+    questions = session_questions(db, session)
     progress_rows = list(
         db.scalars(select(QuestionProgress).where(QuestionProgress.session_id == session.id)).all()
     )
@@ -80,6 +76,8 @@ def finalize_lesson(db: Session, session: LearningSession) -> LessonCompletion:
 
     if finalized:
         db.execute(update(User).where(User.id == session.student_id).values(xp=User.xp + xp_earned))
+        # The finalize winner owns the schedule write; a lost race skips it.
+        apply_review_schedule(db, session)
 
     db.commit()
     db.refresh(session)

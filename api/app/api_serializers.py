@@ -15,6 +15,7 @@ from .api_schemas import (
     ProgressChunk,
     ProgressOut,
     QuestionOut,
+    ReviewDueOut,
     SessionState,
     StudyQuestionOut,
     SubjectOut,
@@ -34,7 +35,40 @@ from .database_models import (
     User,
 )
 from .time_utils import to_local
+from .tutor.pedagogy import review_state
 from .tutor.pedagogy.question_content import display_point, display_points
+from .session_questions import session_questions
+
+
+def review_chapter_summary(
+    session: LearningSession, *, question_count: int
+) -> ChapterSummary:
+    """The chapter card a mixed review session reports as on the wire.
+
+    A review set spans chapters, so no real chapter owns it. The reserved id
+    (``review``) is what client links key on.
+    """
+    return ChapterSummary(
+        id=review_state.REVIEW_CHAPTER_ID,
+        title="Mixed review",
+        summary="Questions from your chapters that are due for practice.",
+        language=session.language or "en",
+        emoji="",
+        class_level="Mixed",
+        subject_id="",
+        question_count=question_count,
+    )
+
+
+def review_due_out(db: Session, user: User) -> ReviewDueOut:
+    """The student's due summary, in the language their review would use."""
+    counts = review_state.due_counts_by_language(
+        db, user.id, *_visible_chapter_filters(db, user)
+    )
+    language = review_state.pick_review_language(counts, user.primary_language)
+    if not language:
+        return ReviewDueOut(due_count=0, language="")
+    return ReviewDueOut(due_count=counts[language], language=language)
 
 
 def question_out(question: Question) -> QuestionOut:
@@ -203,30 +237,30 @@ def stored_audio(db: Session, session_id: str) -> list[SessionAudio]:
 
 
 def progress_rows(db: Session, session_id: str) -> list[QuestionProgress]:
-    """One session's question progress, in question order."""
+    """One session's question progress, in question order.
+
+    Review sessions keep their snapshot order in ``position``; chapter
+    sessions leave it NULL and fall back to the authored question number.
+    """
     return list(
         db.scalars(
             select(QuestionProgress)
             .join(Question, Question.id == QuestionProgress.question_id)
             .where(QuestionProgress.session_id == session_id)
-            .order_by(Question.number)
+            .order_by(func.coalesce(QuestionProgress.position, Question.number))
         ).all()
     )
 
 
 def session_state(db: Session, session: LearningSession) -> SessionState:
-    chapter = db.get(Chapter, session.chapter_id)
-    if not chapter:
+    chapter = db.get(Chapter, session.chapter_id) if session.chapter_id else None
+    if not chapter and session.kind != "review":
         raise ValueError("Session chapter is missing.")
     rows = progress_rows(db, session.id)
     audio_rows = stored_audio(db, session.id)
     audio_row = preferred_audio(audio_rows)
-    question_by_id = {
-        question.id: question
-        for question in db.scalars(
-            select(Question).where(Question.chapter_id == session.chapter_id)
-        ).all()
-    }
+    questions = session_questions(db, session)
+    question_by_id = {question.id: question for question in questions}
     # Mixes first, in question order; then the continuous session tracks.
     segments = sorted(
         audio_rows,
@@ -239,7 +273,11 @@ def session_state(db: Session, session: LearningSession) -> SessionState:
     return SessionState(
         session_id=session.id,
         status=session.status,
-        chapter=chapter_summary(db, chapter),
+        chapter=(
+            chapter_summary(db, chapter)
+            if chapter
+            else review_chapter_summary(session, question_count=len(questions))
+        ),
         language=session.language,
         current_question_index=session.current_question_index,
         progress=[
@@ -304,6 +342,22 @@ def assignment_for_chapter(
     return None
 
 
+def _review_recent(session: LearningSession) -> HomeRecentSession:
+    """The recent-card row for a review session; its summary owns the count."""
+    return HomeRecentSession(
+        session_id=session.id,
+        status=session.status,
+        chapter=review_chapter_summary(
+            session,
+            question_count=int((session.summary or {}).get("total_questions") or 0),
+        ),
+        summary=session.summary,
+        xp_earned=session.xp_earned,
+        started_at=to_local(session.started_at) or session.started_at,
+        completed_at=to_local(session.completed_at),
+    )
+
+
 def home_recent_sessions(
     db: Session, sessions: list[LearningSession]
 ) -> list[HomeRecentSession]:
@@ -314,7 +368,7 @@ def home_recent_sessions(
     """
     if not sessions:
         return []
-    chapter_ids = {session.chapter_id for session in sessions}
+    chapter_ids = {session.chapter_id for session in sessions if session.chapter_id}
     chapters = {
         chapter.id: chapter
         for chapter in db.scalars(
@@ -332,6 +386,10 @@ def home_recent_sessions(
     for session in sessions:
         chapter = chapters.get(session.chapter_id)
         if chapter is None:
+            # A review session has no single chapter; it still reports itself.
+            if session.kind != "review":
+                continue
+            recent.append(_review_recent(session))
             continue
         recent.append(
             HomeRecentSession(

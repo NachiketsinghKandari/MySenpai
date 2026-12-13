@@ -188,8 +188,10 @@ def teacher_can_read_session(
 ) -> bool:
     if user.role != "teacher":
         return False
-    chapter = db.get(Chapter, session.chapter_id)
-    if not chapter or chapter.teacher_id != user.id:
+    # A review session has no single chapter; the enrollment check below is
+    # what bounds it.
+    chapter = db.get(Chapter, session.chapter_id) if session.chapter_id else None
+    if chapter and chapter.teacher_id != user.id:
         return False
     enrolled = db.scalar(
         select(Enrollment.id)

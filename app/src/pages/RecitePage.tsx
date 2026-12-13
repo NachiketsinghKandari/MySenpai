@@ -2,7 +2,6 @@ import { messageOf } from '../lib/errors';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
-  ArrowLeft,
   ArrowRight,
   Check,
   CheckCircle2,
@@ -33,14 +32,18 @@ import { TUTOR_NAME } from '../lib/tutor';
 import { waitForPlayable } from '../lib/liveOpening';
 import {
   chapterRequest,
+  createReviewSessionRequest,
   createSessionRequest,
   dropCached,
   endSessionRequest,
   HOME_CACHE_KEY,
   recitationSocketUrl,
+  REVIEW_CHAPTER_ID,
+  reviewDueRequest,
   type ApiChapterDetail,
   type ApiProgress,
   type ApiQuestion,
+  type ApiReviewDue,
   type ApiSessionCreated,
   type RecitationSummary,
   type SttProvider,
@@ -87,6 +90,7 @@ import {
   StreamResampler,
 } from '../lib/recitationAudio';
 import { recitationCopy } from '../lib/recitationCopy';
+import { ReciteSetup, reviewDetailFrom } from './ReciteSetup';
 
 type ReciteStage = 'setup' | 'live' | 'ended';
 type VoiceStatus = 'connecting' | 'ready' | 'speaking' | 'listening' | 'thinking' | 'error';
@@ -94,6 +98,7 @@ type VoiceStatus = 'connecting' | 'ready' | 'speaking' | 'listening' | 'thinking
 export function RecitePage({ chapterId }: { chapterId: string }) {
   const { user } = useAuth();
   const { query } = useLocation();
+  const isReview = chapterId === REVIEW_CHAPTER_ID;
   const [detail, setDetail] = useState<ApiChapterDetail | null>(null);
   const [loadError, setLoadError] = useState('');
   const [stage, setStage] = useState<ReciteStage>('setup');
@@ -210,6 +215,25 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
 
   useEffect(() => {
     let cancelled = false;
+    if (chapterId === REVIEW_CHAPTER_ID) {
+      // The review set draws itself at Start; setup only needs the due count.
+      reviewDueRequest()
+        .then((due) => {
+          if (cancelled) return;
+          if (!due.due_count) {
+            setLoadError('Nothing is due for review right now.');
+            return;
+          }
+          setDetail(reviewDetailFrom(due));
+          setLanguage(asAnswerLanguage(due.language));
+        })
+        .catch((err) => {
+          if (!cancelled) setLoadError(messageOf(err, copy.notices.chapterNotFound));
+        });
+      return () => {
+        cancelled = true;
+      };
+    }
     chapterRequest(chapterId)
       .then((result) => {
         if (cancelled) return;
@@ -1861,11 +1885,13 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     clearVoiceWatchdog();
     setSummary(null);
     try {
-      const created = await createSessionRequest(
-        detail.chapter.id,
-        language,
-        detail.assignment?.id ?? null,
-      );
+      const created = isReview
+        ? await createReviewSessionRequest()
+        : await createSessionRequest(
+            detail.chapter.id,
+            language,
+            detail.assignment?.id ?? null,
+          );
       setSession(created);
       setQuestion(created.question);
       setProgress(created.progress);
@@ -1910,7 +1936,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         <span className="empty-illustration" aria-hidden="true">
           <Sprout size={38} />
         </span>
-        <h1>{copy.notices.chapterNotReady}</h1>
+        <h1>{isReview ? 'Nothing to review yet' : copy.notices.chapterNotReady}</h1>
         <p className="muted">{loadError}</p>
         <Link to="/" className="button button-primary">
           {uiCopy.backHome}
@@ -1931,63 +1957,14 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
 
   if (stage === 'setup') {
     return (
-      <div className="page recite-setup-page">
-        <div className="chapter-mode-row">
-          <Link to="/" className="back-link">
-            <ArrowLeft size={17} /> {uiCopy.backHome}
-          </Link>
-          <ChapterModes chapterId={detail.chapter.id} active="practice" />
-        </div>
-        <section className="recite-setup-hero">
-          <div>
-            <p className="eyebrow">
-              {detail.assignment ? copy.assignedBy(copy.teacherName) : copy.practiceChapter}
-            </p>
-            <h1>
-              {copy.letsPractiseBefore}
-              <span className="highlighter">
-                {detail.chapter.title}
-                {copy.letsPractiseAfter}
-              </span>
-            </h1>
-            <p className="page-lead">{detail.chapter.summary}</p>
-            <div className="meta-row">
-              <span>
-                <Headphones size={15} /> {copy.questionsCount(detail.chapter.question_count)}
-              </span>
-              <span>
-                <Mic size={15} /> {copy.voiceFirst}
-              </span>
-              <span>
-                <ShieldCheck size={15} /> {copy.noTimer}
-              </span>
-            </div>
-          </div>
-        </section>
-
-        <section className="recite-start-card">
-          <div>
-            <h2>{copy.startCardTitle(detail.chapter.question_count)}</h2>
-            <p className="muted">{copy.startCardBody(TUTOR_NAME)}</p>
-          </div>
-          <button type="button" className="button button-primary button-large" onClick={() => void startSession()}>
-            <Mic size={20} /> {copy.startPractice} <ArrowRight size={18} />
-          </button>
-          <p className="tiny-print">
-            {session ? copy.continuingSession : copy.micPermission}
-          </p>
-        </section>
-
-        {detail.assignment && (
-          <section className="recite-assignment-note">
-            <CheckCircle2 size={18} />
-            <div>
-              <strong>{detail.assignment.title}</strong>
-              <p>{detail.assignment.instructions}</p>
-            </div>
-          </section>
-        )}
-      </div>
+      <ReciteSetup
+        detail={detail}
+        onStart={() => void startSession()}
+        resuming={Boolean(session)}
+        isReview={isReview}
+        copy={copy}
+        uiCopy={uiCopy}
+      />
     );
   }
 
@@ -2013,7 +1990,11 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
           </span>
         </Link>
         <div className="exam-title">
-          <span>{detail.chapter.class_level} · {detail.subject.name}</span>
+          <span>
+            {isReview
+              ? 'Mixed review'
+              : `${detail.chapter.class_level} · ${detail.subject.name}`}
+          </span>
           <strong>{detail.chapter.title}</strong>
         </div>
         <div className="exam-top-actions">

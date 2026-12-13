@@ -392,6 +392,24 @@ class HomeOut(BaseModel):
     # normal subject list is the single place to find a chapter.
     chapters: list[HomeChapter] = Field(default_factory=list)
     recent_sessions: list[HomeRecentSession] = Field(default_factory=list)
+    # The spaced-review due summary (review_state.py). None when nothing is
+    # due, so the home card only exists when there is something to say again.
+    review: ReviewDueOut | None = None
+
+
+class ReviewDueOut(BaseModel):
+    """What is due for the student's next mixed review session."""
+
+    due_count: int
+    # One review session speaks with one tutor voice, so the due set is
+    # reported in one language. Empty when nothing is due.
+    language: str = "en"
+
+
+class ReviewCreateRequest(BaseModel):
+    """A review session request; language defaults to the student's best set."""
+
+    language: str | None = None
 
 
 # -- Teacher studio -------------------------------------------------------
@@ -579,6 +597,8 @@ class TeacherStudentDetail(BaseModel):
     sessions_completed: int = 0
     last_active: datetime | None = None
     latest_session_id: str | None = None
+    # Questions whose spaced-review date has passed, across every chapter.
+    review_due_count: int = 0
     chapters: list[TeacherStudentChapter] = Field(default_factory=list)
     sessions: list[TeacherSessionSummary] = Field(default_factory=list)
 

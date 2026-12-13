@@ -14,7 +14,7 @@ import {
   Target,
 } from 'lucide-react';
 import { Link } from '../lib/router';
-import { sessionRequest, withAudioToken, type ApiAudioSegment, type ApiSession } from '../lib/api';
+import { sessionRequest, withAudioToken, REVIEW_CHAPTER_ID, type ApiAudioSegment, type ApiSession } from '../lib/api';
 import { useUiCopy } from '../lib/useUiCopy';
 import { TUTOR_NAME } from '../lib/tutor';
 import { formatDateTimeIST } from '../lib/time';
@@ -104,6 +104,9 @@ export function SessionReportPage({ sessionId }: { sessionId: string }) {
   }
 
   const summary = session.summary;
+  // A review session reports as the synthesized mixed-review card; its links
+  // go back to the review flow, never to a chapter page.
+  const isReview = session.chapter.id === REVIEW_CHAPTER_ID;
   if (!summary) {
     return (
       <section className="page narrow-page centered-empty">
@@ -163,7 +166,8 @@ export function SessionReportPage({ sessionId }: { sessionId: string }) {
           <h1>
             {summary.completed_questions === summary.total_questions ? (
               <>
-                You recited the whole <span className="highlighter">chapter.</span>
+                You recited the whole{' '}
+                <span className="highlighter">{isReview ? 'review.' : 'chapter.'}</span>
               </>
             ) : summary.completed_questions > 0 ? (
               <>
@@ -215,7 +219,7 @@ export function SessionReportPage({ sessionId }: { sessionId: string }) {
           )}
         </div>
         <Link to={`/recite/${session.chapter.id}`} className="button button-primary">
-          Start chapter practice <ArrowRight size={17} />
+          {isReview ? 'Start review practice' : 'Start chapter practice'} <ArrowRight size={17} />
         </Link>
       </section>
 
@@ -257,7 +261,7 @@ export function SessionReportPage({ sessionId }: { sessionId: string }) {
             <div className="summary-chips">
               {summary.grow.slice(0, 6).map((item) => {
                 const target = weakSpotTargets.get(item);
-                return target ? (
+                return target && !isReview ? (
                   <Link
                     key={item}
                     to={`/learn/${session.chapter.id}?q=${encodeURIComponent(target)}`}
@@ -363,7 +367,11 @@ export function SessionReportPage({ sessionId }: { sessionId: string }) {
                         {question.missing.map((item) => (
                           <Link
                             key={item}
-                            to={`/learn/${session.chapter.id}?q=${encodeURIComponent(question.question_id)}`}
+                            to={
+                              isReview
+                                ? '/recite/review'
+                                : `/learn/${session.chapter.id}?q=${encodeURIComponent(question.question_id)}`
+                            }
                             className="summary-chip is-link"
                           >
                             {chunkTextByLabel.get(item) ?? item}
