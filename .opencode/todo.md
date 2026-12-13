@@ -7,7 +7,7 @@
   - [x] Phase 1 — Frame completion pass: rebuild L3 partial-feedback mobile+desktop to spec (strip, no inline exchange), add D21 brand bar to doubts-board both frames, reconcile DECISIONS §6 / REVIEW rows
   - [ ] Phase 1b — Frame SR1 nothing-due empty state mobile+desktop (needs Stitch composer creation)
   - [/] Phase 2 — App token/type migration O5: --lamp-* to Marigold & Ink D3/D4, app paper ruling (canonical --mg-* + aliases + body ruling + legacy var remap + D21 header done 13 Dec; per-sheet migration remains)
-  - [/] Phase 3 — Recite core app parity: L3 wire field + mic six states done 13 Dec (continuation key on spoken assistant frames; MicDock extraction, RecitePage shrink-only). Remaining: L3 strip UI, L1 primer (D22 ruling), week-strip real lit days
+  - [/] Phase 3 — Recite core app parity: L3 wire field + mic six states done 13 Dec (continuation key on spoken assistant frames; MicDock extraction, RecitePage shrink-only). Remaining: L1 primer (D22 ruling), week-strip real lit days, strip/mic copy keys, live-session smoke
   - [ ] Phase 4 — Spaced review app: /review route, SR1 picker, SR2 shell reuse, SR3 hold, due-queue API, Senpai recommended tag
   - [x] Phase 5 — Upload app parity: U2 reading states (steps+skeletons+cancel, 13 Dec) + U3 check-answers (per-question mic dictation via useAnswerDictation)
   - [/] Phase 6 — Auth A1+A2 done; E1 anatomy + teacher S1/S2/S7/S8/S10 anatomies built 13 Dec (screenshot-verified seeded API 390/1440). Remaining: doubts/progress/class-board routes, E1 transcript/% backend fields, S4/S9 anatomies, X-05 account+delete

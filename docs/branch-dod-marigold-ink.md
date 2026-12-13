@@ -102,7 +102,7 @@ aliases), sprout brand mark, legacy display/radius/focus remap.
 |---|---|---|---|
 | H1/H2 Home | `/` | `GET /api/home` | Week-strip lit days still derived from the streak count (`app/src/components/InkWeekStrip.tsx`), not real activity days |
 | R1 The answers | `/learn/:id` | study + voice TTS | Function complete; anatomy polish only |
-| L2/L4/L4a/L4b/L5/L6/L7 Recite core | `/recite/:id` | sessions + `WS /ws/pipecat/sessions/:id` | Core loop, cues, held completion shipped; L3 wire field landed 13 Dec — strip UI + L1 primer still pending (below) |
+| L2/L4/L4a/L4b/L5/L6/L7 Recite core | `/recite/:id` | sessions + `WS /ws/pipecat/sessions/:id` | Core loop, cues, held completion, L3 strip shipped; L1 primer still pending (below); live voice session never smoked |
 | S4 Class detail | `/teacher/classes/:id` | roster/invite/assignments | Assignment edit built; page anatomy pending |
 | S9 Student detail | `/teacher/students/:id` | `GET /api/teacher/students/:id` | Wired; anatomy restyle pending |
 | X-06 NotFound, X-08 Loading, X-10 Install | fragments in `app/src/App.tsx` | PWA shipped | Exist but legacy-styled, not frame parity |
@@ -113,7 +113,7 @@ aliases), sprout brand mark, legacy display/radius/focus remap.
 | Screen | Route | Blocker |
 |---|---|---|
 | L1 First-run primer | inside Recite first card | Phase 3 app work (primer inside first card, per D22) |
-| L3 Partial-feedback sentence strip + coverage % | inside Recite | Wire field **built** 13 Dec: spoken `assistant` frames carry optional `continuation {tokens, heard_up_to, span_start, span_end}` (8 wire tests; full API suite 986 pass). Strip UI is next. Coverage % still has no backend number (chunk grading only; `coverage.py` dormant; D9 60/40 unverified) — stays hidden |
+| Coverage % (L3 strip shipped) | inside Recite | Strip UI **built** 13 Dec (`PartialStrip`, 8 wire tests; API suite 986 pass) — live voice-session screenshot owed; status-line copy English-only pending keys. Coverage % still has no backend number (chunk grading only; `coverage.py` dormant; D9 60/40 unverified) — stays hidden pending ruling |
 | Mic checking / off / error states | Recite dock | Phase 3 (checking 3-dot, off slash, error ring; square mic six states, D6) |
 | SR1–SR3 Spaced review | `/review` — does not exist | **No backend**: no due queue, no session-kind tag, session is single-chapter vs mixed-chapter SR. Backend design first (Phase 4), then SR1 picker / SR2 shell / SR3 hold + "Senpai recommended" tag. SR1 nothing-due frame also pending (Phase 1b, Stitch composer) |
 | D1–D3 Doubts + S11 doubts board | `/doubts` — does not exist | No backend; blocked on Appendix D rulings (8 questions) |
