@@ -85,7 +85,12 @@ async def claim_live_session(session_id: str) -> _LiveHandle:
             session_id,
         )
         if previous.runner is not None:
-            await previous.runner.cancel()
+            try:
+                await previous.runner.cancel()
+            except Exception:
+                logger.exception(
+                    "Session %s: cancelling the previous socket failed", session_id
+                )
         try:
             await asyncio.wait_for(previous.done.wait(), timeout=_CLAIM_WAIT_S)
         except TimeoutError:
@@ -228,134 +233,140 @@ async def pipecat_voice_session(
     # runner is cancelled and its pending writes finish before this socket
     # loads progress, so it can never resume from a stale snapshot.
     live_handle = await claim_live_session(session_id)
+    try:
 
-    ledger = SessionLedger()
+        ledger = SessionLedger()
 
-    async def send_json(payload: dict) -> None:
-        await websocket.send_json(payload)
+        async def send_json(payload: dict) -> None:
+            await websocket.send_json(payload)
 
-    transport = FastAPIWebsocketTransport(
-        websocket,
-        FastAPIWebsocketParams(
-            audio_in_enabled=True,
-            audio_out_enabled=False,
-            audio_in_sample_rate=16000,
-            serializer=MySenpaiFrameSerializer(),
-            # Session ownership is enforced above; local development uses
-            # several localhost origins.
-            allowed_origins=[],
-            session_timeout=None,
-        ),
-    )
-
-    # Browser providers are the keyless fallback: the browser sends text
-    # transcripts and speaks the text the tutor returns. Everything else uses
-    # the streaming services.
-    stt = (
-        None
-        if stt_provider == "browser"
-        else build_live_stt(
-            stt_provider,
-            SttRequest(language=language, settings=settings, db=db, session=session),
+        transport = FastAPIWebsocketTransport(
+            websocket,
+            FastAPIWebsocketParams(
+                audio_in_enabled=True,
+                audio_out_enabled=False,
+                audio_in_sample_rate=16000,
+                serializer=MySenpaiFrameSerializer(),
+                # Session ownership is enforced above; local development uses
+                # several localhost origins.
+                allowed_origins=[],
+                session_timeout=None,
+            ),
         )
-    )
 
-    # The cache lives inside the TTS service. It has to: Pipecat's TTSService
-    # queues any TTS frames arriving from upstream into an audio context that
-    # only it plays, so a separate processor in front of it would emit audio
-    # into a void. With the cache off it is a pass-through that still counts
-    # characters for the cost ledger.
-    tts = (
-        None
-        if tts_provider == "browser"
-        else build_live_tts(
-            tts_provider,
-            TtsRequest(language=language, settings=settings, ledger=ledger),
+        # Browser providers are the keyless fallback: the browser sends text
+        # transcripts and speaks the text the tutor returns. Everything else uses
+        # the streaming services.
+        stt = (
+            None
+            if stt_provider == "browser"
+            else build_live_stt(
+                stt_provider,
+                SttRequest(language=language, settings=settings, db=db, session=session),
+            )
         )
-    )
 
-    vad = None
-    gate = None
-    if stt is not None:
-        vad = VADProcessor(vad_analyzer=create_vad(settings))
-        gate = SpeechGateProcessor(
-            preroll_ms=settings.stt_preroll_ms,
-            tail_ms=settings.stt_tail_ms,
+        # The cache lives inside the TTS service. It has to: Pipecat's TTSService
+        # queues any TTS frames arriving from upstream into an audio context that
+        # only it plays, so a separate processor in front of it would emit audio
+        # into a void. With the cache off it is a pass-through that still counts
+        # characters for the cost ledger.
+        tts = (
+            None
+            if tts_provider == "browser"
+            else build_live_tts(
+                tts_provider,
+                TtsRequest(language=language, settings=settings, ledger=ledger),
+            )
+        )
+
+        vad = None
+        gate = None
+        if stt is not None:
+            vad = VADProcessor(vad_analyzer=create_vad(settings))
+            gate = SpeechGateProcessor(
+                preroll_ms=settings.stt_preroll_ms,
+                tail_ms=settings.stt_tail_ms,
+                ledger=ledger,
+                forward_all=not settings.stt_gate_enabled,
+            )
+        recorder, assistant_recorder, mixer, mic_tap, tts_tap = _build_recorders(
+            settings, session.id
+        )
+
+        tutor = TutorProcessor(
+            db=db,
+            user=user,
+            session=session,
+            send_json=send_json,
+            voice_provider=tts_provider,
+            stt_provider=stt_provider,
+            turn_silence_s=settings.deepgram_turn_silence_s,
+            idle_coach_s=settings.coach_idle_s,
+            on_question_start=mixer.start_question if mixer is not None else None,
             ledger=ledger,
-            forward_all=not settings.stt_gate_enabled,
         )
-    recorder, assistant_recorder, mixer, mic_tap, tts_tap = _build_recorders(
-        settings, session.id
-    )
+        if gate is not None:
+            tutor.on_speaking_changed = gate.set_assistant_speaking
+        if tts is not None:
+            # The answer is known when the question is asked. Warm its clip while
+            # the child is thinking so the reveal does not start with storage I/O.
+            tutor.prefetch = tts.prefetch
+            tutor.clip_for = tts.clip_for
+            tutor.play_clip = tts.play_clip
+        sink = WebSocketTTSSink(
+            send_json,
+            on_speaking_started=tutor.on_assistant_started,
+            on_speaking_finished=tutor.on_assistant_finished,
+            on_speaking_interrupted=tutor.on_assistant_interrupted,
+        )
 
-    tutor = TutorProcessor(
-        db=db,
-        user=user,
-        session=session,
-        send_json=send_json,
-        voice_provider=tts_provider,
-        stt_provider=stt_provider,
-        turn_silence_s=settings.deepgram_turn_silence_s,
-        idle_coach_s=settings.coach_idle_s,
-        on_question_start=mixer.start_question if mixer is not None else None,
-        ledger=ledger,
-    )
-    if gate is not None:
-        tutor.on_speaking_changed = gate.set_assistant_speaking
-    if tts is not None:
-        # The answer is known when the question is asked. Warm its clip while
-        # the child is thinking so the reveal does not start with storage I/O.
-        tutor.prefetch = tts.prefetch
-        tutor.clip_for = tts.clip_for
-        tutor.play_clip = tts.play_clip
-    sink = WebSocketTTSSink(
-        send_json,
-        on_speaking_started=tutor.on_assistant_started,
-        on_speaking_finished=tutor.on_assistant_finished,
-        on_speaking_interrupted=tutor.on_assistant_interrupted,
-    )
+        processors = [transport.input()]
+        if recorder is not None:
+            processors.append(recorder)
+        if mic_tap is not None:
+            processors.append(mic_tap)
+        # Local VAD runs on every streaming provider. Deepgram gets
+        # NonFinalizingDeepgramSTT so a VAD stop cannot end the utterance early;
+        # Sarvam consumes the frames to place its own turn boundaries. The gate
+        # forwards the child's speech (and only that) to the provider, and the TTS
+        # service itself plays a compiled line from storage instead of calling
+        # Sarvam. Browser mode has neither service: text frames go straight to the
+        # tutor and the browser speaks the reply.
+        if stt is not None and vad is not None and gate is not None:
+            processors.extend([vad, gate, stt])
+        processors.append(tutor)
+        if tts is not None:
+            processors.append(tts)
+            if tts_tap is not None:
+                processors.append(tts_tap)
+            if assistant_recorder is not None:
+                processors.append(assistant_recorder)
+        processors.append(sink)
+        pipeline = Pipeline(processors)
+        worker = PipelineWorker(
+            pipeline,
+            params=PipelineParams(enable_metrics=True),
+            idle_timeout_secs=600,
+            processor_unusable_policy=ProcessorUnusablePolicy.END,
+        )
+        runner = WorkerRunner(handle_sigint=False)
+        live_handle.runner = runner
+        await runner.add_workers(worker)
 
-    processors = [transport.input()]
-    if recorder is not None:
-        processors.append(recorder)
-    if mic_tap is not None:
-        processors.append(mic_tap)
-    # Local VAD runs on every streaming provider. Deepgram gets
-    # NonFinalizingDeepgramSTT so a VAD stop cannot end the utterance early;
-    # Sarvam consumes the frames to place its own turn boundaries. The gate
-    # forwards the child's speech (and only that) to the provider, and the TTS
-    # service itself plays a compiled line from storage instead of calling
-    # Sarvam. Browser mode has neither service: text frames go straight to the
-    # tutor and the browser speaks the reply.
-    if stt is not None and vad is not None and gate is not None:
-        processors.extend([vad, gate, stt])
-    processors.append(tutor)
-    if tts is not None:
-        processors.append(tts)
-        if tts_tap is not None:
-            processors.append(tts_tap)
-        if assistant_recorder is not None:
-            processors.append(assistant_recorder)
-    processors.append(sink)
-    pipeline = Pipeline(processors)
-    worker = PipelineWorker(
-        pipeline,
-        params=PipelineParams(enable_metrics=True),
-        idle_timeout_secs=600,
-        processor_unusable_policy=ProcessorUnusablePolicy.END,
-    )
-    runner = WorkerRunner(handle_sigint=False)
-    live_handle.runner = runner
-    await runner.add_workers(worker)
+        @transport.event_handler("on_client_connected")
+        async def on_client_connected(_transport, _client) -> None:
+            await tutor.start_conversation()
 
-    @transport.event_handler("on_client_connected")
-    async def on_client_connected(_transport, _client) -> None:
-        await tutor.start_conversation()
+        @transport.event_handler("on_client_disconnected")
+        async def on_client_disconnected(_transport, _client) -> None:
+            await runner.cancel()
 
-    @transport.event_handler("on_client_disconnected")
-    async def on_client_disconnected(_transport, _client) -> None:
-        await runner.cancel()
-
+    except BaseException:
+        # Setup failed before the runner cleanup could release the claim;
+        # never leave the next socket waiting on a dead handle.
+        release_live_session(session_id, live_handle)
+        raise
     try:
         if live_handle.superseded:
             # A newer socket claimed this session while this one was being
