@@ -147,6 +147,8 @@ def test_correct_questions_fixes_spelling_and_keeps_original(monkeypatch):
     assert fixed.answer == "The word Mangal means Mars and yaan means craft."
     assert fixed.source_answer == "The word Mangal means mass and yaan means craft."
     assert fixed.needs_review is True
+    assert fixed.source_key_points == ["Mangal means mass", "yaan means craft"]
+    assert fixed.source_required_words == ["mass"]
     assert fixed.required_words == []
     assert fixed.key_points == ["Mangal means Mars", "yaan means craft"]
     # The caller's item is never mutated in place.
@@ -317,7 +319,8 @@ def test_extract_exercises_normalizes_cloze_and_keeps_printed_alternatives(monke
         "The cat jumped dash the table.",
         "Change to passive voice: She writes a letter.",
     ]
-    assert items[0].key_points == ["over", "on"]
+    assert items[0].key_points == ["over"]
+    assert items[0].accepts == ["on"]
     assert items[0].required_words == ["over"]
     assert items[1].key_points == ["A letter is written by her."]
 
@@ -383,7 +386,8 @@ def test_import_cloze_kind_persists_without_touching_recall(client: TestClient):
                 {
                     "question": "The cat jumped dash the table.",
                     "answer": "over",
-                    "key_points": ["over", "on"],
+                    "key_points": ["over"],
+                    "accepts": ["on"],
                     "kind": "cloze",
                 },
             ],
@@ -398,6 +402,7 @@ def test_import_cloze_kind_persists_without_touching_recall(client: TestClient):
         ).all()
     assert [q.kind for q in stored] == ["recall", "cloze"]
     assert stored[1].expected_answer == "over"
+    assert stored[1].recall_chunks[0]["accepts"] == ["over", "on"]
 
 
 # --- chapter grouping ----------------------------------------------------------
@@ -428,7 +433,10 @@ class _FakePixmap:
 
 
 class _FakePage:
-    def get_pixmap(self, dpi: int):
+    def __init__(self, width: float = 800, height: float = 1000):
+        self.rect = type("Rect", (), {"width": width, "height": height})()
+
+    def get_pixmap(self, dpi=None, matrix=None):
         return _FakePixmap()
 
 
@@ -452,6 +460,7 @@ def test_rasterize_pdf_renders_pages_and_enforces_cap(monkeypatch):
     import types
 
     fake_module = types.ModuleType("pymupdf")
+    fake_module.Matrix = lambda x, y: (x, y)
     fake_module.open = lambda stream, filetype: _FakeDocument(2)  # noqa: ARG005
     monkeypatch.setitem(sys.modules, "pymupdf", fake_module)
     assert pipeline.rasterize_pdf(b"%PDF", max_pages=60) == [
@@ -564,3 +573,138 @@ def test_pdf_upload_is_rasterized_into_pages(client: TestClient, monkeypatch):
     body = response.json()
     assert len(body["images"]) == 2
     assert body["images"][0]["page_index"] == 1
+
+
+# --- Greptile review fixes -----------------------------------------------------
+
+
+def test_short_cloze_answer_imports(client: TestClient):
+    response = client.post(
+        "/api/materials/import",
+        headers=_login(client),
+        json={
+            "title": "Short cloze chapter",
+            "subject_id": "sub-science-7",
+            "questions": [
+                {
+                    "question": "The cat is dash the table.",
+                    "answer": "in",
+                    "key_points": ["in"],
+                    "accepts": ["on"],
+                    "kind": "cloze",
+                }
+            ],
+        },
+    )
+    assert response.status_code == 200, response.text
+    with SessionLocal() as db:
+        stored = db.scalars(
+            select(Question).where(Question.chapter_id == response.json()["chapter_id"])
+        ).all()
+    assert stored[0].kind == "cloze"
+    assert stored[0].recall_chunks[0]["accepts"] == ["in", "on"]
+
+
+def test_cloze_stopword_answer_matches_only_for_cloze_kind():
+    from types import SimpleNamespace
+
+    from app.tutor.pedagogy.grading import assess_chunks
+
+    chunks = [{"label": "in", "spoken": "in", "accepts": ["in", "on"]}]
+    cloze = SimpleNamespace(kind="cloze", recall_chunks=chunks, traps=[])
+    recall = SimpleNamespace(kind="recall", recall_chunks=chunks, traps=[])
+    assert assess_chunks(cloze, "in")["in"] == "correct"
+    assert assess_chunks(cloze, "on")["in"] == "correct"
+    assert assess_chunks(recall, "in")["in"] == "missing"
+
+
+def test_recitation_preserves_long_and_repeated_lines(client: TestClient):
+    long_line = " ".join(["river"] * 150)
+    response = client.post(
+        "/api/materials/import",
+        headers=_login(client),
+        json={
+            "title": "Poem chapter",
+            "subject_id": "sub-science-7",
+            "questions": [_question_payload()],
+            "units": [
+                {
+                    "label": "Stanza 1",
+                    "lines": ["Sing sing sing", long_line, "Sing sing sing", "Sing sing sing"],
+                }
+            ],
+        },
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["unit_count"] >= 1
+    with SessionLocal() as db:
+        stored = db.scalars(
+            select(Question)
+            .where(Question.chapter_id == response.json()["chapter_id"], Question.kind == "recite")
+            .order_by(Question.number)
+        ).all()
+    joined = "\n".join(q.expected_answer for q in stored)
+    assert long_line in joined
+    assert joined.count("Sing sing sing") == 3
+
+
+def test_stale_job_expires_on_status_read(client: TestClient):
+    from datetime import datetime, timedelta, timezone
+
+    from app.database_models import UploadJob
+
+    headers = _login(client)
+    with SessionLocal() as db:
+        meera = db.scalar(select(User).where(User.email == "meera@mysenpai.app"))
+        assert meera is not None
+        old = datetime.now(timezone.utc) - timedelta(minutes=20)
+        job = UploadJob(
+            user_id=meera.id,
+            upload_id="mat-stale",
+            status="running",
+            stage="reading",
+            created_at=old,
+            updated_at=old,
+        )
+        db.add(job)
+        db.commit()
+        job_id = job.id
+    status = client.get(f"/api/materials/extract-jobs/{job_id}", headers=headers)
+    assert status.status_code == 200, status.text
+    assert status.json()["status"] == "failed"
+    assert "interrupted" in status.json()["error"]
+
+
+def test_attribute_pages_finds_containing_transcript():
+    found = ExtractedQuestion(
+        question="What does Mangal mean?",
+        answer="Mangal means Mars.",
+        source_answer="Mangal means Mars.",
+    )
+    missing = ExtractedQuestion(question="Other?", answer="Not on any page here.")
+    pipeline._attribute_pages([found, missing], ["Unrelated first page.", "Answer: Mangal means Mars."])
+    assert found.page_index == 2
+    assert missing.page_index == 0
+
+
+def test_rasterize_pdf_rejects_huge_page(monkeypatch):
+    import sys
+    import types
+
+    class HugeDocument:
+        page_count = 1
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def __iter__(self):
+            return iter([_FakePage(width=4000, height=1000)])
+
+    fake_module = types.ModuleType("pymupdf")
+    fake_module.open = lambda stream, filetype: HugeDocument()  # noqa: ARG005
+    monkeypatch.setitem(sys.modules, "pymupdf", fake_module)
+    with pytest.raises(ValueError, match="too large"):
+        pipeline.rasterize_pdf(b"%PDF", max_pages=60)

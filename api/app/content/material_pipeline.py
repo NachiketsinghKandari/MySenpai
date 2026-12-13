@@ -280,9 +280,15 @@ def rasterize_pdf(data: bytes, *, max_pages: int) -> list[tuple[bytes, str]]:
             raise ValueError(
                 f"That PDF has {document.page_count} pages; add at most {max_pages}."
             )
-        return [
-            (page.get_pixmap(dpi=150).tobytes("png"), "image/png") for page in document
-        ]
+        pages: list[tuple[bytes, str]] = []
+        for page in document:
+            rect = page.rect
+            if rect.width > 2880 or rect.height > 2880:
+                raise ValueError("That PDF has a page that is too large to read.")
+            zoom = min(150 / 72, 3600 / max(rect.width, rect.height, 1))
+            pixmap = page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom))
+            pages.append((pixmap.tobytes("png"), "image/png"))
+        return pages
 
 
 def _still_present(phrases: list[str], answer: str) -> list[str]:
@@ -312,6 +318,12 @@ def _corrected_item(original: ExtractedQuestion, fixed: dict) -> ExtractedQuesti
         source_answer=original.answer if changed else original.source_answer,
         needs_review=original.needs_review or changed,
         comparison=original.comparison,
+        accepts=list(original.accepts),
+        source_key_points=list(original.key_points) if changed else list(original.source_key_points),
+        source_required_words=(
+            list(original.required_words) if changed else list(original.source_required_words)
+        ),
+        page_index=original.page_index,
     )
 
 
@@ -464,8 +476,11 @@ def _parse_exercises(raw: object) -> list[ExtractedQuestion]:
         )
         points = [point for point in points if normalize(point) != normalize(answer)]
         cloze = is_cloze_question(str(entry.get("question") or ""), answer)
+        # Printed alternatives are accepted spellings of the one blank, not
+        # separate required points: keep them out of key_points.
+        alternatives = list(dict.fromkeys(points))[:7] if cloze else []
         if cloze:
-            points = [answer, *points]
+            points = [answer]
         else:
             points = _still_present(points, answer) or [answer[:120]]
         items.append(
@@ -476,6 +491,7 @@ def _parse_exercises(raw: object) -> list[ExtractedQuestion]:
                 required_words=answer.split()[:15] if cloze else [],
                 source_question=question,
                 source_answer=answer,
+                accepts=alternatives,
             )
         )
         if len(items) >= _MAX_EXERCISES:
@@ -514,6 +530,28 @@ def _dedupe_exercises(
     return kept
 
 
+def _attribute_pages(
+    items: list[ExtractedQuestion], transcripts: list[str]
+) -> list[ExtractedQuestion]:
+    """Tag each item with the uploaded page whose transcript contains it."""
+    haystacks = [normalize(text) for text in transcripts]
+    for item in items:
+        needles = [
+            normalize(item.source_answer or item.answer)[:200],
+            normalize(item.answer)[:200],
+        ]
+        for needle in needles:
+            if not needle:
+                continue
+            for index, haystack in enumerate(haystacks, start=1):
+                if needle in haystack:
+                    item.page_index = index
+                    break
+            if item.page_index:
+                break
+    return items
+
+
 async def enrich_material(
     transcripts: list[str], questions: list[ExtractedQuestion]
 ) -> EnrichedMaterial:
@@ -525,6 +563,8 @@ async def enrich_material(
     exercises = _dedupe_exercises(
         await extract_exercises("\n\n".join(transcripts)), corrected
     )
+    corrected = _attribute_pages(corrected, transcripts)
+    exercises = _attribute_pages(exercises, transcripts)
     return EnrichedMaterial(
         pages=[
             PageInfo(index=i + 1, kind=kinds[i], transcript=text, chapter_key=keys[i])

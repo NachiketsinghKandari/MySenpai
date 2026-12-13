@@ -675,6 +675,28 @@ def trap_chunk(question: Any, trap: dict) -> str:
     return best_label if best_score >= 0.5 else ""
 
 
+def _cloze_exact_labels(question: Any, text: str) -> set[str]:
+    """Exact cloze answers, bypassing stopword filtering.
+
+    A cloze tests one glue word ("in", "the", "a"); the content-word matcher
+    erases exactly those tokens, so an exact spoken answer must match here.
+    """
+    if str(getattr(question, "kind", "") or "").strip().lower() != "cloze":
+        return set()
+    spoken_text = normalize(text)
+    if not spoken_text:
+        return set()
+    labels: set[str] = set()
+    for chunk in getattr(question, "recall_chunks", None) or []:
+        if not isinstance(chunk, dict):
+            continue
+        label = str(chunk.get("label", "") or "").strip()
+        forms = [chunk.get("spoken"), label, *(chunk.get("accepts") or [])]
+        if any(normalize(str(form or "")) == spoken_text for form in forms if str(form or "").strip()):
+            labels.add(label)
+    return labels
+
+
 def assess_chunks(
     question: Any,
     text: str,
@@ -687,7 +709,7 @@ def assess_chunks(
     labels = chunk_labels(question)
     prior = prior_states or {}
     states = {label: str(prior.get(label) or "missing") for label in labels}
-    exact = set(matched_labels(question.recall_chunks, text))
+    exact = set(matched_labels(question.recall_chunks, text)) | _cloze_exact_labels(question, text)
     for label in labels:
         if label in exact:
             states[label] = "correct"

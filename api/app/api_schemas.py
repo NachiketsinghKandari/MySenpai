@@ -202,6 +202,10 @@ class ExtractedQuestionOut(BaseModel):
     needs_review: bool = False
     comparison: ComparisonOut | None = None
     kind: str = "recall"  # recall | compare | cloze | transform | recite
+    accepts: list[str] = Field(default_factory=list)
+    source_key_points: list[str] = Field(default_factory=list)
+    source_required_words: list[str] = Field(default_factory=list)
+    page_index: int = 0
 
 
 class QuestionOut(ORMModel):

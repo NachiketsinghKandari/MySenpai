@@ -11,6 +11,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import re
+from datetime import datetime, timezone
 
 from fastapi import APIRouter, BackgroundTasks, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel, Field
@@ -47,7 +48,8 @@ from ..content.material_pipeline import (
     rasterize_pdf,
     split_page_transcripts,
 )
-from ..content.question_write import apply_question_content
+from ..content.question_write import apply_question_content, chunk_for
+from ..content.unit_import import import_recitation_unit
 from ..tutor.language.registry import profile_for
 from ..tutor.text_utils import normalize
 
@@ -58,7 +60,9 @@ router = APIRouter(prefix="/api/materials", tags=["materials"])
 
 class QuestionIn(BaseModel):
     question: str = Field(min_length=3, max_length=500)
-    answer: str = Field(min_length=3, max_length=8000)
+    # One-character answers are real cloze answers ("a", "in"); blank answers
+    # are rejected by _validate_import_question below.
+    answer: str = Field(min_length=1, max_length=8000)
     key_points: list[str] = Field(default_factory=list, max_length=8)
     required_words: list[str] = Field(default_factory=list, max_length=15)
     source_question: str = Field(default="", max_length=500)
@@ -66,6 +70,10 @@ class QuestionIn(BaseModel):
     needs_review: bool = False
     comparison: ComparisonOut | None = None
     kind: str = Field(default="recall", max_length=20)
+    accepts: list[str] = Field(default_factory=list, max_length=8)
+    source_key_points: list[str] = Field(default_factory=list, max_length=8)
+    source_required_words: list[str] = Field(default_factory=list, max_length=15)
+    page_index: int = 0
 
 
 class MaterialImageOut(BaseModel):
@@ -158,6 +166,10 @@ def _question_out(item: ExtractedQuestion, kind: str = "recall") -> ExtractedQue
         needs_review=item.needs_review,
         comparison=_comparison_out(item.comparison),
         kind=kind,
+        accepts=list(item.accepts),
+        source_key_points=list(item.source_key_points),
+        source_required_words=list(item.source_required_words),
+        page_index=item.page_index,
     )
 
 
@@ -225,6 +237,14 @@ def _import_question(
 ) -> Question:
     question = Question(chapter_id=chapter.id, number=number, origin="upload")
     db.add(question)
+    # Cloze alternatives are spellings of the one tested word: a single chunk
+    # whose accepts list the printed options, not separate required points.
+    recall_chunks = None
+    if q_in.kind == "cloze" and q_in.accepts:
+        chunk = chunk_for(q_in.answer.strip())
+        merged = [chunk["spoken"], *[value.strip() for value in q_in.accepts if value.strip()]]
+        chunk["accepts"] = list(dict.fromkeys(merged))[:8]
+        recall_chunks = [chunk]
     try:
         apply_question_content(
             db,
@@ -234,6 +254,7 @@ def _import_question(
             answer=q_in.answer.strip(),
             key_points=[point.strip() for point in q_in.key_points if point.strip()][:8],
             comparison=_comparison_in(q_in.comparison),
+            recall_chunks=recall_chunks,
             required_words_extras=q_in.required_words,
             traps=[],
             follow_up=None,
@@ -330,7 +351,9 @@ async def _read_image_uploads(
         filename = upload.filename or ""
         if (upload.content_type or "") == "application/pdf" or filename.lower().endswith(".pdf"):
             try:
-                pages = rasterize_pdf(data, max_pages=limit)
+                # Rendering is CPU-bound; keep it off the event loop so live
+                # voice sessions are not stalled by a 60-page PDF.
+                pages = await asyncio.to_thread(rasterize_pdf, data, max_pages=limit)
             except ValueError as exc:
                 raise HTTPException(status_code=400, detail=str(exc)) from exc
             stem = filename[:-4] if filename.lower().endswith(".pdf") else "document"
@@ -359,36 +382,6 @@ def _persist_page_results(db, upload_id: str, pages: list[PageInfo]) -> None:
         row.page_kind = page.kind
         row.chapter_key = page.chapter_key or None
     db.commit()
-
-
-def _import_unit(
-    db, chapter: Chapter, unit: RecitationUnitOut, language: str, number: int
-) -> Question | None:
-    """Create one recitation question (kind=recite) from a stanza/paragraph."""
-    lines = [line.strip()[:500] for line in unit.lines if line.strip()][:20]
-    if not lines or not unit.label.strip():
-        return None
-    question = Question(chapter_id=chapter.id, number=number, origin="upload")
-    db.add(question)
-    try:
-        apply_question_content(
-            db,
-            question,
-            chapter_language=language,
-            prompt=f"Recite {unit.label.strip().lower()}",
-            answer="\n".join(lines)[:8000],
-            key_points=lines[:8],
-            comparison=None,
-            required_words_extras=[],
-            traps=[],
-            follow_up=None,
-            variants={},
-            origin="upload",
-        )
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
-    question.kind = "recite"
-    return question
 
 
 async def _run_extract(
@@ -625,6 +618,17 @@ def extract_job_status(job_id: str, user: CurrentUser, db: DbSession) -> Extract
     job = db.get(UploadJob, job_id)
     if job is None or job.user_id != user.id:
         raise HTTPException(status_code=404, detail="That upload job does not exist.")
+    # A restart strands queued/running rows forever; expire them on read so
+    # the teacher gets a clear failure instead of an endless wait.
+    if job.status in {"queued", "running"} and job.updated_at is not None:
+        updated = job.updated_at
+        if updated.tzinfo is None:
+            updated = updated.replace(tzinfo=timezone.utc)
+        if (datetime.now(timezone.utc) - updated).total_seconds() > 900:
+            job.status = "failed"
+            job.stage = "failed"
+            job.error = "This upload was interrupted. Try again."
+            db.commit()
     return ExtractJobStatusOut(
         job_id=job.id,
         upload_id=job.upload_id or "",
@@ -750,11 +754,9 @@ async def import_material(
 
     unit_count = 0
     for unit in payload.units:
-        made = _import_unit(
+        unit_count += import_recitation_unit(
             db, chapter, unit, language, len(payload.questions) + unit_count + 1
         )
-        if made is not None:
-            unit_count += 1
 
     # The photos were stored before extraction; attach them to the chapter now
     # so a retry or a teacher review can find the original pages.

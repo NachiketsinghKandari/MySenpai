@@ -198,6 +198,14 @@ class ExtractedQuestion:
     source_answer: str = ""
     needs_review: bool = False
     comparison: Comparison | None = None
+    # Cloze alternatives printed in the notes ("over/on"): accepted answers
+    # for the single required chunk, never separate required points.
+    accepts: list[str] = field(default_factory=list)
+    # Pre-correction grading fields, so a teacher revert restores them too.
+    source_key_points: list[str] = field(default_factory=list)
+    source_required_words: list[str] = field(default_factory=list)
+    # 1-based upload page the item was attributed to (0 = unknown).
+    page_index: int = 0
 
 
 @dataclass(slots=True)

@@ -174,7 +174,10 @@ export function UploadPage() {
   }, []);
 
   const sourceReady = tab === 'text' ? text.trim().length >= 20 : files.length > 0;
-  const missingFields = questions.some(
+  const includedQuestions = questions.filter(
+    (item) => !(item.page_index && discardedPages.includes(item.page_index)),
+  );
+  const missingFields = includedQuestions.some(
     (item) =>
       !item.question.trim() ||
       !item.answer.trim() ||
@@ -227,8 +230,8 @@ export function UploadPage() {
   }
 
   async function saveChapter() {
-    if (!result || !subjectId || importing || missingFields || questions.length === 0) return;
-    const cleaned = questions.map(cleanExtractedQuestion);
+    if (!result || !subjectId || importing || missingFields || includedQuestions.length === 0) return;
+    const cleaned = includedQuestions.map(cleanExtractedQuestion);
     setImporting(true);
     setError('');
     try {
@@ -634,6 +637,12 @@ export function UploadPage() {
                         updateQuestion(index, {
                           question: sourceQuestion || item.question,
                           answer: sourceAnswer || item.answer,
+                          key_points: item.source_key_points?.length
+                            ? [...item.source_key_points]
+                            : item.key_points,
+                          required_words: item.source_required_words?.length
+                            ? [...item.source_required_words]
+                            : item.required_words,
                         })
                       }
                     />
@@ -764,7 +773,7 @@ export function UploadPage() {
               className="button button-primary button-large button-full"
               onClick={() => void saveChapter()}
               disabled={
-                !subjectId || importing || questions.length === 0 || missingFields
+                !subjectId || importing || includedQuestions.length === 0 || missingFields
               }
               aria-describedby={missingFields ? 'review-blank-note' : undefined}
             >

@@ -410,6 +410,10 @@ export interface ApiExtractedQuestion {
   needs_review?: boolean;
   comparison?: ApiComparison | null;
   kind?: string;
+  accepts?: string[];
+  source_key_points?: string[];
+  source_required_words?: string[];
+  page_index?: number;
 }
 
 export interface ApiMaterialImage {
