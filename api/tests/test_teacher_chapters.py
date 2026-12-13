@@ -549,7 +549,7 @@ def test_editing_a_question_with_a_repeated_key_point_is_rejected(client: TestCl
 def test_teacher_edits_textbook_and_glossary_sections(client: TestClient):
     _temp_chapter("usr-meera")
     try:
-        headers = _login(client, "meera@mysenpai.app")
+        headers = login(client, "meera@mysenpai.app")
         response = client.patch(
             "/api/teacher/chapters/chp-teacher-edit-test",
             headers=headers,
@@ -571,7 +571,7 @@ def test_teacher_edits_textbook_and_glossary_sections(client: TestClient):
 def test_teacher_adds_and_deletes_a_question_in_a_section(client: TestClient):
     _temp_chapter("usr-meera")
     try:
-        headers = _login(client, "meera@mysenpai.app")
+        headers = login(client, "meera@mysenpai.app")
         created = client.post(
             "/api/teacher/chapters/chp-teacher-edit-test/questions",
             headers=headers,
