@@ -33,6 +33,12 @@ def run_migrations_offline() -> None:
         context.run_migrations()
 
 
+def _is_local_sqlite() -> bool:
+    # The Turso HTTP dialect's driver name carries "turso"; its server owns
+    # foreign-key enforcement, so migrations must not toggle pragmas there.
+    return engine.dialect.name == "sqlite" and "turso" not in engine.url.drivername
+
+
 def run_migrations_online() -> None:
     with engine.connect() as connection:
         context.configure(
@@ -44,8 +50,27 @@ def run_migrations_online() -> None:
             render_as_batch=True,
             compare_type=True,
         )
-        with context.begin_transaction():
-            context.run_migrations()
+        # A batch rebuild drops the original table, which SQLite rejects
+        # with foreign keys enforced while child rows reference it
+        # (migration 0010 rebuilds learning_sessions). SQLite ignores
+        # PRAGMA foreign_keys changes inside a transaction once one has
+        # begun, and pysqlite only begins lazily, so toggling from inside a
+        # migration is unreliable: it is a no-op after any earlier DML in
+        # the same run (e.g. 0009's backfill before 0010), and re-enabling
+        # in-transaction leaves the pooled connection with FKs off. Toggle
+        # here instead, outside Alembic's transaction, per SQLite's own
+        # table-rebuild procedure. Migrations that rebuild a referenced
+        # table verify with PRAGMA foreign_key_check before committing.
+        local_sqlite = _is_local_sqlite()
+        if local_sqlite:
+            connection.exec_driver_sql("PRAGMA foreign_keys=OFF")
+            connection.commit()
+        try:
+            with context.begin_transaction():
+                context.run_migrations()
+        finally:
+            if local_sqlite:
+                connection.exec_driver_sql("PRAGMA foreign_keys=ON")
 
 
 if context.is_offline_mode():
