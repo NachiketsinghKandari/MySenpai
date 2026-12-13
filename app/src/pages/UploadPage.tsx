@@ -40,7 +40,14 @@ import {
   SpeechPagesPicker,
   TextbookBlock,
   UnitsList,
+  createReviewQuestion,
+  cleanExtractedQuestion,
+  hasIncompleteComparison,
+  normalizeExtractedQuestion,
   waitForJobResult,
+  READ_CANCELLED,
+  ReadingState,
+  type ReviewQuestion,
 } from './UploadReview';
 import {
   cleanExtractedQuestion,
@@ -54,6 +61,8 @@ import { UploadQuestionCard } from './UploadQuestionCard';
 type SourceTab = 'text' | 'photos' | 'speech';
 
 const DEFAULT_MAX_PAGES = 60;
+let reviewKeySeed = 0;
+
 export function UploadPage() {
   const { user } = useAuth();
   const [tab, setTab] = useState<SourceTab>('photos');
@@ -201,8 +210,17 @@ export function UploadPage() {
     else setFiles(merged.slice(0, maxPages));
   }
 
+  const readTokenRef = useRef(0);
+
+  function cancelRead() {
+    readTokenRef.current += 1;
+    setBusy(false);
+    setJobStage('');
+  }
+
   async function readQuestions() {
     if (!sourceReady || busy) return;
+    const token = ++readTokenRef.current;
     setBusy(true);
     setError('');
     setJobStage('queued');
@@ -213,7 +231,10 @@ export function UploadPage() {
         title: title.trim() || undefined,
         subject_id: effectiveSubjectId || undefined,
       });
-      const extraction = await waitForJobResult(job.job_id, setJobStage);
+      const extraction = await waitForJobResult(job.job_id, setJobStage, () =>
+        readTokenRef.current === token,
+      );
+      if (readTokenRef.current !== token) return;
       const normalized = (extraction.questions ?? []).map(normalizeExtractedQuestion);
       setResult({ ...extraction, questions: normalized });
       setQuestions(normalized.map(createReviewQuestion));
@@ -226,10 +247,14 @@ export function UploadPage() {
       setTitle(extraction.title);
       if (!subjectId && subjects[0]) setSubjectId(subjects[0].id);
     } catch (err) {
+      if (readTokenRef.current !== token) return;
+      if (err instanceof Error && err.message === READ_CANCELLED) return;
       setError(messageOf(err, 'That material could not be read.'));
     } finally {
-      setBusy(false);
-      setJobStage('');
+      if (readTokenRef.current === token) {
+        setBusy(false);
+        setJobStage('');
+      }
     }
   }
 
@@ -371,7 +396,9 @@ export function UploadPage() {
         </div>
       </header>
 
-      {!result && (
+      {busy && !result && <ReadingState stage={jobStage} onCancel={cancelRead} />}
+
+      {!result && !busy && (
         <section className="notes-editor-card" aria-busy={busy}>
           <div className="source-switch" role="tablist" aria-label="Where are your questions?">
             <button

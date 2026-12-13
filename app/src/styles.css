@@ -3,7 +3,7 @@
   --cream: #f6efdf;
   --cream-deep: #efe5d2;
   --paper: #fffdf7;
-  --paper-warm: #fffaef;
+  --paper-warm: #fffdf7;
   --ink: #1c1b18;
   --ink-soft: #3e3a33;
   --muted: #5e5a50;
@@ -17,22 +17,22 @@
   --amber-press: #e0a01f;
   --coral: #b3402e;
   --coral-soft: #f6e3de;
-  --sage: #7c9a83;
-  --sage-soft: #e9f0e7;
+  --sage: #2f6b4f;
+  --sage-soft: #e4efe7;
   --line: rgba(28, 27, 24, 0.12);
   --line-strong: rgba(28, 27, 24, 0.2);
-  --shadow-sm: 0 5px 18px rgba(45, 56, 44, 0.07);
-  --shadow-md: 0 18px 44px rgba(50, 55, 40, 0.1);
-  --shadow-lg: 0 28px 70px rgba(43, 52, 37, 0.14);
-  --radius-sm: 14px;
+  --shadow-sm: 0 5px 18px rgba(28, 27, 24, 0.07);
+  --shadow-md: 0 18px 44px rgba(28, 27, 24, 0.1);
+  --shadow-lg: 0 28px 70px rgba(28, 27, 24, 0.14);
+  --radius-sm: 13px;
   --radius: 22px;
-  --radius-lg: 30px;
+  --radius-lg: 22px;
   --radius-control: 13px;
   --radius-pill: 999px;
   --radius-round: 50%;
   --focus-ring: rgba(201, 103, 79, 0.7);
   --focus-ring-strong: rgba(182, 74, 53, 0.62);
-  --display: "Avenir Next", "Segoe UI", "Trebuchet MS", sans-serif;
+  --display: "Crimson Pro", "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
   --body: "Nunito", "Segoe UI", "Avenir Next", -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
@@ -122,7 +122,7 @@ p {
 }
 
 :focus-visible {
-  outline: 3px solid var(--focus-ring);
+  outline: 2px solid var(--ink);
   outline-offset: 3px;
   border-radius: 7px;
 }
@@ -247,17 +247,9 @@ p {
   z-index: 0;
 }
 
+/* Marigold & Ink retired the marker underline; the words carry themselves. */
 .highlighter::after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  left: -2px;
-  right: -2px;
-  bottom: 4px;
-  height: 29%;
-  border-radius: 5px;
-  background: rgba(240, 180, 76, 0.55);
-  transform: rotate(-0.6deg);
+  display: none;
 }
 
 .soft-note {
@@ -477,14 +469,17 @@ p {
 }
 
 /* ---------- Header + footer ---------- */
+/* D21 brand bar: 56px, solid surface, one hairline under. No blur, no tint. */
 .site-header {
   position: sticky;
   top: 0;
   z-index: 50;
-  padding: 13px 22px;
-  background: rgba(251, 245, 233, 0.86);
-  backdrop-filter: blur(18px);
-  border-bottom: 1px solid rgba(25, 50, 46, 0.07);
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  padding: 8px 20px;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
 }
 
 .header-inner {
@@ -2041,7 +2036,7 @@ textarea {
 .review-field input:focus-visible,
 .review-field textarea:focus-visible,
 .upload-review-title input:focus-visible {
-  outline: 3px solid var(--focus-ring);
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
 
@@ -2098,6 +2093,81 @@ textarea {
 .review-mic:focus-visible {
   outline: 2px solid var(--lamp-ink, #1c1b18);
   outline-offset: 2px;
+}
+
+/* U2 reading state: steps at final size, skeleton rows, no spinner. */
+.reading-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.reading-title {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 26px;
+}
+
+.reading-card p {
+  margin: 0;
+}
+
+.reading-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.reading-steps li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 28px;
+  font-size: 15px;
+}
+
+.reading-steps .is-muted {
+  color: var(--muted);
+}
+
+.reading-step-mark {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  border-radius: 999px;
+  border: 2px solid var(--line-strong);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.reading-steps .is-current .reading-step-mark {
+  border-color: var(--teal);
+}
+
+.reading-steps .is-done .reading-step-mark {
+  border-color: var(--teal);
+  background: var(--teal);
+  color: var(--paper);
+}
+
+.reading-skeleton {
+  height: 72px;
+  margin-bottom: 10px;
+}
+
+.reading-status {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.reading-cancel {
+  align-self: center;
+  min-height: 44px;
 }
 
 .review-item-number {
@@ -3608,7 +3678,7 @@ textarea {
 }
 
 .summary-chip.is-link:focus-visible {
-  outline: 3px solid var(--focus-ring);
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
 
@@ -4874,7 +4944,7 @@ textarea {
 
 .studio-fold-body:focus-visible,
 .studio-history-scroll:focus-visible {
-  outline: 3px solid var(--focus-ring);
+  outline: 2px solid var(--ink);
   outline-offset: -3px;
 }
 
@@ -4891,7 +4961,7 @@ textarea {
 }
 
 .studio-transcript-scroll:focus-visible {
-  outline: 3px solid var(--focus-ring);
+  outline: 2px solid var(--ink);
   outline-offset: -3px;
 }
 
@@ -5222,7 +5292,7 @@ textarea {
 }
 
 .link-button:focus-visible {
-  outline: 3px solid var(--focus-ring);
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
   border-radius: 6px;
 }

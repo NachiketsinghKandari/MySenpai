@@ -94,6 +94,58 @@
   color: var(--lamp-muted);
 }
 
+/* A2 join: back arrow, 28px serif title, tracked code field, brick-edge notice. */
+.ink-join-back {
+  align-self: flex-start;
+  min-width: 44px;
+  justify-content: center;
+  margin-bottom: 8px;
+}
+
+.ink-join-title {
+  margin-top: 24px;
+  font-size: 28px;
+}
+
+.ink-join-note {
+  margin: 0 0 14px;
+  font-size: 15px;
+}
+
+.ink-join-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 10px;
+  margin: 0 0 12px;
+  border: 1px solid var(--lamp-line);
+  border-radius: 999px;
+  background: var(--lamp-paper-deep);
+  color: var(--lamp-ink-soft);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.ink-auth-card .field .ink-join-code {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ink-join-error {
+  border-left: 2px solid var(--lamp-stamp);
+  padding-left: 10px;
+  background: var(--lamp-paper-deep);
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+.ink-join-quiet {
+  margin-top: 14px;
+  align-self: flex-start;
+}
+
 .ink-home-head {
   display: flex;
   align-items: flex-start;
