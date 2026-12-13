@@ -62,13 +62,16 @@ def review_chapter_summary(
 
 def review_due_out(db: Session, user: User) -> ReviewDueOut:
     """The student's due summary, in the language their review would use."""
-    counts = review_state.due_counts_by_language(
-        db, user.id, *_visible_chapter_filters(db, user)
-    )
+    filters = _visible_chapter_filters(db, user)
+    counts = review_state.due_counts_by_language(db, user.id, *filters)
     language = review_state.pick_review_language(counts, user.primary_language)
     if not language:
-        return ReviewDueOut(due_count=0, language="")
-    return ReviewDueOut(due_count=counts[language], language=language)
+        return ReviewDueOut(due_count=0, language="", overdue_days=0)
+    return ReviewDueOut(
+        due_count=counts[language],
+        language=language,
+        overdue_days=review_state.oldest_overdue_days(db, user.id, language, *filters),
+    )
 
 
 def question_out(question: Question) -> QuestionOut:

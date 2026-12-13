@@ -399,6 +399,8 @@ export interface ApiHomeRecentSession {
 export interface ApiReviewDue {
   due_count: number;
   language: string;
+  /** Days since the oldest due question passed its date; 0 when none. */
+  overdue_days: number;
 }
 
 /** The reserved wire id of the synthesized chapter a review session reports as. */

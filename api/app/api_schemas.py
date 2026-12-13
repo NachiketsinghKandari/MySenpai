@@ -404,6 +404,9 @@ class ReviewDueOut(BaseModel):
     # One review session speaks with one tutor voice, so the due set is
     # reported in one language. Empty when nothing is due.
     language: str = "en"
+    # Days since the oldest due question passed its date; 0 when none. The
+    # home card nudges at three.
+    overdue_days: int = 0
 
 
 class ReviewCreateRequest(BaseModel):

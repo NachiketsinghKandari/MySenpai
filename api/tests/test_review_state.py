@@ -6,7 +6,7 @@ the API tests drive a real finalized session and read the due set back.
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
 from fastapi.testclient import TestClient
@@ -187,6 +187,19 @@ def test_the_report_carries_personal_records(client: TestClient, headers):
     assert records is not None
     assert records["previous_fastest_seconds"] >= 1
     assert records["points_exact"] >= 0
+
+
+def test_a_three_day_old_due_set_carries_overdue_days(client: TestClient, headers):
+    """The home card's nudge: days since the oldest due question passed."""
+    from app.database_models import QuestionReviewState
+
+    _ended_session_with_unfinished_answers(client, headers)
+    with SessionLocal() as db:
+        for row in db.scalars(select(QuestionReviewState)).all():
+            row.next_due_at = datetime.now(UTC) - timedelta(days=4)
+        db.commit()
+    due = client.get("/api/review/due", headers=headers).json()
+    assert due["overdue_days"] >= 3
 
 
 def _open_session(client: TestClient, headers) -> str:

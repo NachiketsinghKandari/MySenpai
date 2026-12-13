@@ -256,7 +256,9 @@ export function StudentHomePage() {
                   )}
                 </h2>
                 <p className="muted">
-                  Short answers, remembered longer. Say each one once.
+                  {data.review.overdue_days >= 3
+                    ? `Waiting ${data.review.overdue_days} ${plural(data.review.overdue_days, 'day')} now — one quick say each, and they hold.`
+                    : 'Short answers, remembered longer. Say each one once.'}
                 </p>
               </div>
               <Link

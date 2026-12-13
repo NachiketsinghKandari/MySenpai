@@ -989,6 +989,16 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     send({ type: 'transcript', text, final: true, source: 'typed' });
   }
 
+  function deckPeek() {
+    // The deck's flip, by tap: the same honest help turn as saying "flip".
+    if (revealRef.current?.phase === 'read') return;
+    stopAllAudio();
+    stopRecognition();
+    stopCapture();
+    setStatus('thinking');
+    send({ type: 'transcript', text: 'flip', final: true, source: 'typed' });
+  }
+
   function openTypedFallback(
     notice: string,
     mic: 'denied' | 'idle' | 'unsupported' = 'denied',
@@ -2123,12 +2133,12 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
                 total={total || detail.chapter.question_count}
                 prompt={prompt}
                 tutorLine={tutorLine}
-                missing={progress?.missing ?? []}
                 pointsSaidLabel={
                   showPointsSaid ? copy.pointsSaid(correctCount, saidTotal) : null
                 }
                 isSpeaking={isSpeaking}
                 speakingHint={copy.speakingHint}
+                onPeek={deckPeek}
               />
             ) : (
               <div className="question-copy">

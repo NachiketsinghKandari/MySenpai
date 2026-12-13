@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react';
-import { Eye, Layers, RotateCcw } from 'lucide-react';
+import { Eye, Layers } from 'lucide-react';
 
 interface ReviewDeckProps {
   /** 1-based position of the current question in the deck. */
@@ -7,42 +6,37 @@ interface ReviewDeckProps {
   total: number;
   prompt: string;
   tutorLine: string | null;
-  /** The points still owed on this question, from the session progress. */
-  missing: string[];
   /** The "N of M points said" line, or null while nothing has been said. */
   pointsSaidLabel: string | null;
   isSpeaking: boolean;
   speakingHint: string;
+  /** Peek: the same honest help turn as saying "flip" - Tara shows the
+   * answer and the ledger marks the turn. */
+  onPeek: () => void;
 }
 
 /**
- * The review deck: the question on the front of a stacked card, the points
- * still owed on the back. Flipping is a peek, not an answer - the tutor still
- * grades what the child says, and the voice zone below stays live throughout.
+ * The review deck: the question on a stacked card. The flip lives on the
+ * tutor's side - tap or say "flip" and she shows the answer (assisted, so
+ * the schedule stays honest); say "next" to move on. The voice zone below
+ * stays live throughout.
  */
 export function ReviewDeck({
   position,
   total,
   prompt,
   tutorLine,
-  missing,
   pointsSaidLabel,
   isSpeaking,
   speakingHint,
+  onPeek,
 }: ReviewDeckProps) {
-  const [flipped, setFlipped] = useState(false);
-
-  // A new card arrives face up; the peek never survives a question change.
-  useEffect(() => {
-    setFlipped(false);
-  }, [prompt]);
-
   return (
     <div className="review-deck" data-testid="review-deck">
       <p className="deck-position">
         <Layers size={14} aria-hidden="true" /> Card {position} of {total}
       </p>
-      <div className={`deck-card ${flipped ? 'is-flipped' : ''}`}>
+      <div className="deck-card">
         <div className="deck-face deck-front">
           <h1 className="exam-question-text">{prompt}</h1>
           {tutorLine && tutorLine.trim() !== prompt.trim() && (
@@ -53,30 +47,14 @@ export function ReviewDeck({
           <button
             type="button"
             className="button button-secondary button-small"
-            data-testid="review-deck-flip-button"
-            onClick={() => setFlipped(true)}
+            data-testid="review-deck-peek-button"
+            onClick={onPeek}
           >
-            <Eye size={15} aria-hidden="true" /> Peek at the answer
+            <Eye size={15} aria-hidden="true" /> Show me the answer
           </button>
-        </div>
-        <div className="deck-face deck-back" data-testid="review-deck-back">
-          <p className="eyebrow">Points still owed</p>
-          {missing.length ? (
-            <ul className="deck-owed">
-              {missing.map((label) => (
-                <li key={label}>{label}</li>
-              ))}
-            </ul>
-          ) : (
-            <p className="muted">You have said every point of it.</p>
-          )}
-          <button
-            type="button"
-            className="button button-secondary button-small"
-            onClick={() => setFlipped(false)}
-          >
-            <RotateCcw size={15} aria-hidden="true" /> Flip back
-          </button>
+          <p className="deck-hint" data-testid="review-deck-hint">
+            Say &ldquo;flip&rdquo; and Tara turns the card. Say &ldquo;next&rdquo; to move on.
+          </p>
         </div>
       </div>
     </div>

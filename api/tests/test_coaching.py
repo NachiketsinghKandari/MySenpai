@@ -876,6 +876,12 @@ def test_signals_are_cheap_and_explicit():
     assert is_explicit_help("मला माहीत नाही") is True
     assert is_explicit_help("मला आठवत नाही") is True
     assert is_explicit_help("plants use sunlight") is False
+    # The review deck's flip: said alone it shows the answer; inside a real
+    # answer it is content.
+    assert is_explicit_help("flip") is True
+    assert is_explicit_help("Flip the card") is True
+    assert is_explicit_help("पलटो") is True
+    assert is_explicit_help("the frog flips") is False
 
 
 def test_next_request_is_a_short_skip_phrase():

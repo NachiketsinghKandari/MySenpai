@@ -134,6 +134,18 @@ _EXPLICIT_HELP = (
     "मला कळत नाही",
     "मी विसरले",
     "मी विसरलं",
+    # The review deck's flip: said alone, the child is asking to see the
+    # answer, so Tara shows it. Never an answer itself - and the word-boundary
+    # patterns keep "the frog flips" as content.
+    "flip",
+    "flip it",
+    "flip the card",
+    "palto",
+    "palat do",
+    "ulata",
+    "उलटा",
+    "पलटो",
+    "पलट दो",
 )
 
 # Bare forms that are also normal third-person narration: "भुलूला पोहता येत

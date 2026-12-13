@@ -201,6 +201,34 @@ def due_count(db: Session, student_id: str) -> int:
     )
 
 
+def oldest_overdue_days(
+    db: Session, student_id: str, language: str, *chapter_filters
+) -> int:
+    """Days since the oldest due question of one language passed its date.
+
+    The home card's nudge reads this: a set waiting three days is a habit to
+    restart, not a failure to scold. 0 when nothing is due.
+    """
+    now = datetime.now(UTC)
+    oldest = db.scalar(
+        select(func.min(QuestionReviewState.next_due_at))
+        .select_from(QuestionReviewState)
+        .join(Question, Question.id == QuestionReviewState.question_id)
+        .join(Chapter, Chapter.id == Question.chapter_id)
+        .where(
+            QuestionReviewState.student_id == student_id,
+            QuestionReviewState.next_due_at <= now,
+            func.coalesce(Chapter.language, "en") == language,
+            *chapter_filters,
+        )
+    )
+    if oldest is None:
+        return 0
+    if oldest.tzinfo is None:
+        oldest = oldest.replace(tzinfo=UTC)
+    return max(0, (now - oldest).days)
+
+
 def pick_review_language(counts: dict[str, int], preferred: str | None) -> str | None:
     """One language per review session: preferred first, then the biggest set.
 

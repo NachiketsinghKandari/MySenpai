@@ -1123,9 +1123,6 @@ p {
   position: relative;
   display: grid;
   border-radius: 14px;
-  transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
-  transform-style: preserve-3d;
-  perspective: 1200px;
 }
 
 .deck-card::before,
@@ -1155,7 +1152,6 @@ p {
 
 .deck-face {
   grid-area: 1 / 1;
-  backface-visibility: hidden;
   background: var(--lamp-paper-raised);
   border: 1px solid var(--lamp-line);
   border-radius: 14px;
@@ -1165,27 +1161,16 @@ p {
   justify-items: start;
 }
 
-.deck-back {
-  transform: rotateY(180deg);
-}
-
-.deck-owed {
+.deck-hint {
   margin: 0;
-  padding: 0 0 0 18px;
-  display: grid;
-  gap: 6px;
+  color: var(--lamp-muted);
+  font-size: 13px;
 }
 
 .summary-records {
   margin: 6px 0 0;
   color: var(--lamp-muted);
   font-size: 14px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .deck-card {
-    transition: none;
-  }
 }
 
 .card-kicker {
