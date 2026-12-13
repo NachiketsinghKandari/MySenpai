@@ -157,7 +157,16 @@ function ReportError({ onRetry }: { onRetry: () => void }) {
   );
 }
 
+function sessionRecitePath(session: ApiSession): string {
+  return session.chapter
+    ? `/recite/${session.chapter.id}`
+    : `/recite/review?session=${session.session_id}`;
+}
+
 function StillOpen({ session }: { session: ApiSession }) {
+  const href = session.chapter
+    ? `/recite/${session.chapter.id}?session=${session.session_id}`
+    : `/recite/review?session=${session.session_id}`;
   return (
     <div className="ink-page ink-report-page">
       <HomeLink />
@@ -167,16 +176,19 @@ function StillOpen({ session }: { session: ApiSession }) {
           Finish the conversation and the summary will appear here.
         </p>
         <div className="ink-report-actions">
-          <Link
-            to={`/recite/${session.chapter.id}?session=${session.session_id}`}
-            className="ink-primary"
-          >
+          <Link to={href} className="ink-primary">
             Continue practice
           </Link>
         </div>
       </section>
     </div>
   );
+}
+
+function joinSubjectNames(names: string[]): string {
+  if (names.length <= 1) return names[0] ?? '';
+  if (names.length === 2) return `${names[0]} and ${names[1]}`;
+  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 }
 
 function ReportHead({
@@ -189,13 +201,20 @@ function ReportHead({
   total: number;
 }) {
   const date = formatDateIST(session.completed_at);
-  const meta = [session.chapter.title, `${complete} of ${total} answered`, date || null]
+  const isReview = (session.kind ?? session.summary?.kind) === 'review';
+  const subjectLine = joinSubjectNames(
+    session.summary?.subject_names ?? session.subject_names ?? [],
+  );
+  const lead =
+    session.chapter?.title ?? (subjectLine || (isReview ? 'Spaced review' : null));
+  const meta = [lead, `${complete} of ${total} answered`, date || null]
     .filter(Boolean)
     .join(' · ');
   return (
     <header className="ink-report-head">
       <h1 className="ink-page-title ink-report-title">Your recitation</h1>
       <p className="ink-report-meta">{meta}</p>
+      {isReview && <span className="ink-review-tag">Senpai recommended</span>}
     </header>
   );
 }
@@ -221,14 +240,14 @@ function PointChips({
 }
 
 function ChapterReciteLink({
-  chapterId,
+  to,
   children,
 }: {
-  chapterId: string;
+  to: string;
   children: ReactNode;
 }) {
   return (
-    <Link to={`/recite/${chapterId}`} className="ink-primary">
+    <Link to={to} className="ink-primary">
       {children}
     </Link>
   );
@@ -242,7 +261,7 @@ function ReportRow({
 }: {
   question: SummaryQuestion;
   questionNumber: number;
-  chapterId: string;
+  chapterId: string | null;
   chunkTextByLabel: Map<string, string>;
 }) {
   const status = question.complete ? 'Complete' : 'One more pass';
@@ -290,7 +309,7 @@ function ReportDetail({
 }: {
   question: SummaryQuestion;
   questionNumber: number;
-  chapterId: string;
+  chapterId: string | null;
   chunkTextByLabel: Map<string, string>;
 }) {
   return (
@@ -308,12 +327,14 @@ function ReportDetail({
         {question.missing.length > 0 ? (
           <>
             <PointChips items={question.missing} byLabel={chunkTextByLabel} landed={false} />
-            <Link
-              to={`/learn/${chapterId}?q=${question.question_id}`}
-              className="ink-link ink-report-answer-link"
-            >
-              Read the answer to question {questionNumber}
-            </Link>
+            {chapterId && (
+              <Link
+                to={`/learn/${chapterId}?q=${question.question_id}`}
+                className="ink-link ink-report-answer-link"
+              >
+                Read the answer to question {questionNumber}
+              </Link>
+            )}
           </>
         ) : (
           <p className="ink-report-block-empty">You covered this question.</p>
@@ -333,7 +354,7 @@ function ReportRows({
   chapterId,
 }: {
   summary: RecitationSummary;
-  chapterId: string;
+  chapterId: string | null;
 }) {
   const rows = [...summary.questions].sort(
     (a, b) => Number(a.complete) - Number(b.complete),
@@ -348,7 +369,7 @@ function ReportRows({
           questionNumber={
             summary.questions.findIndex((item) => item.question_id === question.question_id) + 1
           }
-          chapterId={chapterId}
+          chapterId={question.chapter_id ?? chapterId}
           chunkTextByLabel={byLabel}
         />
       ))}
@@ -428,7 +449,7 @@ export function SessionReportPage({ sessionId }: { sessionId: string }) {
             Nothing is lost. Start again when you are ready.
           </p>
           <div className="ink-report-actions">
-            <ChapterReciteLink chapterId={session.chapter.id}>
+            <ChapterReciteLink to={sessionRecitePath(session)}>
               Start: Question 1 of {total}
             </ChapterReciteLink>
             <Link to="/" className="ink-link">
@@ -442,13 +463,13 @@ export function SessionReportPage({ sessionId }: { sessionId: string }) {
           {summary.next_step && (
             <p className="ink-report-next">Next: {summary.next_step}</p>
           )}
-          <ReportRows summary={summary} chapterId={session.chapter.id} />
+          <ReportRows summary={summary} chapterId={session.chapter?.id ?? null} />
         </>
       )}
       <ListenBack recordings={recordings} playingId={playingId} onToggle={toggleRecording} />
       {!isEmpty && (
         <div className="ink-report-actions">
-          <ChapterReciteLink chapterId={session.chapter.id}>
+          <ChapterReciteLink to={sessionRecitePath(session)}>
             {pending > 0
               ? `Practise the ${pending} pending question${pending === 1 ? '' : 's'}`
               : 'Recite it again'}

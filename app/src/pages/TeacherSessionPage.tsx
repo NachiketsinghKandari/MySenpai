@@ -113,6 +113,8 @@ export function TeacherSessionPage({ sessionId }: { sessionId: string }) {
     (total, item) => total + item.landed.length + item.missing.length,
     0,
   );
+  const isReview = session.kind === 'review';
+  const headTitle = session.chapter_title ?? (isReview ? 'Spaced review' : '');
 
   return (
     <div className="page studio-page studio-review-page teacher-session-page">
@@ -123,7 +125,8 @@ export function TeacherSessionPage({ sessionId }: { sessionId: string }) {
       <header className="studio-review-head">
         <div>
           <p className="learn-kicker">Recitation, {formatDateTimeIST(session.started_at)}</p>
-          <h1>{session.chapter_title}</h1>
+          <h1>{headTitle}</h1>
+          {isReview && <span className="studio-review-tag">Senpai recommended</span>}
           <p className="studio-facts">
             <span>{session.student_name}</span>
             {session.classroom_name && <span>{session.classroom_name}</span>}
@@ -217,7 +220,7 @@ export function TeacherSessionPage({ sessionId }: { sessionId: string }) {
                   controls
                   preload="none"
                   src={withAudioToken(activeAudio.url) ?? undefined}
-                  aria-label={`Recording of ${session.student_name} reciting ${session.chapter_title}`}
+                  aria-label={`Recording of ${session.student_name} reciting ${headTitle}`}
                 />
                 {audio.length > 1 && (
                   <div className="studio-segments" aria-label="Recording parts">

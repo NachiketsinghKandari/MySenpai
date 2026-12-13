@@ -91,14 +91,26 @@ export function SessionList({
           )}
           <span className="studio-session-copy">
             <strong>
-              {showStudent ? session.student_name : session.chapter_title}
+              {showStudent
+                ? session.student_name
+                : (session.chapter_title ??
+                  (session.kind === 'review' ? 'Spaced review' : ''))}
             </strong>
             <span>
-              {showStudent ? `${session.chapter_title}, ` : ''}
+              {showStudent
+                ? session.chapter_title
+                  ? `${session.chapter_title}, `
+                  : session.kind === 'review'
+                    ? 'Spaced review, '
+                    : ''
+                : ''}
               {formatRelativeIST(session.started_at)}
             </span>
           </span>
           <span className="studio-session-tags">
+            {session.kind === 'review' && (
+              <span className="studio-review-tag">Senpai recommended</span>
+            )}
             {session.status === 'active' ? (
               <span className="studio-tag is-open">In progress</span>
             ) : (

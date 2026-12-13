@@ -133,6 +133,9 @@ export function StudentHomePage() {
                 </>
               )}
             </article>
+            <Link to="/review" className="ink-link">
+              Spaced review
+            </Link>
           </div>
           <aside className="ink-side-column">
             <article className="ink-card ink-week-card">
@@ -150,7 +153,7 @@ export function StudentHomePage() {
     (activeSessionId
       ? data.recent_sessions.find((session) => session.session_id === activeSessionId)
       : undefined) ??
-    data.recent_sessions.find((session) => session.chapter.id === chapter.id) ??
+    data.recent_sessions.find((session) => session.chapter?.id === chapter.id) ??
     null;
   // Exact position comes from the payload's current_question_index (one int
   // already stored on the session row). The summary count is the fallback
@@ -274,8 +277,9 @@ export function StudentHomePage() {
               <span className="ink-row-copy">
                 <strong>Recent recitation</strong>
                 <span>
-                  {recent.chapter.title} · {recent.summary?.completed_questions ?? 0} of{' '}
-                  {recent.summary?.total_questions ?? recent.chapter.question_count}
+                  {recent.chapter?.title ?? (recent.kind === 'review' ? 'Spaced review' : '')} ·{' '}
+                  {recent.summary?.completed_questions ?? 0} of{' '}
+                  {recent.summary?.total_questions ?? recent.chapter?.question_count ?? 0}
                 </span>
               </span>
               <ArrowRight size={17} aria-hidden="true" />
@@ -289,6 +293,9 @@ export function StudentHomePage() {
               <BookOpen size={17} aria-hidden="true" />
             </div>
           )}
+          <Link to="/review" className="ink-link">
+            Spaced review
+          </Link>
           <Link to="/join" className="ink-link">
             Join another class
           </Link>

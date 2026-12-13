@@ -181,7 +181,8 @@ export interface ApiAudioSegment {
 export interface ApiSession {
   session_id: string;
   status: SessionStatus;
-  chapter: ApiChapter;
+  /** Null for a spaced-review session, which spans chapters. */
+  chapter: ApiChapter | null;
   language: string;
   current_question_index: number;
   progress: ApiProgress[];
@@ -191,6 +192,11 @@ export interface ApiSession {
   audio_segments: ApiAudioSegment[];
   started_at: string;
   completed_at: string | null;
+  kind?: string | null;
+  review_scope?: string | null;
+  review_scope_id?: string | null;
+  minutes?: number | null;
+  subject_names?: string[];
 }
 
 export interface RecitationSummary {
@@ -208,7 +214,11 @@ export interface RecitationSummary {
     chunks?: ApiProgressChunk[];
     complete: boolean;
     follow_up: string | null;
+    chapter_id?: string | null;
   }>;
+  kind?: string | null;
+  review_scope?: string | null;
+  subject_names?: string[];
 }
 
 export interface TeacherSessionSummary {
@@ -218,8 +228,8 @@ export interface TeacherSessionSummary {
   student_avatar_tone: string;
   classroom_id: string | null;
   classroom_name: string | null;
-  chapter_id: string;
-  chapter_title: string;
+  chapter_id: string | null;
+  chapter_title: string | null;
   status: SessionStatus;
   started_at: string;
   completed_at: string | null;
@@ -231,6 +241,9 @@ export interface TeacherSessionSummary {
   audio_segments: number;
   has_audio: boolean;
   duration_ms: number;
+  kind?: string | null;
+  review_scope?: string | null;
+  subject_names?: string[];
 }
 
 export interface TeacherClassCard {
@@ -381,12 +394,14 @@ export interface TeacherOverview {
 export interface ApiHomeRecentSession {
   session_id: string;
   status: SessionStatus;
-  chapter: ApiChapter;
+  chapter: ApiChapter | null;
   current_question_index: number;
   summary: RecitationSummary | null;
   xp_earned: number;
   started_at: string;
   completed_at: string | null;
+  kind?: string | null;
+  subject_names?: string[];
 }
 
 export interface ApiHome {
@@ -587,12 +602,46 @@ export interface ApiChapterStudy {
 
 export interface ApiSessionCreated {
   session_id: string;
+  // P4 widens this to nullable when RecitePage handles review sessions;
+  // chapter sessions still always carry a chapter (P3 keeps it required).
   chapter: ApiChapter;
   question: ApiQuestion;
   progress: ApiProgress;
   language: string;
   voice_provider: VoiceProvider;
   stt_provider: SttProvider;
+  kind?: string | null;
+  review_scope?: string | null;
+  review_scope_id?: string | null;
+  minutes?: number | null;
+  total_questions?: number | null;
+  chapters?: ApiChapter[] | null;
+}
+
+export type ReviewScope = 'mix' | 'subject' | 'chapter';
+export type ReviewMinutes = 5 | 10;
+
+export interface ReviewDueSubject {
+  subject_id: string;
+  name: string;
+  due_count: number;
+}
+
+export interface ReviewDueChapter {
+  chapter_id: string;
+  title: string;
+  subject_id: string;
+  subject_name: string;
+  language: string;
+  due_count: number;
+}
+
+export interface ReviewDue {
+  total_due: number;
+  question_caps: Record<string, number>;
+  mix_subject_names: string[];
+  subjects: ReviewDueSubject[];
+  chapters: ReviewDueChapter[];
 }
 
 export interface RegisterInput {

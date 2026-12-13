@@ -35,6 +35,11 @@ const SessionReportPage = lazy(() =>
     default: module.SessionReportPage,
   })),
 );
+const ReviewPage = lazy(() =>
+  import('./pages/ReviewPage').then((module) => ({
+    default: module.ReviewPage,
+  })),
+);
 const TeacherClassPage = lazy(() =>
   import('./pages/TeacherClassPage').then((module) => ({
     default: module.TeacherClassPage,
@@ -200,6 +205,8 @@ function AppRoutes() {
   } else if (summaryMatch) {
     const sessionId = decodeURIComponent(summaryMatch[1]);
     page = <SessionReportPage key={sessionId} sessionId={sessionId} />;
+  } else if (pathname === '/review') {
+    page = <ReviewPage />;
   }
 
   const immersive = Boolean(reciteMatch || learnMatch);

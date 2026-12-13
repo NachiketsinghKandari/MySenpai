@@ -12,5 +12,6 @@ export * from './api/types';
 export * from './api/auth';
 export * from './api/catalog';
 export * from './api/sessions';
+export * from './api/review';
 export * from './api/teacher';
 export * from './api/classrooms';
