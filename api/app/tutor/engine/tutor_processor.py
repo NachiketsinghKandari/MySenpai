@@ -32,8 +32,6 @@ from app.database_models import (
     Question,
     QuestionProgress,
     User,
-    new_id,
-    utcnow,
 )
 from app.settings import get_settings
 from app.tutor.text_utils import (
@@ -454,6 +452,17 @@ class TutorProcessor(SessionWriter, FrameProcessor):
             # The browser may have closed while TTS was finishing.
             pass
 
+    async def _send_progress(self, progress_payload: dict, index: int) -> None:
+        """The one progress event shape: payload, question index, total."""
+        await self.send(
+            {
+                "type": "progress",
+                "progress": progress_payload,
+                "index": index,
+                "total": len(self.questions),
+            }
+        )
+
     def _current(self) -> tuple[Question, QuestionProgress] | None:
         while self.index < len(self.questions):
             question = self.questions[self.index]
@@ -566,14 +575,7 @@ class TutorProcessor(SessionWriter, FrameProcessor):
                 )
             )
             closed_payload = progress_out(progress, question).model_dump(mode="json")
-            await self.send(
-                {
-                    "type": "progress",
-                    "progress": closed_payload,
-                    "index": closed_index,
-                    "total": len(self.questions),
-                }
-            )
+            await self._send_progress(closed_payload, closed_index)
             return True
         # Practice: the question stays current until the correlated playback
         # acknowledgement (or its bounded fallback) begins the read-back,
@@ -1342,14 +1344,7 @@ class TutorProcessor(SessionWriter, FrameProcessor):
                     "source": source,
                 }
             )
-            await self.send(
-                {
-                    "type": "progress",
-                    "progress": progress_payload,
-                    "index": self.index,
-                    "total": len(self.questions),
-                }
-            )
+            await self._send_progress(progress_payload, self.index)
             if result.trap:
                 await self.send({"type": "trap", "trap": result.trap})
             await self.send({"type": "thinking"})
@@ -1677,17 +1672,7 @@ class TutorProcessor(SessionWriter, FrameProcessor):
             mark_practiced(progress, settlement)
             self._turn("student", text, kind="readback")
             for label in getattr(settlement, "newly_landed", []) or []:
-                self._pending_obs.append(
-                    {
-                        "id": new_id("obs"),
-                        "session_id": self.session.id,
-                        "question_id": question.id,
-                        "kind": "landed",
-                        "label": label,
-                        "note": None,
-                        "created_at": utcnow(),
-                    }
-                )
+                self._observe(question, "landed", label)
             progress_payload = progress_out(progress, question).model_dump(mode="json")
             closed_index = self.index
             if not settlement.complete:
@@ -1703,14 +1688,7 @@ class TutorProcessor(SessionWriter, FrameProcessor):
                 )
             )
         await self.send({"type": "transcript.final", "text": text, "source": "readback"})
-        await self.send(
-            {
-                "type": "progress",
-                "progress": progress_payload,
-                "index": closed_index,
-                "total": len(self.questions),
-            }
-        )
+        await self._send_progress(progress_payload, closed_index)
         await self._advance("", advanced=True)
 
     async def _coach_on_silence(self) -> None:

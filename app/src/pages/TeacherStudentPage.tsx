@@ -14,6 +14,7 @@ import {
 import { Link } from '../lib/router';
 import { StudioError, StudioLoading, SessionList } from '../components/StudioBits';
 import { formatRelativeIST } from '../lib/time';
+import { plural } from '../lib/plural';
 
 export function TeacherStudentPage({ studentId }: { studentId: string }) {
   const [detail, setDetail] = useState<TeacherStudentDetail | null>(null);
@@ -83,8 +84,7 @@ export function TeacherStudentPage({ studentId }: { studentId: string }) {
             </p>
             <h1>{student.name}</h1>
             <p className="studio-facts">
-              {detail.sessions_completed} completed recitation
-              {detail.sessions_completed === 1 ? '' : 's'},{' '}
+              {detail.sessions_completed} completed {plural(detail.sessions_completed, 'recitation')},{' '}
               {detail.last_active
                 ? `last spoke ${formatRelativeIST(detail.last_active)}`
                 : 'no session yet'}
@@ -212,8 +212,7 @@ export function TeacherStudentPage({ studentId }: { studentId: string }) {
         <summary className="studio-fold-summary">
           <span className="studio-fold-title">Session history</span>
           <span className="studio-fold-meta">
-            {detail.sessions_total} session
-            {detail.sessions_total === 1 ? '' : 's'}
+            {detail.sessions_total} {plural(detail.sessions_total, 'session')}
             <ChevronDown
               size={18}
               className="studio-fold-chevron"

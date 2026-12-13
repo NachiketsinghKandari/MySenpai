@@ -20,6 +20,7 @@ from typing import Any
 
 from app.content.ingestion import _normalize_source, _source_contains
 from app.content.language_detect import VARIANT_FIELD
+from app.content.prompt_fragments import append_parts, fragments_enabled
 from app.content.question_write import apply_question_content
 from app.content.subject_prompts import subject_overlay
 from app.database_models import Subject
@@ -75,24 +76,6 @@ class EnrichmentOutcome:
     skipped: str | None = None
 
 
-def _fragments_enabled(enabled: bool | None = None) -> bool:
-    """Explicit argument wins; else settings; else on (pure callers)."""
-    if enabled is not None:
-        return bool(enabled)
-    try:
-        return bool(get_settings().llm_prompt_fragments_enabled)
-    except Exception:  # noqa: BLE001 - pure callers may have no settings
-        return True
-
-
-def _append_parts(core: str, *parts: str) -> str:
-    """Append stripped, non-empty parts after the core prompt."""
-    kept = [part.strip() for part in parts if part and part.strip()]
-    if not kept:
-        return core
-    return core.rstrip("\n") + "\n\n" + "\n\n".join(kept) + "\n"
-
-
 def enrichment_system_for(
     language: str | None = None,
     subject_code: str | None = None,
@@ -101,7 +84,7 @@ def enrichment_system_for(
     full: bool = False,
 ) -> str:
     """_ENRICH_SYSTEM plus the language fragment and subject style overlay."""
-    if not _fragments_enabled(enabled):
+    if not fragments_enabled(enabled):
         return _ENRICH_SYSTEM
     fragment = (
         profile_for(language).prompt_fragments.get("extract", "") if language else ""
@@ -114,7 +97,7 @@ def enrichment_system_for(
         else ""
     )
     traps_section = _ENRICH_TRAPS_SECTION if full else ""
-    return _append_parts(_ENRICH_SYSTEM, fragment, style, traps_section)
+    return append_parts(_ENRICH_SYSTEM, fragment, style, traps_section)
 
 
 def _script_ok(text: str, language: str) -> bool:

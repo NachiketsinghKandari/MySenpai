@@ -11,26 +11,15 @@ import json
 
 import httpx
 import websockets
+from _smoke_common import base_urls, login, start_session
 
-BASE = "http://127.0.0.1:8010"
-WS = "ws://127.0.0.1:8010"
+BASE, WS = base_urls()
 
 
 async def main() -> None:
     async with httpx.AsyncClient(base_url=BASE) as client:
-        login = await client.post(
-            "/api/auth/login",
-            json={"email": "aryan@mysenpai.app", "password": "mysenpai123"},
-        )
-        login.raise_for_status()
-        token = login.json()["access_token"]
-        created = await client.post(
-            "/api/sessions",
-            headers={"Authorization": f"Bearer {token}"},
-            json={"chapter_id": "chp-nutrition", "language": "en"},
-        )
-        created.raise_for_status()
-        session_id = created.json()["session_id"]
+        token, headers = await login(client)
+        session_id = await start_session(client, headers)
         print("session", session_id)
 
         async with websockets.connect(

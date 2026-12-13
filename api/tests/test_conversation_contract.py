@@ -10,6 +10,7 @@ import asyncio
 from types import MethodType, SimpleNamespace
 
 import pytest
+from factories import seeded_question
 
 from app.database_models import QuestionProgress
 from app.seed import HINDI_QUESTIONS, MARATHI_QUESTIONS, QUESTIONS
@@ -22,20 +23,6 @@ EN = [(data, "en") for data in QUESTIONS]
 HI = [(data, "hi") for data in HINDI_QUESTIONS]
 MR = [(data, "mr") for data in MARATHI_QUESTIONS]
 ALL = [*EN, *HI, *MR]
-
-
-def _question(data: dict) -> SimpleNamespace:
-    return SimpleNamespace(
-        id=data["id"],
-        prompt=data["prompt"],
-        prompt_hi=data.get("prompt_hi"),
-        prompt_hinglish=data.get("prompt_hinglish"),
-        prompt_mr=data.get("prompt_mr"),
-        follow_up=data.get("follow_up"),
-        expected_answer=data["expected_answer"],
-        recall_chunks=data["recall_chunks"],
-        traps=data.get("traps", []),
-    )
 
 
 def _id(item) -> str:
@@ -53,7 +40,7 @@ def test_the_model_answer_never_trips_a_misconception(item):
     """
     data, language = item
     result = evaluate_answer(
-        _question(data),
+        seeded_question(data=data),
         data["expected_answer"],
         landed=[],
         stage="collect",
@@ -90,7 +77,7 @@ def test_a_correct_partial_does_not_trip_a_trap(item):
         if not spoken:
             continue
         result = evaluate_answer(
-            _question(data),
+            seeded_question(data=data),
             spoken,
             landed=[],
             stage="collect",
@@ -102,7 +89,7 @@ def test_a_correct_partial_does_not_trip_a_trap(item):
 
 def _handler_tutor(data: dict, language: str = "en") -> TutorProcessor:
     """A TutorProcessor with the real grader, but no Pipecat pipeline."""
-    question = _question(data)
+    question = seeded_question(data=data)
     tutor = object.__new__(TutorProcessor)
     tutor._readback_mode = False
     tutor._readback_text = ""
@@ -404,7 +391,7 @@ def test_reconnect_assist_count_includes_coach_pause_and_legacy_hint():
 def test_complete_stage_round_trips_through_progress(monkeypatch):
     """A collect completion persists stage='complete' for reconnect resume."""
     data = next(q for q in QUESTIONS if q["id"] == "q-photosynthesis")
-    question = _question(data)
+    question = seeded_question(data=data)
     labels = [str(chunk["label"]) for chunk in question.recall_chunks]
     tutor = _handler_tutor(data)
     progress = tutor.progress[question.id]

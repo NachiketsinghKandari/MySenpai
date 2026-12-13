@@ -9,8 +9,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from app.tutor.text_utils import content_words, normalize, required_token, same_word, sentence_case
+
 from ..language import profile_for
-from app.tutor.text_utils import STOPWORDS, content_words, normalize, same_word, sentence_case
 
 DEFAULT_OVERLAP_WORDS = 3
 DEFAULT_NUDGE_WORDS = 3
@@ -71,7 +72,7 @@ def _tokens(text: str) -> list[str]:
 
 
 def _stop(token: str) -> bool:
-    return token in STOPWORDS or len(token) <= 1
+    return not required_token(token)
 
 
 def _find(token: str, heard: list[str], start: int) -> int:

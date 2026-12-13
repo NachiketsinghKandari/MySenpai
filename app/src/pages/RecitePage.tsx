@@ -21,11 +21,14 @@ import {
 import { AnswerReveal } from '../components/AnswerReveal';
 import { Readback } from '../components/Readback';
 import { ChapterModes } from '../components/ChapterModes';
+import { ConversationTurns, type ConversationTurn } from '../components/ConversationTurns';
 import { Modal } from '../components/Modal';
 import { TaraAvatar } from '../components/TaraAvatar';
 import { Link, navigate, useLocation } from '../lib/router';
 import { useAuth } from '../lib/auth';
+import { prefersReducedMotion } from '../lib/motion';
 import { useUiCopy } from '../lib/useUiCopy';
+import { useInputState } from '../lib/useInputState';
 import { TUTOR_NAME } from '../lib/tutor';
 import { waitForPlayable } from '../lib/liveOpening';
 import {
@@ -40,14 +43,19 @@ import {
   type ApiQuestion,
   type ApiSessionCreated,
   type RecitationSummary,
+  type SttProvider,
+  type VoiceProvider,
 } from '../lib/api';
 import {
   browserRate, createRecognizer,
+  isSpeechSupported,
   isTtsSupported,
   languageLabel,
+  primeSpeechSynthesis,
   speakText,
   stopSpeaking,
   type SpeechRecognitionLike,
+  voiceNeedsSecureOrigin,
 } from '../lib/speech';
 import { asAnswerLanguage, type AnswerLanguage } from '../lib/languages';
 import { activeWordAt, estimateWordStarts, fallbackDurationMs, resolveWordStarts } from '../lib/wordTiming';
@@ -69,10 +77,14 @@ import { mergeHeard } from '../lib/readback';
 import { shouldShowSaidPoints } from '../lib/recitePresentation';
 import {
   base64ToPcm16,
+  CAPTURE_SAMPLE_RATE,
   floatToPcm16,
   mergePcm,
+  openCaptureContext,
   openPlaybackContext,
   pcmToBase64,
+  PLAYBACK_SAMPLE_RATE,
+  StreamResampler,
 } from '../lib/recitationAudio';
 import { recitationCopy } from '../lib/recitationCopy';
 
@@ -97,7 +109,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   const [notice, setNotice] = useState('');
   const [voiceNotice, setVoiceNotice] = useState('');
   const [liveTranscript, setLiveTranscript] = useState('');
-  const [conversation, setConversation] = useState<Array<{ role: 'assistant' | 'student'; text: string }>>([]);
+  const [conversation, setConversation] = useState<ConversationTurn[]>([]);
   const [tutorLine, setTutorLine] = useState('');
   const transcriptRef = useRef<HTMLDivElement | null>(null);
   const [typedOpen, setTypedOpen] = useState(false);
@@ -108,16 +120,16 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   const [reveal, setReveal] = useState<AnswerRevealState | null>(null);
   const [readbackTyped, setReadbackTyped] = useState(false);
   const [summary, setSummary] = useState<RecitationSummary | null>(null);
-  const [voiceProvider, setVoiceProvider] = useState<'sarvam' | 'browser'>('browser');
-  const [sttProvider, setSttProvider] = useState<'sarvam' | 'deepgram' | 'browser'>('browser');
+  const [voiceProvider, setVoiceProvider] = useState<VoiceProvider>('browser');
+  const [sttProvider, setSttProvider] = useState<SttProvider>('browser');
   const [transcriptOpen, setTranscriptOpen] = useState(false);
   // The socket handlers and startListening are bound on the first live render,
   // before setSttProvider has re-rendered. Reading the provider from state
   // there always saw "browser", so a Deepgram/Sarvam session silently ran
   // Web Speech instead of the persistent PCM stream. That is fatal in Brave,
   // whose Web Speech backend is absent. The refs are the source of truth.
-  const sttProviderRef = useRef<'sarvam' | 'deepgram' | 'browser'>('browser');
-  const voiceProviderRef = useRef<'sarvam' | 'browser'>('browser');
+  const sttProviderRef = useRef<SttProvider>('browser');
+  const voiceProviderRef = useRef<VoiceProvider>('browser');
 
   const socketRef = useRef<WebSocket | null>(null);
   const readySentRef = useRef(false);
@@ -126,7 +138,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   const playbackContextRef = useRef<AudioContext | null>(null);
   const playbackSourceRef = useRef<AudioBufferSourceNode | null>(null);
   const playbackChunksRef = useRef<Int16Array[]>([]);
-  const playbackSampleRateRef = useRef(24000);
+  const playbackSampleRateRef = useRef(PLAYBACK_SAMPLE_RATE);
   // Utterances arrive faster than real time, so they are played one after
   // another. Starting a second source while the first is still audible is what
   // made Senpai talk over himself.
@@ -157,9 +169,11 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   const finalSentRef = useRef(false);
   const autoListenRef = useRef(true);
   const typedOpenRef = useRef(false);
-  // The tutor pauses its idle coach while this is 'opening' or 'typing'. The
-  // ref also survives a socket reconnect so the new socket learns the state.
-  const inputStateRef = useRef<'opening' | 'ready' | 'typing'>('ready');
+  const { inputStateRef, sendInputState } = useInputState(
+    send,
+    typedOpen,
+    stage === 'live',
+  );
   const endOpenRef = useRef(false);
   const browserMicWantedRef = useRef(false);
   const recognitionRestartRef = useRef<number | null>(null);
@@ -186,25 +200,13 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
   const voiceHeardRef = useRef(false);
   const micRef = useRef<HTMLButtonElement | null>(null);
 
+  // Socket handlers read these through refs, so they must track the latest
+  // committed values.
   useEffect(() => {
     stageRef.current = stage;
-  }, [stage]);
-
-  useEffect(() => {
     typedOpenRef.current = typedOpen;
-    if (stageRef.current !== 'live') return;
-    if (typedOpen) {
-      sendInputState('typing');
-    } else if (inputStateRef.current !== 'opening') {
-      // Hiding the panel may also start a microphone request. Do not overwrite
-      // its pending state with ready before the permission prompt resolves.
-      sendInputState('ready');
-    }
-  }, [typedOpen]);
-
-  useEffect(() => {
     endOpenRef.current = endOpen;
-  }, [endOpen]);
+  }, [stage, typedOpen, endOpen]);
 
   useEffect(() => {
     let cancelled = false;
@@ -319,7 +321,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       wordStartsMs && wordStartsMs.length === words.length
         ? wordStartsMs
         : estimateWordStarts(words, totalMs);
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (prefersReducedMotion()) {
       // Reduced motion marks every word said at once, but the phase stays
       // 'read': read-back still waits for actual playback completion.
       const done = { ...current, activeWord: words.length - 1, wordStartsMs: starts };
@@ -626,7 +628,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     // set made the next ordinary line batch up instead of streaming.
     revealClipRef.current = false;
     revealClipIdRef.current = undefined;
-    playbackSampleRateRef.current = 24000;
+    playbackSampleRateRef.current = PLAYBACK_SAMPLE_RATE;
     stopSpeaking();
     clearRevealTimer();
     speakingRef.current = false;
@@ -651,7 +653,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     // never settles — no worklet callbacks, no audio, microphone looks dead
     // until the child clicks the mic again.
     try {
-      const context = audioContextRef.current ?? new AudioContext({ sampleRate: 16000 });
+      const context = audioContextRef.current ?? openCaptureContext();
       audioContextRef.current = context;
       void context.resume().catch(() => undefined);
     } catch {
@@ -659,16 +661,16 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     }
   }
 
-  function queueAssistantAudio(encoded: string, sampleRate = 24000) {
+  function queueAssistantAudio(encoded: string, sampleRate = PLAYBACK_SAMPLE_RATE) {
     if (!encoded) return;
     try {
       const samples = base64ToPcm16(encoded);
       if (revealClipRef.current) {
         // The reveal's word clock reads the finished clip, so it stays whole.
         playbackChunksRef.current.push(samples);
-        playbackSampleRateRef.current = sampleRate || 24000;
+        playbackSampleRateRef.current = sampleRate || PLAYBACK_SAMPLE_RATE;
       } else {
-        scheduleStreamChunk(samples, sampleRate || 24000);
+        scheduleStreamChunk(samples, sampleRate || PLAYBACK_SAMPLE_RATE);
       }
       speakingRef.current = true;
       setIsSpeaking(true);
@@ -947,11 +949,6 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     }
   }
 
-  function sendInputState(state: 'opening' | 'ready' | 'typing') {
-    inputStateRef.current = state;
-    send({ type: 'input', state });
-  }
-
   function submitTyped() {
     // Typed input is not accepted while the model answer is still playing.
     if (revealRef.current?.phase === 'read') return;
@@ -964,14 +961,6 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     stopCapture();
     setStatus('thinking');
     send({ type: 'transcript', text, final: true, source: 'typed' });
-  }
-
-  function voiceNeedsSecureOrigin(): boolean {
-    // localhost is a secure context, so this only fires on a LAN address or a
-    // plain-http domain — the usual first VPS deploy. getUserMedia and
-    // SpeechRecognition are both blocked there, and the browser's own error
-    // ("not allowed", "audio-capture") sends people looking at permissions.
-    return typeof window !== 'undefined' && !window.isSecureContext;
   }
 
   function explainInsecureOrigin(): void {
@@ -1082,7 +1071,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     // settles after a gesture, and awaiting it here would block capture.
     let context = audioContextRef.current;
     if (!context) {
-      context = new AudioContext({ sampleRate: 16000 });
+      context = openCaptureContext();
       audioContextRef.current = context;
     }
     if (workletRef.current) {
@@ -1110,10 +1099,18 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     source.connect(worklet);
     worklet.connect(gain);
     gain.connect(context.destination);
+    // Safari may run the capture context at the hardware rate instead of
+    // 16 kHz; the server expects 16 kHz PCM, so resample before packing. The
+    // resampler is streaming: independent per-buffer resampling would drift.
+    const resampler =
+      context.sampleRate === CAPTURE_SAMPLE_RATE
+        ? null
+        : new StreamResampler(context.sampleRate, CAPTURE_SAMPLE_RATE);
     worklet.port.onmessage = (event: MessageEvent<Float32Array>) => {
       lastAudioFrameRef.current = Date.now();
       if (!captureActiveRef.current) return;
-      const pcm = floatToPcm16(event.data);
+      const samples = resampler ? resampler.push(event.data) : event.data;
+      const pcm = floatToPcm16(samples);
       pcmBuffersRef.current.push(pcm);
       pcmSamplesRef.current += pcm.length;
       if (pcmSamplesRef.current >= 1600) {
@@ -1203,7 +1200,9 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
       browserMicWantedRef.current = false;
       setMicStatus('unsupported');
       setTypedOpen(true);
+      typedOpenRef.current = true;
       setNotice(copy.notices.sttUnsupported);
+      setStatus('ready');
       return;
     }
     recognitionRef.current = recognition;
@@ -1371,6 +1370,18 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         // The browser recognizer owns the mic; drop the server capture flags
         // so the worklet cannot also stream this audio.
         stopCapture();
+        if (!isSpeechSupported()) {
+          // Firefox (and keyless deployments generally): there is no browser
+          // recognizer to wait for, so go straight to typed answers instead
+          // of flashing a listening state that can never hear anything.
+          browserMicWantedRef.current = false;
+          setMicStatus('unsupported');
+          setTypedOpen(true);
+          typedOpenRef.current = true;
+          setNotice(copy.notices.sttUnsupported);
+          setStatus('ready');
+          return;
+        }
         browserMicWantedRef.current = true;
         setMicStatus('listening');
         sendInputState('ready');
@@ -1602,7 +1613,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         setStatus('speaking');
         return;
       case 'assistant.audio':
-        queueAssistantAudio(event.data ?? '', event.sampleRate ?? 24000);
+        queueAssistantAudio(event.data ?? '', event.sampleRate ?? PLAYBACK_SAMPLE_RATE);
         return;
       case 'assistant.end':
         // Generation/buffering finished only. This never completes a
@@ -1840,6 +1851,7 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
     // prompt unattached until the child presses the mic orb.
     primePlayback();
     primeCaptureGraph();
+    primeSpeechSynthesis();
     void ensureMicrophone();
     // Keep the ref in step: socket.onopen runs before the passive stage effect.
     stageRef.current = 'live';
@@ -2281,14 +2293,12 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
               aria-label={copy.conversationSoFar}
               tabIndex={0}
             >
-              {conversation.length === 0 ? (
-                <p className="muted">{copy.conversationEmpty(TUTOR_NAME)}</p>
-              ) : conversation.map((turn, turnIndex) => (
-                <div key={`${turn.role}-${turnIndex}`} className={`recite-turn ${turn.role === 'student' ? 'is-student' : 'is-tutor'}`}>
-                  <span>{turn.role === 'student' ? user?.name ?? 'You' : TUTOR_NAME}</span>
-                  <p>{turn.text}</p>
-                </div>
-              ))}
+              <ConversationTurns
+                turns={conversation}
+                studentName={user?.name ?? 'You'}
+                tutorName={TUTOR_NAME}
+                emptyText={copy.conversationEmpty(TUTOR_NAME)}
+              />
             </div>
           </section>
         </div>
@@ -2348,19 +2358,13 @@ export function RecitePage({ chapterId }: { chapterId: string }) {
         title={copy.conversationLabel}
       >
         <div className="recite-transcript-sheet" role="log" aria-label={copy.conversationSoFar}>
-          {conversation.length === 0 ? (
-            <p className="muted">{copy.conversationEmpty(TUTOR_NAME)}</p>
-          ) : (
-            conversation.map((turn, turnIndex) => (
-              <div
-                key={`sheet-${turn.role}-${turnIndex}`}
-                className={`recite-turn ${turn.role === 'student' ? 'is-student' : 'is-tutor'}`}
-              >
-                <span>{turn.role === 'student' ? user?.name ?? 'You' : TUTOR_NAME}</span>
-                <p>{turn.text}</p>
-              </div>
-            ))
-          )}
+          <ConversationTurns
+            turns={conversation}
+            studentName={user?.name ?? 'You'}
+            tutorName={TUTOR_NAME}
+            emptyText={copy.conversationEmpty(TUTOR_NAME)}
+            keyPrefix="sheet-"
+          />
         </div>
       </Modal>
 

@@ -275,6 +275,23 @@ def count_words(text: str) -> int:
     return len((text or "").split())
 
 
+def required_token(token: str) -> bool:
+    """True when the grader keeps a token: not glue and longer than one char."""
+    return token not in STOPWORDS and len(token) > 1
+
+
+_SENTENCE_SPLIT = re.compile(r"(?<=[.!?।॥])\s+")
+
+
+def split_sentences(text: str) -> list[str]:
+    """Stripped, non-empty sentences split after Latin or Devanagari terminals."""
+    return [
+        sentence.strip()
+        for sentence in _SENTENCE_SPLIT.split(text or "")
+        if sentence.strip()
+    ]
+
+
 def sentence_case(text: str) -> str:
     """Upper-case the first letter only. Used when a term opens a sentence."""
     text = (text or "").strip()
@@ -362,7 +379,9 @@ __all__ = [
     "merge_transcript",
     "natural_list",
     "normalize",
+    "required_token",
     "same_word",
     "sentence_case",
+    "split_sentences",
     "tokens",
 ]

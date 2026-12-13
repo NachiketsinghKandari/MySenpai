@@ -11,16 +11,15 @@ from __future__ import annotations
 import asyncio
 import base64
 import json
-import os
 import sys
 import wave
 from pathlib import Path
 
 import httpx
 import websockets
+from _smoke_common import base_urls, end_active_sessions, login, start_session
 
-BASE = os.environ.get("MYSENPAI_API", "http://127.0.0.1:8010")
-WS = BASE.replace("http://", "ws://").replace("https://", "wss://")
+BASE, WS = base_urls()
 CHUNK_MS = 20
 SAMPLE_RATE = 16000
 
@@ -39,24 +38,9 @@ def pcm_chunks(path: Path) -> list[bytes]:
 async def main(path: Path) -> None:
     chunks = pcm_chunks(path)
     async with httpx.AsyncClient(base_url=BASE, timeout=60) as client:
-        login = await client.post(
-            "/api/auth/login",
-            json={"email": "aryan@mysenpai.app", "password": "mysenpai123"},
-        )
-        login.raise_for_status()
-        token = login.json()["access_token"]
-        headers = {"Authorization": f"Bearer {token}"}
-        sessions = (await client.get("/api/sessions", headers=headers)).json()
-        for session in sessions:
-            if session["status"] == "active":
-                await client.post(f"/api/sessions/{session['session_id']}/end", headers=headers)
-        created = await client.post(
-            "/api/sessions",
-            headers=headers,
-            json={"chapter_id": "chp-nutrition", "language": "en"},
-        )
-        created.raise_for_status()
-        session_id = created.json()["session_id"]
+        token, headers = await login(client)
+        await end_active_sessions(client, headers)
+        session_id = await start_session(client, headers)
 
     async with websockets.connect(
         f"{WS}/ws/pipecat/sessions/{session_id}?token={token}",

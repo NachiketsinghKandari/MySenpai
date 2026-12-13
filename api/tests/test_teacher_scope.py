@@ -2,21 +2,13 @@
 
 from __future__ import annotations
 
+from factories import login
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
+from app.auth_security import hash_password
 from app.database import SessionLocal
 from app.database_models import Chapter, Enrollment, LearningSession, Question, User
-from app.auth_security import hash_password
-
-
-def _login(client: TestClient, email: str) -> dict[str, str]:
-    response = client.post(
-        "/api/auth/login",
-        json={"email": email, "password": "mysenpai123"},
-    )
-    assert response.status_code == 200, response.text
-    return {"Authorization": f"Bearer {response.json()['access_token']}"}
 
 
 def _start_and_end(
@@ -34,10 +26,12 @@ def _start_and_end(
     return session_id
 
 
-def test_teacher_reads_her_chapter_and_not_the_other_teachers(client: TestClient):
-    meera = _login(client, "meera@mysenpai.app")
-    lata = _login(client, "lata@mysenpai.app")
-    aryan = _login(client, "aryan@mysenpai.app")
+def test_teacher_reads_her_chapter_and_not_the_other_teachers(
+    client: TestClient, teacher_headers, lata_headers, headers
+):
+    meera = teacher_headers
+    lata = lata_headers
+    aryan = headers
 
     session_id = _start_and_end(client, aryan, "chp-hindi-eidgah")
 
@@ -82,9 +76,11 @@ def test_teacher_reads_her_chapter_and_not_the_other_teachers(client: TestClient
     assert "chp-hindi-eidgah" not in meera_student_chapters
 
 
-def test_a_teacher_cannot_open_a_student_outside_her_roster(client: TestClient):
-    meera = _login(client, "meera@mysenpai.app")
-    lata = _login(client, "lata@mysenpai.app")
+def test_a_teacher_cannot_open_a_student_outside_her_roster(
+    client: TestClient, teacher_headers, lata_headers
+):
+    meera = teacher_headers
+    lata = lata_headers
 
     with SessionLocal() as db:
         if not db.get(User, "usr-lata-only"):
@@ -125,10 +121,12 @@ def test_a_teacher_cannot_open_a_student_outside_her_roster(client: TestClient):
     )
 
 
-def test_a_library_recital_is_not_visible_to_any_teacher(client: TestClient):
-    meera = _login(client, "meera@mysenpai.app")
-    lata = _login(client, "lata@mysenpai.app")
-    aryan = _login(client, "aryan@mysenpai.app")
+def test_a_library_recital_is_not_visible_to_any_teacher(
+    client: TestClient, teacher_headers, lata_headers, headers
+):
+    meera = teacher_headers
+    lata = lata_headers
+    aryan = headers
 
     with SessionLocal() as db:
         chapter = db.get(Chapter, "chp-library-scope-test")
@@ -188,8 +186,10 @@ def test_a_library_recital_is_not_visible_to_any_teacher(client: TestClient):
                 db.commit()
 
 
-def test_removing_a_student_hides_her_from_the_roster(client: TestClient):
-    lata = _login(client, "lata@mysenpai.app")
+def test_removing_a_student_hides_her_from_the_roster(
+    client: TestClient, lata_headers
+):
+    lata = lata_headers
 
     with SessionLocal() as db:
         enrollment = db.scalar(
@@ -224,8 +224,10 @@ def test_removing_a_student_hides_her_from_the_roster(client: TestClient):
             db.commit()
 
 
-def test_session_rejects_an_assignment_from_another_class(client: TestClient):
-    aryan = _login(client, "aryan@mysenpai.app")
+def test_session_rejects_an_assignment_from_another_class(
+    client: TestClient, headers
+):
+    aryan = headers
     response = client.post(
         "/api/sessions",
         headers=aryan,
@@ -238,8 +240,10 @@ def test_session_rejects_an_assignment_from_another_class(client: TestClient):
     assert response.status_code == 404, response.text
 
 
-def test_a_recitation_is_attributed_to_the_chapter_owners_class(client: TestClient):
-    aryan = _login(client, "aryan@mysenpai.app")
+def test_a_recitation_is_attributed_to_the_chapter_owners_class(
+    client: TestClient, headers
+):
+    aryan = headers
     session_id = _start_and_end(client, aryan, "chp-hindi-eidgah")
 
     with SessionLocal() as db:
@@ -248,8 +252,10 @@ def test_a_recitation_is_attributed_to_the_chapter_owners_class(client: TestClie
         assert session.classroom_id == "cls-7b-hindi"
 
 
-def test_a_recitation_from_an_assignment_keeps_that_class(client: TestClient):
-    aryan = _login(client, "aryan@mysenpai.app")
+def test_a_recitation_from_an_assignment_keeps_that_class(
+    client: TestClient, headers
+):
+    aryan = headers
     session_id = _start_and_end(
         client,
         aryan,
@@ -280,7 +286,7 @@ def test_a_student_without_a_class_sees_no_class_chapters(client: TestClient):
             )
             db.commit()
 
-    headers = _login(client, "no-class@mysenpai.app")
+    headers = login(client, "no-class@mysenpai.app")
     body = client.get("/api/home", headers=headers).json()
     ids = {row["chapter"]["id"] for row in body["chapters"]}
     assert "chp-nutrition" not in ids

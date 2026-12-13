@@ -8,29 +8,11 @@ from __future__ import annotations
 
 from uuid import uuid4
 
+from factories import register
 from fastapi.testclient import TestClient
 
 from app.database import SessionLocal
 from app.database_models import Chapter, Question
-
-
-def _register(
-    client: TestClient, role: str
-) -> tuple[dict[str, str], dict]:
-    handle = uuid4().hex[:8]
-    response = client.post(
-        "/api/auth/register",
-        json={
-            "name": f"Multi {role.title()} {handle}",
-            "email": f"multi.{handle}@example.com",
-            "password": "mysenpai123",
-            "role": role,
-            "class_level": "Class 7" if role == "student" else None,
-        },
-    )
-    assert response.status_code == 201, response.text
-    body = response.json()
-    return {"Authorization": f"Bearer {body['access_token']}"}, body["user"]
 
 
 def _class_for(
@@ -104,8 +86,8 @@ def _assign(
 def test_a_student_sees_two_teachers_classes_and_both_assignments(
     client: TestClient,
 ):
-    science_teacher, science_user = _register(client, "teacher")
-    language_teacher, language_user = _register(client, "teacher")
+    science_teacher, science_user = register(client, "teacher")
+    language_teacher, language_user = register(client, "teacher")
 
     science = _class_for(client, science_teacher, "Science")
     language = _class_for(client, language_teacher, "Hindi")
@@ -120,7 +102,7 @@ def test_a_student_sees_two_teachers_classes_and_both_assignments(
         client, language_teacher, language["id"], language_chapter, "Language work"
     )
 
-    student, _ = _register(client, "student")
+    student, _ = register(client, "student")
     for classroom in (science, language):
         joined = client.post(
             "/api/classes/join",
@@ -158,15 +140,15 @@ def test_a_recitation_stays_with_the_teacher_who_owns_the_chapter(
     client: TestClient,
 ):
     """The multi-class student still cannot leak work across teachers."""
-    science_teacher, science_user = _register(client, "teacher")
-    language_teacher, language_user = _register(client, "teacher")
+    science_teacher, science_user = register(client, "teacher")
+    language_teacher, language_user = register(client, "teacher")
 
     science = _class_for(client, science_teacher, "Science")
     language = _class_for(client, language_teacher, "Hindi")
     language_chapter = _chapter_for(language_user["id"], "Hindi")
     _chapter_for(science_user["id"], "Science")
 
-    student, _ = _register(client, "student")
+    student, _ = register(client, "student")
     for classroom in (science, language):
         joined = client.post(
             "/api/classes/join",

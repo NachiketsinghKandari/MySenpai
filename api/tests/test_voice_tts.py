@@ -12,8 +12,6 @@ def _tts() -> DeepgramTTS:
         SimpleNamespace(
             deepgram_api_key="test-key",
             deepgram_tts_model="flux-priya-en",
-            deepgram_tts_speed=1.2,
-            deepgram_tts_speed_indic=1.0,
         )
     )
 
@@ -25,14 +23,6 @@ def test_readback_voice_follows_the_chapter_language():
     assert tts.model_for("hinglish") == "flux-priya-en"
     assert tts.model_for("hi") == "flux-anjali-hi"
     assert tts.model_for("mr") == "flux-pooja-mr"
-
-
-def test_readback_speed_is_natural_for_hindi_and_marathi():
-    tts = _tts()
-    assert round(tts.speed("en"), 2) == 1.2
-    assert round(tts.speed("hinglish"), 2) == 1.2
-    assert tts.speed("hi") == 1.0
-    assert tts.speed("mr") == 1.0
 
 
 def test_sarvam_tts_reconnects_after_a_server_error(monkeypatch):

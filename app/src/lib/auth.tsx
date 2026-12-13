@@ -12,6 +12,7 @@ import {
   setToken,
   updateProfileRequest,
   type ApiUser,
+  type AuthResult,
   type PrimaryLanguage,
   type RegisterInput,
 } from './api';
@@ -103,36 +104,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener(UNAUTHORIZED_EVENT, onUnauthorized);
   }, []);
 
+  const applyAuthResult = useCallback((result: AuthResult): ApiUser => {
+    clearApiCache();
+    setToken(result.access_token);
+    cacheUser(result.user);
+    setUser(result.user);
+    return result.user;
+  }, []);
+
   const signIn = useCallback(async (email: string, password: string) => {
     setError('');
     try {
-      const result = await loginRequest(email, password);
-      clearApiCache();
-      setToken(result.access_token);
-      cacheUser(result.user);
-      setUser(result.user);
+      applyAuthResult(await loginRequest(email, password));
     } catch (err) {
       const message = messageOf(err, 'Could not sign in.');
       setError(message);
       throw err;
     }
-  }, []);
+  }, [applyAuthResult]);
 
   const signUp = useCallback(async (input: RegisterInput) => {
     setError('');
     try {
-      const result = await registerRequest(input);
-      clearApiCache();
-      setToken(result.access_token);
-      cacheUser(result.user);
-      setUser(result.user);
-      return result.user;
+      return applyAuthResult(await registerRequest(input));
     } catch (err) {
       const message = messageOf(err, 'Could not create your account.');
       setError(message);
       throw err;
     }
-  }, []);
+  }, [applyAuthResult]);
 
   const updatePrimaryLanguage = useCallback(async (language: PrimaryLanguage) => {
     const nextUser = await updateProfileRequest(language);

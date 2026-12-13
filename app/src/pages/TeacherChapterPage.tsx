@@ -11,6 +11,8 @@ import {
 } from '../lib/api';
 import { Link } from '../lib/router';
 import { LANGUAGE_OPTIONS, adminLanguageLabel } from '../lib/languages';
+import { plural } from '../lib/plural';
+import { cleanPoints, MAX_KEY_POINTS } from '../lib/keyPoints';
 import { QuestionEditPanel } from '../components/QuestionEditPanel';
 import { StudioError, StudioLoading } from '../components/StudioBits';
 import { useToast } from '../components/Toast';
@@ -48,11 +50,7 @@ function draftFromQuestion(question: ApiTeacherChapterQuestion): QuestionDraft {
 }
 
 function splitPoints(value: string): string[] {
-  return value
-    .split('\n')
-    .map((point) => point.trim())
-    .filter(Boolean)
-    .slice(0, 8);
+  return cleanPoints(value.split('\n'), MAX_KEY_POINTS);
 }
 
 function comparisonPayload(
@@ -289,8 +287,7 @@ export function TeacherChapterPage({ chapterId }: { chapterId: string }) {
           )}
           <p className="studio-facts">
             <span>
-              {detail.question_count} question
-              {detail.question_count === 1 ? '' : 's'}
+              {detail.question_count} {plural(detail.question_count, 'question')}
             </span>
             <span>{adminLanguageLabel(detail.language)}</span>
           </p>

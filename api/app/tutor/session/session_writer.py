@@ -171,6 +171,26 @@ class SessionWriter:
             }
         )
 
+    def _observe(
+        self,
+        question: Question,
+        kind: str,
+        label: str,
+        note: str | None = None,
+    ) -> None:
+        """Buffer one observation row; flushed at the question boundary."""
+        self._pending_obs.append(
+            {
+                "id": new_id("obs"),
+                "session_id": self.session.id,
+                "question_id": question.id,
+                "kind": kind,
+                "label": label,
+                "note": note,
+                "created_at": utcnow(),
+            }
+        )
+
     def _flush_pending(self, *, commit: bool = True) -> None:
         """Write buffered turns and observations in two statements.
 
@@ -233,28 +253,13 @@ class SessionWriter:
         for label in result.landed:
             if label in previous_landed:
                 continue
-            self._pending_obs.append(
-                {
-                    "id": new_id("obs"),
-                    "session_id": self.session.id,
-                    "question_id": question.id,
-                    "kind": "landed",
-                    "label": label,
-                    "note": None,
-                    "created_at": utcnow(),
-                }
-            )
+            self._observe(question, "landed", label)
         if result.trap:
-            self._pending_obs.append(
-                {
-                    "id": new_id("obs"),
-                    "session_id": self.session.id,
-                    "question_id": question.id,
-                    "kind": "misconception",
-                    "label": result.trap.get("wrong_claim", "misconception"),
-                    "note": result.trap.get("correction"),
-                    "created_at": utcnow(),
-                }
+            self._observe(
+                question,
+                "misconception",
+                result.trap.get("wrong_claim", "misconception"),
+                result.trap.get("correction"),
             )
         # The coach observation is recorded by the engine only after the
         # coaching line was successfully emitted (see assistance.py); grading
@@ -264,30 +269,10 @@ class SessionWriter:
         return result, progress_out(progress, question).model_dump(mode="json")
 
     def _record_pause_nudge(self, question: Question, line: str, pause_ms: int) -> None:
-        self._pending_obs.append(
-            {
-                "id": new_id("obs"),
-                "session_id": self.session.id,
-                "question_id": question.id,
-                "kind": "pause",
-                "label": f"pause:{pause_ms}",
-                "note": line,
-                "created_at": utcnow(),
-            }
-        )
+        self._observe(question, "pause", f"pause:{pause_ms}", line)
 
     def _record_coach(self, question: Question, decision: Any) -> None:
-        self._pending_obs.append(
-            {
-                "id": new_id("obs"),
-                "session_id": self.session.id,
-                "question_id": question.id,
-                "kind": "coach",
-                "label": decision.reason,
-                "note": decision.text,
-                "created_at": utcnow(),
-            }
-        )
+        self._observe(question, "coach", decision.reason, decision.text)
 
     def _prepare_question(
         self, question: Question, progress: QuestionProgress

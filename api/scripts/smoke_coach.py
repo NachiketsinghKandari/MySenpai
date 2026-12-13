@@ -15,24 +15,12 @@ import sys
 
 import httpx
 import websockets
+from _smoke_common import base_urls, end_active_sessions, login, next_event, start_session
 
-BASE = "http://127.0.0.1:8010"
-WS = "ws://127.0.0.1:8010"
+BASE, WS = base_urls()
 
 TRANSCRIPT = "transcript"
 ASSISTANT = "assistant"
-
-
-async def next_event(socket, kind: str, timeout: float = 30.0) -> dict:
-    """Return the next JSON event of `kind`, skipping everything else."""
-    while True:
-        try:
-            raw = await asyncio.wait_for(socket.recv(), timeout=timeout)
-        except asyncio.TimeoutError:
-            raise SystemExit(f"timed out waiting for a {kind} event")
-        event = json.loads(raw)
-        if event.get("type") == kind:
-            return event
 
 
 async def say(socket, text: str) -> dict:
@@ -51,26 +39,9 @@ def check(label: str, condition: bool, text: str) -> None:
 
 async def main() -> None:
     async with httpx.AsyncClient(base_url=BASE, timeout=60) as client:
-        login = await client.post(
-            "/api/auth/login",
-            json={"email": "aryan@mysenpai.app", "password": "mysenpai123"},
-        )
-        login.raise_for_status()
-        token = login.json()["access_token"]
-        headers = {"Authorization": f"Bearer {token}"}
-
-        sessions = (await client.get("/api/sessions", headers=headers)).json()
-        for session in sessions:
-            if session["status"] == "active":
-                await client.post(f"/api/sessions/{session['session_id']}/end", headers=headers)
-
-        created = await client.post(
-            "/api/sessions",
-            headers=headers,
-            json={"chapter_id": "chp-nutrition", "language": "en"},
-        )
-        created.raise_for_status()
-        session_id = created.json()["session_id"]
+        token, headers = await login(client)
+        await end_active_sessions(client, headers)
+        session_id = await start_session(client, headers)
         print("session", session_id)
 
     async with websockets.connect(

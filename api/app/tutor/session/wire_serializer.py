@@ -29,7 +29,7 @@ OUTPUT_SAMPLE_RATE = 24000
 # this large is a bug or an abuse and must not reach the VAD.
 MAX_INPUT_AUDIO_BYTES = INPUT_SAMPLE_RATE * 2
 MAX_PLAYBACK_ID_CHARS = 128
-_PLAYBACK_REASONS = frozenset({"ended", "skipped"})
+PLAYBACK_REASONS = frozenset({"ended", "skipped"})
 _INPUT_STATES = frozenset({"opening", "ready", "typing"})
 
 
@@ -84,7 +84,7 @@ class MySenpaiFrameSerializer(FrameSerializer):
             or len(question_id) > MAX_PLAYBACK_ID_CHARS
             or not reveal_id
             or len(reveal_id) > MAX_PLAYBACK_ID_CHARS
-            or reason not in _PLAYBACK_REASONS
+            or reason not in PLAYBACK_REASONS
         ):
             return None
         return TutorPlaybackDoneFrame(question_id=question_id, reveal_id=reveal_id, reason=reason)

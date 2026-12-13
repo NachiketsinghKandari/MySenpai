@@ -22,7 +22,7 @@ from app.content.language_detect import SCRIPT_BY_LANGUAGE, VARIANT_FIELD, scrip
 from app.database_models import Question, QuestionProgress
 from app.tutor.language.registry import profile_for
 from app.tutor.pedagogy.slot_correction import merge_required_words, slot_stopwords_for
-from app.tutor.text_utils import STOPWORDS, content_words, normalize
+from app.tutor.text_utils import content_words, normalize, required_token
 
 logger = logging.getLogger(__name__)
 
@@ -33,7 +33,8 @@ UNSET = object()
 _VARIANT_CODES = ("hi", "hinglish", "mr")
 
 
-def _clean(value: Any, limit: int = 4000) -> str:
+def clean_text(value: Any, limit: int = 4000) -> str:
+    """One-line, whitespace-collapsed, length-capped text."""
     return " ".join(str(value or "").replace("\n", " ").split())[:limit].strip()
 
 
@@ -50,11 +51,11 @@ def chunk_for(
     on its own still says which column it came from. The short point stays the
     spoken form and one of the accepted answers.
     """
-    text = _clean(point, 160)
-    label = _clean(f"{group}: {text}", 200) if group else text
+    text = clean_text(point, 160)
+    label = clean_text(f"{group}: {text}", 200) if group else text
     accepts = [text]
     if group:
-        accepts.append(_clean(f"{group} {text}", 200))
+        accepts.append(clean_text(f"{group} {text}", 200))
     chunk: dict[str, Any] = {"label": label, "accepts": accepts, "spoken": text}
     if group:
         chunk["group"] = group
@@ -68,11 +69,12 @@ def chunk_for(
 def contested_label_tokens(points_or_labels: Any, language: str) -> list[str]:
     """Grader-required label tokens invisible to frontier/slot mechanisms.
 
-    A token is required when the grader keeps it (``normalize`` tokens not in
-    ``STOPWORDS`` with len>1, mirroring ``grading._phrase_tokens``). It is
-    contested when that required token is also filler for ``content_words``,
-    a slot stop for ``language``, or in the language's dangling glue.
-    Log-only audit data; callers must not reject content on this basis.
+    A token is required when the grader keeps it
+    (``text_utils.required_token``: normalized, not glue, longer than one
+    character). It is contested when that required token is also filler for
+    ``content_words``, a slot stop for ``language``, or in the language's
+    dangling glue. Log-only audit data; callers must not reject content on
+    this basis.
     """
     if isinstance(points_or_labels, str):
         items: list[Any] = [points_or_labels]
@@ -83,7 +85,7 @@ def contested_label_tokens(points_or_labels: Any, language: str) -> list[str]:
     for item in items:
         label = str(item.get("label") or "") if isinstance(item, dict) else str(item or "")
         for token in normalize(label).split():
-            if token in STOPWORDS or len(token) <= 1:
+            if not required_token(token):
                 continue
             if token in contested:
                 continue
@@ -728,6 +730,7 @@ __all__ = [
     "build_question_row",
     "check_language_switch",
     "chunk_for",
+    "clean_text",
     "comparison_from_chunks",
     "contested_label_tokens",
     "recanonicalize_prompts",

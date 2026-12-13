@@ -25,8 +25,10 @@ import {
 } from '../lib/api';
 import { Link } from '../lib/router';
 import { StudioError, StudioLoading, SessionList } from '../components/StudioBits';
+import { FormError } from '../components/FormError';
 import { Modal } from '../components/Modal';
 import { copyToClipboard } from '../lib/clipboard';
+import { plural } from '../lib/plural';
 import { absoluteInviteUrl } from '../lib/join';
 import { useToast } from '../components/Toast';
 import { formatDateIST, formatRelativeIST } from '../lib/time';
@@ -274,12 +276,9 @@ export function TeacherClassPage({ classId }: { classId: string }) {
           </p>
           <h1>{classroom.name}</h1>
           <p className="studio-facts">
-            {classroom.student_count} student
-            {classroom.student_count === 1 ? '' : 's'},{' '}
-            {classroom.sessions_total} recitation
-            {classroom.sessions_total === 1 ? '' : 's'},{' '}
-            {classroom.active_assignments} active assignment
-            {classroom.active_assignments === 1 ? '' : 's'}
+            {classroom.student_count} {plural(classroom.student_count, 'student')},{' '}
+            {classroom.sessions_total} {plural(classroom.sessions_total, 'recitation')},{' '}
+            {classroom.active_assignments} active {plural(classroom.active_assignments, 'assignment')}
           </p>
           <div className="studio-hero-actions">
             <button
@@ -359,8 +358,7 @@ export function TeacherClassPage({ classId }: { classId: string }) {
                           <div>
                             <strong>{student.name}</strong>
                             <span>
-                              {student.sessions_total} recitation
-                              {student.sessions_total === 1 ? '' : 's'}
+                              {student.sessions_total} {plural(student.sessions_total, 'recitation')}
                             </span>
                           </div>
                         </div>
@@ -627,11 +625,7 @@ export function TeacherClassPage({ classId }: { classId: string }) {
             )}
           </div>
 
-          {inviteError && (
-            <p className="form-error" role="alert" aria-live="polite">
-              {inviteError}
-            </p>
-          )}
+          <FormError live>{inviteError}</FormError>
 
           <hr className="modal-rule" />
 
@@ -729,11 +723,7 @@ export function TeacherClassPage({ classId }: { classId: string }) {
             />
           </label>
 
-          {assignError && (
-            <p className="form-error" role="alert">
-              {assignError}
-            </p>
-          )}
+          <FormError>{assignError}</FormError>
         </div>
       </Modal>
     </div>

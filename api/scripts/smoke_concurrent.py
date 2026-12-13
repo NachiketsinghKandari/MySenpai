@@ -11,46 +11,18 @@ from __future__ import annotations
 
 import asyncio
 import json
-import os
 
 import httpx
 import websockets
+from _smoke_common import (
+    base_urls,
+    end_active_sessions,
+    login,
+    next_event,
+    start_session,
+)
 
-BASE = os.environ.get("MYSENPAI_API", "http://127.0.0.1:8010")
-WS = BASE.replace("http://", "ws://").replace("https://", "wss://")
-PASSWORD = "mysenpai123"
-
-
-async def login(client: httpx.AsyncClient, email: str) -> tuple[str, str]:
-    response = await client.post(
-        "/api/auth/login", json={"email": email, "password": PASSWORD}
-    )
-    response.raise_for_status()
-    body = response.json()
-    return body["access_token"], body["user"]["id"]
-
-
-async def start(client: httpx.AsyncClient, token: str, language: str = "en") -> dict:
-    response = await client.post(
-        "/api/sessions",
-        headers={"Authorization": f"Bearer {token}"},
-        json={"chapter_id": "chp-nutrition", "language": language},
-    )
-    response.raise_for_status()
-    return response.json()
-
-
-async def next_event(socket, kind: str, timeout: float = 25.0) -> dict:
-    loop = asyncio.get_running_loop()
-    deadline = loop.time() + timeout
-    while True:
-        remaining = deadline - loop.time()
-        if remaining <= 0:
-            raise SystemExit(f"timed out waiting for a {kind} event")
-        raw = await asyncio.wait_for(socket.recv(), timeout=remaining)
-        event = json.loads(raw)
-        if event.get("type") == kind:
-            return event
+BASE, WS = base_urls()
 
 
 async def drive(name: str, token: str, session_id: str, sentence: str) -> dict:
@@ -85,26 +57,16 @@ async def drive(name: str, token: str, session_id: str, sentence: str) -> dict:
 
 async def main() -> None:
     async with httpx.AsyncClient(base_url=BASE, timeout=30) as client:
-        aryan, _ = await login(client, "aryan@mysenpai.app")
-        meera, _ = await login(client, "meera@mysenpai.app")
+        aryan, aryan_headers = await login(client, "aryan@mysenpai.app")
+        meera, meera_headers = await login(client, "meera@mysenpai.app")
 
-        for token in (aryan, meera):
-            sessions = (
-                await client.get(
-                    "/api/sessions", headers={"Authorization": f"Bearer {token}"}
-                )
-            ).json()
-            for session in sessions:
-                if session["status"] == "active":
-                    await client.post(
-                        f"/api/sessions/{session['session_id']}/end",
-                        headers={"Authorization": f"Bearer {token}"},
-                    )
+        await end_active_sessions(client, aryan_headers)
+        await end_active_sessions(client, meera_headers)
 
-        aryan_session = await start(client, aryan)
-        meera_session = await start(client, meera)
-        print("aryan session:", aryan_session["session_id"])
-        print("meera session:", meera_session["session_id"])
+        aryan_session_id = await start_session(client, aryan_headers)
+        meera_session_id = await start_session(client, meera_headers)
+        print("aryan session:", aryan_session_id)
+        print("meera session:", meera_session_id)
 
         # Both children answer at the same moment, on their own sockets, each
         # covering different points of the same question.
@@ -112,13 +74,13 @@ async def main() -> None:
             drive(
                 "aryan",
                 aryan,
-                aryan_session["session_id"],
+                aryan_session_id,
                 "Photosynthesis is when green plants use sunlight.",
             ),
             drive(
                 "meera",
                 meera,
-                meera_session["session_id"],
+                meera_session_id,
                 "The leaf takes in carbon dioxide and water.",
             ),
         )
@@ -151,14 +113,14 @@ async def main() -> None:
             problems.append("aryan's point leaked into meera's progress")
 
         # And the database agrees: each row belongs to its own child.
-        for token, expected_session, forbidden in (
-            (aryan, aryan_session["session_id"], "takes in carbon dioxide"),
-            (meera, meera_session["session_id"], "uses sunlight"),
+        for headers, expected_session, forbidden in (
+            (aryan_headers, aryan_session_id, "takes in carbon dioxide"),
+            (meera_headers, meera_session_id, "uses sunlight"),
         ):
             state = (
                 await client.get(
                     f"/api/sessions/{expected_session}",
-                    headers={"Authorization": f"Bearer {token}"},
+                    headers=headers,
                 )
             ).json()
             landed = state["progress"][0]["landed"]

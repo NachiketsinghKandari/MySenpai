@@ -9,39 +9,13 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from uuid import uuid4
 
 import jwt
+from factories import register
 
-from app.settings import get_settings
 from app.database import SessionLocal
 from app.database_models import SessionAudio, new_id
-
-
-def _login(client, email: str) -> dict[str, str]:
-    response = client.post(
-        "/api/auth/login",
-        json={"email": email, "password": "mysenpai123"},
-    )
-    assert response.status_code == 200, response.text
-    return {"Authorization": f"Bearer {response.json()['access_token']}"}
-
-
-def _register(client, role: str):
-    handle = uuid4().hex[:8]
-    response = client.post(
-        "/api/auth/register",
-        json={
-            "name": f"Access {role} {handle}",
-            "email": f"access.{handle}@example.com",
-            "password": "mysenpai123",
-            "role": role,
-            "class_level": "Class 7" if role == "student" else None,
-        },
-    )
-    assert response.status_code == 201, response.text
-    body = response.json()
-    return {"Authorization": f"Bearer {body['access_token']}"}, body["user"]
+from app.settings import get_settings
 
 
 def _finished_session(client, headers: dict[str, str]) -> str:
@@ -57,9 +31,11 @@ def _finished_session(client, headers: dict[str, str]) -> str:
     return session_id
 
 
-def test_a_removed_student_loses_teacher_session_visibility(client):
-    meera = _login(client, "meera@mysenpai.app")
-    aryan = _login(client, "aryan@mysenpai.app")
+def test_a_removed_student_loses_teacher_session_visibility(
+    client, teacher_headers, headers
+):
+    meera = teacher_headers
+    aryan = headers
     session_id = _finished_session(client, aryan)
 
     assert (
@@ -88,9 +64,9 @@ def test_a_removed_student_loses_teacher_session_visibility(client):
 
 
 def test_another_teacher_cannot_write_to_a_class(client):
-    owner, _ = _register(client, "teacher")
-    other, _ = _register(client, "teacher")
-    _student, student_user = _register(client, "student")
+    owner, _ = register(client, "teacher")
+    other, _ = register(client, "teacher")
+    _student, student_user = register(client, "student")
 
     classroom = client.post(
         "/api/teacher/classes",
@@ -138,9 +114,9 @@ def test_another_teacher_cannot_write_to_a_class(client):
     )
 
 
-def test_a_student_cannot_stream_another_students_audio(client):
-    aryan = _login(client, "aryan@mysenpai.app")
-    other, _ = _register(client, "student")
+def test_a_student_cannot_stream_another_students_audio(client, headers):
+    aryan = headers
+    other, _ = register(client, "student")
     session_id = _finished_session(client, aryan)
 
     key = f"audio/sessions/2026/12/{session_id}/aud-contract.wav"

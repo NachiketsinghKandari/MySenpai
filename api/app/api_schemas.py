@@ -5,6 +5,11 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
+from app.tutor.language.preference import PRIMARY_LANGUAGES
+
+# One source for the app-language codes: the preference module owns the tuple.
+PrimaryLanguage = Literal[*PRIMARY_LANGUAGES]
+
 
 class ORMModel(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -28,11 +33,11 @@ class RegisterRequest(BaseModel):
     password: str = Field(min_length=1, max_length=128)
     role: Literal["student", "teacher"] = "student"
     class_level: str | None = Field(default=None, max_length=30)
-    primary_language: Literal["en", "hinglish", "hi", "mr"] | None = None
+    primary_language: PrimaryLanguage | None = None
 
 
 class UpdateProfileRequest(BaseModel):
-    primary_language: Literal["en", "hinglish", "hi", "mr"]
+    primary_language: PrimaryLanguage
 
 
 class UserOut(ORMModel):

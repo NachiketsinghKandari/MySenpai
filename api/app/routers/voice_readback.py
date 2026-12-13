@@ -9,16 +9,17 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
-from ..settings import Settings, get_settings
+from app.tutor.pedagogy.grading import question_text
+
 from ..database import get_db
-from ..dependencies import AudioUser
 from ..database_models import Question
+from ..dependencies import AudioUser
 from ..providers.contracts import MAX_TTS_CHARS, ProviderError
 from ..providers.registry import build_readback_tts
-from app.tutor.pedagogy.grading import question_text
+from ..settings import Settings, get_settings
 from ..tutor.language import LANGUAGES
-from ..voice.speech_text import pause_parts
 from ..voice.speech_assets import TTSClip, lookup_clip
+from ..voice.speech_text import pause_parts
 from ..voice.word_marks import MarksError, WordMarks, normalise_marks
 
 router = APIRouter(prefix="/api/voice", tags=["voice"])
@@ -63,6 +64,17 @@ def _cached_readback_response(request: Request, clip: TTSClip) -> Response:
     )
 
 
+def _marks_unavailable(exc: MarksError) -> HTTPException:
+    """The one 404 for a mark row the canonical builder rejects."""
+    return HTTPException(
+        status_code=404,
+        detail=(
+            "This word's timing is unavailable. Run the word-mark upgrade "
+            "(python -m app.backfill_word_marks --upgrade-marks)."
+        ),
+    )
+
+
 def _validated_marks(clip: TTSClip, *, source: str = "voice") -> WordMarks:
     """Never slice a row the canonical builder rejects."""
     try:
@@ -73,13 +85,7 @@ def _validated_marks(clip: TTSClip, *, source: str = "voice") -> WordMarks:
             duration_ms=clip.duration_ms,
         )
     except MarksError as exc:
-        raise HTTPException(
-            status_code=404,
-            detail=(
-                "This word's timing is unavailable. Run the word-mark upgrade "
-                "(python -m app.backfill_word_marks --upgrade-marks)."
-            ),
-        ) from exc
+        raise _marks_unavailable(exc) from exc
 
 
 def readback_provider(language: str, settings: Settings) -> str:
@@ -175,13 +181,7 @@ async def speak_word(
             try:
                 clip = await lookup_clip(part, language, settings, strict=True)
             except MarksError as exc:
-                raise HTTPException(
-                    status_code=404,
-                    detail=(
-                        "This word's timing is unavailable. Run the word-mark "
-                        "upgrade (python -m app.backfill_word_marks --upgrade-marks)."
-                    ),
-                ) from exc
+                raise _marks_unavailable(exc) from exc
             if clip is not None:
                 marks = _validated_marks(clip)
                 span = marks.word(index - offset)

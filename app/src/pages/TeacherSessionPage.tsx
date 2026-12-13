@@ -22,6 +22,7 @@ import {
   formatDateTimeIST,
   formatDuration,
 } from '../lib/time';
+import { plural } from '../lib/plural';
 
 const SPEEDS = [1, 1.5, 2];
 
@@ -136,8 +137,7 @@ export function TeacherSessionPage({ sessionId }: { sessionId: string }) {
           </h2>
           {audio.length > 0 && (
             <span className="soft-note">
-              {audio.length} {mixOnly ? 'question' : 'part'}
-              {audio.length === 1 ? '' : 's'}, {formatDuration(duration)}
+              {audio.length} {plural(audio.length, mixOnly ? 'question' : 'part')}, {formatDuration(duration)}
             </span>
           )}
         </div>
@@ -203,7 +203,7 @@ export function TeacherSessionPage({ sessionId }: { sessionId: string }) {
             <FileText size={19} aria-hidden="true" /> Full transcript
           </span>
           <span className="studio-fold-meta">
-            {visibleTurns.length} line{visibleTurns.length === 1 ? '' : 's'}
+            {visibleTurns.length} {plural(visibleTurns.length, 'line')}
             <ChevronDown
               size={18}
               className="studio-fold-chevron"
@@ -332,9 +332,7 @@ export function TeacherSessionPage({ sessionId }: { sessionId: string }) {
                     <span className="studio-question-status">
                       {item.complete
                         ? 'Complete'
-                        : `${item.landed.length} point${
-                            item.landed.length === 1 ? '' : 's'
-                          }`}
+                        : `${item.landed.length} ${plural(item.landed.length, 'point')}`}
                     </span>
                   </summary>
                   <div className="studio-question-body">
@@ -370,7 +368,7 @@ export function TeacherSessionPage({ sessionId }: { sessionId: string }) {
                     </div>
                     {item.attempts > 0 && (
                       <p className="studio-question-attempts">
-                        {item.attempts} attempt{item.attempts === 1 ? '' : 's'}
+                        {item.attempts} {plural(item.attempts, 'attempt')}
                       </p>
                     )}
                     <div className="studio-question-transcript">

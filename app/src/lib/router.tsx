@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import type { AnchorHTMLAttributes } from 'react';
 import { markRouteStart } from './perf';
+import { prefersReducedMotion } from './motion';
 
 let currentLocation = `${window.location.pathname}${window.location.search}`;
 const listeners = new Set<() => void>();
@@ -22,8 +23,7 @@ export function navigate(to: string, options: { replace?: boolean } = {}): void 
     window.history.pushState({}, '', to);
   }
   publishLocation();
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+  window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
 }
 
 export function useLocation(): { pathname: string; search: string; query: URLSearchParams } {

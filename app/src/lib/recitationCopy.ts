@@ -15,9 +15,6 @@ export interface RecitationCopy {
   teacherName: string;
   assignedBy: (teacher: string) => string;
   practiceChapter: string;
-  readNav: string;
-  practiceNav: string;
-  chapterModeLabel: string;
   letsPractiseBefore: string;
   letsPractiseAfter: string;
   questionsCount: (count: number) => string;
@@ -115,7 +112,6 @@ export interface RecitationCopy {
   learnAsideBody: (tutor: string) => string;
   learnAsideLanguage: (language: string) => string;
   learnAssigned: (title: string) => string;
-  learnChapterNotReady: string;
   learnVoiceCannotPlay: string;
   learnVoiceCouldNotPlay: string;
   learnVoiceStopped: string;
@@ -128,7 +124,6 @@ export interface RecitationCopy {
   notices: {
     chapterNotFound: string;
     chapterNotReady: string;
-    backHome: string;
     topbarTagline: string;
     trySoundAgain: string;
     dismissVoice: string;
@@ -166,9 +161,6 @@ const en: RecitationCopy = {
   teacherName: "Meera ma'am",
   assignedBy: (teacher) => `Assigned by ${teacher}`,
   practiceChapter: 'Practice chapter',
-  readNav: 'Read',
-  practiceNav: 'Practice',
-  chapterModeLabel: 'Chapter mode',
   letsPractiseBefore: "Let's practise ",
   letsPractiseAfter: '.',
   questionsCount: (count) => `${count} questions`,
@@ -270,7 +262,6 @@ const en: RecitationCopy = {
   learnAsideLanguage: (language) =>
     `Answers are in ${language}. Practice asks the same questions in ${language}.`,
   learnAssigned: (title) => `Assigned: ${title}`,
-  learnChapterNotReady: 'That chapter is not ready',
   learnVoiceCannotPlay: 'This browser cannot play audio.',
   learnVoiceCouldNotPlay: 'Could not play the answer. Try again.',
   learnVoiceStopped: 'The answer stopped playing. Try again.',
@@ -282,7 +273,6 @@ const en: RecitationCopy = {
   notices: {
     chapterNotFound: 'Chapter not found.',
     chapterNotReady: 'That chapter is not ready',
-    backHome: 'Back home',
     topbarTagline: 'practice with you',
     trySoundAgain: 'Try sound again',
     dismissVoice: 'Dismiss voice message',
@@ -335,9 +325,6 @@ const hi: RecitationCopy = {
   teacherName: 'मीरा मैम',
   assignedBy: (teacher) => `${teacher} ने दिया`,
   practiceChapter: 'अभ्यास अध्याय',
-  readNav: 'पढ़ो',
-  practiceNav: 'अभ्यास',
-  chapterModeLabel: 'अध्याय मोड',
   letsPractiseBefore: 'आओ, अभ्यास करें — ',
   letsPractiseAfter: '।',
   questionsCount: (count) => `${count} सवाल`,
@@ -440,7 +427,6 @@ const hi: RecitationCopy = {
   learnAsideLanguage: (language) =>
     `जवाब ${language} में हैं। अभ्यास में वही सवाल ${language} में पूछे जाएँगे।`,
   learnAssigned: (title) => `दिया गया: ${title}`,
-  learnChapterNotReady: 'यह अध्याय तैयार नहीं है',
   learnVoiceCannotPlay: 'यह ब्राउज़र आवाज़ नहीं चला सकता।',
   learnVoiceCouldNotPlay: 'जवाब नहीं चला। फिर कोशिश करो।',
   learnVoiceStopped: 'जवाब चलना रुक गया। फिर कोशिश करो।',
@@ -452,7 +438,6 @@ const hi: RecitationCopy = {
   notices: {
     chapterNotFound: 'अध्याय नहीं मिला।',
     chapterNotReady: 'यह अध्याय तैयार नहीं है',
-    backHome: 'घर वापस',
     topbarTagline: 'तुम्हारे साथ अभ्यास',
     trySoundAgain: 'आवाज़ फिर आज़माओ',
     dismissVoice: 'आवाज़ संदेश हटाओ',
@@ -503,9 +488,6 @@ const mr: RecitationCopy = {
   teacherName: 'मीरा मॅडम',
   assignedBy: (teacher) => `${teacher} यांनी दिले`,
   practiceChapter: 'सरावाचा धडा',
-  readNav: 'वाचा',
-  practiceNav: 'सराव',
-  chapterModeLabel: 'धडा मोड',
   letsPractiseBefore: 'चला, सराव करू — ',
   letsPractiseAfter: '.',
   questionsCount: (count) => `${count} प्रश्न`,
@@ -608,7 +590,6 @@ const mr: RecitationCopy = {
   learnAsideLanguage: (language) =>
     `उत्तरे ${language} मध्ये आहेत. सरावात तेच प्रश्न ${language} मध्ये विचारले जातील.`,
   learnAssigned: (title) => `दिलेले: ${title}`,
-  learnChapterNotReady: 'हा धडा तयार नाही',
   learnVoiceCannotPlay: 'हा ब्राउझर आवाज चालवू शकत नाही.',
   learnVoiceCouldNotPlay: 'उत्तर चालले नाही. पुन्हा प्रयत्न करा.',
   learnVoiceStopped: 'उत्तर चालणे थांबले. पुन्हा प्रयत्न करा.',
@@ -620,7 +601,6 @@ const mr: RecitationCopy = {
   notices: {
     chapterNotFound: 'धडा सापडला नाही.',
     chapterNotReady: 'हा धडा तयार नाही',
-    backHome: 'मुख्यपृष्ठावर',
     topbarTagline: 'तुमच्यासोबत सराव',
     trySoundAgain: 'आवाज पुन्हा वापरून पहा',
     dismissVoice: 'आवाज संदेश बंद करा',

@@ -1,3 +1,5 @@
+from factories import settings as make_settings
+
 from app.settings import INSECURE_JWT_SECRET, Settings
 
 
@@ -9,7 +11,7 @@ def make(**overrides) -> Settings:
         "jwt_secret": INSECURE_JWT_SECRET,
     }
     values.update(overrides)
-    return Settings(_env_file=None, **values)
+    return make_settings(**values)
 
 
 def test_local_development_may_keep_the_example_secret():

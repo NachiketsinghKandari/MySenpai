@@ -27,6 +27,11 @@
   --radius-sm: 14px;
   --radius: 22px;
   --radius-lg: 30px;
+  --radius-control: 13px;
+  --radius-pill: 999px;
+  --radius-round: 50%;
+  --focus-ring: rgba(201, 103, 79, 0.7);
+  --focus-ring-strong: rgba(182, 74, 53, 0.62);
   --display: "Avenir Next", "Segoe UI", "Trebuchet MS", sans-serif;
   --body: "Segoe UI", "Avenir Next", -apple-system, BlinkMacSystemFont, sans-serif;
 }
@@ -117,7 +122,7 @@ p {
 }
 
 :focus-visible {
-  outline: 3px solid rgba(201, 103, 79, 0.7);
+  outline: 3px solid var(--focus-ring);
   outline-offset: 3px;
   border-radius: 7px;
 }
@@ -140,7 +145,7 @@ p {
   top: -80px;
   z-index: 200;
   padding: 12px 18px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--teal);
   color: #fff;
   transition: top 0.15s;
@@ -211,10 +216,6 @@ p {
   filter: drop-shadow(0 10px 16px rgba(50, 50, 30, 0.12));
 }
 
-.empty-illustration.small {
-  font-size: 2.6rem;
-}
-
 .muted {
   color: var(--muted);
 }
@@ -235,7 +236,7 @@ p {
 .eyebrow-dot {
   width: 7px;
   height: 7px;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--amber-deep);
   box-shadow: 0 0 0 4px var(--amber-soft);
 }
@@ -308,7 +309,7 @@ p {
   gap: 8px;
   min-height: 46px;
   border: 1px solid transparent;
-  border-radius: 13px;
+  border-radius: var(--radius-control);
   padding: 11px 20px;
   color: var(--ink);
   background: transparent;
@@ -333,7 +334,8 @@ p {
   transform: none;
 }
 
-.button-primary {
+.button-primary,
+.button-amber {
   background: var(--amber);
   color: var(--ink);
   box-shadow: 0 3px 0 rgba(28, 27, 24, 0.18);
@@ -362,7 +364,6 @@ p {
 }
 
 .button-amber {
-  background: var(--amber);
   color: #38270b;
   box-shadow: 0 8px 18px rgba(201, 131, 24, 0.18);
 }
@@ -419,7 +420,7 @@ p {
   width: 38px;
   height: 38px;
   border: 1px solid transparent;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: transparent;
   color: var(--muted);
   flex: 0 0 auto;
@@ -434,7 +435,7 @@ p {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   color: var(--teal-dark);
   background: var(--teal-soft);
   font-weight: 800;
@@ -458,11 +459,6 @@ p {
   width: 64px;
   height: 64px;
   font-size: 1.5rem;
-}
-
-.avatar-teal {
-  background: var(--teal-soft);
-  color: var(--teal-dark);
 }
 
 .avatar-amber {
@@ -548,7 +544,7 @@ p {
   background: rgba(255, 253, 248, 0.65);
   border: 1px solid var(--line);
   padding: 4px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
 }
 
 .nav-link {
@@ -556,7 +552,7 @@ p {
   align-items: center;
   gap: 6px;
   padding: 8px 13px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   color: var(--muted);
   font-size: 0.82rem;
   font-weight: 700;
@@ -590,7 +586,7 @@ p {
   gap: 8px;
   border: 1px solid var(--line);
   background: var(--paper);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   padding: 4px 10px 4px 4px;
   min-height: 44px;
 }
@@ -662,7 +658,7 @@ p {
   align-items: center;
   gap: 5px;
   padding: 5px 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--teal-mist);
   color: var(--teal-dark);
   font-size: 0.7rem;
@@ -756,7 +752,7 @@ p {
   flex: 0 0 auto;
   display: grid;
   place-items: center;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--teal);
   color: var(--cream);
   border: 3px solid rgba(255, 253, 248, 0.95);
@@ -782,10 +778,6 @@ p {
 @keyframes tara-bob {
   0%, 100% { transform: rotate(-2deg) translateY(0); }
   50% { transform: rotate(1deg) translateY(-4px); }
-}
-
-@keyframes mic-glow {
-  50% { box-shadow: 0 0 0 5px rgba(240, 180, 76, 0.22), 0 5px 12px rgba(80, 50, 10, 0.18); }
 }
 
 /* ---------- Home ---------- */
@@ -848,12 +840,6 @@ p {
   place-items: center;
 }
 
-.blob {
-  position: absolute;
-  border-radius: 48% 52% 58% 42% / 54% 38% 62% 46%;
-  filter: blur(1px);
-}
-
 .tara-stage {
   position: relative;
   display: flex;
@@ -912,7 +898,7 @@ p {
 .waveform i {
   display: block;
   width: 3px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--amber-deep);
   opacity: 0.7;
   animation: wave 1.4s ease-in-out infinite;
@@ -950,7 +936,7 @@ p {
   place-items: center;
   width: 40px;
   height: 40px;
-  border-radius: 13px;
+  border-radius: var(--radius-control);
   flex: 0 0 auto;
 }
 
@@ -1017,7 +1003,7 @@ p {
   position: absolute;
   width: 190px;
   height: 190px;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   right: -70px;
   bottom: -100px;
   border: 22px solid rgba(240, 180, 76, 0.12);
@@ -1102,7 +1088,7 @@ p {
 .card-kicker .dot {
   width: 3px;
   height: 3px;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--line-strong);
 }
 
@@ -1196,7 +1182,7 @@ p {
 .report-dot {
   width: 9px;
   height: 9px;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--amber);
   margin-top: 8px;
   box-shadow: 0 0 0 4px var(--amber-soft);
@@ -1215,7 +1201,7 @@ p {
   gap: 3px;
   width: 74px;
   height: 74px;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--teal-mist);
   border: 5px solid var(--teal-soft);
   flex: 0 0 auto;
@@ -1395,7 +1381,7 @@ p {
 
 .exam-progress-bar {
   height: 6px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: rgba(13, 94, 86, 0.11);
   overflow: hidden;
 }
@@ -1433,7 +1419,7 @@ p {
   place-items: center;
   width: 21px;
   height: 21px;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: rgba(255, 253, 248, 0.8);
   border: 1px solid var(--line);
   color: var(--muted);
@@ -1508,20 +1494,13 @@ p {
   display: none;
 }
 
-.voice-zone {
-  display: flex;
-  align-items: center;
-  gap: 21px;
-  padding: 23px 4px 16px;
-}
-
 .mic-orb {
   position: relative;
   width: 112px;
   height: 112px;
   flex: 0 0 auto;
   border: 0;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--lamp-jade);
   color: #fffdf7;
   display: grid;
@@ -1552,7 +1531,7 @@ p {
   position: absolute;
   inset: -9px;
   border: 1.5px solid color-mix(in srgb, var(--lamp-jade) 32%, transparent);
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   pointer-events: none;
   transition: opacity 160ms ease;
 }
@@ -1614,7 +1593,7 @@ p {
   width: 7px;
   height: 7px;
   margin-top: 5px;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--coral);
   flex: 0 0 auto;
   animation: live-dot 1.4s ease-in-out infinite;
@@ -1801,9 +1780,7 @@ textarea {
   font-size: 0.98rem;
 }
 
-.source-card,
-.notes-editor-card,
-.upload-side-card {
+.notes-editor-card {
   background: var(--paper);
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -1876,7 +1853,7 @@ textarea {
   max-width: 100%;
   background: var(--cream);
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   padding: 4px 4px 4px 6px;
   font-size: 0.7rem;
 }
@@ -1884,14 +1861,6 @@ textarea {
 .photo-chip .icon-button {
   width: 26px;
   height: 26px;
-}
-
-.spin {
-  animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-  to { transform: rotate(360deg); }
 }
 
 .notes-editor-card {
@@ -1937,7 +1906,7 @@ textarea {
   min-height: 44px;
   padding: 10px 12px;
   border: 1px solid var(--line);
-  border-radius: 13px;
+  border-radius: var(--radius-control);
   background: var(--cream);
   color: var(--muted);
   font: inherit;
@@ -2027,7 +1996,7 @@ textarea {
   max-width: 100%;
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: 13px;
+  border-radius: var(--radius-control);
   background: var(--paper);
 }
 
@@ -2059,7 +2028,7 @@ textarea {
   max-height: 240px;
   overflow: auto;
   border: 1px solid var(--line);
-  border-radius: 13px;
+  border-radius: var(--radius-control);
   background: var(--cream);
   color: var(--ink-soft);
   font-family: var(--body);
@@ -2079,7 +2048,7 @@ textarea {
 .review-field input:focus-visible,
 .review-field textarea:focus-visible,
 .upload-review-title input:focus-visible {
-  outline: 3px solid rgba(201, 103, 79, 0.7);
+  outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
@@ -2189,7 +2158,6 @@ textarea {
 
 /* ---------- Teacher ---------- */
 
-.teacher-stat-icon,
 .summary-icon {
   display: grid;
   place-items: center;
@@ -2199,89 +2167,22 @@ textarea {
   border-radius: 11px;
 }
 
-.join-code {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  border: 0;
-  background: rgba(255, 253, 248, 0.7);
-  color: var(--muted);
-  font-size: 0.6rem;
-  font-weight: 700;
-  border-radius: 6px;
-  padding: 3px 5px;
-  max-width: 100%;
-}
-
-.join-code:hover {
-  color: var(--teal);
-  background: var(--paper);
-}
-
-.submissions-table,
-.roster-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.74rem;
-}
-
-.submissions-table th,
-.roster-table th {
-  color: var(--muted);
-  text-align: left;
-  font-size: 0.62rem;
-  font-weight: 750;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  padding: 7px 6px;
-  border-bottom: 1px solid var(--line);
-}
-
-.submissions-table td,
-.roster-table td {
-  padding: 9px 6px;
-  border-bottom: 1px solid rgba(25, 50, 46, 0.06);
-  vertical-align: middle;
-}
-
-.submissions-table tr:last-child td,
-.roster-table tr:last-child td {
-  border-bottom: 0;
-}
-
-.student-cell {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}
-
-.student-cell > div {
-  display: flex;
-  flex-direction: column;
-}
-
-.student-cell strong {
-  font-size: 0.74rem;
-  font-weight: 700;
-}
-
-.student-cell small {
-  color: var(--muted);
-  font-size: 0.6rem;
-}
-
 /* class detail */
 
 /* ---------- Modals, forms, profile ---------- */
-.modal-backdrop {
+.modal-backdrop,
+.install-sheet-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 100;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 18px;
   background: rgba(20, 37, 33, 0.46);
+}
+
+.modal-backdrop {
+  z-index: 100;
   backdrop-filter: blur(5px);
   animation: fade-in 0.16s ease-out;
 }
@@ -2290,23 +2191,28 @@ textarea {
   from { opacity: 0; }
 }
 
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(12px); }
+}
+
+@keyframes sheet-rise {
+  from { opacity: 0; transform: translateY(28px); }
+}
+
+.modal-panel,
+.install-sheet {
+  background: var(--paper);
+}
+
 .modal-panel {
   width: min(100%, 560px);
   max-height: min(90vh, 780px);
   overflow: auto;
-  background: var(--paper);
   border: 1px solid rgba(255, 255, 255, 0.35);
   border-radius: 24px;
   box-shadow: var(--shadow-lg);
-  animation: modal-in 0.2s ease-out;
+  animation: rise-in 0.2s ease-out;
 }
-
-@keyframes modal-in {
-  from { opacity: 0; transform: translateY(10px) scale(0.985); }
-}
-
-.modal-sm { max-width: 400px; }
-.modal-lg { max-width: 700px; }
 
 .modal-head {
   display: flex;
@@ -2336,20 +2242,6 @@ textarea {
   padding: 13px 21px 18px;
   border-top: 1px solid var(--line);
   flex-wrap: wrap;
-}
-
-.form-error,
-.form-warning {
-  margin: 2px 0 0;
-  padding: 8px 10px;
-  border-radius: 9px;
-  font-size: 0.76rem;
-  line-height: 1.43;
-}
-
-.form-error {
-  background: var(--coral-soft);
-  color: #873e2d;
 }
 
 .switch {
@@ -2393,11 +2285,7 @@ textarea {
   font-size: 0.78rem;
   line-height: 1.4;
   pointer-events: auto;
-  animation: toast-in 0.2s ease-out;
-}
-
-@keyframes toast-in {
-  from { opacity: 0; transform: translateY(8px); }
+  animation: rise-in 0.2s ease-out;
 }
 
 .toast svg {
@@ -2446,10 +2334,6 @@ textarea {
 }
 
 @media (max-width: 820px) {
-  .site-header {
-    padding: 10px 14px;
-  }
-
   .brand-sub {
     display: none;
   }
@@ -2481,7 +2365,7 @@ textarea {
   .profile-button {
     min-height: 39px;
     padding: 3px 6px 3px 3px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
   }
 
   .profile-chevron {
@@ -2530,22 +2414,11 @@ textarea {
     grid-column: 1 / -1;
   }
 
-  .home-grid,
-  .exam-layout,
-  .report-grid,
-  .practice-layout,
-  .upload-layout,
-  .upload-preview-layout,
-  .teacher-grid,
-  .class-detail-grid {
+  .home-grid {
     grid-template-columns: 1fr;
   }
 
-  .home-side-column,
-  .practice-side,
-  .report-side,
-  .upload-side,
-  .teacher-side {
+  .home-side-column {
     order: 2;
   }
 
@@ -2558,10 +2431,6 @@ textarea {
 
   .home-page {
     padding-top: 16px;
-  }
-
-  .site-header {
-    position: static;
   }
 
   .header-inner {
@@ -2726,13 +2595,6 @@ textarea {
     --tara-size: 56px;
   }
 
-  .voice-zone {
-    flex-direction: column;
-    text-align: center;
-    gap: 10px;
-    padding: 20px 0 12px;
-  }
-
   .mic-orb {
     width: 100px;
     height: 100px;
@@ -2789,9 +2651,7 @@ textarea {
     width: 100%;
   }
 
-  .generated-card,
-  .notes-editor-card,
-  .source-card {
+  .notes-editor-card {
     padding: 13px;
   }
 
@@ -2799,50 +2659,8 @@ textarea {
     grid-template-columns: 1fr;
   }
 
-  .roster-table th:nth-child(3),
-  .roster-table td:nth-child(3) {
-    display: none;
-  }
-
-  .roster-table th,
-  .roster-table td {
-    padding: 8px 4px;
-  }
-
-  .modal-backdrop {
-    align-items: flex-end;
-    padding: 10px;
-  }
-
-  .modal-panel {
-    max-height: 92vh;
-    border-radius: 21px;
-  }
-
-  .modal-head {
-    padding: 17px 16px 10px;
-  }
-
-  .modal-head h2 {
-    font-size: 1.25rem;
-  }
-
-  .modal-body {
-    padding: 0 16px 17px;
-  }
-
-  .modal-footer {
-    padding: 12px 16px 16px;
-  }
-
   .modal-footer .button {
     flex: 1;
-  }
-
-  .toast-stack {
-    right: 10px;
-    bottom: 10px;
-    width: calc(100vw - 20px);
   }
 }
 
@@ -2850,21 +2668,6 @@ textarea {
   .page {
     padding-left: 12px;
     padding-right: 12px;
-  }
-
-  .brand-name {
-    font-size: 0.93rem;
-  }
-
-  .nav-link {
-    padding: 7px;
-    gap: 4px;
-    font-size: 0.7rem;
-  }
-
-  .nav-link svg {
-    width: 15px;
-    height: 15px;
   }
 
   .exam-top-actions .button {
@@ -2892,10 +2695,6 @@ textarea {
     font-size: 0.65rem;
   }
 
-  .roster-table th:nth-child(2),
-  .roster-table td:nth-child(2) {
-    white-space: normal;
-  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -2903,10 +2702,10 @@ textarea {
 /* ------------------------------------------------------------------ */
 
 .spin {
-  animation: mysenpai-spin 0.9s linear infinite;
+  animation: spin 0.9s linear infinite;
 }
 
-@keyframes mysenpai-spin {
+@keyframes spin {
   to {
     transform: rotate(360deg);
   }
@@ -3224,6 +3023,7 @@ textarea {
   background: var(--coral-soft);
   color: #7f3022;
   font-size: 0.82rem;
+  line-height: 1.43;
 }
 
 .auth-loading {
@@ -3265,7 +3065,6 @@ textarea {
   margin-bottom: 0.7rem;
 }
 
-.recite-language-card,
 .recite-start-card,
 .recite-assignment-note {
   margin-top: 1rem;
@@ -3444,7 +3243,7 @@ textarea {
 }
 
 .recite-conversation-body:focus-visible {
-  outline: 2px solid var(--gold);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
@@ -3515,7 +3314,7 @@ textarea {
   align-items: center;
   gap: 5px;
   padding: 6px 9px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--cream-deep);
   color: var(--ink-soft);
   font-size: 0.76rem;
@@ -3579,7 +3378,7 @@ textarea {
   align-items: center;
   gap: 8px;
   padding: 11px 16px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--teal);
   color: #fff;
   box-shadow: var(--shadow-lg);
@@ -3635,7 +3434,7 @@ textarea {
   height: 190px;
   margin: 0 auto;
   padding: 0;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--teal-mist);
   border: 1px solid var(--line);
   line-height: 1;
@@ -3646,7 +3445,7 @@ textarea {
   position: absolute;
   inset: 10px;
   border: 2px dashed rgba(13, 94, 86, 0.22);
-  border-radius: 50%;
+  border-radius: var(--radius-round);
 }
 
 .summary-badge-score {
@@ -3753,7 +3552,7 @@ textarea {
   align-items: center;
   gap: 5px;
   padding: 6px 9px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--cream-deep);
   color: var(--ink-soft);
   font-size: 0.76rem;
@@ -3780,7 +3579,7 @@ textarea {
 }
 
 .summary-chip.is-link:focus-visible {
-  outline: 3px solid rgba(182, 74, 53, 0.62);
+  outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
@@ -3986,7 +3785,7 @@ textarea {
   flex: 0 0 auto;
   width: 32px;
   height: 32px;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--cream-deep);
   color: var(--ink-soft);
   font-size: 0.8rem;
@@ -4341,7 +4140,7 @@ textarea {
   height: 46px;
   display: grid;
   place-items: center;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--teal-soft);
   color: var(--teal);
   font-family: var(--display);
@@ -4520,7 +4319,7 @@ textarea {
   align-items: center;
   gap: 5px;
   padding: 4px 9px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--paper-warm);
   border: 1px solid var(--line);
   color: var(--ink-soft);
@@ -4733,7 +4532,7 @@ textarea {
   height: 44px;
   min-width: 44px;
   padding: 0;
-  border-radius: 13px;
+  border-radius: var(--radius-control);
 }
 
 .teacher-edit-status {
@@ -4823,7 +4622,7 @@ textarea {
   align-items: center;
   gap: 4px;
   padding: 4px 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--paper-warm);
   border: 1px solid var(--line);
   color: var(--ink-soft);
@@ -5046,7 +4845,7 @@ textarea {
 
 .studio-fold-body:focus-visible,
 .studio-history-scroll:focus-visible {
-  outline: 3px solid rgba(201, 103, 79, 0.7);
+  outline: 3px solid var(--focus-ring);
   outline-offset: -3px;
 }
 
@@ -5063,7 +4862,7 @@ textarea {
 }
 
 .studio-transcript-scroll:focus-visible {
-  outline: 3px solid rgba(201, 103, 79, 0.7);
+  outline: 3px solid var(--focus-ring);
   outline-offset: -3px;
 }
 
@@ -5164,7 +4963,7 @@ textarea {
   height: 26px;
   display: grid;
   place-items: center;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   border: 1px solid var(--line-strong);
   font-family: var(--display);
   font-size: 0.8rem;
@@ -5394,7 +5193,7 @@ textarea {
 }
 
 .link-button:focus-visible {
-  outline: 3px solid rgba(182, 74, 53, 0.62);
+  outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
   border-radius: 6px;
 }
@@ -5438,6 +5237,7 @@ textarea {
   flex: 0 0 auto;
 }
 
+.modal-actions,
 .modal-actions-row {
   display: flex;
   gap: 8px;
