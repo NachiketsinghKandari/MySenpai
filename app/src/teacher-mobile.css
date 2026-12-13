@@ -422,9 +422,19 @@
 @media (min-width: 1024px) {
   .studio-working-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 340px;
+    grid-template-columns: minmax(0, 1fr) 380px;
     gap: 40px;
     align-items: start;
+  }
+
+  /* Rail rows: chips stack under the copy instead of squeezing it. */
+  .studio-working-grid .studio-session-row {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .studio-working-grid .studio-session-tags {
+    grid-column: 2;
+    justify-content: flex-start;
   }
 
   .studio-working .studio-primary-bar {

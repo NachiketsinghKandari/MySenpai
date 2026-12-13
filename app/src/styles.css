@@ -188,7 +188,7 @@ p {
 }
 
 .page {
-  width: min(1180px, 100%);
+  width: min(1440px, 100%);
   margin: 0 auto;
   padding: 34px 28px 76px;
 }
@@ -484,7 +484,7 @@ p {
 
 .header-inner {
   width: 100%;
-  max-width: 1180px;
+  max-width: 1440px;
   margin: 0 auto;
   display: flex;
   align-items: center;
@@ -1366,7 +1366,7 @@ p {
 }
 
 .exam-progress-shell {
-  max-width: 1180px;
+  max-width: 1440px;
   margin: 0 auto;
   padding: 14px 24px 0;
 }
@@ -3284,7 +3284,7 @@ textarea {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
   gap: 1.2rem;
-  max-width: 1180px;
+  max-width: 1440px;
   margin: 0 auto;
   padding: 1.2rem clamp(0.8rem, 2vw, 1.6rem) 3rem;
 }
@@ -4168,7 +4168,7 @@ textarea {
 --------------------------------------------------------------------------- */
 
 .studio-page {
-  max-width: 1080px;
+  max-width: 1440px;
   padding-top: 40px;
   padding-bottom: 72px;
 }
