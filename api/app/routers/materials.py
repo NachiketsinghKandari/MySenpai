@@ -616,6 +616,17 @@ def _detect_import_language(
     return language, warning
 
 
+def _section_text(payload: ImportRequest) -> str:
+    """Supplied textbook, glossary, and unit lines, for language detection."""
+    return "\n".join(
+        [
+            payload.textbook_text,
+            *[f"{pair.word} {pair.meaning}" for pair in payload.glossary],
+            *[line for unit in payload.units for line in unit.lines],
+        ]
+    )
+
+
 def _link_uploaded_images(db, user, payload: ImportRequest, chapter: Chapter) -> int:
     """Attach the stored upload pages to the new chapter; return the kept count."""
     if not payload.upload_id:
@@ -675,15 +686,8 @@ async def import_material(
             )
             or 0
         ) + 1
-        section_text = "\n".join(
-            [
-                payload.textbook_text,
-                *[f"{pair.word} {pair.meaning}" for pair in payload.glossary],
-                *[line for unit in payload.units for line in unit.lines],
-            ]
-        )
         language, warning = _detect_import_language(
-            subject, [*payload.questions, *payload.curveball], section_text
+            subject, [*payload.questions, *payload.curveball], _section_text(payload)
         )
         chapter = Chapter(
             subject_id=subject.id,
