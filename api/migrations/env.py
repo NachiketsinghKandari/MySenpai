@@ -50,17 +50,10 @@ def run_migrations_online() -> None:
             render_as_batch=True,
             compare_type=True,
         )
-        # A batch rebuild drops the original table, which SQLite rejects
-        # with foreign keys enforced while child rows reference it
-        # (migration 0010 rebuilds learning_sessions). SQLite ignores
-        # PRAGMA foreign_keys changes inside a transaction once one has
-        # begun, and pysqlite only begins lazily, so toggling from inside a
-        # migration is unreliable: it is a no-op after any earlier DML in
-        # the same run (e.g. 0009's backfill before 0010), and re-enabling
-        # in-transaction leaves the pooled connection with FKs off. Toggle
-        # here instead, outside Alembic's transaction, per SQLite's own
-        # table-rebuild procedure. Migrations that rebuild a referenced
-        # table verify with PRAGMA foreign_key_check before committing.
+        # Local SQLite runs batch rebuilds (0012 rebuilds learning_sessions)
+        # with FK enforcement off, toggled here outside Alembic's transaction
+        # because SQLite ignores pragma changes mid-transaction; see
+        # docs/architecture.md. Turso's server owns enforcement.
         local_sqlite = _is_local_sqlite()
         if local_sqlite:
             connection.exec_driver_sql("PRAGMA foreign_keys=OFF")

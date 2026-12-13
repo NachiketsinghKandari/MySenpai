@@ -342,3 +342,145 @@ def test_question_edits_downgrade_then_upgrade_roundtrip(tmp_path, monkeypatch):
             "after",
             "created_at",
         } <= _columns(connection, "question_edits")
+
+
+def test_populated_upgrade_to_head_preserves_rows_with_foreign_keys_on(tmp_path, monkeypatch):
+    """0012's batch rebuild must survive sessions that children reference.
+
+    The app's own engine enables FKs on connect; this test's engine does the
+    same, so the rebuild runs against enforcement exactly as production's
+    startup migration does — not with it conveniently off.
+    """
+    engine = sa.create_engine(f"sqlite:///{tmp_path / 'populated.db'}")
+
+    @sa.event.listens_for(engine, "connect")
+    def _enable_fk(dbapi_connection, _record):
+        dbapi_connection.cursor().execute("PRAGMA foreign_keys=ON")
+
+    monkeypatch.setattr(db_module, "engine", engine)
+    command.upgrade(db_module._alembic_config(), "0011_spaced_review")
+
+    # ORM inserts: the migrated tables have no server defaults, so the
+    # models' Python defaults carry every NOT NULL column.
+    from sqlalchemy.orm import Session
+
+    from app.database_models import (
+        Chapter,
+        LearningSession,
+        Question,
+        QuestionProgress,
+        Subject,
+        User,
+    )
+
+    with Session(engine) as session:
+        session.add_all(
+            [
+                Subject(id="bio", name="Science", code="bio", class_level="Class 7"),
+                User(id="usr-x", name="X", email="x@example.com", password_hash="h"),
+            ]
+        )
+        session.flush()
+        session.add_all(
+            [
+                Chapter(
+                    id="chp-x",
+                    subject_id="bio",
+                    class_level="Class 7",
+                    title="X",
+                ),
+                Question(
+                    id="q-x",
+                    chapter_id="chp-x",
+                    number=1,
+                    prompt="Q?",
+                    expected_answer="A.",
+                ),
+            ]
+        )
+        session.flush()
+        session.add(
+            LearningSession(id="ses-x", student_id="usr-x", chapter_id="chp-x")
+        )
+        session.flush()
+        session.add(
+            QuestionProgress(id="prg-x", session_id="ses-x", question_id="q-x")
+        )
+        session.commit()
+
+    command.upgrade(db_module._alembic_config(), "head")
+
+    with engine.connect() as connection:
+        assert connection.execute(sa.text("PRAGMA foreign_keys")).scalar_one() == 1
+        assert (
+            connection.execute(
+                sa.text("SELECT chapter_id FROM learning_sessions WHERE id = 'ses-x'")
+            ).scalar_one()
+            == "chp-x"
+        )
+        assert (
+            connection.execute(
+                sa.text(
+                    "SELECT COUNT(*) FROM question_progress WHERE session_id = 'ses-x'"
+                )
+            ).scalar_one()
+            == 1
+        )
+        chapter_id = next(
+            row for row in connection.execute(sa.text("PRAGMA table_info(learning_sessions)"))
+            if row[1] == "chapter_id"
+        )
+        assert chapter_id[3] == 0  # notnull = 0 after 0012
+
+
+def test_legacy_adoption_adds_spaced_review_columns(tmp_path, monkeypatch):
+    """A pre-Alembic database stamped at head must still gain 0011/0012 columns.
+
+    Adoption stamps head without running those migrations, and create_all
+    cannot add columns to existing tables, so the legacy helpers must add
+    kind/review fields and position themselves.
+    """
+    engine = sa.create_engine(f"sqlite:///{tmp_path / 'legacy-review.db'}")
+    with engine.begin() as connection:
+        connection.execute(
+            sa.text(
+                "CREATE TABLE learning_sessions (id VARCHAR(64) PRIMARY KEY, "
+                "student_id VARCHAR(64), chapter_id VARCHAR(64))"
+            )
+        )
+        connection.execute(
+            sa.text(
+                "INSERT INTO learning_sessions (id, student_id, chapter_id) "
+                "VALUES ('ses-legacy', 'usr-x', 'chp-x')"
+            )
+        )
+        connection.execute(
+            sa.text(
+                "CREATE TABLE question_progress (id VARCHAR(64) PRIMARY KEY, "
+                "session_id VARCHAR(64), question_id VARCHAR(64))"
+            )
+        )
+        connection.execute(
+            sa.text(
+                "INSERT INTO question_progress (id, session_id, question_id) "
+                "VALUES ('prg-legacy', 'ses-legacy', 'q-x')"
+            )
+        )
+    monkeypatch.setattr(db_module, "engine", engine)
+
+    init_db()
+
+    with engine.connect() as connection:
+        assert {
+            "kind",
+            "review_scope",
+            "review_scope_id",
+            "review_minutes",
+        } <= _columns(connection, "learning_sessions")
+        assert "position" in _columns(connection, "question_progress")
+        assert (
+            connection.execute(
+                sa.text("SELECT kind FROM learning_sessions WHERE id = 'ses-legacy'")
+            ).scalar_one()
+            == "chapter"
+        )
