@@ -10,7 +10,7 @@
     "api/app/tutor/engine/tutor_processor.py": 2295,
     "api/app/tutor/pedagogy/coaching.py": 840,
     "api/app/tutor/pedagogy/grading.py": 1310,
-    "app/src/pages/RecitePage.tsx": 2379
+    "app/src/pages/RecitePage.tsx": 2358
   },
   "functions": {
     "api/app/api_serializers.py::home_out": 168,

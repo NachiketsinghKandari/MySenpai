@@ -1,16 +1,6 @@
 import { messageOf } from '../lib/errors';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import {
-  AlertTriangle,
-  CheckCircle2,
-  CircleHelp,
-  Mic,
-  Send,
-  ShieldCheck,
-  Sprout,
-  Volume2,
-  X,
-} from 'lucide-react';
+import { CheckCircle2, Volume2 } from 'lucide-react';
 import { AnswerReveal } from '../components/AnswerReveal';
 import { Readback } from '../components/Readback';
 import { ReciteComplete } from '../components/ReciteComplete';
@@ -20,11 +10,18 @@ import { ReviewSetup } from '../components/ReviewSetup';
 import { ReciteProgressRail } from '../components/ReciteProgressRail';
 import { ReciteSideCards } from '../components/ReciteSideCards';
 import { ReviewDueLine, ReviewEyebrow } from '../components/ReviewLiveMeta';
-import { ConversationTurns, type ConversationTurn } from '../components/ConversationTurns';
+import { type ConversationTurn } from '../components/ConversationTurns';
+import {
+  ChapterNotReady,
+  ReciteConversationLog,
+  ReciteLoading,
+  TypedAnswerControls,
+  VoiceNotice,
+} from '../components/ReciteSections';
 import { MicDock } from '../components/MicDock';
 import { RecitePausedPanel } from '../components/RecitePausedPanel';
 import { Modal } from '../components/Modal';
-import { Link, navigate } from '../lib/router';
+import { navigate } from '../lib/router';
 import { isNothingDueError, reviewHeaderLabel, type ReviewRouteParams } from '../lib/reviewSession';
 import { useAuth } from '../lib/auth';
 import { prefersReducedMotion } from '../lib/motion';
@@ -991,6 +988,12 @@ export function RecitePage(props: RecitePageProps) {
     stopCapture();
     setStatus('thinking');
     send({ type: 'transcript', text, final: true, source: 'typed' });
+  }
+
+  function hideTyping() {
+    typedOpenRef.current = false;
+    setTypedOpen(false);
+    resumeAfterGate();
   }
 
   function openTypedFallback(
@@ -2130,27 +2133,16 @@ export function RecitePage(props: RecitePageProps) {
 
   if (!isReview && loadError) {
     return (
-      <section className="page narrow-page centered-empty">
-        <span className="empty-illustration" aria-hidden="true">
-          <Sprout size={38} />
-        </span>
-        <h1>{copy.notices.chapterNotReady}</h1>
-        <p className="muted">{loadError}</p>
-        <Link to="/" className="button button-primary">
-          {uiCopy.backHome}
-        </Link>
-      </section>
+      <ChapterNotReady
+        title={copy.notices.chapterNotReady}
+        message={loadError}
+        backHomeLabel={uiCopy.backHome}
+      />
     );
   }
 
   if (!isReview && !detail) {
-    return (
-      <div className="page recite-loading">
-        <div className="skeleton skeleton-title" />
-        <div className="skeleton skeleton-line" />
-        <div className="skeleton skeleton-card" />
-      </div>
-    );
+    return <ReciteLoading />;
   }
 
   if (stage === 'setup') {
@@ -2210,25 +2202,12 @@ export function RecitePage(props: RecitePageProps) {
       />
 
       {voiceNotice && (
-        <div className="voice-notice" role="alert">
-          <AlertTriangle size={17} aria-hidden="true" />
-          <span>{voiceNotice}</span>
-          <button
-            type="button"
-            className="voice-notice-action"
-            onClick={() => void retryVoice()}
-          >
-            {copy.notices.trySoundAgain}
-          </button>
-          <button
-            type="button"
-            className="voice-notice-close"
-            onClick={() => setVoiceNotice('')}
-            aria-label={copy.notices.dismissVoice}
-          >
-            <X size={15} />
-          </button>
-        </div>
+        <VoiceNotice
+          copy={copy}
+          notice={voiceNotice}
+          onRetry={() => void retryVoice()}
+          onDismiss={() => setVoiceNotice('')}
+        />
       )}
 
       <ReciteProgressRail
@@ -2327,80 +2306,27 @@ export function RecitePage(props: RecitePageProps) {
             )}
 
             {!reveal && !paused && (
-              <>
-                {notice && (
-                  <div className="inline-notice" role="status">
-                    <CircleHelp size={17} />
-                    <span>{notice}</span>
-                  </div>
-                )}
-
-                {typedOpen && (
-                  <div className="typing-fallback">
-                    <label htmlFor="recite-typed">{copy.typeInsteadLabel}</label>
-                    <textarea
-                      id="recite-typed"
-                      value={draft}
-                      onChange={(event) => setDraft(event.target.value)}
-                      placeholder={copy.answerPlaceholder}
-                      rows={4}
-                    />
-                    <div className="typing-actions">
-                      <span className="soft-note">
-                        <ShieldCheck size={14} /> {copy.answerMattersNote}
-                      </span>
-                      <button type="button" className="button button-primary" onClick={submitTyped}>
-                        <Send size={16} /> {copy.sendAnswer}
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                <div className="exam-controls recite-controls">
-                  <button type="button" className="ink-link" onClick={() => void retryVoice()}>
-                    <Volume2 size={16} aria-hidden="true" /> {copy.hearAgain}
-                  </button>
-                  {!typedOpen ? (
-                    <button type="button" className="button button-secondary" onClick={() => setTypedOpen(true)}>
-                      <Mic size={17} /> {copy.typeInstead}
-                    </button>
-                  ) : (
-                    <button type="button" className="button button-ghost" onClick={() => { typedOpenRef.current = false; setTypedOpen(false); resumeAfterGate(); }}>{copy.hideTyping}</button>
-                  )}
-                </div>
-                <p className="auto-listen-note">
-                  <ShieldCheck size={14} />
-                  {micStatus === 'unsupported'
-                    ? copy.micUnsupportedNote
-                    : copy.autoListenNote(TUTOR_NAME)}
-                </p>
-              </>
+              <TypedAnswerControls
+                copy={copy}
+                notice={notice}
+                typedOpen={typedOpen}
+                draft={draft}
+                micUnsupported={micStatus === 'unsupported'}
+                onDraftChange={setDraft}
+                onSubmit={submitTyped}
+                onRetryVoice={() => void retryVoice()}
+                onOpenTyping={() => setTypedOpen(true)}
+                onHideTyping={hideTyping}
+              />
             )}
           </article>
 
-          <section className="recite-conversation" aria-label={copy.conversationLabel}>
-            <div className="recite-conversation-head">
-              <span className="soft-note">
-                {conversation.length ? copy.savedToSession : copy.firstQuestionWaiting}
-              </span>
-            </div>
-            <div
-              className="recite-conversation-body"
-              ref={transcriptRef}
-              role="log"
-              aria-live="polite"
-              aria-relevant="additions text"
-              aria-label={copy.conversationSoFar}
-              tabIndex={0}
-            >
-              <ConversationTurns
-                turns={conversation}
-                studentName={user?.name ?? 'You'}
-                tutorName={TUTOR_NAME}
-                emptyText={copy.conversationEmpty(TUTOR_NAME)}
-              />
-            </div>
-          </section>
+          <ReciteConversationLog
+            copy={copy}
+            turns={conversation}
+            studentName={user?.name ?? 'You'}
+            bodyRef={transcriptRef}
+          />
         </div>
 
         <ReciteSideCards copy={copy} sttProvider={sttProvider} voiceProvider={voiceProvider} />

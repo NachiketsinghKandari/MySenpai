@@ -44,9 +44,7 @@ export function TeacherClassPage({ classId }: { classId: string }) {
   const [inviting, setInviting] = useState(false);
   const [inviteBusy, setInviteBusy] = useState(false);
   const [inviteError, setInviteError] = useState('');
-  const [confirmInvite, setConfirmInvite] = useState<
-    'link' | 'code' | 'revoke' | null
-  >(null);
+  const [confirmInvite, setConfirmInvite] = useState<'link' | 'code' | 'revoke' | null>(null);
   const [studentEmail, setStudentEmail] = useState('');
 
   const [assigning, setAssigning] = useState(false);
@@ -57,8 +55,7 @@ export function TeacherClassPage({ classId }: { classId: string }) {
   const [assignTitle, setAssignTitle] = useState('');
   const [dueDate, setDueDate] = useState('');
 
-  const [editingAssignment, setEditingAssignment] =
-    useState<TeacherAssignmentSummary | null>(null);
+  const [editingAssignment, setEditingAssignment] = useState<TeacherAssignmentSummary | null>(null);
   const [editTitle, setEditTitle] = useState('');
   const [editDueDate, setEditDueDate] = useState('');
   const [editActive, setEditActive] = useState(true);
