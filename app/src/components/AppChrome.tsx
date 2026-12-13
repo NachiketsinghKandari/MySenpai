@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, GraduationCap, LogOut } from 'lucide-react';
+import { ChevronDown, GraduationCap, LogOut, UserPlus } from 'lucide-react';
 import { Link, useLocation } from '../lib/router';
 import { useAuth } from '../lib/auth';
 import { PRIMARY_LANGUAGE_OPTIONS } from '../lib/languages';
@@ -139,6 +139,16 @@ export function AppHeader() {
                       ))}
                     </select>
                   </label>
+                )}
+
+                {user?.role !== 'teacher' && (
+                  <Link
+                    to="/join"
+                    className="account-join"
+                    onClick={() => setAccountOpen(false)}
+                  >
+                    <UserPlus size={16} aria-hidden="true" /> Join a class
+                  </Link>
                 )}
 
                 <InstallApp variant="account" />

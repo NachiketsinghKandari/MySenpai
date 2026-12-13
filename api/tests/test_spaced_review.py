@@ -614,7 +614,7 @@ def test_migration_0009_upgrades_0008_and_backfills_positions(tmp_path, monkeypa
     with engine.connect() as connection:
         version = connection.execute(
             sa.text("SELECT version_num FROM alembic_version")).scalar_one()
-        assert version == "0010_review_chapter_nullable"
+        assert version == "0012_review_chapter_nullable"
         assert {"kind", "review_scope", "review_scope_id", "review_minutes"} <= columns(
             "learning_sessions")
         assert "position" in columns("question_progress")
@@ -1219,7 +1219,7 @@ def test_migration_0010_nullable_chapter_roundtrip(tmp_path, monkeypatch):
     engine = sa.create_engine(f"sqlite:///{tmp_path / 'rev0010.db'}")
     monkeypatch.setattr(db_module, "engine", engine)
     config = db_module._alembic_config()
-    command.upgrade(config, "0009_spaced_review")
+    command.upgrade(config, "0011_spaced_review")
 
     def chapter_notnull(connection):
         rows = connection.execute(
@@ -1255,11 +1255,11 @@ def test_migration_0010_nullable_chapter_roundtrip(tmp_path, monkeypatch):
             "('ses-review', 'usr-1', NULL, 'active', 'en', 0, 0, "
             "'2026-12-13 00:00:00', 'review', 'mix', 5)"))
 
-    command.downgrade(config, "0009_spaced_review")
+    command.downgrade(config, "0011_spaced_review")
     with engine.connect() as connection:
         assert connection.execute(
             sa.text("SELECT version_num FROM alembic_version")).scalar_one() == (
-            "0009_spaced_review")
+            "0011_spaced_review")
         assert chapter_notnull(connection) == 1
         ids = {row[0] for row in connection.execute(
             sa.text("SELECT id FROM learning_sessions"))}
@@ -1269,7 +1269,7 @@ def test_migration_0010_nullable_chapter_roundtrip(tmp_path, monkeypatch):
     with engine.connect() as connection:
         assert connection.execute(
             sa.text("SELECT version_num FROM alembic_version")).scalar_one() == (
-            "0010_review_chapter_nullable")
+            "0012_review_chapter_nullable")
         assert chapter_notnull(connection) == 0
         ids = {row[0] for row in connection.execute(
             sa.text("SELECT id FROM learning_sessions"))}

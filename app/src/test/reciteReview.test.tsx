@@ -168,6 +168,7 @@ vi.mock('../lib/speech', () => ({
   isTtsSupported: () => false,
   isSpeechSupported: () => true,
   primeSpeechSynthesis: vi.fn(),
+  voiceNeedsSecureOrigin: () => false,
   languageLabel: () => 'English',
   browserRate: () => 1.15,
   speakText: vi.fn(() => 0),
