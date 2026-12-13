@@ -6,7 +6,10 @@ admission on the same Pipecat route the realtime providers use.
 
 from __future__ import annotations
 
+import asyncio
 from uuid import uuid4
+
+from app.routers.live_tutor_ws import claim_live_session, release_live_session
 
 
 def _create_session(client, headers) -> str:
@@ -94,3 +97,29 @@ def test_live_tutor_ws_accepts_browser_providers(client, auth):
         assert ready["type"] == "ready"
         assert ready["voice_provider"] == "browser"
         assert ready["stt_provider"] == "browser"
+
+
+class _FakeRunner:
+    def __init__(self) -> None:
+        self.cancelled = False
+
+    async def cancel(self) -> None:
+        self.cancelled = True
+
+
+def test_a_newer_socket_replaces_the_previous_live_one():
+    """Two pipelines for one session race their commits; only one may live."""
+    session_id = f"ses-{uuid4().hex[:8]}"
+    first, second = _FakeRunner(), _FakeRunner()
+
+    async def run() -> None:
+        await claim_live_session(session_id, first)
+        assert not first.cancelled
+        await claim_live_session(session_id, second)
+        assert first.cancelled
+        assert not second.cancelled
+        # The replaced runner's cleanup must not evict its replacement.
+        release_live_session(session_id, first)
+        release_live_session(session_id, second)
+
+    asyncio.run(run())

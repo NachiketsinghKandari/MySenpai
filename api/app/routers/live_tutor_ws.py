@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import logging
 from pathlib import Path
 
@@ -44,6 +45,60 @@ router = APIRouter(tags=["voice"])
 
 logger = logging.getLogger(__name__)
 
+# One live pipeline per learning session, process-local. A socket reconnect
+# (tab refresh, a second tab, a dropped connection) otherwise leaves the old
+# TutorProcessor alive next to the new one, and the two race their commits:
+# the stale processor's identity-mapped progress overwrites the fresh grades.
+# Claiming a session cancels the previous runner; the newest socket wins.
+# The API runs as a single worker, so this registry is the whole truth.
+_live_runners: dict[str, WorkerRunner] = {}
+_live_runners_lock = asyncio.Lock()
+
+
+async def claim_live_session(session_id: str, runner: WorkerRunner) -> None:
+    """Make ``runner`` the only live pipeline for ``session_id``."""
+    async with _live_runners_lock:
+        previous = _live_runners.get(session_id)
+        _live_runners[session_id] = runner
+    if previous is not None and previous is not runner:
+        logger.info(
+            "Session %s: a newer socket replaced the previous live connection",
+            session_id,
+        )
+        await previous.cancel()
+
+
+def release_live_session(session_id: str, runner: WorkerRunner) -> None:
+    """Forget ``runner`` if it is still the registered one for the session."""
+    if _live_runners.get(session_id) is runner:
+        del _live_runners[session_id]
+
+
+async def reject_unconfigured_providers(
+    websocket: WebSocket,
+    db: Session,
+    session_id: str,
+    tts_provider: str,
+    stt_provider: str,
+) -> bool:
+    """Close the socket when a resolved provider cannot run live here."""
+    configured = (tts_provider in LIVE_TTS or tts_provider == "browser") and (
+        stt_provider in LIVE_STT or stt_provider == "browser"
+    )
+    if configured:
+        return False
+    db.close()
+    logger.error(
+        "Rejected voice session %s: resolved tts=%s stt=%s",
+        session_id,
+        tts_provider,
+        stt_provider,
+    )
+    await reject_voice_socket(
+        websocket, "The selected voice providers are not configured.", 4403
+    )
+    return True
+
 
 # One registry, two live STT views. Sarvam uses the region-tagged code; Nova-3
 # streams the base tag ("hi", "mr") and rejects the region-tagged variant at
@@ -84,19 +139,9 @@ async def pipecat_voice_session(
         await reject_voice_socket(websocket, str(exc), 4403)
         return
 
-    if (tts_provider not in LIVE_TTS and tts_provider != "browser") or (
-        stt_provider not in LIVE_STT and stt_provider != "browser"
+    if await reject_unconfigured_providers(
+        websocket, db, session_id, tts_provider, stt_provider
     ):
-        db.close()
-        logger.error(
-            "Rejected voice session %s: resolved tts=%s stt=%s",
-            session_id,
-            tts_provider,
-            stt_provider,
-        )
-        await reject_voice_socket(
-            websocket, "The selected voice providers are not configured.", 4403
-        )
         return
 
     logger.info(
@@ -266,6 +311,8 @@ async def pipecat_voice_session(
     )
     runner = WorkerRunner(handle_sigint=False)
     await runner.add_workers(worker)
+    # Replace any previous live pipeline for this session before speaking.
+    await claim_live_session(session_id, runner)
 
     @transport.event_handler("on_client_connected")
     async def on_client_connected(_transport, _client) -> None:
@@ -280,6 +327,7 @@ async def pipecat_voice_session(
     except WebSocketDisconnect:
         pass
     finally:
+        release_live_session(session_id, runner)
         await runner.cancel()
         # No background tutor task may touch the DB after this point; the
         # request-scoped session closes as soon as the handler returns.

@@ -105,3 +105,32 @@ def test_socket_completion_then_http_end_does_not_award_twice(client, auth, head
     assert summary["xp_earned"] == 10
     assert after_socket == before + 10
     assert after_http == after_socket
+
+
+def test_finalize_lesson_rereads_progress_committed_by_another_connection(client, headers):
+    """A stale identity map must not build the summary from pre-grade rows.
+
+    Two sockets for one learning session each hold their own Session. The
+    stale one finalizing used to summarize the progress it loaded at connect
+    time, wiping grades the other connection had already committed.
+    """
+    session_id = _create_session(client, headers)
+
+    with SessionLocal() as db:
+        stale_session = db.get(LearningSession, session_id)
+        stale_rows = db.scalars(
+            select(QuestionProgress).where(
+                QuestionProgress.session_id == session_id
+            )
+        ).all()
+        assert stale_rows and all(not row.landed_labels for row in stale_rows)
+
+        # The other connection grades and commits while this one idles.
+        _cover_first_question(session_id)
+
+        completion = finalize_lesson(db, stale_session)
+
+    assert completion.finalized is True
+    assert completion.summary["completed_questions"] == 1
+    assert completion.summary["strengths"], completion.summary
+    assert completion.xp_earned == 10
