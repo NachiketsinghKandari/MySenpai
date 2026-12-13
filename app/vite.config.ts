@@ -21,8 +21,8 @@ export default defineConfig({
     // Same-origin in development: a tunnel to 5173 also reaches the API and
     // the recitation socket, so a demo needs only one public URL.
     proxy: {
-      '/api': { target: 'http://127.0.0.1:8010', changeOrigin: true },
-      '/ws': { target: 'ws://127.0.0.1:8010', ws: true, changeOrigin: true },
+      '/api': { target: 'http://127.0.0.1:8002', changeOrigin: true },
+      '/ws': { target: 'ws://127.0.0.1:8002', ws: true, changeOrigin: true },
     },
   },
 });
