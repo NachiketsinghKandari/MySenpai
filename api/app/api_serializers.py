@@ -349,12 +349,19 @@ def assignment_for_chapter(
 
 
 def home_recent_sessions(
-    db: Session, sessions: list[LearningSession]
+    db: Session,
+    sessions: list[LearningSession],
+    *,
+    question_counts: dict[str, int] | None = None,
+    counted_chapter_ids: set[str] | None = None,
 ) -> list[HomeRecentSession]:
     """Serialize the recent-session card with one chapter and one count query.
 
     The report page still uses ``session_state`` when it needs progress and
-    audio. Home never renders those, so it must not pay for them.
+    audio. Home never renders those, so it must not pay for them. A caller
+    that already grouped the catalog's question counts passes them in with
+    the chapter ids they cover, so only chapters outside the catalog need
+    their own count query.
     """
     if not sessions:
         return []
@@ -365,13 +372,22 @@ def home_recent_sessions(
             select(Chapter).where(Chapter.id.in_(chapter_ids))
         ).all()
     }
-    counts = dict(
-        db.execute(
-            select(Question.chapter_id, func.count(Question.id))
-            .where(Question.chapter_id.in_(chapter_ids))
-            .group_by(Question.chapter_id)
-        ).all()
+    counts = dict(question_counts or {})
+    missing_ids = (
+        chapter_ids - counted_chapter_ids
+        if counted_chapter_ids is not None
+        else chapter_ids
     )
+    if missing_ids:
+        counts.update(
+            dict(
+                db.execute(
+                    select(Question.chapter_id, func.count(Question.id))
+                    .where(Question.chapter_id.in_(missing_ids))
+                    .group_by(Question.chapter_id)
+                ).all()
+            )
+        )
     recent: list[HomeRecentSession] = []
     for session in sessions:
         chapter = chapters.get(session.chapter_id)
@@ -393,16 +409,27 @@ def home_recent_sessions(
     return recent
 
 
-def _visible_chapter_filters(db: Session, user: User) -> list:
+def _visible_chapter_filters(
+    db: Session, user: User, teacher_ids: list[str] | None = None
+) -> list:
     # The app-language preference changes labels, not the chapter catalog.
-    return [Chapter.published.is_(True), access.content_clause(db, user)]
+    return [
+        Chapter.published.is_(True),
+        access.content_clause(db, user, teacher_ids),
+    ]
 
 
 def home_out(db: Session, user: User) -> HomeOut:
     classrooms = enrolled_classrooms(db, user)
     classroom = classrooms[0] if classrooms else None
-    chapter_filters = _visible_chapter_filters(db, user)
+    # The visibility clause needs the student's teachers, which the loaded
+    # classrooms already carry. Reuse them instead of querying enrollments
+    # a second time for the same rows.
+    chapter_filters = _visible_chapter_filters(
+        db, user, sorted({room.teacher_id for room in classrooms})
+    )
     subjects = db.scalars(select(Subject).order_by(Subject.sort_order, Subject.name)).all()
+    subject_by_id = {subject.id: subject for subject in subjects}
 
     # The newest assignment across every class the student is in decides the
     # focus; each chapter keeps its own assignment, not just the focus one.
@@ -411,15 +438,59 @@ def home_out(db: Session, user: User) -> HomeOut:
     for item in assignments:
         assignment_by_chapter.setdefault(item.chapter_id, item)
 
+    # The catalog, its question counts, and the student's active sessions
+    # feed both the focus card and the chapter list below. Loading them once
+    # here keeps focus from re-querying each of the three for its own chapter.
+    chapter_rows = list(
+        db.scalars(
+            select(Chapter)
+            .where(*chapter_filters)
+            .order_by(Chapter.sort_order, Chapter.title)
+        ).all()
+    )
+    chapter_by_id = {chapter.id: chapter for chapter in chapter_rows}
+    chapter_ids = [chapter.id for chapter in chapter_rows]
+    question_counts = (
+        dict(
+            db.execute(
+                select(Question.chapter_id, func.count(Question.id))
+                .where(Question.chapter_id.in_(chapter_ids))
+                .group_by(Question.chapter_id)
+            ).all()
+        )
+        if chapter_ids
+        else {}
+    )
+
+    active_by_chapter: dict[str, str] = {}
+    for active in db.scalars(
+        select(LearningSession)
+        .where(
+            LearningSession.student_id == user.id,
+            LearningSession.status == "active",
+        )
+        .order_by(LearningSession.started_at.desc())
+    ).all():
+        active_by_chapter.setdefault(active.chapter_id, active.id)
+
+    recent = db.scalars(
+        select(LearningSession)
+        .where(
+            LearningSession.student_id == user.id,
+            LearningSession.status == "completed",
+        )
+        .order_by(LearningSession.completed_at.desc())
+        .limit(3)
+    ).all()
+
     focus_assignment = assignments[0] if assignments else None
     focus_chapter: Chapter | None = None
     if focus_assignment:
-        focus_chapter = db.scalar(
-            select(Chapter).where(
-                Chapter.id == focus_assignment.chapter_id,
-                *chapter_filters,
-            )
-        )
+        # The catalog rows already satisfy the visibility filters any
+        # per-assignment lookup would apply, so the focus chapter is
+        # usually in hand. The fallback query below only runs when the
+        # assigned chapter is not visible to this student.
+        focus_chapter = chapter_by_id.get(focus_assignment.chapter_id)
     if not focus_chapter:
         focus_chapter = db.scalar(
             select(Chapter)
@@ -430,18 +501,13 @@ def home_out(db: Session, user: User) -> HomeOut:
 
     focus = None
     if focus_chapter:
-        subject = db.get(Subject, focus_chapter.subject_id)
-        active_session = db.scalar(
-            select(LearningSession)
-            .where(
-                LearningSession.student_id == user.id,
-                LearningSession.chapter_id == focus_chapter.id,
-                LearningSession.status == "active",
-            )
-            .order_by(LearningSession.started_at.desc())
-        )
+        subject = subject_by_id.get(focus_chapter.subject_id)
         focus = HomeChapter(
-            chapter=chapter_summary(db, focus_chapter),
+            chapter=chapter_summary(
+                db,
+                focus_chapter,
+                question_count=question_counts.get(focus_chapter.id, 0),
+            ),
             subject=subject_out(subject) if subject else SubjectOut(
                 id="unknown",
                 name="Subject",
@@ -455,64 +521,12 @@ def home_out(db: Session, user: User) -> HomeOut:
                 if focus_chapter.id in assignment_by_chapter
                 else None
             ),
-            active_session_id=active_session.id if active_session else None,
+            active_session_id=active_by_chapter.get(focus_chapter.id),
         )
-
-    recent = db.scalars(
-        select(LearningSession)
-        .where(
-            LearningSession.student_id == user.id,
-            LearningSession.status == "completed",
-        )
-        .order_by(LearningSession.completed_at.desc())
-        .limit(3)
-    ).all()
-
-    active_by_chapter: dict[str, str] = {}
-    for active in db.scalars(
-        select(LearningSession)
-        .where(
-            LearningSession.student_id == user.id,
-            LearningSession.status == "active",
-        )
-        .order_by(LearningSession.started_at.desc())
-    ).all():
-        active_by_chapter.setdefault(active.chapter_id, active.id)
-
-    chapter_rows = list(
-        db.scalars(
-            select(Chapter)
-            .where(*chapter_filters)
-            .order_by(Chapter.sort_order, Chapter.title)
-        ).all()
-    )
-    chapter_ids = [chapter.id for chapter in chapter_rows]
-    question_counts = (
-        dict(
-            db.execute(
-                select(Question.chapter_id, func.count(Question.id))
-                .where(Question.chapter_id.in_(chapter_ids))
-                .group_by(Question.chapter_id)
-            ).all()
-        )
-        if chapter_ids
-        else {}
-    )
-    subject_ids = {chapter.subject_id for chapter in chapter_rows}
-    chapter_subjects = (
-        {
-            subject.id: subject
-            for subject in db.scalars(
-                select(Subject).where(Subject.id.in_(subject_ids))
-            ).all()
-        }
-        if subject_ids
-        else {}
-    )
 
     chapters: list[HomeChapter] = []
     for chapter in chapter_rows:
-        chapter_subject = chapter_subjects.get(chapter.subject_id)
+        chapter_subject = subject_by_id.get(chapter.subject_id)
         if not chapter_subject:
             continue
         chapters.append(
@@ -564,5 +578,10 @@ def home_out(db: Session, user: User) -> HomeOut:
         subjects=[subject_out(subject) for subject in subjects],
         focus=focus,
         chapters=chapters,
-        recent_sessions=home_recent_sessions(db, recent),
+        recent_sessions=home_recent_sessions(
+            db,
+            recent,
+            question_counts=question_counts,
+            counted_chapter_ids=set(chapter_ids),
+        ),
     )

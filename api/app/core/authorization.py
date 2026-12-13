@@ -83,15 +83,22 @@ def student_teacher_ids(db: Session, user: User) -> list[str]:
     )
 
 
-def content_clause(db: Session, user: User):
-    """SQL predicate for the chapters this user may read."""
+def content_clause(
+    db: Session, user: User, teacher_ids: list[str] | None = None
+):
+    """SQL predicate for the chapters this user may read.
+
+    ``teacher_ids`` lets a caller that already loaded the student's classes
+    reuse them instead of paying for ``student_teacher_ids`` again.
+    """
     if user.role == "teacher":
         # A teacher reads her own chapters and the shared library, which is
         # what she can assign. She does not read another teacher's class set.
         return or_(Chapter.teacher_id == user.id, Chapter.visibility == "library")
 
     clauses = [Chapter.visibility == "library"]
-    teacher_ids = student_teacher_ids(db, user)
+    if teacher_ids is None:
+        teacher_ids = student_teacher_ids(db, user)
     if teacher_ids:
         clauses.append(
             and_(
