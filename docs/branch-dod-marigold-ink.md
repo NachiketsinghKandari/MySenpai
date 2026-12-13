@@ -140,6 +140,7 @@ aliases), sprout brand mark, legacy display/radius/focus remap.
 
 - Dock pill: listening/speaking now a compact bars+label pill (~172×56); idle square mic 72px. Stop-&-check / interrupt tap semantics unchanged; pipecat burst still live-unproven (owner session: red square read as doing nothing).
 - Red Pause/Play: 44px brick button on the focus bar toggles a client-side pause (audio stopped/dropped, capture stopped ungraded, auto-listen gated, typed controls hidden, paused panel with gold Resume + quiet End replaces the dock). End session keeps the leave-sheet confirm; stop-square glyph retired for a Power icon. Canvas recite frames owed the same topbar/dock update.
+- Placement correction (D27, same day): End session is the red topbar button; Pause/Play moved into the dock beside the mic (old brick-square spot); the added topbar pause button removed.
 
 ## 3. Owner rulings blocking build (PRD 003 §9)
 
