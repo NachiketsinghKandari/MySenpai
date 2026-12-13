@@ -11,6 +11,7 @@ import logging
 from pipecat.services.sarvam.tts import SarvamTTSService
 
 from ...voice.cached_speech import CachedSpeechMixin
+from ...voice.speech_text import live_tts_chunks
 from ...voice.voice_catalog import language_code_for, pace_for, voice_for
 from ..contracts import TtsRequest
 
@@ -30,6 +31,22 @@ class RecoveringSarvamTTSService(SarvamTTSService):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
         self._recovering = False
+
+    async def run_tts(self, text: str, context_id: str):
+        """Send the line in tail-safe pieces instead of one long message.
+
+        Pipecat's service sends a single text message and relies on the
+        server splitting it at ``max_chunk_length``; Sarvam then holds any
+        remainder shorter than ``min_buffer_size`` in its buffer, so whether
+        the final word is spoken depends on a flush landing on a long-lived
+        socket. ``live_tts_chunks`` keeps every piece within the server
+        chunk limit and at least the buffer minimum, so no piece is left
+        waiting for that flush. The per-piece frames are Pipecat's usual
+        single ``None`` handoff: audio still arrives via the receive loop.
+        """
+        for chunk in live_tts_chunks(text):
+            async for frame in super().run_tts(chunk, context_id):
+                yield frame
 
     async def push_error(self, error_msg: str, *args, **kwargs):
         await super().push_error(error_msg, *args, **kwargs)
@@ -67,7 +84,14 @@ def build_live(request: TtsRequest) -> CachedSarvamTTSService:
             ),
             pace=pace_for(request.language, request.settings),
             min_buffer_size=30,
-            max_chunk_length=150,
+            # 500 (not Pipecat's 150 default) so a normal spoken line — a
+            # sentence or a model answer, never anywhere near 500 chars in
+            # practice — is synthesized as one server chunk instead of
+            # splitting at 150 and leaving a sub-``min_buffer_size`` tail in
+            # the server buffer. This does not grow the socket messages:
+            # ``run_tts`` already sends the whole line at once, and the
+            # stale-socket recovery above is unchanged.
+            max_chunk_length=500,
             enable_preprocessing=True,
         ),
         app_settings=request.settings,

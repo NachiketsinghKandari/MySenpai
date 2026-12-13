@@ -14,7 +14,8 @@ export interface ApiUser {
   avatar_tone: string;
   class_level: string | null;
   primary_language: PrimaryLanguage | null;
-  streak: number;
+  streak_weeks: number;
+  this_week_days: number;
   xp: number;
 }
 
@@ -254,7 +255,7 @@ export interface TeacherStudentCard {
   class_id: string;
   class_name: string;
   class_level: string;
-  streak: number;
+  streak_weeks: number;
   xp: number;
   sessions_total: number;
   last_session_at: string | null;
@@ -271,7 +272,7 @@ export interface TeacherRosterStudent {
   email: string;
   avatar_tone: string;
   class_level: string | null;
-  streak: number;
+  streak_weeks: number;
   xp: number;
   sessions_total: number;
   last_session_at: string | null;

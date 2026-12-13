@@ -1,11 +1,12 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from uuid import uuid4
 
 from sqlalchemy import (
     JSON,
     Boolean,
+    Date,
     DateTime,
     Float,
     ForeignKey,
@@ -42,9 +43,28 @@ class User(Base):
     # The student's content track: en, hinglish, hi or mr. Null means the
     # account predates the preference and still sees every visible chapter.
     primary_language: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    # Legacy/unused: kept mapped because the DB column is NOT NULL without a
+    # server default (dropping the mapping would break inserts). The real
+    # streak is computed from activity_days (tutor/pedagogy/streak.py).
     streak: Mapped[int] = mapped_column(Integer, default=0)
     xp: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class ActivityDay(Base):
+    """One row per user per local day with a completed lesson.
+
+    ``local_date`` is the completion moment (stored UTC) rendered in the
+    app timezone. The composite PK is the dedupe: same-day repeats insert
+    OR IGNORE against it.
+    """
+
+    __tablename__ = "activity_days"
+
+    user_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey("users.id"), primary_key=True
+    )
+    local_date: Mapped[date] = mapped_column(Date, primary_key=True)
 
 
 class Classroom(Base):

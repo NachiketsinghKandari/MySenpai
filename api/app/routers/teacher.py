@@ -36,9 +36,15 @@ from ..api_schemas import (
     TeacherStudentChapter,
     TeacherStudentDetail,
     TeacherTurnOut,
-    UserOut,
 )
-from ..api_serializers import audio_label, canonical_audio_rows, progress_rows, stored_audio
+from ..api_serializers import (
+    audio_label,
+    canonical_audio_rows,
+    progress_rows,
+    stored_audio,
+    streaks_by_user,
+    user_out,
+)
 from ..content.ingestion import parse_comparison
 from ..content.question_write import (
     apply_question_content,
@@ -325,6 +331,7 @@ def overview(user: CurrentUser, db: DbSession) -> TeacherOverview:
 
     summaries = _session_summaries(db, sessions)
     by_student = _group_by_student(summaries)
+    streaks = streaks_by_user(db, [student.id for student in students])
 
     student_cards: list[TeacherStudentCard] = []
     for student in students:
@@ -333,6 +340,7 @@ def overview(user: CurrentUser, db: DbSession) -> TeacherOverview:
             continue
         mine = by_student.get(student.id, [])
         latest = mine[0] if mine else None
+        streak_info = streaks.get(student.id)
         student_cards.append(
             TeacherStudentCard(
                 id=student.id,
@@ -341,7 +349,7 @@ def overview(user: CurrentUser, db: DbSession) -> TeacherOverview:
                 class_id=classroom.id,
                 class_name=classroom.name,
                 class_level=classroom.class_level,
-                streak=student.streak,
+                streak_weeks=streak_info.streak_weeks if streak_info else 0,
                 xp=student.xp,
                 sessions_total=len(mine),
                 last_session_at=latest.started_at if latest else None,
@@ -354,7 +362,7 @@ def overview(user: CurrentUser, db: DbSession) -> TeacherOverview:
         )
 
     return TeacherOverview(
-        teacher=UserOut.model_validate(user),
+        teacher=user_out(db, user),
         classes=classes,
         students=student_cards,
         student_count=len(student_ids),
@@ -565,11 +573,13 @@ def class_detail(class_id: str, user: CurrentUser, db: DbSession) -> TeacherClas
     sessions = _sessions_for(db, chapter_ids=chapter_ids, classroom_id=classroom.id)
     summaries = _session_summaries(db, sessions)
     by_student = _group_by_student(summaries)
+    streaks = streaks_by_user(db, [student.id for student in students])
 
     roster: list[TeacherRosterStudent] = []
     for student in students:
         mine = by_student.get(student.id, [])
         latest = mine[0] if mine else None
+        streak_info = streaks.get(student.id)
         roster.append(
             TeacherRosterStudent(
                 id=student.id,
@@ -577,7 +587,7 @@ def class_detail(class_id: str, user: CurrentUser, db: DbSession) -> TeacherClas
                 email=student.email,
                 avatar_tone=student.avatar_tone,
                 class_level=student.class_level,
-                streak=student.streak,
+                streak_weeks=streak_info.streak_weeks if streak_info else 0,
                 xp=student.xp,
                 sessions_total=len(mine),
                 last_session_at=latest.started_at if latest else None,
@@ -724,7 +734,7 @@ def student_detail(
     completed = sum(1 for session in sessions if session.status == "completed")
     latest = summaries[0] if summaries else None
     return TeacherStudentDetail(
-        student=UserOut.model_validate(student),
+        student=user_out(db, student),
         classroom=ClassroomOut.model_validate(classroom),
         sessions_total=len(sessions),
         sessions_completed=completed,

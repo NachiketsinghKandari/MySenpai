@@ -48,7 +48,8 @@ class UserOut(ORMModel):
     avatar_tone: str
     class_level: str | None = None
     primary_language: str | None = None
-    streak: int
+    streak_weeks: int
+    this_week_days: int
     xp: int
 
 
@@ -530,7 +531,7 @@ class TeacherStudentCard(BaseModel):
     class_id: str
     class_name: str
     class_level: str
-    streak: int = 0
+    streak_weeks: int = 0
     xp: int = 0
     sessions_total: int = 0
     last_session_at: datetime | None = None
@@ -547,7 +548,7 @@ class TeacherRosterStudent(BaseModel):
     email: str
     avatar_tone: str
     class_level: str | None = None
-    streak: int = 0
+    streak_weeks: int = 0
     xp: int = 0
     sessions_total: int = 0
     last_session_at: datetime | None = None

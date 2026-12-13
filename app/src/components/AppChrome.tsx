@@ -12,6 +12,7 @@ import {
 import { Link, useLocation } from '../lib/router';
 import { useAuth } from '../lib/auth';
 import { PRIMARY_LANGUAGE_OPTIONS } from '../lib/languages';
+import { plural } from '../lib/plural';
 import type { PrimaryLanguage } from '../lib/api';
 import { InstallApp } from './InstallApp';
 
@@ -125,12 +126,12 @@ export function AppHeader() {
                       <span>
                         <Star size={14} aria-hidden="true" /> {user?.xp ?? 0} XP
                       </span>
-                      <span>
-                        <Flame size={14} aria-hidden="true" />{' '}
-                        {(user?.streak ?? 0) > 0
-                          ? `${user?.streak} day streak`
-                          : 'No streak yet'}
-                      </span>
+                      {(user?.streak_weeks ?? 0) > 0 && (
+                        <span>
+                          <Flame size={14} aria-hidden="true" /> {user?.streak_weeks}{' '}
+                          {plural(user?.streak_weeks ?? 0, 'week')} in a row
+                        </span>
+                      )}
                     </>
                   )}
                   {user?.class_level && (
