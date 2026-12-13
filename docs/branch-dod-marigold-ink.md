@@ -7,9 +7,10 @@ endpoint map), `docs/prd/003-product-capability-map.md` (capability audit),
 `docs/design/DECISIONS.md` (D1–D23 register), `.opencode/todo.md` (phase ledger).
 
 Scope: this DoD gates **promotion of PR #16 to ready/merge only**. `main`/prod stay
-untouched until the owner explicitly promotes. At authoring time the branch is
-21 commits ahead of `origin/main` and 2 behind it (dedup refactors
-`8e83d57`, `34e6ea4`) — the Phase 7 rebase is still owed.
+untouched until the owner explicitly promotes. Rebased onto `origin/main`
+(`4fdd4db`, voice hardening + dedup) on 13 December 2026: 22 commits ahead,
+0 behind; pre-rebase fallback kept at `checkpoint/pre-rebase-3`. Remaining
+Phase 7 items: retag `checkpoint/working-app`, force-push, live-session smoke.
 
 Rule carried over from the flow map: **no screen ships against an endpoint that
 does not exist.** Blocked flows are documented below, not faked.

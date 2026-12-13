@@ -142,6 +142,7 @@ export interface RecitationCopy {
   notices: {
     chapterNotFound: string;
     chapterNotReady: string;
+    backHome: string;
     topbarTagline: string;
     trySoundAgain: string;
     dismissVoice: string;
@@ -308,6 +309,7 @@ const en: RecitationCopy = {
   notices: {
     chapterNotFound: 'Chapter not found.',
     chapterNotReady: 'That chapter is not ready',
+    backHome: 'Back home',
     topbarTagline: 'practice with you',
     trySoundAgain: 'Try sound again',
     dismissVoice: 'Dismiss voice message',
@@ -490,6 +492,7 @@ const hi: RecitationCopy = {
   notices: {
     chapterNotFound: 'अध्याय नहीं मिला।',
     chapterNotReady: 'यह अध्याय तैयार नहीं है',
+    backHome: 'घर वापस',
     topbarTagline: 'तुम्हारे साथ अभ्यास',
     trySoundAgain: 'आवाज़ फिर आज़माओ',
     dismissVoice: 'आवाज़ संदेश हटाओ',
@@ -670,6 +673,7 @@ const mr: RecitationCopy = {
   notices: {
     chapterNotFound: 'धडा सापडला नाही.',
     chapterNotReady: 'हा धडा तयार नाही',
+    backHome: 'मुख्यपृष्ठावर',
     topbarTagline: 'तुमच्यासोबत सराव',
     trySoundAgain: 'आवाज पुन्हा वापरून पहा',
     dismissVoice: 'आवाज संदेश बंद करा',

@@ -87,3 +87,21 @@ export function createAssignmentRequest(
   );
 }
 
+export function updateAssignmentRequest(
+  assignmentId: string,
+  input: {
+    active?: boolean;
+    due_at?: string | null;
+    title?: string;
+    instructions?: string;
+  },
+) {
+  return api<ApiAssignment>(
+    `/api/teacher/assignments/${encodeURIComponent(assignmentId)}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    },
+  );
+}
+
