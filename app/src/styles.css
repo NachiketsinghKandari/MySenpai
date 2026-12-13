@@ -1072,6 +1072,130 @@ p {
   flex: 1;
 }
 
+/* The spaced-review card. Quieter than the assignment card on purpose: the
+   review is a step inside the day, not its single assignment, so the action
+   stays a quiet button and the amber primary is left alone. */
+.review-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding: 20px;
+  background: var(--lamp-paper-raised);
+  border: 1px solid var(--lamp-line);
+  border-radius: var(--radius);
+  margin-bottom: 14px;
+}
+
+.review-card > div {
+  flex: 1;
+  min-width: 200px;
+}
+
+.review-card h2 {
+  margin-bottom: 4px;
+}
+
+.review-card .muted {
+  color: var(--lamp-muted);
+}
+
+/* The review deck. The register's one primary move is a card flip: the front
+   holds the question, the back lists the points still owed. The two stack
+   layers behind sell the deck without a second animated element. */
+.review-deck {
+  display: grid;
+  gap: 10px;
+}
+
+.deck-position {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--lamp-muted);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.deck-dots {
+  display: inline-flex;
+  gap: 5px;
+  margin-left: 4px;
+}
+
+.deck-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1px solid var(--lamp-line);
+  background: transparent;
+}
+
+.deck-dot.is-said {
+  background: var(--lamp-jade);
+  border-color: var(--lamp-jade);
+}
+
+.deck-dot.is-current {
+  border-color: var(--lamp-jade);
+}
+
+.deck-card {
+  position: relative;
+  display: grid;
+  border-radius: 14px;
+}
+
+.deck-card::before,
+.deck-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--lamp-line);
+  border-radius: 14px;
+  background: var(--lamp-paper-raised);
+  z-index: -1;
+}
+
+.deck-card::before {
+  transform: translate(6px, -6px);
+  opacity: 0.7;
+}
+
+.deck-card::after {
+  transform: translate(12px, -12px);
+  opacity: 0.4;
+}
+
+.deck-card.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.deck-face {
+  grid-area: 1 / 1;
+  background: var(--lamp-paper-raised);
+  border: 1px solid var(--lamp-line);
+  border-radius: 14px;
+  padding: 22px;
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+
+.deck-hint {
+  margin: 0;
+  color: var(--lamp-muted);
+  font-size: 13px;
+}
+
+.summary-records {
+  margin: 6px 0 0;
+  color: var(--lamp-muted);
+  font-size: 14px;
+}
+
 .card-kicker {
   display: flex;
   align-items: center;
@@ -4285,6 +4409,10 @@ textarea {
 
 .studio-session-row:hover {
   background: var(--paper-warm);
+}
+
+.studio-session-row.is-static:hover {
+  background: transparent;
 }
 
 .studio-session-copy {

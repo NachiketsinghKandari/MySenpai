@@ -1082,14 +1082,13 @@ def evaluate_answer(
                 model_answer(question),
                 "capped",
             )
-        upgraded = {
-            label: "correct" if state in {"correct", "assisted"} else state
-            for label, state in states.items()
-        }
         covered_set = set(covered)
         landed_all = [label for label in labels if label in covered_set]
+        # The stored states keep the assisted trace: a question completed with
+        # the coach's help is a partial for the review ladder, and its chips
+        # show mustard, not all-jade.
         return _success_result(
-            question, landed_all, upgraded, tries, attempts, coach_step, language
+            question, landed_all, states, tries, attempts, coach_step, language
         )
 
     if not unseen:

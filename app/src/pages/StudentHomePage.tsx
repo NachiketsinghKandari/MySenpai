@@ -253,6 +253,33 @@ export function StudentHomePage() {
 
       <div className="home-grid">
         <section className="home-main-column">
+          {data.review && data.review.due_count > 0 && (
+            <article className="review-card" data-testid="review-card">
+              <div>
+                <p className="eyebrow">Due for review</p>
+                <h2>
+                  {data.review.due_count}{' '}
+                  {plural(data.review.due_count, 'question')} to say again
+                  {data.review.language && data.review.language !== 'en' && (
+                    <> in {languageLabel(data.review.language)}</>
+                  )}
+                </h2>
+                <p className="muted">
+                  {data.review.overdue_days >= 3
+                    ? `Waiting ${data.review.overdue_days} ${plural(data.review.overdue_days, 'day')} now — one quick say each, and they hold.`
+                    : 'Short answers, remembered longer. Say each one once.'}
+                </p>
+              </div>
+              <Link
+                to="/recite/review"
+                className="button button-secondary button-small"
+                data-testid="start-review-button"
+              >
+                Test your memory
+                <ArrowRight size={16} />
+              </Link>
+            </article>
+          )}
           {assignment ? (
             <article className="assignment-card">
               <div className="assignment-ribbon">

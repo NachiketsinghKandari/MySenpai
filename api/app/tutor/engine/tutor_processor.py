@@ -25,7 +25,13 @@ from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api_serializers import chapter_summary, progress_out, session_state
+from app.api_serializers import (
+    chapter_summary,
+    progress_out,
+    review_chapter_summary,
+    session_state,
+)
+from app.session_questions import session_questions
 from app.database_models import (
     Chapter,
     LearningSession,
@@ -268,6 +274,14 @@ class WebSocketTTSSink(FrameProcessor):
         await self.push_frame(frame, direction)
 
 
+def _load_questions(
+    db: Session, session: LearningSession
+) -> tuple[Chapter | None, list[Question]]:
+    """The session's chapter, if any, and its questions in tutor order."""
+    chapter = db.get(Chapter, session.chapter_id) if session.chapter_id else None
+    return chapter, session_questions(db, session)
+
+
 class TutorProcessor(SessionWriter, FrameProcessor):
     """Recitation state machine on top of Pipecat's STT/VAD/TTS pipeline."""
 
@@ -311,15 +325,15 @@ class TutorProcessor(SessionWriter, FrameProcessor):
         # The same cached clips carry the canonical word marks for the reveal.
         self.clip_for: Callable[[str], Awaitable[Any]] | None = None
         self._prefetch_task: asyncio.Task | None = None
-        self.chapter = db.get(Chapter, session.chapter_id)
-        if not self.chapter:
-            raise RuntimeError("Chapter missing")
-        self.questions = list(
-            db.scalars(
-                select(Question)
-                .where(Question.chapter_id == self.chapter.id)
-                .order_by(Question.number)
-            ).all()
+        # A review session has no single chapter; its questions come from the
+        # snapshot it was created with.
+        self.chapter, self.questions = _load_questions(db, session)
+        if not self.questions:
+            raise RuntimeError("No questions in this session")
+        self.chapter_out = (
+            chapter_summary(db, self.chapter)
+            if self.chapter
+            else review_chapter_summary(session, question_count=len(self.questions))
         )
         self.progress: dict[str, QuestionProgress] = {
             row.question_id: row
@@ -587,7 +601,7 @@ class TutorProcessor(SessionWriter, FrameProcessor):
 
     async def send_ready(self) -> None:
         chapter_payload = await self._run_db(
-            lambda: chapter_summary(self.db, self.chapter).model_dump(mode="json")
+            lambda: self.chapter_out.model_dump(mode="json")
         )
         await self.send(
             {

@@ -15,13 +15,14 @@ from datetime import UTC, datetime
 from sqlalchemy import insert, select, update
 from sqlalchemy.orm import Session
 
+from app import review_store
 from app.database_models import (
     ActivityDay,
     LearningSession,
-    Question,
     QuestionProgress,
     User,
 )
+from app.session_questions import session_questions
 from app.time_utils import app_zone
 
 from .grading import build_summary
@@ -34,6 +35,56 @@ class LessonCompletion:
     covered: int
     xp_earned: int
     finalized: bool
+
+
+def _session_records(
+    db: Session, session: LearningSession, *, duration_seconds: int, points_exact: int
+) -> dict:
+    """The student's bests at this kind of session, before this one counts.
+
+    Keyed by (student, kind, chapter), so a chapter's records never mix with
+    the mixed-review deck's and a review races only other reviews.
+    """
+    prior_rows = db.execute(
+        select(
+            LearningSession.id,
+            LearningSession.started_at,
+            LearningSession.completed_at,
+        ).where(
+            LearningSession.student_id == session.student_id,
+            LearningSession.kind == session.kind,
+            LearningSession.chapter_id == session.chapter_id,
+            LearningSession.status == "completed",
+            LearningSession.id != session.id,
+        )
+    ).all()
+    durations = [
+        max(1, int((row.completed_at - row.started_at).total_seconds()))
+        for row in prior_rows
+        if row.started_at and row.completed_at
+    ]
+    previous_fastest = min(durations) if durations else None
+    exact_by_session: dict[str, int] = {}
+    if prior_rows:
+        for row in db.scalars(
+            select(QuestionProgress).where(
+                QuestionProgress.session_id.in_([row.id for row in prior_rows])
+            )
+        ).all():
+            states = (row.chunk_states or {}).values()
+            exact_by_session[row.session_id] = (
+                exact_by_session.get(row.session_id, 0)
+                + sum(1 for state in states if state == "correct")
+            )
+    previous_most = max(exact_by_session.values()) if exact_by_session else None
+    return {
+        "duration_seconds": duration_seconds,
+        "is_fastest": previous_fastest is not None and duration_seconds < previous_fastest,
+        "previous_fastest_seconds": previous_fastest,
+        "points_exact": points_exact,
+        "is_most_exact": previous_most is not None and points_exact > previous_most,
+        "previous_most_exact": previous_most,
+    }
 
 
 def _previously_completed_question_ids(
@@ -106,6 +157,37 @@ def _record_activity_day(db: Session, student_id: str, completed_at: datetime) -
     )
 
 
+def _attach_records(
+    db: Session,
+    summary: dict,
+    session: LearningSession,
+    progress_rows: list[QuestionProgress],
+    completed_at: datetime,
+) -> None:
+    """Merge the student's personal bests into the summary JSON.
+
+    Duration and exact-point counts against prior completed sessions of the
+    same kind and chapter; naive SQLite datetimes normalized first. No schema
+    of its own - the summary dict carries it.
+    """
+    started_at = session.started_at
+    if started_at is None:
+        return
+    if started_at.tzinfo is None:
+        started_at = started_at.replace(tzinfo=UTC)
+    summary["records"] = _session_records(
+        db,
+        session,
+        duration_seconds=max(1, int((completed_at - started_at).total_seconds())),
+        points_exact=sum(
+            1
+            for row in progress_rows
+            for state in (row.chunk_states or {}).values()
+            if state == "correct"
+        ),
+    )
+
+
 def finalize_lesson(db: Session, session: LearningSession) -> LessonCompletion:
     """Close ``session`` once and award its XP atomically.
 
@@ -117,13 +199,7 @@ def finalize_lesson(db: Session, session: LearningSession) -> LessonCompletion:
     """
     db.flush()
 
-    questions = list(
-        db.scalars(
-            select(Question)
-            .where(Question.chapter_id == session.chapter_id)
-            .order_by(Question.number)
-        ).all()
-    )
+    questions = session_questions(db, session)
     # populate_existing: this Session's identity map may hold progress rows
     # loaded before another connection committed fresher grades for the same
     # learning session. The flush above writes this session's own changes;
@@ -150,6 +226,8 @@ def finalize_lesson(db: Session, session: LearningSession) -> LessonCompletion:
     xp_earned = _earned_xp(db, session, summary)
     completed_at = datetime.now(UTC)
 
+    _attach_records(db, summary, session, progress_rows, completed_at)
+
     claim = db.execute(
         update(LearningSession)
         .where(
@@ -167,9 +245,15 @@ def finalize_lesson(db: Session, session: LearningSession) -> LessonCompletion:
     finalized = claim.first() is not None
 
     if finalized:
-        # XP and the activity day commit together, in this transaction.
+        # XP, the activity day, and the review schedule commit together, in
+        # this transaction.
         db.execute(update(User).where(User.id == session.student_id).values(xp=User.xp + xp_earned))
         _record_activity_day(db, session.student_id, completed_at)
+        # The finalize winner owns the schedule write; a lost race skips it.
+        # The store is bound as a module, not the function: it imports the
+        # pure review rules through this package, so a from-import here
+        # would close an import cycle at module level.
+        review_store.apply_review_schedule(db, session)
 
     db.commit()
     db.refresh(session)

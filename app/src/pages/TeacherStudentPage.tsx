@@ -51,8 +51,11 @@ export function TeacherStudentPage({ studentId }: { studentId: string }) {
 
   const { student, classroom, chapters, sessions } = detail;
   const latest = chapters[0];
+  // The hero opens a readable recitation; a mixed review is list-only, so
+  // the latest completed chapter session is the one the button opens.
+  const chapterSessions = sessions.filter((session) => session.chapter_id);
   const latestSession =
-    sessions.find((session) => session.status === 'completed') ?? sessions[0];
+    chapterSessions.find((session) => session.status === 'completed') ?? chapterSessions[0];
 
   return (
     <div className="page studio-page">
@@ -88,10 +91,17 @@ export function TeacherStudentPage({ studentId }: { studentId: string }) {
               {detail.last_active
                 ? `last spoke ${formatRelativeIST(detail.last_active)}`
                 : 'no session yet'}
+              {detail.review_due_count > 0 && (
+                <span data-testid="student-review-due">
+                  {', '}
+                  {detail.review_due_count} {plural(detail.review_due_count, 'question')} to
+                  review
+                </span>
+              )}
             </p>
           </div>
         </div>
-        {latestSession && (
+        {latestSession && latestSession.chapter_id && (
           <Link
             to={`/teacher/sessions/${latestSession.session_id}`}
             className="button button-primary button-large studio-hero-action"

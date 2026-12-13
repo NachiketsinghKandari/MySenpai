@@ -155,6 +155,18 @@ _EXPLICIT_HELP_EXACT = (
     "cannot remember",
     "don't remember",
     "dont remember",
+    # The review deck's flip: said alone, the child is asking to see the
+    # answer. Whole-turn only - "we flip a coin" is content, not a help
+    # request.
+    "flip",
+    "flip it",
+    "flip the card",
+    "palto",
+    "palat do",
+    "ulata",
+    "उलटा",
+    "पलटो",
+    "पलट दो",
     "yaad nahi",
     "yaad nahin",
     "yaad nahi hai",

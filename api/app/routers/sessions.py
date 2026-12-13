@@ -14,6 +14,7 @@ from ..api_serializers import (
     preferred_audio,
     progress_out,
     question_out,
+    review_chapter_summary,
     session_state,
     stored_audio,
 )
@@ -28,11 +29,14 @@ from ..database_models import (
     User,
 )
 from ..dependencies import AudioUser, CurrentUser, DbSession
+from ..session_questions import session_questions
 
 router = APIRouter(prefix="/api/sessions", tags=["sessions"])
 
 
-def _progress_for(session: LearningSession, question: Question) -> QuestionProgress:
+def progress_for(
+    session: LearningSession, question: Question, *, position: int | None = None
+) -> QuestionProgress:
     labels = chunk_labels(question)
     return QuestionProgress(
         session_id=session.id,
@@ -42,15 +46,36 @@ def _progress_for(session: LearningSession, question: Question) -> QuestionProgr
         landed_labels=[],
         missing_labels=labels,
         complete=False,
+        position=position,
     )
 
 
-def _first_question(db: Session, session: LearningSession) -> tuple[Question, QuestionProgress]:
-    questions = db.scalars(
-        select(Question).where(Question.chapter_id == session.chapter_id).order_by(Question.number)
-    ).all()
+def created_payload(
+    db: Session,
+    session: LearningSession,
+    *,
+    voice_provider: str,
+    stt_provider: str,
+) -> SessionCreated:
+    """The SessionCreated contract for both session kinds.
+
+    A chapter session reports its chapter. A review session has no single
+    chapter, so it reports the synthesized mixed-review card; the questions
+    come from the session's own snapshot either way.
+    """
+    chapter = db.get(Chapter, session.chapter_id) if session.chapter_id else None
+    if not chapter and session.kind != "review":
+        raise HTTPException(status_code=500, detail="Chapter missing.")
+    questions = session_questions(db, session)
     if not questions:
-        raise HTTPException(status_code=409, detail="This chapter has no questions yet.")
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                "This session has no questions."
+                if session.kind == "review"
+                else "This chapter has no questions yet."
+            ),
+        )
     index = min(session.current_question_index, len(questions) - 1)
     question = questions[index]
     progress = db.scalar(
@@ -60,27 +85,17 @@ def _first_question(db: Session, session: LearningSession) -> tuple[Question, Qu
         )
     )
     if not progress:
-        progress = _progress_for(session, question)
+        progress = progress_for(session, question)
         db.add(progress)
         db.commit()
         db.refresh(progress)
-    return question, progress
-
-
-def _created_payload(
-    db: Session,
-    session: LearningSession,
-    *,
-    voice_provider: str,
-    stt_provider: str,
-) -> SessionCreated:
-    chapter = db.get(Chapter, session.chapter_id)
-    if not chapter:
-        raise HTTPException(status_code=500, detail="Chapter missing.")
-    question, progress = _first_question(db, session)
     return SessionCreated(
         session_id=session.id,
-        chapter=chapter_summary(db, chapter),
+        chapter=(
+            chapter_summary(db, chapter)
+            if chapter
+            else review_chapter_summary(session, question_count=len(questions))
+        ),
         question=question_out(question),
         progress=progress_out(progress, question),
         language=session.language,
@@ -159,11 +174,11 @@ def create_session(
             select(Question).where(Question.chapter_id == chapter.id).order_by(Question.number)
         ).all()
         for question in questions:
-            db.add(_progress_for(session, question))
+            db.add(progress_for(session, question))
         db.commit()
         db.refresh(session)
     voice_provider, stt_provider = settings.resolve_voice_providers(chapter_language)
-    return _created_payload(
+    return created_payload(
         db,
         session,
         voice_provider=voice_provider,

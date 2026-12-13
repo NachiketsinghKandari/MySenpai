@@ -97,9 +97,10 @@ export function TeacherStudioPage() {
 
   if (!overview) return <StudioLoading label="Opening the teacher studio" />;
 
+  // The hero opens a readable recitation; a mixed review is list-only.
+  const chapterSessions = overview.recent_sessions.filter((session) => session.chapter_id);
   const latest =
-    overview.recent_sessions.find((session) => session.status === 'completed') ??
-    overview.recent_sessions[0];
+    chapterSessions.find((session) => session.status === 'completed') ?? chapterSessions[0];
   const ownedChapters = chapters.filter((chapter) => chapter.owned);
 
   return (

@@ -1,6 +1,6 @@
 import { dropCached, HOME_CACHE_KEY } from './cache';
 import { API_BASE, api, getToken } from './client';
-import type { ApiSession, ApiSessionCreated } from './types';
+import type { ApiSession, ApiSessionCreated, ApiReviewDue } from './types';
 
 export function createSessionRequest(
   chapterId: string,
@@ -19,6 +19,19 @@ export function createSessionRequest(
 
 export function sessionRequest(sessionId: string) {
   return api<ApiSession>(`/api/sessions/${encodeURIComponent(sessionId)}`);
+}
+
+/** What is due for this student, in the language the review would use. */
+export function reviewDueRequest() {
+  return api<ApiReviewDue>('/api/review/due');
+}
+
+/** Resume the open review session, or snapshot the due set into a new one. */
+export function createReviewSessionRequest() {
+  return api<ApiSessionCreated>('/api/review/sessions', {
+    method: 'POST',
+    body: JSON.stringify({}),
+  });
 }
 
 export async function endSessionRequest(sessionId: string) {

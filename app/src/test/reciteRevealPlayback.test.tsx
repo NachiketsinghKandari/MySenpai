@@ -181,6 +181,7 @@ const h = vi.hoisted(() => {
 });
 
 vi.mock('../lib/api', () => ({
+  REVIEW_CHAPTER_ID: 'review',
   chapterRequest: vi.fn(async () => h.detail),
   createSessionRequest: vi.fn(async () => h.created),
   endSessionRequest: vi.fn(async () => undefined),

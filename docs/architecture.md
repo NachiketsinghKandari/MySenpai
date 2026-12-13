@@ -21,6 +21,12 @@ browser mic (AEC on)
   → WebSocketTTSSink → browser          api/app/tutor/engine/tutor_processor.py
 ```
 
+Finalizing a session does two writes under one claim: XP and the spaced-review
+schedule (`tutor/pedagogy/review_state.py` applies one schedule row per
+practised question). A review session is the other session kind
+(`routers/review.py`): it snapshots the due questions across chapters, reports
+itself as the synthesized "Mixed review" card, and runs the same pipeline.
+
 There is one socket, `/ws/pipecat/sessions/{session_id}`. The keyless fallback
 runs through the same route: browser speech recognition sends `transcript`
 frames, and a browser TTS provider sends the line as text for
@@ -49,8 +55,8 @@ consistent enough to find a module without opening it:
 | data / schema | `word_marks.py`, `word_timing.py`, `api_schemas.py`, `database_models.py`, `control_frames.py` |
 | persistence | `database.py`, `session_writer.py`, `session_cost.py`, `object_storage.py` |
 | provider adapter | `streaming_stt.py`, `streaming_tts.py`, `rest_tts.py`, `readback_tts.py`, `word_alignment.py` |
-| policy / pure logic | `grading.py`, `coaching.py`, `lesson_policy.py`, `question_content.py`, `recast.py` |
-| transport | `live_tutor_ws.py`, `voice_readback.py`, `chapter_catalog.py`; `ws_admission.py` for the shared socket gate |
+| policy / pure logic | `grading.py`, `coaching.py`, `lesson_policy.py`, `question_content.py`, `recast.py`, `review_state.py` |
+| transport | `live_tutor_ws.py`, `voice_readback.py`, `chapter_catalog.py`, `review.py`; `ws_admission.py` for the shared socket gate |
 
 ## Adapter contracts
 
@@ -218,6 +224,7 @@ One value, one owner:
 | class levels and default | `app/src/lib/classes.ts` |
 | browser storage keys and cross-module events | `app/src/lib/storageKeys.ts` |
 | TTS character limit | `providers/contracts.MAX_TTS_CHARS` |
+| the reserved review chapter id on the wire | `tutor/pedagogy/review_state.REVIEW_CHAPTER_ID`, mirrored in `app/src/lib/api/types.ts` |
 | language copy keys | `tutor/language/*.py`, guarded by one test |
 | legacy browser STT language/mode | `SarvamSTT.for_language` |
 

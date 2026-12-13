@@ -193,6 +193,16 @@ export interface ApiSession {
   completed_at: string | null;
 }
 
+/** Personal bests carried on the session summary; prior values are null on a first run. */
+export interface ApiSessionRecords {
+  duration_seconds: number;
+  is_fastest: boolean;
+  previous_fastest_seconds: number | null;
+  points_exact: number;
+  is_most_exact: boolean;
+  previous_most_exact: number | null;
+}
+
 export interface RecitationSummary {
   headline: string;
   completed_questions: number;
@@ -209,6 +219,7 @@ export interface RecitationSummary {
     complete: boolean;
     follow_up: string | null;
   }>;
+  records?: ApiSessionRecords | null;
 }
 
 export interface TeacherSessionSummary {
@@ -218,7 +229,8 @@ export interface TeacherSessionSummary {
   student_avatar_tone: string;
   classroom_id: string | null;
   classroom_name: string | null;
-  chapter_id: string;
+  /** Null on a mixed-review session: list metadata only, never a detail link. */
+  chapter_id: string | null;
   chapter_title: string;
   status: SessionStatus;
   started_at: string;
@@ -322,6 +334,8 @@ export interface TeacherStudentDetail {
   sessions_completed: number;
   last_active: string | null;
   latest_session_id: string | null;
+  /** Questions whose spaced-review date has passed, across every chapter. */
+  review_due_count: number;
   chapters: TeacherStudentChapter[];
   sessions: TeacherSessionSummary[];
 }
@@ -388,6 +402,17 @@ export interface ApiHomeRecentSession {
   completed_at: string | null;
 }
 
+/** The spaced-review due summary; language is empty when nothing is due. */
+export interface ApiReviewDue {
+  due_count: number;
+  language: string;
+  /** Days since the oldest due question passed its date; 0 when none. */
+  overdue_days: number;
+}
+
+/** The reserved wire id of the synthesized chapter a review session reports as. */
+export const REVIEW_CHAPTER_ID = 'review';
+
 export interface ApiHome {
   user: ApiUser;
   classroom: ApiClassroom | null;
@@ -396,6 +421,7 @@ export interface ApiHome {
   focus: ApiHomeChapter | null;
   chapters: ApiHomeChapter[];
   recent_sessions: ApiHomeRecentSession[];
+  review: ApiReviewDue | null;
 }
 
 export interface ApiHomeChapter {

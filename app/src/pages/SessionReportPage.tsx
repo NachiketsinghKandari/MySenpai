@@ -14,7 +14,7 @@ import {
   Target,
 } from 'lucide-react';
 import { Link } from '../lib/router';
-import { sessionRequest, withAudioToken, type ApiAudioSegment, type ApiSession } from '../lib/api';
+import { sessionRequest, withAudioToken, REVIEW_CHAPTER_ID, type ApiAudioSegment, type ApiSession, type RecitationSummary } from '../lib/api';
 import { useUiCopy } from '../lib/useUiCopy';
 import { TUTOR_NAME } from '../lib/tutor';
 import { formatDateTimeIST } from '../lib/time';
@@ -28,6 +28,34 @@ function recordingLength(ms?: number | null): string {
   const seconds = Math.max(0, Math.round((ms ?? 0) / 1000));
   const minutes = Math.floor(seconds / 60);
   return `${minutes}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
+function recordsLength(seconds: number): string {
+  const minutes = Math.floor(seconds / 60);
+  return minutes > 0 ? `${minutes} min ${seconds % 60} s` : `${seconds} s`;
+}
+
+/** The personal-best line: this session against the student's own history. */
+function ReportRecords({ summary, isReview }: { summary: RecitationSummary; isReview: boolean }) {
+  const records = summary.records;
+  if (!records || records.previous_fastest_seconds === null) return null;
+  const scope = isReview ? 'for the mixed review' : 'of this chapter';
+  return (
+    <p className="summary-records" data-testid="report-records">
+      {records.is_fastest ? (
+        <>New personal best {scope} — {recordsLength(records.duration_seconds)} (the old one: {recordsLength(records.previous_fastest_seconds)}).</>
+      ) : (
+        <>Your fastest {scope} is still {recordsLength(records.previous_fastest_seconds)}; this one took {recordsLength(records.duration_seconds)}.</>
+      )}
+      {records.previous_most_exact !== null && (
+        <>
+          {' '}{records.is_most_exact
+            ? `You said ${records.points_exact} points exactly — your most so far.`
+            : `Your most is still ${records.previous_most_exact} points said exactly; this one: ${records.points_exact}.`}
+        </>
+      )}
+    </p>
+  );
 }
 
 export function SessionReportPage({ sessionId }: { sessionId: string }) {
@@ -104,6 +132,9 @@ export function SessionReportPage({ sessionId }: { sessionId: string }) {
   }
 
   const summary = session.summary;
+  // A review session reports as the synthesized mixed-review card; its links
+  // go back to the review flow, never to a chapter page.
+  const isReview = session.chapter.id === REVIEW_CHAPTER_ID;
   if (!summary) {
     return (
       <section className="page narrow-page centered-empty">
@@ -163,7 +194,8 @@ export function SessionReportPage({ sessionId }: { sessionId: string }) {
           <h1>
             {summary.completed_questions === summary.total_questions ? (
               <>
-                You recited the whole <span className="highlighter">chapter.</span>
+                You recited the whole{' '}
+                <span className="highlighter">{isReview ? 'review.' : 'chapter.'}</span>
               </>
             ) : summary.completed_questions > 0 ? (
               <>
@@ -176,6 +208,7 @@ export function SessionReportPage({ sessionId }: { sessionId: string }) {
             )}
           </h1>
           <p className="page-lead">Here is what landed, and what to try next.</p>
+          <ReportRecords summary={summary} isReview={isReview} />
           <div className="summary-meta">
             <span>
               <CheckCircle2 size={16} /> {summary.completed_questions} of {summary.total_questions} questions answered
@@ -215,7 +248,7 @@ export function SessionReportPage({ sessionId }: { sessionId: string }) {
           )}
         </div>
         <Link to={`/recite/${session.chapter.id}`} className="button button-primary">
-          Start chapter practice <ArrowRight size={17} />
+          {isReview ? 'Start review practice' : 'Start chapter practice'} <ArrowRight size={17} />
         </Link>
       </section>
 
@@ -257,7 +290,7 @@ export function SessionReportPage({ sessionId }: { sessionId: string }) {
             <div className="summary-chips">
               {summary.grow.slice(0, 6).map((item) => {
                 const target = weakSpotTargets.get(item);
-                return target ? (
+                return target && !isReview ? (
                   <Link
                     key={item}
                     to={`/learn/${session.chapter.id}?q=${encodeURIComponent(target)}`}
@@ -363,7 +396,11 @@ export function SessionReportPage({ sessionId }: { sessionId: string }) {
                         {question.missing.map((item) => (
                           <Link
                             key={item}
-                            to={`/learn/${session.chapter.id}?q=${encodeURIComponent(question.question_id)}`}
+                            to={
+                              isReview
+                                ? '/recite/review'
+                                : `/learn/${session.chapter.id}?q=${encodeURIComponent(question.question_id)}`
+                            }
                             className="summary-chip is-link"
                           >
                             {chunkTextByLabel.get(item) ?? item}

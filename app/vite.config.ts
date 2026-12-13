@@ -15,14 +15,27 @@ export default defineConfig({
     port: 5173,
     // Allow a tunnel (ngrok, Cloudflare Tunnel) to reach the dev server.
     host: true,
-    // Vite rejects unknown Host headers. Allow the ngrok suffixes without
+    // Vite rejects unknown Host headers. Allow the tunnel suffixes without
     // opening the dev server to every hostname.
-    allowedHosts: ['.ngrok-free.dev', '.ngrok-free.app'],
+    allowedHosts: [
+      '.ngrok-free.dev',
+      '.ngrok-free.app',
+      '.emergentagent.com',
+      '.emergentcf.cloud',
+    ],
     // Same-origin in development: a tunnel to 5173 also reaches the API and
-    // the recitation socket, so a demo needs only one public URL.
+    // the recitation socket, so a demo needs only one public URL. The target
+    // is overridable for hosts where 8010 is taken.
     proxy: {
-      '/api': { target: 'http://127.0.0.1:8010', changeOrigin: true },
-      '/ws': { target: 'ws://127.0.0.1:8010', ws: true, changeOrigin: true },
+      '/api': {
+        target: process.env.VITE_PROXY_TARGET || 'http://127.0.0.1:8010',
+        changeOrigin: true,
+      },
+      '/ws': {
+        target: process.env.VITE_PROXY_TARGET_WS || process.env.VITE_PROXY_TARGET || 'ws://127.0.0.1:8010',
+        ws: true,
+        changeOrigin: true,
+      },
     },
   },
 });

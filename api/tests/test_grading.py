@@ -1045,7 +1045,7 @@ def six_point_question():
     )
 
 
-def test_guided_completion_within_budget_upgrades_assisted_to_correct():
+def test_guided_completion_within_budget_keeps_the_assisted_trace():
     result = evaluate_answer(
         six_point_question(),
         "word0 word1 word2 word3 word4 word5",
@@ -1059,13 +1059,16 @@ def test_guided_completion_within_budget_upgrades_assisted_to_correct():
     assert result.advance is True
     assert result.landed == ["point 0", "point 1", "point 2", "point 3", "point 4", "point 5"]
     assert result.missing == []
+    # The coach helped before this turn, so the stored states keep the
+    # assisted trace: the review ladder reads it as a partial and keeps the
+    # question due today, instead of pushing the next due date out.
     assert result.chunk_states == {
-        "point 0": "correct",
-        "point 1": "correct",
-        "point 2": "correct",
-        "point 3": "correct",
-        "point 4": "correct",
-        "point 5": "correct",
+        "point 0": "assisted",
+        "point 1": "assisted",
+        "point 2": "assisted",
+        "point 3": "assisted",
+        "point 4": "assisted",
+        "point 5": "assisted",
     }
     assert result.assistant_text == "That's right — you explained it fully."
     assert result.completion is not None
