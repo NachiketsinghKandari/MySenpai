@@ -1215,6 +1215,81 @@ def test_pending_submission_survives_many_decided_ones(client: TestClient):
         _delete_chapter(chapter_id)
 
 
+def test_section_only_reimport_needs_no_ordinary_questions(client: TestClient):
+    headers = _login(client)
+    chapter_id = _import_chapter(client, headers)
+    try:
+        only_units = client.post(
+            "/api/materials/import",
+            headers=headers,
+            json={
+                "title": "Units only",
+                "chapter_id": chapter_id,
+                "subject_id": "sub-science-7",
+                "questions": [],
+                "units": [
+                    {
+                        "label": "Paragraph 1",
+                        "lines": ["Plants are green.", "Leaves catch sunlight."],
+                    }
+                ],
+                "section_modes": {"questions": "keep", "units": "append"},
+            },
+        )
+        assert only_units.status_code == 200, only_units.text
+        assert only_units.json()["unit_count"] >= 1
+        prompts = [row.prompt for row in _chapter_rows(chapter_id)]
+        assert "What is photosynthesis?" in prompts
+        assert any(prompt.startswith("Recite") for prompt in prompts)
+        empty = client.post(
+            "/api/materials/import",
+            headers=headers,
+            json={
+                "title": "Nothing at all",
+                "chapter_id": chapter_id,
+                "subject_id": "sub-science-7",
+                "questions": [],
+            },
+        )
+        assert empty.status_code == 400, empty.text
+    finally:
+        _delete_chapter(chapter_id)
+
+
+def test_rejected_submission_cannot_be_approved_afterwards(client: TestClient):
+    teacher = _login(client)
+    chapter_id = _import_chapter(client, teacher)
+    try:
+        created = client.post(
+            "/api/materials/submissions",
+            headers=_student_login(client),
+            json={
+                "chapter_id": chapter_id,
+                "payload": {
+                    "title": "Student addition",
+                    "subject_id": "sub-science-7",
+                    "questions": [_question_payload()],
+                },
+            },
+        )
+        assert created.status_code == 201, created.text
+        submission_id = created.json()["id"]
+        rejected = client.post(
+            f"/api/materials/chapters/{chapter_id}/submissions/{submission_id}/reject",
+            headers=teacher,
+        )
+        assert rejected.status_code == 200, rejected.text
+        approved = client.post(
+            f"/api/materials/chapters/{chapter_id}/submissions/{submission_id}/approve",
+            headers=teacher,
+            json={},
+        )
+        assert approved.status_code == 409, approved.text
+        assert len(_chapter_rows(chapter_id)) == 1
+    finally:
+        _delete_chapter(chapter_id)
+
+
 def test_speech_parts_keep_introduction_and_long_lines():
     from app.content.unit_import import speech_parts
 

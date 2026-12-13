@@ -168,6 +168,7 @@ export function UploadPage() {
   const includedQuestions = questions.filter(
     (item) => !(item.page_index && discardedPages.includes(item.page_index)),
   );
+  const hasSectionContent = !!result && ((result.units ?? []).some((_, i) => !excludedUnits.includes(i)) || keptCurveball.length > 0 || (result.glossary?.length ?? 0) > 0 || !!result.textbook_text?.trim());
   const missingFields = includedQuestions.some(
     (item) =>
       !item.question.trim() ||
@@ -257,7 +258,7 @@ export function UploadPage() {
   }
 
   async function saveChapter() {
-    if (!result || !effectiveSubjectId || importing || missingFields || includedQuestions.length === 0) return;
+    if (!result || !effectiveSubjectId || importing || missingFields || (includedQuestions.length === 0 && !hasSectionContent)) return;
     const cleaned = includedQuestions.map(cleanExtractedQuestion);
     setImporting(true);
     setError('');
@@ -774,7 +775,7 @@ export function UploadPage() {
               className="button button-primary button-large button-full"
               onClick={() => void saveChapter()}
               disabled={
-                !effectiveSubjectId || importing || includedQuestions.length === 0 || missingFields
+                !effectiveSubjectId || importing || (includedQuestions.length === 0 && !hasSectionContent) || missingFields
               }
               aria-describedby={missingFields ? 'review-blank-note' : undefined}
             >

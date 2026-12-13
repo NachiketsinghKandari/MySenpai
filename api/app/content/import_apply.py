@@ -151,6 +151,21 @@ def _validated_modes(payload: ImportRequest) -> dict[str, str]:
 
 
 def _validate_payload(payload: ImportRequest) -> None:
+    # A section-only upload may carry no ordinary questions, but it must
+    # still carry something: textbook, glossary, units, or curveball.
+    has_content = bool(
+        payload.questions
+        or payload.curveball
+        or payload.units
+        or payload.glossary
+        or payload.textbook_text.strip()
+    )
+    if not has_content:
+        raise HTTPException(
+            status_code=400,
+            detail="Add at least one question, textbook text, word meanings, "
+            "recitation, or curveball item before saving.",
+        )
     for index, question in enumerate(payload.questions, start=1):
         _validate_import_question(question, index)
     for index, question in enumerate(payload.curveball, start=1):

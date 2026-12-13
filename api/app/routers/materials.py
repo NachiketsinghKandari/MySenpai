@@ -124,7 +124,9 @@ class ImportRequest(BaseModel):
     class_level: str = Field(default="Class 7", max_length=30)
     subject_id: str = Field(min_length=2, max_length=64)
     upload_id: str | None = Field(default=None, max_length=64)
-    questions: list[QuestionIn] = Field(min_length=1, max_length=300)
+    # May be empty for a section-only re-upload (textbook/glossary/units/
+    # curveball only); _validate_payload requires some content overall.
+    questions: list[QuestionIn] = Field(default_factory=list, max_length=300)
     textbook_text: str = Field(default="", max_length=180000)
     content_kind: str = Field(default="", max_length=20)
     glossary: list[GlossaryPairOut] = Field(default_factory=list, max_length=600)
@@ -670,7 +672,9 @@ async def import_material(
             )
             or 0
         ) + 1
-        language, warning = _detect_import_language(subject, payload.questions)
+        language, warning = _detect_import_language(
+            subject, [*payload.questions, *payload.curveball]
+        )
         chapter = Chapter(
             subject_id=subject.id,
             class_level=payload.class_level or subject.class_level,

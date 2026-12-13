@@ -281,6 +281,12 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
           chapter.language as AnswerLanguage,
           browserRate(chapter.language as AnswerLanguage),
           () => speakFrom(index + 1),
+          () => {
+            if (listenRequest !== listenRequestRef.current) return;
+            listeningRef.current = false;
+            setListening(false);
+            setVoiceError(copy.learnVoiceCouldNotPlay);
+          },
         );
       };
       speakFrom(0);

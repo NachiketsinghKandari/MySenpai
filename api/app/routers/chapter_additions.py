@@ -6,7 +6,7 @@ import re
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel, Field
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 
 from ..api_schemas import GlossaryPairOut, RecitationUnitOut
 from ..content.import_apply import (
@@ -348,6 +348,27 @@ def submission_detail(
     return _submission_detail(db, row)
 
 
+def _claim_submission(db, row: ChapterSubmission, status: str) -> bool:
+    """Claim a pending submission with one conditional update.
+
+    Two tabs can both read the row as pending; the conditional update is
+    the single decision point, so approval applies its content exactly
+    once and a racing rejection cannot flip a published submission.
+    """
+    claimed = db.execute(
+        update(ChapterSubmission)
+        .where(
+            ChapterSubmission.id == row.id,
+            ChapterSubmission.status == "pending",
+        )
+        .values(status=status)
+    )
+    if claimed.rowcount != 1:
+        return False
+    row.status = status
+    return True
+
+
 @router.post(
     "/chapters/{chapter_id}/submissions/{submission_id}/approve",
     response_model=SubmissionOut,
@@ -376,9 +397,10 @@ def approve_submission(
         # A student's textbook text never silently replaces the chapter's.
         modes["textbook"] = "keep"
     _validate_payload(incoming)
+    if not _claim_submission(db, row, "approved"):
+        raise HTTPException(status_code=409, detail="This submission was already decided.")
     _apply_textbook_glossary(db, chapter, incoming, modes)
     _import_payload_items(db, chapter, incoming, chapter.language or "en", modes)
-    row.status = "approved"
     db.commit()
     return _submission_out(db, row)
 
@@ -396,6 +418,7 @@ def reject_submission(
         raise HTTPException(status_code=404, detail="That submission does not exist.")
     if row.status != "pending":
         raise HTTPException(status_code=409, detail="This submission was already decided.")
-    row.status = "rejected"
+    if not _claim_submission(db, row, "rejected"):
+        raise HTTPException(status_code=409, detail="This submission was already decided.")
     db.commit()
     return _submission_out(db, row)

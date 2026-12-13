@@ -1,14 +1,16 @@
 """record which chapter section each question belongs to
 
-Revision ID: 0010_question_section
-Revises: 0009_chapter_submissions
+Revision ID: 0013_question_section
+Revises: 0012_review_chapter_nullable
 Create Date: 2026-12-13
 
 Sections (questions, recitation units, curveball, speech) share Question.kind
-values, so per-section replace needs its own provenance column. Legacy rows
-are backfilled from kind (and the "Recite " prompt prefix units carry);
-rows the app still creates without a section (seed data) derive the same
-way at read time.
+values, so per-section replace needs its own provenance column. This column
+was first drafted as 0010 between 0009 and 0011, but databases already
+applied through 0012 would have skipped it, so it lands here, after the
+existing head, on every database. Legacy rows are backfilled from kind (and
+the "Recite " prompt prefix units carry); rows the app still creates
+without a section (seed data) derive the same way at read time.
 """
 from typing import Sequence, Union
 
@@ -16,8 +18,8 @@ from alembic import op
 import sqlalchemy as sa
 
 
-revision: str = "0010_question_section"
-down_revision: Union[str, Sequence[str], None] = "0009_chapter_submissions"
+revision: str = "0013_question_section"
+down_revision: Union[str, Sequence[str], None] = "0012_review_chapter_nullable"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
