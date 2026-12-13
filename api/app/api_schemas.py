@@ -658,6 +658,36 @@ class TeacherOverview(BaseModel):
     recent_sessions: list[TeacherSessionSummary] = Field(default_factory=list)
 
 
+class ReviewDueSubject(BaseModel):
+    subject_id: str
+    name: str
+    due_count: int
+
+
+class ReviewDueChapter(BaseModel):
+    chapter_id: str
+    title: str
+    subject_id: str
+    subject_name: str
+    language: str
+    due_count: int
+
+
+class ReviewDueOut(BaseModel):
+    """SR1 picker data: every due question counted once, by subject/chapter.
+
+    `question_caps` mirrors REVIEW_MINUTE_CAPS (5 minutes -> 5 questions).
+    `mix_subject_names` names the subjects in the default 5-minute mix set
+    (single language, most overdue first), in selection order.
+    """
+
+    total_due: int
+    question_caps: dict[str, int]
+    mix_subject_names: list[str] = Field(default_factory=list)
+    subjects: list[ReviewDueSubject] = Field(default_factory=list)
+    chapters: list[ReviewDueChapter] = Field(default_factory=list)
+
+
 class VoiceConfig(BaseModel):
     # Legacy fields, now resolved rather than raw environment values.
     voice_provider: str

@@ -25,7 +25,24 @@ from app.database_models import (
 from app.time_utils import app_zone
 
 from .grading import build_summary
+from .review_state import enrich_session_summary, outcomes_for_session, upsert_review_states
 from .streak import to_local_date
+
+
+def _record_winner(
+    db: Session,
+    session: LearningSession,
+    covered_count: int,
+    xp_earned: int,
+    finalized_at: datetime,
+) -> None:
+    """Winner-only writes: XP/activity-day ledger and spaced-review states."""
+    # No XP anywhere in review surfaces (D10/D23); the activity day still
+    # counts the day practised (weekly streak, PR #26).
+    if (getattr(session, "kind", None) or "chapter") != "review":
+        db.execute(update(User).where(User.id == session.student_id).values(xp=User.xp + xp_earned))
+    _record_activity_day(db, session.student_id, finalized_at)
+    upsert_review_states(db, session, outcomes_for_session(db, session), finalized_at)
 
 
 @dataclass(frozen=True)
@@ -146,9 +163,13 @@ def finalize_lesson(db: Session, session: LearningSession) -> LessonCompletion:
     }
 
     summary = build_summary(questions, progress_map, language=session.language)
+    # Additive only (words said, subject names, per-question provenance).
+    # Review sessions will source `questions` via ordered_session_questions
+    # in a later phase; chapter sessions keep the chapter query above.
+    enrich_session_summary(db, session, questions, summary)
     covered_count = int(summary["completed_questions"])
     xp_earned = _earned_xp(db, session, summary)
-    completed_at = datetime.now(UTC)
+    finalized_at = datetime.now(UTC)
 
     claim = db.execute(
         update(LearningSession)
@@ -159,7 +180,7 @@ def finalize_lesson(db: Session, session: LearningSession) -> LessonCompletion:
         .values(
             summary=summary,
             status="completed",
-            completed_at=completed_at,
+            completed_at=finalized_at,
             xp_earned=xp_earned,
         )
         .returning(LearningSession.id)
@@ -167,9 +188,7 @@ def finalize_lesson(db: Session, session: LearningSession) -> LessonCompletion:
     finalized = claim.first() is not None
 
     if finalized:
-        # XP and the activity day commit together, in this transaction.
-        db.execute(update(User).where(User.id == session.student_id).values(xp=User.xp + xp_earned))
-        _record_activity_day(db, session.student_id, completed_at)
+        _record_winner(db, session, covered_count, xp_earned, finalized_at)
 
     db.commit()
     db.refresh(session)
