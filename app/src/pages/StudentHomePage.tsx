@@ -1,6 +1,6 @@
 import { messageOf } from '../lib/errors';
 import { useEffect, useState } from 'react';
-import { ArrowRight, BookOpen } from 'lucide-react';
+import { ArrowRight, BookOpen, Star } from 'lucide-react';
 import { Link } from '../lib/router';
 import { useAuth } from '../lib/auth';
 import { HOME_CACHE_KEY, homeRequest, readCached, type ApiHome } from '../lib/api';
@@ -10,6 +10,7 @@ import { usePerfReady } from '../lib/usePerfReady';
 import { useUiCopy } from '../lib/useUiCopy';
 import { formatDateIST, hourIST } from '../lib/time';
 import { InkRail, type InkRailItem } from '../components/InkRail';
+import { plural } from '../lib/plural';
 import { InkWeekStrip } from '../components/InkWeekStrip';
 
 function greetingForHour(hour: number): string {
@@ -40,6 +41,24 @@ function railFor(total: number, completed: number, current: number): InkRailItem
             : 'unasked',
     };
   });
+}
+
+function XpLine({ xp, recentCount }: { xp: number; recentCount: number }) {
+  const note =
+    recentCount > 0
+      ? `${recentCount} finished ${plural(recentCount, 'recitation')}`
+      : xp > 0
+        ? 'Points from earlier practice'
+        : 'Your first recitation earns XP';
+  return (
+    <p className="ink-xp-line">
+      <Star size={16} aria-hidden="true" />
+      <span>
+        <strong>{xp} XP</strong>
+        <span className="ink-meta">{note}</span>
+      </span>
+    </p>
+  );
 }
 
 export function StudentHomePage() {
@@ -139,6 +158,7 @@ export function StudentHomePage() {
           <aside className="ink-side-column">
             <article className="ink-card ink-week-card">
               <InkWeekStrip thisWeekDays={user.this_week_days ?? 0} streakWeeks={user.streak_weeks ?? 0} />
+              <XpLine xp={user.xp ?? 0} recentCount={data.recent_sessions.length} />
             </article>
           </aside>
         </div>
@@ -269,6 +289,7 @@ export function StudentHomePage() {
         <aside className="ink-side-column">
           <article className="ink-card ink-week-card">
             <InkWeekStrip thisWeekDays={user.this_week_days ?? 0} streakWeeks={user.streak_weeks ?? 0} />
+            <XpLine xp={user.xp ?? 0} recentCount={data.recent_sessions.length} />
           </article>
 
           {recent ? (

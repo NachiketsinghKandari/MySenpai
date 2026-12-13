@@ -36,10 +36,10 @@ implementation detail.
 | ID | Decision | Status | Authority / evidence | Pass test |
 |---|---|---|---|---|
 | D1 | **Product frame**: teacher-led oral recitation; grades 1–10, any board; Hinglish speech, written answers in the target language without fillers. | Locked | Product brief | A screen serves one recitation action, not a dashboard. |
-| D2 | **Name and mark**: **Marigold & Ink**. The mark is a **sprout** — cream and marigold on ink (`app/public/mark.svg`). The flame is the **streak glyph only** (D11) and never the brand. Retire Lamp & Leaf, the diya, the Daily Leaf, and Tara. | Locked | `foundation-brief.md`; product owner, 11 Dec 2026; 12 Dec 2026 | No old name or metaphor appears in a screen, spec, or prompt; brand and streak never share a glyph. |
+| D2 | **Name and mark**: **Marigold & Ink**. The mark is the **flame** — main's gold-flame asset on ink (`app/public/favicon.svg`, `BrandMark`, `app/public/mark.svg`) — and the same flame is the streak glyph (D11). (Amends the 11–12 Dec sprout ruling at owner request, 13 Dec 2026.) Retire Lamp & Leaf, the diya, the Daily Leaf, and Tara. | Locked | `foundation-brief.md`; product owner, 11 Dec 2026; 12 Dec 2026 | No old name or metaphor appears in a screen, spec, or prompt; the flame asset is the brand everywhere it appears (header, auth, join, favicon, PWA icons). |
 | D3 | **Palette**: paper `#F6EFDF`, paper-deep `#EFE5D2`, surface `#FFFDF7`, ink `#1C1B18`, ink-soft `#3E3A33`, muted `#5E5A50`, action `#F2B134`, action-text `#7A4E00`, progress `#2F6B4F`, partial `#C98A00`, error `#B3402E`, line `rgba(28,27,24,.14)`, brick-deep `#8C2F21`. | Locked | `stitch-global.md` §2.1; `square-mic.html` | Only these values; marigold is a fill, never text, border, icon, tint, or glow. |
 | D4 | **Type**: Crimson Pro for headings, questions, and numbers; Nunito for body, labels, and controls. Sentence case. | Locked for the Stitch reference | `stitch-global.md` §2.3; Stitch screens | No third family; no serif body; no uppercase section labels except a named stamp. |
-| D5 | **Paper ruling**: exactly one 1px rule at `rgba(28,27,24,.055)` every 28px, offset 18px from the top, fixed to the viewport. No grain, margin rule, second strength, or clear masks. | Locked | `stitch-global.md` §2.6; `paper-surface.md` decision box | 95/95 frames have one `paper-ruling`; zero `paper-ruling-strong`, zero `paper-clear`. |
+| D5 | **Paper ruling**: exactly one 1px rule at `rgba(28,27,24,.03)` every 28px (softened from .055 at owner request, 13 Dec 2026), offset 18px from the top, fixed to the viewport. No grain, margin rule, second strength, or clear masks. | Locked | `stitch-global.md` §2.6; `paper-surface.md` decision box | 95/95 frames have one `paper-ruling`; zero `paper-ruling-strong`, zero `paper-clear`. |
 | D6 | **Mic control**: 88px rounded square, 20px radius, 34px glyph on mobile; 72px / 16px / 28px in the desktop dock. Six states: idle, listening (20px stop square, brick `#B3402E` fill, `#8C2F21` ledge), checking (static three-dot indicator), mic off (paper-deep, muted mic, 3px brick slash), error (2px brick ring), disabled (45% opacity, no ledge). | Locked | `stitch-global.md` §2.16; `square-mic.html` | The control is square, never a pill or orb; no mascot; no marigold; no button pulse. |
 | D7 | **Audio controls**: sound toggle 44×44, 8px radius, 20px `volume-2`/`volume-x`, 2px focus ring at 2px; inline replay 44px minimum, 20px `volume-2` or `play` plus 14px/600 ink label; a screen whose single job is playback may use the marigold primary with a `play` icon. Inline voice input inside a composer is 44×44 / 13px / 20px. | Locked | `square-mic.html`; `feedback-motion.html`; live screens | Every replay has an icon; no text-only replay; the 56px floor applies to the recitation mic, not the composer input. |
 | D8 | **One primary action per view**. A second same-weight action is a quiet button or a text link. Never link the same destination twice above the fold. | Locked | `stitch-global.md` §2.2 | Count marigold primaries: exactly one, or zero on a read-only/state screen. |
@@ -95,7 +95,7 @@ A screen passes only when all eleven are true.
 2. **Action gate** — one gold primary, or zero on a read-only/state screen; no duplicate links.
 3. **Mic gate** — D6 geometry, state, glyph, and label; never a pill, orb, or mascot.
 4. **Audio gate** — D7 sound toggle or inline replay; every replay has an icon; no text-only replay.
-5. **Paper gate** — one `.055` ruling at 28px/18px, visible on every paper screen; no second strength, grain, or clear masks.
+5. **Paper gate** — one `.03` ruling at 28px/18px, visible on every paper screen; no second strength, grain, or clear masks.
 6. **Copy gate** — D10 and D18; no aggregate child percentage, rank, percentile, praise, or emoji.
 7. **State gate** — D14; loading, empty, error, disabled, focus, offline where they apply.
 8. **Mascot gate** — D12; zero kokeshi/Senpai Companion elements.
@@ -132,7 +132,7 @@ A screen passes only when all eleven are true.
 
 ## 8. The one-paragraph version
 
-Marigold & Ink, the sprout mark with the flame kept for the streak, no mascot. Cream paper with one faint rule, ink text, marigold for the
+Marigold & Ink, the flame mark (main's asset), shared with the streak glyph, no mascot. Cream paper with one faint rule, ink text, marigold for the
 single action, jade for progress, brick for recording and error. Crimson Pro for the tutor's voice
 and the numbers, Nunito for everything you press or scan. The mic is an 88px/72px rounded square
 with six states. Audio has one sound toggle and one quiet replay language. Grade with ordered exact

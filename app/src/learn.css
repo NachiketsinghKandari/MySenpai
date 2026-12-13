@@ -38,7 +38,8 @@
   --lamp-display: var(--mg-display);
 }
 
-/* Paper ruling (D5): one 1px rule at .055 every 28px, fixed to the viewport.
+/* Paper ruling (D5): one 1px rule at .03 every 28px (softened from .055 at
+   owner request, 13 Dec 2026), fixed to the viewport.
    Painted on the body background so opaque cards cover it, exactly as on the
    canvas frames. The tile origin is anchored to the site header: the rule
    sits 17px into its tile and the header's border row is at 62px (+ the
@@ -52,8 +53,8 @@ body {
     to bottom,
     transparent 0,
     transparent 17px,
-    rgba(28, 27, 24, 0.055) 17px,
-    rgba(28, 27, 24, 0.055) 18px,
+    rgba(28, 27, 24, 0.03) 17px,
+    rgba(28, 27, 24, 0.03) 18px,
     transparent 18px,
     transparent 28px
   );

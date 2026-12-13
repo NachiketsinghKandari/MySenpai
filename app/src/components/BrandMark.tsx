@@ -1,9 +1,10 @@
 /**
- * The MySenpai brand mark: a marigold sprout on ink.
+ * The MySenpai brand mark: main's flame asset on ink.
  *
  * It is inline rather than an <img> so the 28px brand bar, the 40px header, and
- * the PWA icon all draw the same geometry with no extra request. The flame is
- * the streak glyph (D11); it is not the brand.
+ * the PWA icon all draw the same geometry with no extra request. Restored from
+ * main's favicon at owner request (13 Dec 2026, D2 amended); the same flame is
+ * the streak glyph (D11).
  */
 export function BrandMark({
   size = 28,
@@ -22,10 +23,16 @@ export function BrandMark({
       aria-label="MySenpai"
       focusable="false"
     >
-      <rect width="64" height="64" rx="14" fill="#17251F" />
-      <path d="M32 52V33" stroke="#F6EFDF" strokeWidth="4" strokeLinecap="round" />
-      <path d="M32 41C23.5 41 18 35 18 25.5 27.5 25.5 32 31.5 32 41Z" fill="#F6EFDF" />
-      <path d="M32 34C32 24.5 37.5 18 47 18 47 27.5 41.5 34 32 34Z" fill="#F2B134" />
+      <rect width="64" height="64" rx="14" fill="#17251f" />
+      <path d="M32 10c4 11 15 16 15 28a15 15 0 0 1-30 0c0-12 11-17 15-28Z" fill="#e0a63c" />
+      <path d="M32 28c2 5 7 8 7 13a7 7 0 0 1-14 0c0-5 5-8 7-13Z" fill="#f3ebdc" />
+      <path
+        d="M12 48c6 4 13 6 20 6s14-2 20-6"
+        fill="none"
+        stroke="#f3ebdc"
+        strokeWidth="3"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }
