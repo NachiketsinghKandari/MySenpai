@@ -572,6 +572,59 @@ No prose outside the JSON.
 """
 
 
+def _curveball_entry(entry: dict, haystack: str) -> ExtractedQuestion | None:
+    """One generated twist, kept only if the textbook grounds every part."""
+    question = _clean(entry.get("question"), 1500)
+    answer = str(entry.get("answer") or "").strip()[:6000]
+    if not question or not answer:
+        return None
+    raw_kind = str(entry.get("kind") or "").strip().lower()
+    raw_points = entry.get("key_points")
+    points = (
+        [_clean(point, 360) for point in raw_points if isinstance(point, str)][:8]
+        if isinstance(raw_points, list)
+        else []
+    )
+    if raw_kind == "cloze" or is_cloze_question(question, answer):
+        if normalize(answer) not in haystack:
+            return None
+        points = [answer]
+        accepts = [
+            _clean(value, 120)
+            for value in (entry.get("accepts") or [])
+            if isinstance(value, str)
+            and _clean(value, 120)
+            and normalize(value) in haystack
+        ][:7]
+        kind = "cloze"
+    else:
+        # The whole answer must be copied from the passage, and every
+        # retained point must appear in both the passage and the answer.
+        # Copied phrases beside an invented date or name fail here.
+        answer_norm = normalize(answer)
+        if answer_norm not in haystack:
+            return None
+        points = [
+            point
+            for point in points
+            if normalize(point) in haystack and normalize(point) in answer_norm
+        ]
+        if not points:
+            return None
+        accepts = []
+        kind = "recite"
+    return ExtractedQuestion(
+        question=normalize_cloze_prompt(question) if kind == "cloze" else question,
+        answer=answer,
+        key_points=list(dict.fromkeys(points))[:8],
+        required_words=answer.split()[:15] if kind == "cloze" else [],
+        source_question=question,
+        source_answer=answer,
+        accepts=accepts,
+        kind=kind,
+    )
+
+
 def _parse_curveball(raw: object, textbook_text: str) -> list[ExtractedQuestion]:
     """Validate generated twists against the textbook they came from."""
     items: list[ExtractedQuestion] = []
@@ -581,47 +634,9 @@ def _parse_curveball(raw: object, textbook_text: str) -> list[ExtractedQuestion]
     for entry in raw:
         if not isinstance(entry, dict):
             continue
-        question = _clean(entry.get("question"), 1500)
-        answer = str(entry.get("answer") or "").strip()[:6000]
-        if not question or not answer:
-            continue
-        raw_kind = str(entry.get("kind") or "").strip().lower()
-        raw_points = entry.get("key_points")
-        points = (
-            [_clean(point, 360) for point in raw_points if isinstance(point, str)][:8]
-            if isinstance(raw_points, list)
-            else []
-        )
-        cloze = raw_kind == "cloze" or is_cloze_question(question, answer)
-        if cloze:
-            if normalize(answer) not in haystack:
-                continue
-            points = [answer]
-            accepts = [
-                _clean(value, 120)
-                for value in (entry.get("accepts") or [])
-                if isinstance(value, str) and _clean(value, 120)
-            ][:7]
-            kind = "cloze"
-        else:
-            present = [p for p in points if normalize(p) in haystack]
-            if len(present) < min(2, len(points)) and normalize(answer)[:80] not in haystack:
-                continue
-            points = present or points
-            accepts = []
-            kind = "recite"
-        items.append(
-            ExtractedQuestion(
-                question=normalize_cloze_prompt(question) if kind == "cloze" else question,
-                answer=answer,
-                key_points=list(dict.fromkeys(points))[:8],
-                required_words=answer.split()[:15] if kind == "cloze" else [],
-                source_question=question,
-                source_answer=answer,
-                accepts=accepts,
-                kind=kind,
-            )
-        )
+        item = _curveball_entry(entry, haystack)
+        if item is not None:
+            items.append(item)
         if len(items) >= 12:
             break
     return items

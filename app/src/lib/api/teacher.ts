@@ -1,6 +1,7 @@
 import { api } from './client';
 import type {
   ApiChapterSubmission,
+  ApiChapterSubmissionDetail,
   ApiEditProposal,
   ApiGlossaryPair,
   ApiTeacherChapter,
@@ -140,6 +141,12 @@ export function deleteTeacherQuestionRequest(chapterId: string, questionId: stri
 export function chapterSubmissionsRequest(chapterId: string) {
   return api<ApiChapterSubmission[]>(
     `/api/materials/chapters/${encodeURIComponent(chapterId)}/submissions`,
+  );
+}
+
+export function chapterSubmissionRequest(chapterId: string, submissionId: string) {
+  return api<ApiChapterSubmissionDetail>(
+    `/api/materials/chapters/${encodeURIComponent(chapterId)}/submissions/${encodeURIComponent(submissionId)}`,
   );
 }
 

@@ -755,14 +755,20 @@ def test_curveball_twists_must_come_from_the_textbook():
     )
     items = pipeline._parse_curveball(
         [
-            {"question": "The river flooded because heavy rain dash its banks.", "answer": "filled", "key_points": ["filled"], "kind": "cloze"},
+            {"question": "The river flooded because heavy rain dash its banks.", "answer": "filled", "key_points": ["filled"], "kind": "cloze", "accepts": ["filled", "poured"]},
             {"question": "The dam held back the sea.", "answer": "waves", "key_points": ["waves"], "kind": "cloze"},
-            {"question": "Why did villagers move boats?", "answer": "They moved boats to higher ground.", "key_points": ["higher ground"], "kind": "recite"},
+            {"question": "Why did villagers move boats?", "answer": "Villagers moved boats to higher ground.", "key_points": ["higher ground", "not in the answer at all"], "kind": "recite"},
             {"question": "Invented fact?", "answer": "The moon landing happened in the village.", "key_points": ["moon landing"], "kind": "recite"},
+            {"question": "When did villagers move boats?", "answer": "Villagers moved boats to higher ground in 1999.", "key_points": ["higher ground"], "kind": "recite"},
+            {"question": "No points?", "answer": "Villagers moved boats to higher ground.", "key_points": [], "kind": "recite"},
         ],
         textbook,
     )
     assert [item.kind for item in items] == ["cloze", "recite"]
+    # Only accepts that appear in the textbook survive.
+    assert items[0].accepts == ["filled"]
+    # Points must appear in the answer as well as the passage.
+    assert items[1].key_points == ["higher ground"]
 
 
 def test_speech_parts_bullets_and_prose():
@@ -950,3 +956,241 @@ def test_narration_endpoint_returns_textbook_paragraphs(client: TestClient):
         ]
     finally:
         _delete_chapter(chapter_id)
+
+
+def _chapter_rows(chapter_id: str) -> list[Question]:
+    with SessionLocal() as db:
+        return list(
+            db.scalars(
+                select(Question)
+                .where(Question.chapter_id == chapter_id)
+                .order_by(Question.number)
+            ).all()
+        )
+
+
+def _reimport(client, headers, chapter_id, *, questions, curveball, modes):
+    response = client.post(
+        "/api/materials/import",
+        headers=headers,
+        json={
+            "title": "Section replace",
+            "chapter_id": chapter_id,
+            "subject_id": "sub-science-7",
+            "questions": questions,
+            "curveball": curveball,
+            "section_modes": modes,
+        },
+    )
+    assert response.status_code == 200, response.text
+    return response
+
+
+def test_section_replace_only_touches_its_own_section(client: TestClient):
+    headers = _login(client)
+    chapter_id = _import_chapter(
+        client,
+        headers,
+        questions=[
+            {
+                "question": "What do leaves do?",
+                "answer": "Leaves make food for the plant.",
+                "key_points": ["make food"],
+            }
+        ],
+        units=[
+            {
+                "label": "Paragraph 1",
+                "lines": ["Plants are green.", "Leaves catch sunlight."],
+            }
+        ],
+        curveball=[
+            {
+                "question": "Why twist one?",
+                "answer": "Because leaves catch sunlight for food.",
+                "key_points": ["catch sunlight"],
+                "kind": "recite",
+            }
+        ],
+    )
+    try:
+        rows = _chapter_rows(chapter_id)
+        assert [(row.section, row.kind) for row in rows] == [
+            ("questions", "recall"),
+            ("curveball", "recite"),
+            ("units", "recite"),
+        ]
+        _reimport(
+            client,
+            headers,
+            chapter_id,
+            questions=[_question_payload()],
+            curveball=[
+                {
+                    "question": "Why twist two?",
+                    "answer": "Because roots drink water from soil.",
+                    "key_points": ["drink water"],
+                    "kind": "recite",
+                }
+            ],
+            modes={
+                "textbook": "keep",
+                "questions": "keep",
+                "glossary": "keep",
+                "units": "keep",
+                "curveball": "replace",
+            },
+        )
+        rows = _chapter_rows(chapter_id)
+        prompts = [row.prompt for row in rows]
+        assert "What do leaves do?" in prompts
+        assert "Why twist one?" not in prompts
+        assert "Why twist two?" in prompts
+        assert any(prompt.startswith("Recite") for prompt in prompts)
+        assert [row.number for row in rows] == list(range(1, len(rows) + 1))
+
+        _reimport(
+            client,
+            headers,
+            chapter_id,
+            questions=[
+                {
+                    "question": "What do roots do?",
+                    "answer": "Roots drink water from the soil.",
+                    "key_points": ["drink water"],
+                }
+            ],
+            curveball=[],
+            modes={
+                "textbook": "keep",
+                "questions": "replace",
+                "glossary": "keep",
+                "units": "keep",
+                "curveball": "keep",
+            },
+        )
+        rows = _chapter_rows(chapter_id)
+        prompts = [row.prompt for row in rows]
+        assert "What do leaves do?" not in prompts
+        assert "What do roots do?" in prompts
+        assert "Why twist two?" in prompts
+        assert any(prompt.startswith("Recite") for prompt in prompts)
+        assert [row.number for row in rows] == list(range(1, len(rows) + 1))
+    finally:
+        _delete_chapter(chapter_id)
+
+
+def test_student_submission_modes_are_teacher_only(client: TestClient):
+    teacher = _login(client)
+    chapter_id = _import_chapter(client, teacher)
+    try:
+        student = _student_login(client)
+        created = client.post(
+            "/api/materials/submissions",
+            headers=student,
+            json={
+                "chapter_id": chapter_id,
+                "payload": {
+                    "title": "Student addition",
+                    "subject_id": "sub-science-7",
+                    "questions": [_question_payload()],
+                    "textbook_text": "Student replacement textbook text.",
+                    "section_modes": {
+                        "textbook": "replace",
+                        "questions": "replace",
+                    },
+                },
+            },
+        )
+        assert created.status_code == 201, created.text
+        submission_id = created.json()["id"]
+        detail = client.get(
+            f"/api/materials/chapters/{chapter_id}/submissions/{submission_id}",
+            headers=teacher,
+        )
+        assert detail.status_code == 200, detail.text
+        assert detail.json()["textbook_text"] == "Student replacement textbook text."
+        assert detail.json()["questions"][0]["question"] == "What is photosynthesis?"
+        refused = client.get(
+            f"/api/materials/chapters/{chapter_id}/submissions/{submission_id}",
+            headers=student,
+        )
+        assert refused.status_code == 403, refused.text
+        approved = client.post(
+            f"/api/materials/chapters/{chapter_id}/submissions/{submission_id}/approve",
+            headers=teacher,
+            json={},
+        )
+        assert approved.status_code == 200, approved.text
+        with SessionLocal() as db:
+            chapter = db.get(Chapter, chapter_id)
+            # The student's replace choices were discarded: textbook kept,
+            # questions appended.
+            assert (
+                chapter.textbook_text
+                == "Original textbook paragraph about plants and sunlight."
+            )
+        assert len(_chapter_rows(chapter_id)) == 2
+    finally:
+        _delete_chapter(chapter_id)
+
+
+def test_submission_to_a_teacherless_chapter_is_refused(client: TestClient):
+    with SessionLocal() as db:
+        db.add(
+            Chapter(
+                id="chp-submission-no-teacher-test",
+                subject_id="sub-science-7",
+                class_level="Class 7",
+                title="Library chapter",
+                summary="No teacher owns this.",
+                language="en",
+                published=True,
+                teacher_id=None,
+                visibility="library",
+                sort_order=96,
+            )
+        )
+        db.commit()
+    try:
+        response = client.post(
+            "/api/materials/submissions",
+            headers=_student_login(client),
+            json={
+                "chapter_id": "chp-submission-no-teacher-test",
+                "payload": {
+                    "title": "Student addition",
+                    "subject_id": "sub-science-7",
+                    "questions": [_question_payload()],
+                },
+            },
+        )
+        assert response.status_code == 400, response.text
+    finally:
+        with SessionLocal() as db:
+            chapter = db.get(Chapter, "chp-submission-no-teacher-test")
+            if chapter:
+                db.delete(chapter)
+                db.commit()
+
+
+def test_speech_parts_keep_introduction_and_long_lines():
+    from app.content.unit_import import speech_parts
+
+    intro = speech_parts(
+        "Welcome everyone to our assembly today.\n- Water is life\n- Trees give shade"
+    )
+    assert [prompt for prompt, _lines, _points in intro] == [
+        "Speech introduction",
+        "Speech point 1",
+        "Speech point 2",
+    ]
+    assert "Welcome everyone" in " ".join(intro[0][1])
+
+    long_text = " ".join(f"word{i}" for i in range(6000))
+    parts = speech_parts(long_text)
+    assert len(parts) > 1
+    joined = " ".join(line for _prompt, lines, _points in parts for line in lines)
+    assert joined.split()[-1] == "word5999"
+    assert all(len(points) <= 8 for _prompt, _lines, points in parts)
+    assert all(len("\n".join(lines)) <= 24000 for _prompt, lines, _points in parts)

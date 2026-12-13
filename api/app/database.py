@@ -277,6 +277,7 @@ def _ensure_question_content_columns() -> None:
         "origin": "TEXT DEFAULT 'seed'",
         "content_version": "INTEGER DEFAULT 0",
         "required_words": "JSON",
+        "section": "VARCHAR(20) DEFAULT ''",
     }
     with engine.begin() as connection:
         _add_columns(connection, "questions", additions)

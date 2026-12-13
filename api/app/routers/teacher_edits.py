@@ -30,6 +30,7 @@ from ..content.edit_instruction import (
     unsupported_sentences,
     validate_proposal,
 )
+from ..content.import_apply import _renumber_chapter_questions, delete_question_rows
 from ..content.ingestion import parse_comparison
 from ..content.question_write import apply_question_content, chunk_for
 from ..database_models import Chapter, Question, QuestionEdit, User
@@ -203,8 +204,9 @@ def create_chapter_question(
     last = db.scalar(
         select(func.max(Question.number)).where(Question.chapter_id == chapter.id)
     )
+    section = "units" if kind == "recite" else "speech" if kind == "speech" else "questions"
     question = Question(
-        chapter_id=chapter.id, number=int(last or 0) + 1, origin="teacher"
+        chapter_id=chapter.id, number=int(last or 0) + 1, origin="teacher", section=section
     )
     db.add(question)
     recall_chunks = None
@@ -252,14 +254,7 @@ def delete_chapter_question(
     question = db.get(Question, question_id)
     if not question or question.chapter_id != chapter.id:
         raise HTTPException(status_code=404, detail="Question not found.")
-    number = question.number
-    db.delete(question)
-    db.flush()
-    for later in db.scalars(
-        select(Question)
-        .where(Question.chapter_id == chapter.id, Question.number > number)
-        .order_by(Question.number)
-    ).all():
-        later.number -= 1
+    delete_question_rows(db, [question])
+    _renumber_chapter_questions(db, chapter.id)
     db.commit()
     return {"ok": True}

@@ -601,3 +601,86 @@ def test_teacher_adds_and_deletes_a_question_in_a_section(client: TestClient):
         assert detail.json()["question_count"] == 1
     finally:
         _remove_temp_chapter()
+
+
+def test_teacher_deletes_a_practised_question(client: TestClient):
+    from sqlalchemy import select
+
+    from app.database_models import (
+        LearningSession,
+        Observation,
+        QuestionProgress,
+        Turn,
+    )
+
+    _temp_chapter("usr-meera")
+    session_id = "ses-teacher-delete-test"
+    try:
+        with SessionLocal() as db:
+            db.add(
+                LearningSession(
+                    id=session_id,
+                    student_id="usr-aryan",
+                    chapter_id="chp-teacher-edit-test",
+                )
+            )
+            db.flush()
+            db.add(
+                QuestionProgress(
+                    session_id=session_id, question_id="q-teacher-edit-test"
+                )
+            )
+            db.add(
+                Turn(
+                    session_id=session_id,
+                    question_id="q-teacher-edit-test",
+                    speaker="student",
+                    text="The part that does not change.",
+                )
+            )
+            db.add(
+                Observation(
+                    session_id=session_id,
+                    question_id="q-teacher-edit-test",
+                    kind="landed",
+                    label="does not change",
+                )
+            )
+            db.commit()
+        headers = login(client, "meera@mysenpai.app")
+        deleted = client.delete(
+            "/api/teacher/chapters/chp-teacher-edit-test/questions/q-teacher-edit-test",
+            headers=headers,
+        )
+        assert deleted.status_code == 200, deleted.text
+        with SessionLocal() as db:
+            assert db.get(Question, "q-teacher-edit-test") is None
+            assert (
+                db.scalars(
+                    select(QuestionProgress).where(
+                        QuestionProgress.session_id == session_id
+                    )
+                ).all()
+                == []
+            )
+            turn = db.scalar(
+                select(Turn).where(Turn.session_id == session_id)
+            )
+            assert turn is not None and turn.question_id is None
+            observation = db.scalar(
+                select(Observation).where(Observation.session_id == session_id)
+            )
+            assert observation is not None and observation.question_id is None
+    finally:
+        from sqlalchemy import delete
+
+        with SessionLocal() as db:
+            for model in (QuestionProgress, Turn, Observation):
+                db.execute(
+                    delete(model).where(model.session_id == session_id)
+                )
+            session = db.get(LearningSession, session_id)
+            if session:
+                db.delete(session)
+            db.commit()
+        _remove_temp_chapter()

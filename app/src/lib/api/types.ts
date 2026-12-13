@@ -134,6 +134,8 @@ export interface ApiChapter {
   subject_id: string;
   ncert_ref: string | null;
   question_count: number;
+  /** Null on library chapters nobody owns as teacher. */
+  teacher_id: string | null;
 }
 
 export interface ApiAssignment {
@@ -524,6 +526,17 @@ export interface ApiChapterSubmission {
   status: string;
   student_name: string;
   question_count: number;
+}
+
+/** One submission with its full content, for the teacher's review step. */
+export interface ApiChapterSubmissionDetail extends ApiChapterSubmission {
+  title: string;
+  textbook_text: string;
+  content_kind: string;
+  questions: ApiExtractedQuestion[];
+  curveball: ApiExtractedQuestion[];
+  units: ApiRecitationUnit[];
+  glossary: ApiGlossaryPair[];
 }
 
 export interface ApiExtractJob {

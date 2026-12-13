@@ -247,6 +247,9 @@ class ChapterSummary(ORMModel):
     subject_id: str
     ncert_ref: str | None = None
     question_count: int = 0
+    # Null on library chapters; the upload picker offers only teacher-owned
+    # chapters as submission targets (someone must be able to review them).
+    teacher_id: str | None = None
 
 
 class AssignmentOut(ORMModel):

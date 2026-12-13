@@ -150,6 +150,17 @@ export function CurveballList({
         <label key={`${item.question}-${itemIndex}`} className="field">
           <span>
             {item.kind === 'cloze' ? 'Fill in the blank' : 'Retell'} — {item.question}
+            {item.answer && (
+              <>
+                <br />
+                <span className="tiny-print">
+                  {item.answer}
+                  {item.key_points?.length
+                    ? ` Points: ${item.key_points.join(' · ')}`
+                    : ''}
+                </span>
+              </>
+            )}
           </span>
           <input
             type="checkbox"

@@ -8,6 +8,7 @@ from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 
+from ..api_schemas import GlossaryPairOut, RecitationUnitOut
 from ..content.import_apply import (
     _apply_textbook_glossary,
     _import_payload_items,
@@ -22,7 +23,7 @@ from ..core import authorization as access
 from ..database_models import Chapter, ChapterSubmission, Question, Subject, User
 from ..dependencies import CurrentUser, DbSession
 from ..platform.llm_client import LLMError
-from .materials import ImportRequest, _prepare_upload
+from .materials import ImportRequest, QuestionIn, _prepare_upload
 
 router = APIRouter(prefix="/api/materials", tags=["materials"])
 
@@ -134,7 +135,9 @@ def _create_speech(
     )
     number = _next_number(db, chapter.id)
     for prompt, lines, points in parts:
-        question = Question(chapter_id=chapter.id, number=number, origin="upload")
+        question = Question(
+            chapter_id=chapter.id, number=number, origin="upload", section="speech"
+        )
         number += 1
         db.add(question)
         try:
@@ -213,6 +216,18 @@ class SubmissionOut(BaseModel):
     question_count: int = 0
 
 
+class SubmissionDetailOut(SubmissionOut):
+    """The submitted content itself, for the chapter teacher's review."""
+
+    title: str = ""
+    textbook_text: str = ""
+    content_kind: str = ""
+    questions: list[QuestionIn] = Field(default_factory=list)
+    curveball: list[QuestionIn] = Field(default_factory=list)
+    units: list[RecitationUnitOut] = Field(default_factory=list)
+    glossary: list[GlossaryPairOut] = Field(default_factory=list)
+
+
 class SubmissionApproveRequest(BaseModel):
     section_modes: dict[str, str] = Field(default_factory=dict)
 
@@ -225,6 +240,20 @@ def _submission_out(db, row: ChapterSubmission) -> SubmissionOut:
         status=row.status,
         student_name=student.name if student else "",
         question_count=len((row.payload or {}).get("questions") or []),
+    )
+
+
+def _submission_detail(db, row: ChapterSubmission) -> SubmissionDetailOut:
+    incoming = ImportRequest(**(row.payload or {}))
+    return SubmissionDetailOut(
+        **_submission_out(db, row).model_dump(),
+        title=incoming.title,
+        textbook_text=incoming.textbook_text,
+        content_kind=incoming.content_kind,
+        questions=incoming.questions,
+        curveball=incoming.curveball,
+        units=incoming.units,
+        glossary=incoming.glossary,
     )
 
 
@@ -249,8 +278,16 @@ def create_submission(
     chapter = access.visible_chapter(db, user, payload.chapter_id)
     if chapter is None:
         raise HTTPException(status_code=404, detail="That chapter does not exist.")
+    if not chapter.teacher_id:
+        raise HTTPException(
+            status_code=400,
+            detail="This chapter has no teacher to review additions. "
+            "Choose a chapter your teacher added.",
+        )
+    # A student never chooses how approval rewrites the chapter: stored
+    # modes are discarded here and rebuilt from the teacher's approval.
+    payload.payload.section_modes = {}
     _validate_payload(payload.payload)
-    _validated_modes(payload.payload)
     row = ChapterSubmission(
         chapter_id=chapter.id,
         student_id=user.id,
@@ -277,6 +314,24 @@ def list_submissions(
     return [_submission_out(db, row) for row in rows]
 
 
+@router.get(
+    "/chapters/{chapter_id}/submissions/{submission_id}",
+    response_model=SubmissionDetailOut,
+)
+def submission_detail(
+    chapter_id: str,
+    submission_id: str,
+    user: CurrentUser,
+    db: DbSession,
+) -> SubmissionDetailOut:
+    """One submission's full content, readable only by the chapter teacher."""
+    chapter = _own_chapter(db, user, chapter_id)
+    row = db.get(ChapterSubmission, submission_id)
+    if row is None or row.chapter_id != chapter.id:
+        raise HTTPException(status_code=404, detail="That submission does not exist.")
+    return _submission_detail(db, row)
+
+
 @router.post(
     "/chapters/{chapter_id}/submissions/{submission_id}/approve",
     response_model=SubmissionOut,
@@ -296,8 +351,10 @@ def approve_submission(
     if row.status != "pending":
         raise HTTPException(status_code=409, detail="This submission was already decided.")
     incoming = ImportRequest(**(row.payload or {}))
-    if payload.section_modes:
-        incoming.section_modes = payload.section_modes
+    # Approval modes come only from the teacher's request. Anything stored
+    # with the submission (including legacy rows) is discarded first, so a
+    # student cannot smuggle destructive choices into the approval.
+    incoming.section_modes = payload.section_modes or {}
     modes = _validated_modes(incoming)
     if "textbook" not in (incoming.section_modes or {}):
         # A student's textbook text never silently replaces the chapter's.

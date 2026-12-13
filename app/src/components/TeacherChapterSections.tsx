@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import {
   approveSubmissionRequest,
+  chapterSubmissionRequest,
   chapterSubmissionsRequest,
   createTeacherQuestionRequest,
   rejectSubmissionRequest,
   type ApiChapterSubmission,
+  type ApiChapterSubmissionDetail,
 } from '../lib/api';
 import { messageOf } from '../lib/errors';
 import { useToast } from './Toast';
@@ -119,6 +121,56 @@ export function AddQuestionForm({
   );
 }
 
+function SubmissionDetailPanel({
+  detail,
+  loading,
+}: {
+  detail?: ApiChapterSubmissionDetail;
+  loading: boolean;
+}) {
+  if (loading) return <p className="muted">Loading the addition…</p>;
+  if (!detail) return null;
+  const textbook = detail.textbook_text.trim();
+  return (
+    <div>
+      {detail.questions.map((item, index) => (
+        <p key={`question-${index}`}>
+          <strong>{item.question}</strong>
+          <br />
+          {item.answer}
+          {item.key_points.length > 0 && (
+            <span className="tiny-print"> Points: {item.key_points.join(' · ')}</span>
+          )}
+        </p>
+      ))}
+      {detail.curveball.map((item, index) => (
+        <p key={`curveball-${index}`}>
+          <strong>Curveball: {item.question}</strong>
+          <br />
+          {item.answer}
+          {item.key_points.length > 0 && (
+            <span className="tiny-print"> Points: {item.key_points.join(' · ')}</span>
+          )}
+        </p>
+      ))}
+      {detail.glossary.length > 0 && (
+        <p className="tiny-print">
+          Word meanings:{' '}
+          {detail.glossary.map((pair) => `${pair.word} — ${pair.meaning}`).join('; ')}
+        </p>
+      )}
+      {detail.units.map((unit, index) => (
+        <p key={`unit-${index}`} className="tiny-print">
+          Recitation: {unit.label} ({unit.lines.length} lines)
+        </p>
+      ))}
+      {textbook && (
+        <p className="muted">{textbook.length > 600 ? `${textbook.slice(0, 600)}…` : textbook}</p>
+      )}
+    </div>
+  );
+}
+
 export function SubmissionsList({
   chapterId,
   onDecided,
@@ -129,6 +181,28 @@ export function SubmissionsList({
   const toast = useToast();
   const [submissions, setSubmissions] = useState<ApiChapterSubmission[]>([]);
   const [decidingId, setDecidingId] = useState('');
+  const [expandedId, setExpandedId] = useState('');
+  const [detailsById, setDetailsById] = useState<Record<string, ApiChapterSubmissionDetail>>({});
+  const [loadingId, setLoadingId] = useState('');
+
+  async function toggleReview(row: ApiChapterSubmission) {
+    if (expandedId === row.id) {
+      setExpandedId('');
+      return;
+    }
+    setExpandedId(row.id);
+    if (detailsById[row.id]) return;
+    setLoadingId(row.id);
+    try {
+      const detail = await chapterSubmissionRequest(chapterId, row.id);
+      setDetailsById((current) => ({ ...current, [row.id]: detail }));
+    } catch (err) {
+      toast(messageOf(err, 'That addition could not be loaded.'), 'error');
+      setExpandedId('');
+    } finally {
+      setLoadingId('');
+    }
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -173,30 +247,43 @@ export function SubmissionsList({
     <section aria-label="Student additions">
       <h2>Student additions</h2>
       {submissions.map((row) => (
-        <div key={row.id} className="review-item-head">
-          <span>
-            From {row.student_name || 'a student'} — {row.question_count} question
-            {row.question_count === 1 ? '' : 's'} — {row.status}
-          </span>
-          {row.status === 'pending' && (
-            <>
-              <button
-                type="button"
-                className="button button-primary button-small"
-                onClick={() => void decide(row, true)}
-                disabled={decidingId === row.id}
-              >
-                Approve
-              </button>
-              <button
-                type="button"
-                className="button button-ghost button-small"
-                onClick={() => void decide(row, false)}
-                disabled={decidingId === row.id}
-              >
-                Reject
-              </button>
-            </>
+        <div key={row.id}>
+          <div className="review-item-head">
+            <span>
+              From {row.student_name || 'a student'} — {row.question_count} question
+              {row.question_count === 1 ? '' : 's'} — {row.status}
+            </span>
+            <button
+              type="button"
+              className="button button-ghost button-small"
+              onClick={() => void toggleReview(row)}
+              disabled={loadingId === row.id}
+            >
+              {expandedId === row.id ? 'Hide review' : 'Review'}
+            </button>
+            {row.status === 'pending' && (
+              <>
+                <button
+                  type="button"
+                  className="button button-secondary button-small"
+                  onClick={() => void decide(row, true)}
+                  disabled={decidingId === row.id}
+                >
+                  Approve
+                </button>
+                <button
+                  type="button"
+                  className="button button-ghost button-small"
+                  onClick={() => void decide(row, false)}
+                  disabled={decidingId === row.id}
+                >
+                  Reject
+                </button>
+              </>
+            )}
+          </div>
+          {expandedId === row.id && (
+            <SubmissionDetailPanel detail={detailsById[row.id]} loading={loadingId === row.id} />
           )}
         </div>
       ))}

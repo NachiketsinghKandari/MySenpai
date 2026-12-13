@@ -5,10 +5,17 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from fastapi import HTTPException
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select, update
 
 from ..api_schemas import ComparisonOut
-from ..database_models import Chapter, Question
+from ..database_models import (
+    Chapter,
+    Observation,
+    Question,
+    QuestionProgress,
+    SessionAudio,
+    Turn,
+)
 from ..tutor.text_utils import normalize
 from .ingestion import Comparison, parse_comparison
 from .question_write import apply_question_content, chunk_for
@@ -85,14 +92,15 @@ def _validate_import_question(question: QuestionIn, index: int) -> None:
 
 
 def _import_question(
-    db, chapter: Chapter, q_in: QuestionIn, language: str, number: int
+    db, chapter: Chapter, q_in: QuestionIn, language: str, number: int, section: str = "questions"
 ) -> Question:
     question = Question(chapter_id=chapter.id, number=number, origin="upload")
     db.add(question)
+    kind = (q_in.kind or "recall").strip().lower()
     # Cloze alternatives are spellings of the one tested word: a single chunk
     # whose accepts list the printed options, not separate required points.
     recall_chunks = None
-    if q_in.kind == "cloze" and q_in.accepts:
+    if kind == "cloze" and q_in.accepts:
         chunk = chunk_for(q_in.answer.strip())
         merged = [chunk["spoken"], *[value.strip() for value in q_in.accepts if value.strip()]]
         chunk["accepts"] = list(dict.fromkeys(merged))[:8]
@@ -115,15 +123,16 @@ def _import_question(
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    if q_in.kind in ("cloze", "transform", "recite", "speech"):
-        question.kind = q_in.kind
+    if kind in ("cloze", "transform", "recite", "speech"):
+        question.kind = kind
+    question.section = section
     return question
 
 
 def _validated_modes(payload: ImportRequest) -> dict[str, str]:
     """Resolve per-section append/replace/keep choices with safe defaults."""
     modes = {
-        "textbook": "replace",
+        "textbook": "keep",
         "questions": "append",
         "glossary": "append",
         "units": "append",
@@ -148,17 +157,79 @@ def _validate_payload(payload: ImportRequest) -> None:
         raise HTTPException(status_code=400, detail="Content kind must be prose or poem.")
 
 
-def _delete_questions_of_kinds(db, chapter_id: str, kinds: set[str]) -> None:
-    if not kinds:
+_QUESTION_SECTIONS = {"questions", "units", "curveball", "speech"}
+
+
+def _question_section(question: Question) -> str:
+    """The section that owns a row; legacy rows derive it from kind+prompt.
+
+    Recitation units carry kind=recite with a "Recite ..." prompt, curveball
+    twists are also kind=recite, and ordinary questions and curveball share
+    kind=cloze, so kind alone cannot separate the sections replace acts on.
+    """
+    stored = (question.section or "").strip().lower()
+    if stored in _QUESTION_SECTIONS:
+        return stored
+    kind = (question.kind or "").strip().lower()
+    if kind == "speech":
+        return "speech"
+    if kind == "recite":
+        prompt = (question.prompt or "").strip().lower()
+        return "units" if prompt.startswith("recite ") else "curveball"
+    return "questions"
+
+
+def delete_question_rows(db, rows: list[Question]) -> None:
+    """Remove questions together with their per-question practice state.
+
+    Progress rows are meaningless without their question; transcript,
+    observation and audio rows keep their content with question_id cleared,
+    so a practised question can be removed without breaking (or silently
+    erasing) the sessions that practised it.
+    """
+    if not rows:
         return
-    rows = db.scalars(
-        select(Question).where(
-            Question.chapter_id == chapter_id, Question.kind.in_(kinds)
+    ids = [row.id for row in rows]
+    db.execute(
+        delete(QuestionProgress).where(QuestionProgress.question_id.in_(ids))
+    )
+    for model in (Turn, Observation, SessionAudio):
+        db.execute(
+            update(model)
+            .where(model.question_id.in_(ids))
+            .values(question_id=None)
         )
-    ).all()
     for row in rows:
         db.delete(row)
-    if rows:
+    db.flush()
+
+
+def _delete_section_questions(db, chapter_id: str, section: str) -> None:
+    rows = [
+        question
+        for question in db.scalars(
+            select(Question).where(Question.chapter_id == chapter_id)
+        ).all()
+        if _question_section(question) == section
+    ]
+    delete_question_rows(db, rows)
+
+
+def _renumber_chapter_questions(db, chapter_id: str) -> None:
+    rows = db.scalars(
+        select(Question)
+        .where(Question.chapter_id == chapter_id)
+        .order_by(Question.number)
+    ).all()
+    changed = False
+    for number, row in enumerate(rows, start=1):
+        if row.number != number:
+            row.number = number
+            changed = True
+    if changed:
+        # Callers read max(number) next; with autoflush off the renumbered
+        # values must reach the database first or the next insert reopens
+        # the gap this renumber just closed.
         db.flush()
 
 
@@ -203,23 +274,22 @@ def _import_payload_items(db, chapter: Chapter, payload: ImportRequest, language
     Returns (created questions, question count, unit count, curveball count).
     """
     created: list[Question] = []
-    if modes["questions"] == "replace":
-        _delete_questions_of_kinds(
-            db, chapter.id, {(q.kind or "recall") for q in payload.questions}
-        )
-    if modes["units"] == "replace":
-        _delete_questions_of_kinds(db, chapter.id, {"recite"})
-    if modes["curveball"] == "replace":
-        _delete_questions_of_kinds(db, chapter.id, {"recite", "cloze"})
+    replaced = False
+    for section in ("questions", "units", "curveball"):
+        if modes[section] == "replace":
+            _delete_section_questions(db, chapter.id, section)
+            replaced = True
+    if replaced:
+        _renumber_chapter_questions(db, chapter.id)
     question_count = 0
     if modes["questions"] != "keep":
         for q_in in payload.questions:
-            created.append(_import_question(db, chapter, q_in, language, _next_number(db, chapter.id)))
+            created.append(_import_question(db, chapter, q_in, language, _next_number(db, chapter.id), section="questions"))
             question_count += 1
     curveball_count = 0
     if modes["curveball"] != "keep":
         for q_in in payload.curveball:
-            created.append(_import_question(db, chapter, q_in, language, _next_number(db, chapter.id)))
+            created.append(_import_question(db, chapter, q_in, language, _next_number(db, chapter.id), section="curveball"))
             curveball_count += 1
     unit_count = 0
     if modes["units"] != "keep":

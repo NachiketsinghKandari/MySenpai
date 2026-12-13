@@ -58,6 +58,7 @@ export function UploadPage() {
   const [text, setText] = useState('');
   const [title, setTitle] = useState('');
   const [files, setFiles] = useState<File[]>([]);
+  const [speechFiles, setSpeechFiles] = useState<File[]>([]);
   const [maxPages, setMaxPages] = useState(DEFAULT_MAX_PAGES);
   const [subjects, setSubjects] = useState<ApiSubject[]>([]);
   const [subjectId, setSubjectId] = useState('');
@@ -74,7 +75,7 @@ export function UploadPage() {
   const [existingChapters, setExistingChapters] = useState<{ id: string; title: string }[]>([]);
   const [existingChapterId, setExistingChapterId] = useState('');
   const [sectionModes, setSectionModes] = useState<Record<string, string>>({
-    textbook: 'replace',
+    textbook: 'keep',
     questions: 'append',
     glossary: 'append',
     units: 'append',
@@ -120,10 +121,12 @@ export function UploadPage() {
         setSubjects(home.subjects);
         if (user?.role !== 'teacher') {
           setExistingChapters(
-            (home.chapters ?? []).map((item) => ({
-              id: item.chapter.id,
-              title: item.chapter.title,
-            })),
+            (home.chapters ?? [])
+              .filter((item) => item.chapter.teacher_id)
+              .map((item) => ({
+                id: item.chapter.id,
+                title: item.chapter.title,
+              })),
           );
         }
         setSubjectId(
@@ -159,6 +162,8 @@ export function UploadPage() {
   }, [user?.role]);
 
   const sourceReady = tab === 'photos' ? files.length > 0 : text.trim().length >= 20;
+  const visibleSubjects = subjects.filter((s) => !s.class_level || s.class_level === classLevel);
+  const subjectOptions = visibleSubjects.length ? visibleSubjects : subjects;
   const includedQuestions = questions.filter(
     (item) => !(item.page_index && discardedPages.includes(item.page_index)),
   );
@@ -169,7 +174,7 @@ export function UploadPage() {
       hasIncompleteComparison(item),
   );
 
-  function addFiles(incoming: FileList | null) {
+  function addFiles(incoming: FileList | null, forSpeech = false) {
     if (!incoming) return;
     const next = Array.from(incoming).filter(
       (file) =>
@@ -177,11 +182,12 @@ export function UploadPage() {
         file.type === 'application/pdf' ||
         file.name.toLowerCase().endsWith('.pdf'),
     );
-    const merged = [...files, ...next];
+    const merged = [...(forSpeech ? speechFiles : files), ...next];
     if (merged.length > maxPages) {
       setError(`You can add up to ${maxPages} pages at a time.`);
     }
-    setFiles(merged.slice(0, maxPages));
+    if (forSpeech) setSpeechFiles(merged.slice(0, maxPages));
+    else setFiles(merged.slice(0, maxPages));
   }
 
   async function readQuestions() {
@@ -225,12 +231,12 @@ export function UploadPage() {
       existingChapterId && user?.role === 'teacher' ? existingChapterId : undefined;
     try {
       const saved =
-        files.length > 0
+        speechFiles.length > 0
           ? await importSpeechPagesRequest({
               title: speechTitle,
               subject_id: attachChapter ? undefined : subjectId,
               chapter_id: attachChapter,
-              files,
+              files: speechFiles,
             })
           : await importSpeechRequest({
               title: speechTitle,
@@ -267,7 +273,11 @@ export function UploadPage() {
         units: (result.units ?? []).filter((_, unitIndex) => !excludedUnits.includes(unitIndex)),
         discarded_page_indexes: discardedPages,
         curveball: (result.curveball ?? [])
-          .filter((_, itemIndex) => keptCurveball.includes(itemIndex))
+          .filter(
+            (item, itemIndex) =>
+              keptCurveball.includes(itemIndex) &&
+              !(item.page_index && discardedPages.includes(item.page_index)),
+          )
           .map((item) => cleanExtractedQuestion(createReviewQuestion(item))),
       };
       if (existingChapterId && user?.role !== 'teacher') {
@@ -404,7 +414,12 @@ export function UploadPage() {
                   }
                 />
               </label>
-              {tab === 'speech' && <SpeechPagesPicker files={files} onFiles={addFiles} />}
+              {tab === 'speech' && (
+                <SpeechPagesPicker
+                  files={speechFiles}
+                  onFiles={(list) => addFiles(list, true)}
+                />
+              )}
             </>
           ) : (
             <div className="upload-photo-body">
@@ -454,7 +469,7 @@ export function UploadPage() {
           <div className="field-row">
             <label className="field">
               <span>Class</span>
-              <select value={classLevel} onChange={(event) => setClassLevel(event.target.value)}>
+              <select value={classLevel} onChange={(event) => { const level = event.target.value; setClassLevel(level); setSubjectId(subjects.find((s) => s.class_level === level)?.id ?? subjects[0]?.id ?? ''); }}>
                 {CLASS_LEVELS.map((level) => (
                   <option key={level} value={level}>
                     {level}
@@ -467,10 +482,10 @@ export function UploadPage() {
               <select
                 value={subjectId}
                 onChange={(event) => setSubjectId(event.target.value)}
-                disabled={!subjects.length}
+                disabled={!subjectOptions.length}
               >
-                {!subjects.length && <option value="">Loading subjects…</option>}
-                {subjects.map((subject) => (
+                {!subjectOptions.length && <option value="">Loading subjects…</option>}
+                {subjectOptions.map((subject) => (
                   <option key={subject.id} value={subject.id}>
                     {subject.name}
                   </option>
@@ -525,7 +540,7 @@ export function UploadPage() {
               disabled={
                 busy ||
                 (tab === 'speech'
-                  ? !(text.trim().length >= 20 || files.length > 0) ||
+                  ? !(text.trim().length >= 20 || speechFiles.length > 0) ||
                     (!existingChapterId && !subjectId)
                   : !sourceReady)
               }
@@ -590,7 +605,7 @@ export function UploadPage() {
           <div className="field-row">
             <label className="field">
               <span>Class</span>
-              <select value={classLevel} onChange={(event) => setClassLevel(event.target.value)}>
+              <select value={classLevel} onChange={(event) => { const level = event.target.value; setClassLevel(level); setSubjectId(subjects.find((s) => s.class_level === level)?.id ?? subjects[0]?.id ?? ''); }}>
                 {CLASS_LEVELS.map((level) => (
                   <option key={level} value={level}>
                     {level}
@@ -603,10 +618,10 @@ export function UploadPage() {
               <select
                 value={subjectId}
                 onChange={(event) => setSubjectId(event.target.value)}
-                disabled={!subjects.length}
+                disabled={!subjectOptions.length}
               >
-                {!subjects.length && <option value="">Loading subjects…</option>}
-                {subjects.map((subject) => (
+                {!subjectOptions.length && <option value="">Loading subjects…</option>}
+                {subjectOptions.map((subject) => (
                   <option key={subject.id} value={subject.id}>
                     {subject.name}
                   </option>

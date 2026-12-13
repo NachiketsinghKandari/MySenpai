@@ -45,10 +45,12 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
   const [listenBusy, setListenBusy] = useState(false);
   const listeningRef = useRef(false);
   const narrationRef = useRef<ApiNarration | null>(null);
+  const listenRequestRef = useRef(0);
 
   useEffect(
     () => () => {
       listeningRef.current = false;
+      listenRequestRef.current += 1;
     },
     [],
   );
@@ -91,6 +93,8 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
 
   const stopPlayback = useCallback(() => {
     requestRef.current += 1;
+    listenRequestRef.current += 1;
+    listeningRef.current = false;
     const audio = audioRef.current;
     if (audio) {
       audio.pause();
@@ -100,6 +104,7 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
     stopSpeaking();
     setSpeakingId(null);
     setPreparingId(null);
+    setListening(false);
   }, []);
 
   useEffect(() => {
@@ -241,17 +246,21 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
 
   async function toggleListen() {
     if (listeningRef.current) {
-      listeningRef.current = false;
-      stopSpeaking();
-      setListening(false);
+      stopPlayback();
       return;
     }
+    // One stop owns both voices: starting narration silences any answer
+    // playback (server audio included) before the request goes out.
+    stopPlayback();
+    const listenRequest = ++listenRequestRef.current;
     setListenBusy(true);
     setVoiceError('');
     try {
       if (!narrationRef.current) {
         narrationRef.current = await narrationRequest(chapterId);
       }
+      // Stopped or unmounted while awaiting: never start reading late.
+      if (listenRequest !== listenRequestRef.current) return;
       const paragraphs = narrationRef.current.paragraphs;
       if (!paragraphs.length) {
         setVoiceError(copy.noTextbookText);
@@ -260,6 +269,7 @@ export function LearnPage({ chapterId }: { chapterId: string }) {
       listeningRef.current = true;
       setListening(true);
       const speakFrom = (index: number) => {
+        if (listenRequest !== listenRequestRef.current) return;
         if (!listeningRef.current || index >= paragraphs.length) {
           listeningRef.current = false;
           setListening(false);
