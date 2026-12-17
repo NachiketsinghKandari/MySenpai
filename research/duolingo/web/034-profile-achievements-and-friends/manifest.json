@@ -1,0 +1,73 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M90EFNW8FYVRWWZKWYCJQDKQ",
+    "name": "Profile, achievements and friends",
+    "rank": 34,
+    "tier": 2,
+    "parent": null
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-profile-page-with-user-avatar-displayed-above-statistic-5c036e58.webp",
+      "present": true,
+      "name": "Profile page with user avatar displayed above statistics, achievements, and social options.",
+      "alt": "Profile page with user avatar displayed above statistics, achievements, and social options.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETAK",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-p-profile-sm-79751bc5.webp",
+      "sourceFile": "pixlpin-2026-12-04-p-profile-sm-79751bc5.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-user-profile-dashboard-with-learning-statistics-achieve-c09d1168.webp",
+      "present": true,
+      "name": "User profile dashboard with learning statistics, achievements list, and friend suggestions.",
+      "alt": "User profile dashboard with learning statistics, achievements list, and friend suggestions.",
+      "screenId": "01M90EDSMS4KVTDB42GZBX1RNY",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-n-profile-scrolled-sm-81338f25.webp",
+      "sourceFile": "pixlpin-2026-12-04-n-profile-scrolled-sm-81338f25.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-list-of-all-user-achievements-with-progress-bars-badge-c4dbdd52.webp",
+      "present": true,
+      "name": "List of all user achievements with progress bars, badge icons, and level descriptions.",
+      "alt": "List of all user achievements with progress bars, badge icons, and level descriptions.",
+      "screenId": "01M90EDT4YFFMMR6C6Q5FDPHSN",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-p-achievements-sm-c7a3f212.webp",
+      "sourceFile": "pixlpin-2026-12-04-p-achievements-sm-c7a3f212.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-friend-search-screen-with-an-input-bar-invite-option-an-d6412c0a.webp",
+      "present": true,
+      "name": "Friend search screen with an input bar, invite option, and an empty state illustration.",
+      "alt": "Friend search screen with an input bar, invite option, and an empty state illustration.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETB1",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-p-find-sm-04f31900.webp",
+      "sourceFile": "pixlpin-2026-12-04-p-find-sm-04f31900.webp"
+    },
+    {
+      "order": 5,
+      "file": "05-invite-friends-modal-overlay-with-copyable-link-and-soc-cd125290.webp",
+      "present": true,
+      "name": "Invite friends modal overlay with copyable link and social sharing buttons.",
+      "alt": "Invite friends modal overlay with copyable link and social sharing buttons.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETBC",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-p-invite-sm-7d193ce4.webp",
+      "sourceFile": "pixlpin-2026-12-04-p-invite-sm-7d193ce4.webp"
+    }
+  ]
+}

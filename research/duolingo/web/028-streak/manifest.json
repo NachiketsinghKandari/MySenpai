@@ -1,0 +1,61 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M6B63YSJEAPWJ5DW5JWCG6J1",
+    "name": "Streak",
+    "rank": 28,
+    "tier": 1,
+    "parent": null
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-home-learning-dashboard-with-a-course-path-map-and-side-9c1c189c.webp",
+      "present": true,
+      "name": "Home learning dashboard with a course path map and sidebar widgets.",
+      "alt": "Home learning dashboard with a course path map and sidebar widgets.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VVQ",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-learn-sm-aaeb43d0.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-learn-sm-aaeb43d0.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-learning-path-screen-with-a-side-card-showing-streak-co-0f4c06e6.webp",
+      "present": true,
+      "name": "Learning path screen with a side card showing streak count, weekly days, and streak society progress.",
+      "alt": "Learning path screen with a side card showing streak count, weekly days, and streak society progress.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA62",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-streak-pop-sm-1e432171.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-streak-pop-sm-1e432171.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-streak-dialog-with-personal-and-friends-tabs-7-day-stre-97289fa1.webp",
+      "present": true,
+      "name": "Streak dialog with personal and friends tabs, 7 day streak banner and a monthly streak calendar.",
+      "alt": "Streak dialog with personal and friends tabs, 7 day streak banner and a monthly streak calendar.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA63",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pp4d3ad0r6gj5vvpqk-sm-48886c51.webp",
+      "sourceFile": "pp4d3ad0r6gj5vvpqk-sm-48886c51.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-streak-dialog-scrolled-to-a-streak-goal-bar-and-locked-f27c9394.webp",
+      "present": true,
+      "name": "Streak dialog scrolled to a streak goal bar and locked streak society rewards.",
+      "alt": "Streak dialog scrolled to a streak goal bar and locked streak society rewards.",
+      "screenId": "01M6B60JYPJW1HBP0GHRW5YA64",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppx5v5sezjh4hk49n6-sm-a8b300d8.webp",
+      "sourceFile": "ppx5v5sezjh4hk49n6-sm-a8b300d8.webp"
+    }
+  ]
+}

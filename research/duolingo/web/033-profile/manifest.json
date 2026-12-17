@@ -1,0 +1,85 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M6B63YSJEAPWJ5DW5JWCG6HW",
+    "name": "Profile",
+    "rank": 33,
+    "tier": 2,
+    "parent": null
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-home-learning-dashboard-with-a-course-path-map-and-side-9c1c189c.webp",
+      "present": true,
+      "name": "Home learning dashboard with a course path map and sidebar widgets.",
+      "alt": "Home learning dashboard with a course path map and sidebar widgets.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VVQ",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-learn-sm-aaeb43d0.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-learn-sm-aaeb43d0.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-user-profile-dashboard-showing-empty-avatar-outline-sta-73a73126.webp",
+      "present": true,
+      "name": "User profile dashboard showing empty avatar outline, stats, achievements, and friends panel.",
+      "alt": "User profile dashboard showing empty avatar outline, stats, achievements, and friends panel.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETAH",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-n-profile-sm-04776374.webp",
+      "sourceFile": "pixlpin-2026-12-04-n-profile-sm-04776374.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-modal-prompting-the-user-to-create-an-avatar-with-chara-3ad36bce.webp",
+      "present": true,
+      "name": "Modal prompting the user to create an avatar, with character previews, a start button and a later link.",
+      "alt": "Modal prompting the user to create an avatar, with character previews, a start button and a later link.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETAJ",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pp73q5p9wak6mybpva-sm-5f14407e.webp",
+      "sourceFile": "pp73q5p9wak6mybpva-sm-5f14407e.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-profile-page-with-user-avatar-displayed-above-statistic-5c036e58.webp",
+      "present": true,
+      "name": "Profile page with user avatar displayed above statistics, achievements, and social options.",
+      "alt": "Profile page with user avatar displayed above statistics, achievements, and social options.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETAK",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-p-profile-sm-79751bc5.webp",
+      "sourceFile": "pixlpin-2026-12-04-p-profile-sm-79751bc5.webp"
+    },
+    {
+      "order": 5,
+      "file": "05-profile-with-avatar-stats-and-a-friend-activity-feed-wi-bcb24275.webp",
+      "present": true,
+      "name": "Profile with avatar, stats and a friend activity feed with celebrate buttons next to a following list.",
+      "alt": "Profile with avatar, stats and a friend activity feed with celebrate buttons next to a following list.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETAM",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppkr0zemwzqsesb4gg-sm-93b0db8d.webp",
+      "sourceFile": "ppkr0zemwzqsesb4gg-sm-93b0db8d.webp"
+    },
+    {
+      "order": 6,
+      "file": "06-profile-section-with-friend-suggestion-cards-to-follow-27c2cd92.webp",
+      "present": true,
+      "name": "Profile section with friend suggestion cards to follow and an achievements list with progress bars.",
+      "alt": "Profile section with friend suggestion cards to follow and an achievements list with progress bars.",
+      "screenId": "01M6B5W98QSXBX8PBZ0D65ETAN",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppgycrsrj8rg8q15j1-sm-125e2e74.webp",
+      "sourceFile": "ppgycrsrj8rg8q15j1-sm-125e2e74.webp"
+    }
+  ]
+}

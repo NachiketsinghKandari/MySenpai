@@ -1,0 +1,61 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M6B63YSJEAPWJ5DW5JWCG6KB",
+    "name": "Reporting a question",
+    "rank": 20,
+    "tier": 1,
+    "parent": "Completing a lesson"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-quiz-exercise-result-showing-a-correct-answer-banner-at-79aadafb.webp",
+      "present": true,
+      "name": "Quiz exercise result showing a correct answer banner at the bottom with feedback options.",
+      "alt": "Quiz exercise result showing a correct answer banner at the bottom with feedback options.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VVX",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-l-q1-right-sm-0aaa15ac.webp",
+      "sourceFile": "pixlpin-2026-12-04-l-q1-right-sm-0aaa15ac.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-report-problem-modal-dialog-over-a-lesson-exercise-show-b8010985.webp",
+      "present": true,
+      "name": "Report problem modal dialog over a lesson exercise showing a list of issue checkboxes and a submit button.",
+      "alt": "Report problem modal dialog over a lesson exercise showing a list of issue checkboxes and a submit button.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VWB",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-l-report-sm-798c7222.webp",
+      "sourceFile": "pixlpin-2026-12-04-l-report-sm-798c7222.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-report-issue-modal-dialog-with-the-audio-is-missing-sel-ef7e4d03.webp",
+      "present": true,
+      "name": "Report issue modal dialog with \"The audio is missing\" selected and an active submit button over an exercise.",
+      "alt": "Report issue modal dialog with \"The audio is missing\" selected and an active submit button over an exercise.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VWC",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-l-report-ticked-sm-b4327bbb.webp",
+      "sourceFile": "pixlpin-2026-12-04-l-report-ticked-sm-b4327bbb.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-vocabulary-question-with-three-picture-cards-correct-an-db8924cd.webp",
+      "present": true,
+      "name": "Vocabulary question with three picture cards, correct answer highlighted and a green success footer.",
+      "alt": "Vocabulary question with three picture cards, correct answer highlighted and a green success footer.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VWD",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pphr10qmrzqw2qzzka-sm-4cb01044.webp",
+      "sourceFile": "pphr10qmrzqw2qzzka-sm-4cb01044.webp"
+    }
+  ]
+}

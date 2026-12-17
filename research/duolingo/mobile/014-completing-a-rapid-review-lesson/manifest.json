@@ -1,0 +1,97 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DARP520E2880KYW8451J",
+    "name": "Completing a rapid review lesson",
+    "rank": 14,
+    "tier": 1,
+    "parent": "Home"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-learning-path-screen-displaying-unit-progress-and-nodes-c50aab73.webp",
+      "present": true,
+      "name": "Learning path screen displaying unit progress and nodes along a journey path.",
+      "alt": "Learning path screen displaying unit progress and nodes along a journey path.",
+      "screenId": "01M4Z2PGFV4BN3DCV50BTS73D1",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppa2ej1r7gr6p19vc2-sm-74aa7b99.webp",
+      "sourceFile": "ppa2ej1r7gr6p19vc2-sm-74aa7b99.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-rapid-review-challenge-intro-with-character-roasting-ma-13058c89.webp",
+      "present": true,
+      "name": "Rapid review challenge intro with character roasting marshmallow, level details, and play button.",
+      "alt": "Rapid review challenge intro with character roasting marshmallow, level details, and play button.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRNG",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp4d20kp4m0x929sje-sm-6120a876.webp",
+      "sourceFile": "pp4d20kp4m0x929sje-sm-6120a876.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-timed-challenge-countdown-start-screen-with-a-character-7cac0f64.webp",
+      "present": true,
+      "name": "Timed challenge countdown start screen with a character prompt and continue button.",
+      "alt": "Timed challenge countdown start screen with a character prompt and continue button.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRNH",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppv6t404b7ftdny67b-sm-816a3404.webp",
+      "sourceFile": "ppv6t404b7ftdny67b-sm-816a3404.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-multiple-choice-translation-exercise-with-countdown-tim-da465603.webp",
+      "present": true,
+      "name": "Multiple choice translation exercise with countdown timer at the top.",
+      "alt": "Multiple choice translation exercise with countdown timer at the top.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRNJ",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppmph61x8qa43en2y5-sm-2a32ad16.webp",
+      "sourceFile": "ppmph61x8qa43en2y5-sm-2a32ad16.webp"
+    },
+    {
+      "order": 5,
+      "file": "05-correct-answer-feedback-sheet-displayed-over-multiple-c-783ca101.webp",
+      "present": true,
+      "name": "Correct answer feedback sheet displayed over multiple choice translation exercise.",
+      "alt": "Correct answer feedback sheet displayed over multiple choice translation exercise.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRNK",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppd6menk814r9n9kwj-sm-bf7abb05.webp",
+      "sourceFile": "ppd6menk814r9n9kwj-sm-bf7abb05.webp"
+    },
+    {
+      "order": 6,
+      "file": "06-lesson-completed-screen-showing-earned-xp-stars-and-cel-288b2b97.webp",
+      "present": true,
+      "name": "Lesson completed screen showing earned XP, stars, and celebratory character.",
+      "alt": "Lesson completed screen showing earned XP, stars, and celebratory character.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRNM",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppd0vng4k6asp1dx9g-sm-9f4a156b.webp",
+      "sourceFile": "ppd0vng4k6asp1dx9g-sm-9f4a156b.webp"
+    },
+    {
+      "order": 7,
+      "file": "07-level-3-rapid-review-intro-screen-showing-burnt-marshma-1239cc42.webp",
+      "present": true,
+      "name": "Level 3 rapid review intro screen showing burnt marshmallow illustration and play button.",
+      "alt": "Level 3 rapid review intro screen showing burnt marshmallow illustration and play button.",
+      "screenId": "01M4Z2VMJBX4Z9BDZZTF6WWRNN",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp1qtgb6g7qn75qvka-sm-eb30b38a.webp",
+      "sourceFile": "pp1qtgb6g7qn75qvka-sm-eb30b38a.webp"
+    }
+  ]
+}

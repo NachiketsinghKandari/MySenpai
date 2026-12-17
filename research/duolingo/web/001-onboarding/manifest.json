@@ -1,0 +1,169 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M6B63YSJEAPWJ5DW5JWCG6HP",
+    "name": "Onboarding",
+    "rank": 1,
+    "tier": 1,
+    "parent": null
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-landing-page-with-brand-illustration-tagline-get-starte-bb94bb62.webp",
+      "present": true,
+      "name": "Landing page with brand illustration, tagline, get started button, and language quick links.",
+      "alt": "Landing page with brand illustration, tagline, get started button, and language quick links.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VTB",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-01-2-landing-sm-2618dc8c.webp",
+      "sourceFile": "pixlpin-2026-12-01-2-landing-sm-2618dc8c.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-grid-of-language-course-options-displaying-course-flags-879d8399.webp",
+      "present": true,
+      "name": "Grid of language course options displaying course flags and learner counts.",
+      "alt": "Grid of language course options displaying course flags and learner counts.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VTC",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-02-course-picker-sm-1baf952e.webp",
+      "sourceFile": "pixlpin-2026-12-02-course-picker-sm-1baf952e.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-blank-page-titled-i-want-to-learn-with-three-loading-do-6f8a4059.webp",
+      "present": true,
+      "name": "Blank page titled \"I want to learn...\" with three loading dots in the center.",
+      "alt": "Blank page titled \"I want to learn...\" with three loading dots in the center.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VTD",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/ppxzyvj4hyx7ceygbz-sm-5d0a90da.webp",
+      "sourceFile": "ppxzyvj4hyx7ceygbz-sm-5d0a90da.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-welcome-screen-with-duo-the-owl-waving-and-a-speech-bub-9df20eba.webp",
+      "present": true,
+      "name": "Welcome screen with Duo the owl waving and a speech bubble greeting.",
+      "alt": "Welcome screen with Duo the owl waving and a speech bubble greeting.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VTE",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-02-duo-hello-sm-cd9811e5.webp",
+      "sourceFile": "pixlpin-2026-12-02-duo-hello-sm-cd9811e5.webp"
+    },
+    {
+      "order": 5,
+      "file": "05-questionnaire-asking-the-users-motivation-for-learning-f68a4a68.webp",
+      "present": true,
+      "name": "Questionnaire asking the user's motivation for learning with selectable reason cards.",
+      "alt": "Questionnaire asking the user's motivation for learning with selectable reason cards.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VTF",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-why-sm-6a8122b9.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-why-sm-6a8122b9.webp"
+    },
+    {
+      "order": 6,
+      "file": "06-questionnaire-with-the-just-for-fun-option-selected-and-fd5659e0.webp",
+      "present": true,
+      "name": "Questionnaire with the 'Just for fun' option selected and Duo reacting in a speech bubble.",
+      "alt": "Questionnaire with the 'Just for fun' option selected and Duo reacting in a speech bubble.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VTG",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-why-picked-sm-1daf3be6.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-why-picked-sm-1daf3be6.webp"
+    },
+    {
+      "order": 7,
+      "file": "07-proficiency-survey-asking-the-users-current-knowledge-l-f3429913.webp",
+      "present": true,
+      "name": "Proficiency survey asking the user's current knowledge level with selectable options.",
+      "alt": "Proficiency survey asking the user's current knowledge level with selectable options.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VTH",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-level-sm-6a12ed1f.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-level-sm-6a12ed1f.webp"
+    },
+    {
+      "order": 8,
+      "file": "08-proficiency-screen-with-i-know-some-common-words-select-ba3325be.webp",
+      "present": true,
+      "name": "Proficiency screen with 'I know some common words' selected and an encouraging message.",
+      "alt": "Proficiency screen with 'I know some common words' selected and an encouraging message.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VTJ",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-level-picked-sm-d673db9d.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-level-picked-sm-d673db9d.webp"
+    },
+    {
+      "order": 9,
+      "file": "09-summary-list-of-learning-benefits-and-goals-achievable-f12d9b01.webp",
+      "present": true,
+      "name": "Summary list of learning benefits and goals achievable in the course.",
+      "alt": "Summary list of learning benefits and goals achievable in the course.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VTK",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-achieve-sm-fc9556db.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-achieve-sm-fc9556db.webp"
+    },
+    {
+      "order": 10,
+      "file": "10-daily-learning-goal-options-with-study-time-commitments-0d17e622.webp",
+      "present": true,
+      "name": "Daily learning goal options with study time commitments and a progress bar.",
+      "alt": "Daily learning goal options with study time commitments and a progress bar.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VTM",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-goal-sm-4fb326b4.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-goal-sm-4fb326b4.webp"
+    },
+    {
+      "order": 11,
+      "file": "11-selected-daily-learning-goal-showing-estimated-words-le-8bf97c0d.webp",
+      "present": true,
+      "name": "Selected daily learning goal showing estimated words learned and an active continue button.",
+      "alt": "Selected daily learning goal showing estimated words learned and an active continue button.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VTN",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-goal-picked-sm-8204043f.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-goal-picked-sm-8204043f.webp"
+    },
+    {
+      "order": 12,
+      "file": "12-browser-notification-permission-prompt-with-block-and-a-3be7d3d4.webp",
+      "present": true,
+      "name": "Browser notification permission prompt with Block and Allow buttons below a mascot reminder message.",
+      "alt": "Browser notification permission prompt with Block and Allow buttons below a mascot reminder message.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VTP",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pptq86gtw3xb3kb3je-sm-e3f958a4.webp",
+      "sourceFile": "pptq86gtw3xb3kb3je-sm-e3f958a4.webp"
+    },
+    {
+      "order": 13,
+      "file": "13-starting-level-choice-between-beginning-from-scratch-an-1a649e19.webp",
+      "present": true,
+      "name": "Starting level choice between beginning from scratch and finding placement level.",
+      "alt": "Starting level choice between beginning from scratch and finding placement level.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VTQ",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-start-sm-82072716.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-start-sm-82072716.webp"
+    }
+  ]
+}

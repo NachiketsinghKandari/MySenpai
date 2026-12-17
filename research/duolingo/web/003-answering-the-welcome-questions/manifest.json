@@ -1,0 +1,133 @@
+{
+  "app": "duolingo",
+  "platform": "web",
+  "flow": {
+    "id": "01M90EFNN52YHH54BMSKF0W9AT",
+    "name": "Answering the welcome questions",
+    "rank": 3,
+    "tier": 1,
+    "parent": null
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-onboarding-intro-screen-featuring-the-mascot-owl-in-a-s-66131deb.webp",
+      "present": true,
+      "name": "Onboarding intro screen featuring the mascot owl in a speech bubble and a continue button.",
+      "alt": "Onboarding intro screen featuring the mascot owl in a speech bubble and a continue button.",
+      "screenId": "01M90EDRJMB5R1RM4WSDS145GH",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-party-sm-d9e01cf5.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-party-sm-d9e01cf5.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-referral-survey-screen-asking-how-the-user-heard-about-79737b37.webp",
+      "present": true,
+      "name": "Referral survey screen asking how the user heard about the app, with multiple choice tiles.",
+      "alt": "Referral survey screen asking how the user heard about the app, with multiple choice tiles.",
+      "screenId": "01M90EDRJMB5R1RM4WSDS145GG",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-hear-sm-be67bee6.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-hear-sm-be67bee6.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-referral-survey-question-with-google-search-selected-an-72ed64b9.webp",
+      "present": true,
+      "name": "Referral survey question with Google Search selected and an active continue button.",
+      "alt": "Referral survey question with Google Search selected and an active continue button.",
+      "screenId": "01M90EDTNXDZNA8C2A1CV3SKR6",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-hear-picked-sm-79b5635d.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-hear-picked-sm-79b5635d.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-questionnaire-asking-the-users-motivation-for-learning-f68a4a68.webp",
+      "present": true,
+      "name": "Questionnaire asking the user's motivation for learning with selectable reason cards.",
+      "alt": "Questionnaire asking the user's motivation for learning with selectable reason cards.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VTF",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-why-sm-6a8122b9.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-why-sm-6a8122b9.webp"
+    },
+    {
+      "order": 5,
+      "file": "05-questionnaire-with-the-just-for-fun-option-selected-and-fd5659e0.webp",
+      "present": true,
+      "name": "Questionnaire with the 'Just for fun' option selected and Duo reacting in a speech bubble.",
+      "alt": "Questionnaire with the 'Just for fun' option selected and Duo reacting in a speech bubble.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VTG",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-why-picked-sm-1daf3be6.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-why-picked-sm-1daf3be6.webp"
+    },
+    {
+      "order": 6,
+      "file": "06-proficiency-survey-asking-the-users-current-knowledge-l-f3429913.webp",
+      "present": true,
+      "name": "Proficiency survey asking the user's current knowledge level with selectable options.",
+      "alt": "Proficiency survey asking the user's current knowledge level with selectable options.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VTH",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-level-sm-6a12ed1f.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-level-sm-6a12ed1f.webp"
+    },
+    {
+      "order": 7,
+      "file": "07-proficiency-screen-with-i-know-some-common-words-select-ba3325be.webp",
+      "present": true,
+      "name": "Proficiency screen with 'I know some common words' selected and an encouraging message.",
+      "alt": "Proficiency screen with 'I know some common words' selected and an encouraging message.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VTJ",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-level-picked-sm-d673db9d.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-level-picked-sm-d673db9d.webp"
+    },
+    {
+      "order": 8,
+      "file": "08-summary-list-of-learning-benefits-and-goals-achievable-f12d9b01.webp",
+      "present": true,
+      "name": "Summary list of learning benefits and goals achievable in the course.",
+      "alt": "Summary list of learning benefits and goals achievable in the course.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VTK",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-achieve-sm-fc9556db.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-achieve-sm-fc9556db.webp"
+    },
+    {
+      "order": 9,
+      "file": "09-daily-learning-goal-options-with-study-time-commitments-0d17e622.webp",
+      "present": true,
+      "name": "Daily learning goal options with study time commitments and a progress bar.",
+      "alt": "Daily learning goal options with study time commitments and a progress bar.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VTM",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-goal-sm-4fb326b4.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-goal-sm-4fb326b4.webp"
+    },
+    {
+      "order": 10,
+      "file": "10-selected-daily-learning-goal-showing-estimated-words-le-8bf97c0d.webp",
+      "present": true,
+      "name": "Selected daily learning goal showing estimated words learned and an active continue button.",
+      "alt": "Selected daily learning goal showing estimated words learned and an active continue button.",
+      "screenId": "01M6B5Q142QHDFZM11RF155VTN",
+      "width": 480,
+      "height": 294,
+      "source": "https://pixlpin.com/media/apps/01M4J55Z9KAJTTWRMM214BMRS4/pixlpin-2026-12-04-w-goal-picked-sm-8204043f.webp",
+      "sourceFile": "pixlpin-2026-12-04-w-goal-picked-sm-8204043f.webp"
+    }
+  ]
+}

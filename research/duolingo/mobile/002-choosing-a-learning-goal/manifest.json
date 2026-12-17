@@ -1,0 +1,121 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DARP520E2880KYW8451D",
+    "name": "Choosing a learning goal",
+    "rank": 2,
+    "tier": 1,
+    "parent": "Onboarding"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-lesson-summary-screen-showing-xp-earned-accuracy-percen-8b44270a.webp",
+      "present": true,
+      "name": "Lesson summary screen showing XP earned, accuracy percentage, and time taken.",
+      "alt": "Lesson summary screen showing XP earned, accuracy percentage, and time taken.",
+      "screenId": "01M4Z2PGFV4BN3DCV50BTS73C7",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppdkvna0j7dt419zcn-sm-997c307c.webp",
+      "sourceFile": "ppdkvna0j7dt419zcn-sm-997c307c.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-character-mascot-encouraging-daily-practice-habit-with-a3509f99.webp",
+      "present": true,
+      "name": "Character mascot encouraging daily practice habit with a continue button.",
+      "alt": "Character mascot encouraging daily practice habit with a continue button.",
+      "screenId": "01M4Z2PGFV4BN3DCV50BTS73C8",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppjckpmr7fntpes0vf-sm-eeeccbf6.webp",
+      "sourceFile": "ppjckpmr7fntpes0vf-sm-eeeccbf6.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-animated-mascot-illustration-with-a-fire-icon-displayin-e684071e.webp",
+      "present": true,
+      "name": "Animated mascot illustration with a fire icon displaying a 1-day streak message.",
+      "alt": "Animated mascot illustration with a fire icon displaying a 1-day streak message.",
+      "screenId": "01M4Z2PGFV4BN3DCV50BTS73C9",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppgvp28b021677mncw-sm-0c97fb15.webp",
+      "sourceFile": "ppgvp28b021677mncw-sm-0c97fb15.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-weekly-streak-calendar-tracker-showing-the-first-day-ch-68a344fe.webp",
+      "present": true,
+      "name": "Weekly streak calendar tracker showing the first day checked with a commitment button.",
+      "alt": "Weekly streak calendar tracker showing the first day checked with a commitment button.",
+      "screenId": "01M4Z2PGFV4BN3DCV50BTS73CA",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppcjcvxeg19780bfxy-sm-2519719f.webp",
+      "sourceFile": "ppcjcvxeg19780bfxy-sm-2519719f.webp"
+    },
+    {
+      "order": 5,
+      "file": "05-list-of-streak-goal-options-with-gem-rewards-and-an-uns-9decbbc4.webp",
+      "present": true,
+      "name": "List of streak goal options with gem rewards and an unselected commit button.",
+      "alt": "List of streak goal options with gem rewards and an unselected commit button.",
+      "screenId": "01M4Z2PGFV4BN3DCV50BTS73CB",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pphvh8c9w64xe1g6gr-sm-4e5d3a7d.webp",
+      "sourceFile": "pphvh8c9w64xe1g6gr-sm-4e5d3a7d.webp"
+    },
+    {
+      "order": 6,
+      "file": "06-streak-goal-selection-with-5-days-highlighted-and-an-ac-a1e361bc.webp",
+      "present": true,
+      "name": "Streak goal selection with 5 days highlighted and an active commitment button.",
+      "alt": "Streak goal selection with 5 days highlighted and an active commitment button.",
+      "screenId": "01M4Z2PGFV4BN3DCV50BTS73CC",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp89n4zk34gj6aq5dh-sm-6ec302f4.webp",
+      "sourceFile": "pp89n4zk34gj6aq5dh-sm-6ec302f4.webp"
+    },
+    {
+      "order": 7,
+      "file": "07-prompt-to-add-a-home-screen-widget-with-an-illustrated-dc789f30.webp",
+      "present": true,
+      "name": "Prompt to add a home screen widget with an illustrated mockup and action buttons.",
+      "alt": "Prompt to add a home screen widget with an illustrated mockup and action buttons.",
+      "screenId": "01M4Z2PGFV4BN3DCV50BTS73CD",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppv8xeak6ggq2ywj3f-sm-8aa7f40b.webp",
+      "sourceFile": "ppv8xeak6ggq2ywj3f-sm-8aa7f40b.webp"
+    },
+    {
+      "order": 8,
+      "file": "08-special-promo-screen-for-genshin-impact-quest-collabora-6bb4c83b.webp",
+      "present": true,
+      "name": "Special promo screen for Genshin Impact quest collaboration with anime artwork.",
+      "alt": "Special promo screen for Genshin Impact quest collaboration with anime artwork.",
+      "screenId": "01M4Z2PGFV4BN3DCV50BTS73CE",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp7qks6rs0gdvq4wcc-sm-7dba60d8.webp",
+      "sourceFile": "pp7qks6rs0gdvq4wcc-sm-7dba60d8.webp"
+    },
+    {
+      "order": 9,
+      "file": "09-prompt-to-create-a-profile-to-save-progress-featuring-m-ca3d9e0c.webp",
+      "present": true,
+      "name": "Prompt to create a profile to save progress featuring mascot with pencil and clipboard.",
+      "alt": "Prompt to create a profile to save progress featuring mascot with pencil and clipboard.",
+      "screenId": "01M4Z2PGFV4BN3DCV50BTS73CF",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppsxh5dcg2kc8840ev-sm-99e76a2d.webp",
+      "sourceFile": "ppsxh5dcg2kc8840ev-sm-99e76a2d.webp"
+    }
+  ]
+}

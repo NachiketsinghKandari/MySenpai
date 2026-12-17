@@ -1,0 +1,73 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DARP520E2880KYW8451V",
+    "name": "Streak",
+    "rank": 26,
+    "tier": 1,
+    "parent": "Home"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-learning-path-screen-displaying-unit-progress-and-nodes-c50aab73.webp",
+      "present": true,
+      "name": "Learning path screen displaying unit progress and nodes along a journey path.",
+      "alt": "Learning path screen displaying unit progress and nodes along a journey path.",
+      "screenId": "01M4Z2PGFV4BN3DCV50BTS73D1",
+      "width": 480,
+      "height": 1034,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppa2ej1r7gr6p19vc2-sm-74aa7b99.webp",
+      "sourceFile": "ppa2ej1r7gr6p19vc2-sm-74aa7b99.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-personal-streak-tracking-screen-with-a-monthly-calendar-d47fdd81.webp",
+      "present": true,
+      "name": "Personal streak tracking screen with a monthly calendar view and stats cards.",
+      "alt": "Personal streak tracking screen with a monthly calendar view and stats cards.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP45",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp93m6tsw6n5db6s84-sm-3514006f.webp",
+      "sourceFile": "pp93m6tsw6n5db6s84-sm-3514006f.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-friend-streaks-empty-state-screen-with-an-illustration-ede5d636.webp",
+      "present": true,
+      "name": "Friend streaks empty state screen with an illustration and invite button.",
+      "alt": "Friend streaks empty state screen with an illustration and invite button.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP46",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppwb0p3rwgksgssztm-sm-d00e5b42.webp",
+      "sourceFile": "ppwb0p3rwgksgssztm-sm-d00e5b42.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-friend-streaks-list-showing-empty-invite-friend-placeho-e32ba262.webp",
+      "present": true,
+      "name": "Friend streaks list showing empty invite friend placeholder slots.",
+      "alt": "Friend streaks list showing empty invite friend placeholder slots.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP47",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pph6s880qeadgm2jjp-sm-b670c71f.webp",
+      "sourceFile": "pph6s880qeadgm2jjp-sm-b670c71f.webp"
+    },
+    {
+      "order": 5,
+      "file": "05-friend-streaks-list-displaying-active-friends-and-their-d71f7118.webp",
+      "present": true,
+      "name": "Friend streaks list displaying active friends and their ongoing streak days.",
+      "alt": "Friend streaks list displaying active friends and their ongoing streak days.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP48",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pppe0tn0tg8mzhmxtb-sm-c352d738.webp",
+      "sourceFile": "pppe0tn0tg8mzhmxtb-sm-c352d738.webp"
+    }
+  ]
+}

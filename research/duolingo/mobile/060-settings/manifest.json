@@ -1,0 +1,61 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DARP520E2880KYW84516",
+    "name": "Settings",
+    "rank": 60,
+    "tier": 2,
+    "parent": null
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-profile-header-of-an-active-user-displaying-avatar-stat-1cc242f6.webp",
+      "present": true,
+      "name": "Profile header of an active user displaying avatar, stats overview, and active friend streaks.",
+      "alt": "Profile header of an active user displaying avatar, stats overview, and active friend streaks.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK5E",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppfndrya7hqw59fgmr-sm-229a1582.webp",
+      "sourceFile": "ppfndrya7hqw59fgmr-sm-229a1582.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-app-settings-menu-listing-account-and-subscription-opti-453dcb25.webp",
+      "present": true,
+      "name": "App settings menu listing account and subscription options.",
+      "alt": "App settings menu listing account and subscription options.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK75",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp17j5yz9sbdrdewvj-sm-06d31329.webp",
+      "sourceFile": "pp17j5yz9sbdrdewvj-sm-06d31329.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-settings-menu-displaying-active-subscription-details-an-39dd6b49.webp",
+      "present": true,
+      "name": "Settings menu displaying active subscription details and account links.",
+      "alt": "Settings menu displaying active subscription details and account links.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK76",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp2bs8v486awcqaj4p-sm-378479bd.webp",
+      "sourceFile": "pp2bs8v486awcqaj4p-sm-378479bd.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-bottom-section-of-settings-with-support-links-and-a-sig-ab70187d.webp",
+      "present": true,
+      "name": "Bottom section of settings with support links and a sign out button.",
+      "alt": "Bottom section of settings with support links and a sign out button.",
+      "screenId": "01M4Z35AASFHDNXD3HNVS3XK77",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pptsvbzsd89zpbmzw6-sm-98a9e5bb.webp",
+      "sourceFile": "pptsvbzsd89zpbmzw6-sm-98a9e5bb.webp"
+    }
+  ]
+}

@@ -1,0 +1,97 @@
+{
+  "app": "duolingo-sk95",
+  "platform": "mobile",
+  "flow": {
+    "id": "01M4Z3DY1097AEBM6Q4D8TPQZH",
+    "name": "Personal streak",
+    "rank": 27,
+    "tier": 1,
+    "parent": "Streak"
+  },
+  "screens": [
+    {
+      "order": 1,
+      "file": "01-personal-streak-tracking-screen-with-a-monthly-calendar-d47fdd81.webp",
+      "present": true,
+      "name": "Personal streak tracking screen with a monthly calendar view and stats cards.",
+      "alt": "Personal streak tracking screen with a monthly calendar view and stats cards.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP45",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp93m6tsw6n5db6s84-sm-3514006f.webp",
+      "sourceFile": "pp93m6tsw6n5db6s84-sm-3514006f.webp"
+    },
+    {
+      "order": 2,
+      "file": "02-streak-tracking-page-showing-calendar-practice-days-and-2b9c960e.webp",
+      "present": true,
+      "name": "Streak tracking page showing calendar practice days and a countdown alert to extend streak.",
+      "alt": "Streak tracking page showing calendar practice days and a countdown alert to extend streak.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP49",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppensp93k48kyy014d-sm-d9f0a0da.webp",
+      "sourceFile": "ppensp93k48kyy014d-sm-d9f0a0da.webp"
+    },
+    {
+      "order": 3,
+      "file": "03-personal-streak-stats-showing-high-streak-count-motivat-e91c3b6c.webp",
+      "present": true,
+      "name": "Personal streak stats showing high streak count, motivational banner, and monthly practice calendar.",
+      "alt": "Personal streak stats showing high streak count, motivational banner, and monthly practice calendar.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP4A",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp7e92b2t9c0w995ew-sm-6b4a7c12.webp",
+      "sourceFile": "pp7e92b2t9c0w995ew-sm-6b4a7c12.webp"
+    },
+    {
+      "order": 4,
+      "file": "04-streak-screen-showing-monthly-calendar-view-and-a-strea-8c080a77.webp",
+      "present": true,
+      "name": "Streak screen showing monthly calendar view and a streak goal progress bar.",
+      "alt": "Streak screen showing monthly calendar view and a streak goal progress bar.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP4B",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pps5gfxnhbd1ez442k-sm-94ce9440.webp",
+      "sourceFile": "pps5gfxnhbd1ez442k-sm-94ce9440.webp"
+    },
+    {
+      "order": 5,
+      "file": "05-streak-calendar-view-with-a-tooltip-indicating-the-next-00e65cd0.webp",
+      "present": true,
+      "name": "Streak calendar view with a tooltip indicating the next streak milestone day.",
+      "alt": "Streak calendar view with a tooltip indicating the next streak milestone day.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP4C",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppp8c8tkeezxy6ate0-sm-c93cf5fc.webp",
+      "sourceFile": "ppp8c8tkeezxy6ate0-sm-c93cf5fc.webp"
+    },
+    {
+      "order": 6,
+      "file": "06-streak-screen-showing-practice-days-milestone-goals-and-445b132a.webp",
+      "present": true,
+      "name": "Streak screen showing practice days, milestone goals, and locked Streak Society perks.",
+      "alt": "Streak screen showing practice days, milestone goals, and locked Streak Society perks.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP4D",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/pp4zf3fgs4kxcjc405-sm-2aefd886.webp",
+      "sourceFile": "pp4zf3fgs4kxcjc405-sm-2aefd886.webp"
+    },
+    {
+      "order": 7,
+      "file": "07-streak-rewards-page-listing-streak-shield-purchase-app-3b55b774.webp",
+      "present": true,
+      "name": "Streak rewards page listing Streak Shield purchase, app icon customizations, and milestone chests.",
+      "alt": "Streak rewards page listing Streak Shield purchase, app icon customizations, and milestone chests.",
+      "screenId": "01M4Z32GRD1KTDWWFB23SGSP4E",
+      "width": 480,
+      "height": 1035,
+      "source": "https://pixlpin.com/media/apps/01M4Y9NAG08B1EX406Y344APTH/ppxxwyrxgxk6qbkw4p-sm-878818ec.webp",
+      "sourceFile": "ppxxwyrxgxk6qbkw4p-sm-878818ec.webp"
+    }
+  ]
+}
